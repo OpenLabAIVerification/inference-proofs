@@ -7,6 +7,7 @@ import functools
 import io
 import itertools
 import json
+import re
 import shutil
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -318,7 +319,9 @@ def test_each_control_call_logs_its_span(kept: tuple[Path, Path]) -> None:
         *[("P1", "prove"), ("twin", "verify"), ("P1", "verify"), ("P1", "verify")] * 3,
     ]
     assert [tuple(line.split()[4:2:-1]) for line in lines] == seen
-    assert lines[6].startswith("[rep 1/1] controls prove P1  00:00:00  exit 0")
+    # the clock is the job's elapsed time: any reading, since a loaded host passes 00:00:00
+    call = r"\[rep 1/1\] controls prove P1  \d{2}:\d{2}:\d{2}  exit 0"
+    assert re.match(call, lines[6])
     events = [json.loads(line) for line in (stored / "logs/harness.jsonl").read_text().splitlines()]
     calls = [e for e in events if e["event"] == "control.call"]
     assert [(e["control"], e["subcommand"]) for e in calls] == seen
