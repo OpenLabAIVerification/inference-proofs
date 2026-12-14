@@ -218,6 +218,7 @@ Replay, truncate, bit flip, swap, drop part. Optional: no check reads them, and 
 ### 6.4 Verify without weights
 
 - The verify process runs under `strace -f -e trace=open,openat,openat2` (or the host's equivalent); the trace is reduced to opened paths and sizes in `verify-trace/<proof_id>.json`. A path inside the model directory or matching `model.files` is a model file. No tracer in the image: `undecided (not run)`.
+- The traced call is never timed. Verify time (§4.2 #13) is the wall time of an untraced call of the same proof on the same CPUs, and the trace comes from a second call, whose verdict must be the first's. Why: the tracer stops every thread the verifier starts, so its cost grows with the thread count (DeepProve's cli on 16 CPUs: 5 s untraced, 27 s traced).
 - A session on a GPU host runs no verify while the GPU is held. Its verdicts come from a verify of the kept proof bytes on `verifier-cpu-hosted`, with the verifier build of the row's identity, matching each proof's digest. A counted session never verifies in its own job, on any profile.
 - Why: a verifier that needs the weights does not let a relying party check a reply without them; and a verify on a held GPU pays GPU time for CPU work.
 
@@ -410,6 +411,7 @@ Each stored output keys on the calls that made it: a setup on its own calls; ses
 | Prompts, request shape | everything on the rung |
 | The prover profile's hardware | sessions; RUN, VERIFY WITHOUT WEIGHTS and FIDELITY are recomputed from them; controls and statements stay |
 | Verifier build only | re-verify and C1 to C3; timing of `c` and `F` stays |
+| A verify time taken under the trace (§6.4) | re-verify |
 | Baseline engine pin or ladder | the baseline only |
 | Fidelity engine pin or controls | the rung's fidelity runs only |
 

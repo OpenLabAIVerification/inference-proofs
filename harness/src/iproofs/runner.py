@@ -2200,16 +2200,35 @@ class Runner:
     def _verify_one(
         self, job: Job, proof_id: str, entry: ProofEntry, *, traced: bool
     ) -> tuple[float, str]:
-        """A fresh verify io dir: the proof, the verifier files from the commit record, and the
-        commitment from the harness record, never from the proof (AGENTS.md rule 6). `traced`:
-        under the file-open trace of §6.4 (the verify of a counted session)."""
+        """A verify of one proof: its verdict, and the harness wall time of an untraced call.
+        `traced`: the file-open trace of §6.4 too (the verify of a counted session), from a
+        second call of the same proof, whose verdict must be the first's. The traced call is
+        never the timed one: the tracer stops every thread the verifier starts, so its time
+        grows with the thread count (DeepProve's cli: 5 s untraced, 13 s traced on 8 CPUs,
+        27 s on 16)."""
+        seconds, verdict = self._verify_call(job, proof_id, entry, name=proof_id, traced=False)
+        if traced:
+            _, again = self._verify_call(job, proof_id, entry, name=f"{proof_id}-traced",
+                                         traced=True)  # fmt: skip
+            if again != verdict:
+                raise IProofsError(ErrorKind.ADAPTER, f"verify {proof_id}: {verdict} untraced, "
+                                   f"{again} under the file-open trace", step="verify")  # fmt: skip
+        return seconds, verdict
+
+    def _verify_call(
+        self, job: Job, proof_id: str, entry: ProofEntry, *, name: str, traced: bool
+    ) -> tuple[float, str]:
+        """One verify call in a fresh io dir `verify/<name>`: the proof, the verifier files from
+        the commit record, and the commitment from the harness record, never from the proof
+        (AGENTS.md rule 6). The untraced call writes `verifier/<proof_id>.json`; the traced one
+        `verify-trace/<proof_id>.json`."""
         assert job.commit is not None
-        io = job.staging / "verify" / proof_id
+        io = job.staging / "verify" / name
         self._check_proof(job, proof_id, "verify")
         shutil.copytree(job.staging / "io/proofs" / proof_id, io / "proof")
         files = self._verifier_files(job, io)
         request_index = entry.request_index
-        trace_dir = job.staging / "verify" / f"{proof_id}-trace" if traced else None
+        trace_dir = job.staging / "verify" / f"{name}-trace" if traced else None
         if trace_dir is not None:
             trace_dir.mkdir(parents=True)
         out, result = self._call(
@@ -2228,18 +2247,18 @@ class Runner:
         )
         if trace_dir is not None:
             self._verify_trace(job, proof_id, trace_dir, result, io)
-        result_path = job.staging / "verifier" / f"{proof_id}.json"
-        write_json(
-            result_path,
-            {
-                "verdict": out.verdict,
-                "raw_exit_code": out.raw_exit_code,
-                "raw_last_line": None
-                if out.raw_last_line is None
-                else self.redact(out.raw_last_line),
-                "seconds": out.seconds,
-            },
-        )
+        else:
+            write_json(
+                job.staging / "verifier" / f"{proof_id}.json",
+                {
+                    "verdict": out.verdict,
+                    "raw_exit_code": out.raw_exit_code,
+                    "raw_last_line": None
+                    if out.raw_last_line is None
+                    else self.redact(out.raw_last_line),
+                    "seconds": out.seconds,
+                },
+            )
         # the harness wall time of the call, not the adapter-reported seconds (INV-GRADE-2)
         return span_seconds(result.started_mono_ns, result.ended_mono_ns), str(out.verdict)
 
