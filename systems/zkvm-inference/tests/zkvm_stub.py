@@ -141,9 +141,10 @@ def card_sp1_prove(argv: list[str]) -> int:
         return 97
     Path(out).write_text(json.dumps({"stub-proof": doc}))
     print(f"RESULT card_sp1_client backend={backend} client_s=0.001")
+    # upstream's line (crates/tensor-host/src/card.rs L236-L246) ends with yes or no
     print(f"RESULT card_sp1_prove backend={backend} kind=compressed setup_s=0.001 prove_s=0.001 "
           f"proof_bytes={Path(out).stat().st_size} proof_sha256={sha(out)} public_values_bytes=0 "
-          "public_values_equal_claim_C_description=true")  # fmt: skip
+          "public_values_equal_claim_C_description=yes")  # fmt: skip
     return 0
 
 

@@ -400,11 +400,12 @@ def prove(job: dict[str, Any]) -> dict[str, Any]:  # noqa: PLR0912, PLR0915 (req
                    "cuda"], env={"TMPDIR": TMP},
                   request=(claim, tensor_proof, f"{tmp}/{PROOF}"))  # fmt: skip
         seconds["sp1_proof"] += time.monotonic() - t
+        # upstream prints yes or no, and fails on no (crates/tensor-host/src/card.rs L236-L246)
         word = "public_values_equal_claim_C_description"
         equal = result_field(sp1.stdout, "card_sp1_prove", word)
-        if equal != "true":
+        if equal != "yes":
             raise SystemExit(f"zkvm-inference: request {i}: card-sp1-prove printed "
-                             f"{word}={equal}, not true")  # fmt: skip
+                             f"{word}={equal}, not yes")  # fmt: skip
         for f in (tensor_proof, claim):  # the tensor proof stays with the prover (INTEGRATION L74)
             host(f).unlink(missing_ok=True)
         wrote = sorted(f.name for f in host(tmp).iterdir())

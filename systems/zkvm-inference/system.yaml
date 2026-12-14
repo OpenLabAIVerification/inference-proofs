@@ -21,7 +21,8 @@ base:
   digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 # FOR THE MAINTAINERS TO REPLACE: the identity of the row's stored sessions, those of v0.1.0 (pin
 # b428baf, preview/zkvm-inference/slot-1). Build B's sessions have another (a new upstream commit and
-# base, §11.3); `iproofs identity RUN_DIR` of its first counted session prints it.
+# base, §11.3) and are archived, not counted, until it is here (checks.py row_sessions);
+# `iproofs identity RUN_DIR` of build B's first session prints it.
 identity:
   session: "legacy:sha256:6010bc9d129a10cf088756d85980752b6ddd721dadb009bef60056608f769071"
 # the W' model digest `perturb` reaches with the level's model change (§6.2): the safetensors files

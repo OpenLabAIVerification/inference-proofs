@@ -263,19 +263,49 @@ def test_public_values_other_than_the_claim_stop_prove(
     adapter: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """card-sp1-prove prints whether the proof's public values are the claim, C and the
-    description (crates/tensor-host/src/card.rs L236-L240): not `true`, and nothing is released."""
+    description, `yes` or `no` (crates/tensor-host/src/card.rs L236-L246): on `no`, nothing is
+    released."""
     real = adapter.run
 
     def unequal(argv: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
         p = real(argv, **kw)
         if argv[1:2] == ["card-sp1-prove"]:
-            p.stdout = p.stdout.replace("description=true", "description=false")
+            p.stdout = p.stdout.replace("description=yes", "description=no")
         return p
 
     monkeypatch.setattr(adapter, "run", unequal)
-    with pytest.raises(SystemExit, match="description=false, not true"):
+    with pytest.raises(SystemExit, match="description=no, not yes"):
         session(adapter, PROMPTS[:1])
     assert not adapter.host("/io/proofs/req-0").exists()
+
+
+# card-sp1-prove's output on one H200, as upstream recorded it in M34 (research/runs/M34-h200.md
+# L203-L204 at the pin)
+M34_SP1_PROVE = (
+    "RESULT card_sp1_client backend=cuda client_s=0.884\n"
+    "RESULT card_sp1_prove backend=cuda kind=compressed setup_s=12.313 prove_s=27.048 "
+    "proof_bytes=1276795 "
+    "proof_sha256=492416aac42ec150309a2ee47306c2c95707afb6c44735305910e4758b3ca4c0 "
+    "public_values_bytes=4226 public_values_equal_claim_C_description=yes\n"
+)
+
+
+def test_prove_releases_the_proof_on_the_lines_upstream_prints(
+    adapter: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """prove reads card-sp1-prove's lines as M34 printed them, not only as the stub prints them."""
+    real = adapter.run
+
+    def m34(argv: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
+        p = real(argv, **kw)
+        if argv[1:2] == ["card-sp1-prove"]:
+            p.stdout = M34_SP1_PROVE
+        return p
+
+    monkeypatch.setattr(adapter, "run", m34)
+    done = session(adapter, PROMPTS[:1])
+    assert [p["proof_id"] for p in done["prove"]["proofs"]] == ["req-0"]
+    assert adapter.host("/io/proofs/req-0/full.sp1").is_file()
 
 
 def test_a_request_without_the_saved_root_is_a_warning(adapter: ModuleType) -> None:

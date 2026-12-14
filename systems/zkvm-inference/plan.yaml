@@ -81,15 +81,17 @@ checks:
   RUN: {command: "commit, prove", field: "run.json#/status, #/failure", evidence: {run: "2026-12-04-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
   MODEL: {command: "perturb, then commit and prove on W'", field: "controls C3, P1", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_c3_the_honest_proof_against_the_commitment_of_other_weights"}}
   PROMPT: {command: "verify on a changed prompt", field: "controls C2", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_c2_a_changed_prompt_token_is_refused"}}
-  REPLY: {command: "mutate_reply, verify", field: "controls C1", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_c1_a_changed_reply_token_is_refused"}}
+  REPLY: {command: "verify on a changed reply", field: "controls C1", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_c1_a_changed_reply_token_is_refused"}}
   VERIFY: {command: "verify with no GPU and no model file", field: "reverify/verify-trace", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_verify_accepts_the_honest_proof"}}
   FIDELITY: {command: "none beyond the accepted replies", field: "board row checks.fidelity, from the rung's fidelity run records and top-token scores (§7.3)", evidence: {test: "harness/tests/unit/test_checks.py::test_fidelity_from_the_rung_records"}}
 # slowest stored, 2026-12-04 (v0.1.0's sessions, the only stored calls): commit 9.9 s, prove
 # 13109.4 s, verify 0.1 s in the session and 0.4 s on verifier-cpu-hosted. Build B's prove is
 # projected at about 500 s for five requests (M34's 66.6 s a proof, the key's set-up of 12.3 s and
 # the generation added), but the limit stays at 3 times the stored call until a build B call is
-# stored. perturb and mutate_reply are not timed in the stored records: perturb reads and writes
-# GPT-2's integer file in Python, as v0.1.0's did, and mutate_reply edits one token.
+# stored. perturb is not timed in the stored records: it reads and writes GPT-2's integer file in
+# Python, as v0.1.0's did. The adapter has no mutate_reply: C1 changes the reply in the verify
+# call (README.md). `iproofs plan check` still asks a limit for it in a job that runs C1
+# (plan.py), so it has one, never used.
 time_limits_s:
   prover-h200-hosted: {info: 600, setup: 600, commit: 600, prove: 39600, verify: 600, perturb: 1800, mutate_reply: 60}
   verifier-cpu-hosted: {verify: 600, mutate_reply: 60}
