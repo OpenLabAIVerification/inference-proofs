@@ -9,7 +9,7 @@ from zkvm_fixtures import SYSTEM, load, run_step
 
 from iproofs.provenance import dockerfile_problems
 
-COMMIT = "b428baf966918c88d967ab99ba1d1b359343deef"
+COMMIT = "a9c634a314c826981f11b99a77555dcd75c5550e"
 
 
 @pytest.fixture
@@ -24,17 +24,23 @@ def test_dockerfile_rules() -> None:
 
 def test_upstream_pinned_and_checked() -> None:
     """INV-ADAPTER-2: the fetch stage adds the pin and checks it with `git rev-parse HEAD`;
-    B4: nothing after the fetch stage edits upstream source; the programs are placed by upstream's
-    own script and the built command must name the recorded program."""
+    B4: nothing after the fetch stage edits upstream source; the recorded programs are checked by
+    upstream's own script, the whole request's guest is the recorded file, and the built command
+    must print the recorded program's line (scripts/m20-gpu.sh L258-L268 at the pin)."""
     dockerfile = (SYSTEM / "Dockerfile").read_text()
     assert f"zkvm-inference.git#{COMMIT}" in dockerfile
     assert f'test "$(git -C /src rev-parse HEAD)" = {COMMIT}' in dockerfile
     build = dockerfile.split("FROM fetch", 1)[1]
     assert "patch" not in build
     assert "sed -i" not in build
-    assert "scripts/place-programs.sh" in build
-    assert "SP1_SKIP_PROGRAM_BUILD=true" in build
-    assert "intgpt2-sp1 program | grep -q" in build
+    assert "scripts/place-programs.sh --check" in build
+    assert "SP1_SKIP_PROGRAM_BUILD=true CARD_ARCH=sm_90" in build
+    assert "--features card,cuda" in build
+    place = "cp programs/tensor-model-guest crates/tensor-model-guest/target/elf-compilation/"
+    assert place in build
+    assert "/usr/local/bin/tensor model-program > /opt/zkvm-inference/model-program.txt" in build
+    assert 'grep -q "^RESULT model_program bytes=$(sed -n' in build
+    assert "tensor-model-verify program" in build
     assert "strace=" in dockerfile  # STANDARD.md §6.4
 
 
@@ -59,5 +65,6 @@ def test_info(adapter: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     assert out["optional_subcommands"] == ["perturb"]
     assert (out["adapter_commit"], out["adapter_dirty"]) == ("a" * 40, False)
     names = [i["name"] for i in out["image_inputs"]]
-    assert names == ["zkvm-inference", "rust-1.99.0", "protoc-29.4", "sp1-gpu-server-6.10.0",
-                     "numpy-2.5.5", "safetensors-0.8.0"]  # fmt: skip
+    assert names == ["zkvm-inference", "rust-1.99.0", "succinct-rust-1.96.0-64bit-v3",
+                     "protoc-29.4", "sp1-gpu-server-6.10.0", "numpy-2.5.5",
+                     "safetensors-0.8.0"]  # fmt: skip

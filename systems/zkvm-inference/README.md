@@ -1,18 +1,21 @@
 # zkvm-inference adapter
 
 [zkvm-inference](https://github.com/darshankabariya/zkvm-inference) proves that the integer version of a model
-gave this reply to this prompt under greedy decoding. The model runs as an ordinary Rust program inside SP1, an
-unmodified general-purpose zkVM, with every matrix product checked in the guest program. A verifier with no GPU and no
-weights checks the proof. This adapter runs it on Level 1's GPT-2 rung, workload `l1-gpt2-p512-o512`. Upstream is
-licensed MIT or Apache-2.0
-([`LICENSE-MIT`](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/LICENSE-MIT),
-[`LICENSE-APACHE`](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/LICENSE-APACHE)).
+gave this reply to this prompt under greedy decoding. This adapter runs its build B, the design of upstream's
+`v0.2.0`, on Level 1's GPT-2 rung, workload `l1-gpt2-p512-o512`. In build B, upstream's own prover commits to every
+value of the model's forward pass and proves its tensor work on a GPU; a program inside SP1 6.10.0 verifies that
+tensor proof; and SP1 proves the program's run. A verifier with no GPU and no weights checks the one SP1 proof
+([README.md L5-L8](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/README.md#L5-L8)).
+Upstream is licensed MIT or Apache-2.0
+([`LICENSE-MIT`](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/LICENSE-MIT),
+[`LICENSE-APACHE`](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/LICENSE-APACHE)).
 
-Upstream is pinned at `b428baf966918c88d967ab99ba1d1b359343deef`, the merge commit of upstream's pull request #38,
-which tracks the two guest programs the build needs (`programs/`). Every link below is at that commit, except two
-records added upstream after it, at `124c4885255a04ddef09c5b463dfc9f2e4acb21d` (`crates/`, `convert/` and `programs/`
-are the same there). The adapter, the claim card and `properties.yaml` were audited against that commit on
-2026-12-03: [`AUDIT.md`](AUDIT.md).
+Upstream is pinned at `a9c634a314c826981f11b99a77555dcd75c5550e`, the commit its `v0.2.0` is to be tagged at. If
+the tag lands on another commit, the pin moves to the tag's commit. Every link below is at the pin. The program it
+proves is the one `crates/tensor-model-verifier/program.txt` records, M33's: 1,609,104 bytes, SHA-256
+`cfcd7e44bc340490cee9daffe626df9312637825541123dbccf5200355706052`, verifying key hash
+`0x0010a84d68c8c0610a48cdcc2e4c2a20bf4a1e4bfde1d0303bca4450fbeef3d3`. The adapter for v0.1.0, pin `b428baf`, was
+audited on 2026-12-03 ([`AUDIT.md`](AUDIT.md)), and that file lists what changed since then.
 
 ## Subcommands and upstream calls
 
@@ -20,10 +23,10 @@ are the same there). The adapter, the claim card and `properties.yaml` were audi
 |---|---|
 | `info` | none |
 | `setup` | none. Everything the steps need depends on the weights, so `commit` makes it. A session that reuses a setup restores `/io/state` after `setup` and refuses one that holds files (`harness/src/iproofs/setups.py`) |
-| `commit` | `python3 -m intgpt2.convert --model /models/model.safetensors --config /models/config.json --calibration <convert>/calibration/calibration.tokens.txt --out /io/state/gpt2-int.bin --report /io/state/gpt2-int.bin.report.json`, as [`scripts/m1-setup.sh` L91-L92](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/scripts/m1-setup.sh#L91-L92) calls it, recording the SHA-256 of the two files it read in `/io/state/converted.json`; then `intgpt2 commit --weights /io/state/gpt2-int.bin`, which prints the model commitment, the SHA-256 of the integer weights file ([INTEGRATION.md L64-L68](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L64-L68)). With `setup_state` (a reused setup), the restored `/io/state` must hold the file converted from these model files, and it must hash to the setup's commitment; nothing is converted |
-| `prove` | first, for every request `i`, between the marks `generation.start` and `generation.end` (§4.3): `intgpt2 make-request --weights W --tokens /io/work/prompt-i.txt --id ri --prompt 512 --new 512`; then, a request at a time: `intgpt2 witness --weights W --request /io/work/request-i.txt --out /io/work/hints.bin`, then `intgpt2-sp1 prove --prover cuda --weights W --request /io/work/request-i.txt --hints /io/work/hints.bin --proof /io/proofs/.tmp-req-i/reply.proof` ([INTEGRATION.md L83-L90](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L83-L90); [crates/README.md L359-L390](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/crates/README.md#L359-L390)). The environment carries the three SP1 settings of upstream's recorded proving configuration: `SP1_WORKER_VERIFY_INTERMEDIATES=false SP1_WORKER_USE_FIXED_PK=true SP1_WORKER_NUM_CORE_WORKERS=8` ([INTEGRATION.md L130-L138](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L130-L138)). The first turns off SP1's check of each shard proof inside the prover; the final proof is still verified there and by `verify`. `TMPDIR` is `/io/work/tmp` (see [Machine needs](#machine-needs)) |
-| `verify` | `intgpt2-verify --proof <proof_dir>/reply.proof --request /io/verify/request.txt --commitment <commitment_id>`. The request file is written from the harness's prompt, claimed reply and commitment ([INTEGRATION.md L142-L152](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L142-L152)) |
-| `perturb` (§6.2) | the converter (as in `commit`) on W and on W′, and `intgpt2 commit` on both integer files. See [The MODEL check's weight change](#the-model-checks-weight-change-perturb) |
+| `commit` | `python3 -m intgpt2.convert --model /models/model.safetensors --config /models/config.json --calibration <convert>/calibration/calibration.tokens.txt --out /io/state/gpt2-int.bin --report /io/state/gpt2-int.bin.report.json`, upstream's converter, unchanged since v0.1.0; then `tensor model-root /io/state/gpt2-int.bin`, which checks the file against GPT-2 124M's description, prints `R` and the file's SHA-256 `H`, and saves `R`'s tree beside the file as `gpt2-int.bin.r`, about 1 GiB, where each request reads it back ([INTEGRATION.md L54-L63](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/INTEGRATION.md#L54-L63)). The adapter requires the printed description to be GPT-2 124M's (SHA-256 `0f71adab…0e426`) and `H` to equal the file's own SHA-256. With `setup_state` (a reused setup), the restored file's `R` must be the setup's commitment; nothing is converted |
+| `prove` | first, for every request `i`, between the marks `generation.start` and `generation.end` (§4.3): `tensor model-request W /io/work/prompt-i.txt ri 512 512`, which writes the integer model's greedy reply into a request file ([crates/README.md L1165](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/crates/README.md#L1165)); then, a request at a time, `tensor card-prove W /io/work/request-i.txt 28 /io/work/full.proof /io/work/full.claim` and `tensor card-sp1-prove W /io/work/full.claim /io/work/full.proof /io/proofs/.tmp-req-i/full.sp1 cuda` ([INTEGRATION.md L65-L72](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/INTEGRATION.md#L65-L72); [crates/README.md L980-L986](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/crates/README.md#L980-L986)). `prove` stops unless `card-sp1-prove` prints `public_values_equal_claim_C_description=true`, deletes the tensor proof and the claim, which stay with the prover (INTEGRATION.md L74), and releases `full.sp1`. It sets no SP1 variable. `TMPDIR` is `/io/work/tmp` for `card-sp1-prove` (see [Machine needs](#machine-needs)) |
+| `verify` | `tensor-model-verify --proof <proof_dir>/full.sp1 --request /io/verify/request.txt --root <commitment_id>` ([INTEGRATION.md L79-L89](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/INTEGRATION.md#L79-L89)). The request file is written from the harness's prompt and claimed reply, with `H` from `commitment.txt` on its `commitment` line. The verifier prints that line and does not compare it ([main.rs L10-L14](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/crates/tensor-model-verifier/src/main.rs#L10-L14)); `R` is what binds the weights |
+| `perturb` (§6.2) | the converter (as in `commit`) on W and on W′. See [The MODEL check's weight change](#the-model-checks-weight-change-perturb) |
 
 Not built:
 - `logprobs`. llama.cpp cannot load the committed file, so KL prints "not measured".
@@ -31,200 +34,203 @@ Not built:
 
 ## Verdict mapping
 
-The verifier prints its verdict, `VERIFIED` or `REFUSED` with a word and the reason, and exits 0, 1, or 2 if it
-could not start ([crates/README.md L404-L425](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/crates/README.md#L404-L425)). The adapter reads the
-verdict from the first line of standard output that is `VERIFIED` or starts with `REFUSED `: nothing before it
-comes from the proof file, and a reason can quote the file over more than one line. `raw_last_line` is the last
-line, cut to the schema's 4,096 characters.
+The verifier's last line is `VERIFIED`, or `REFUSED` with a word and the reason. It exits 0 on `VERIFIED`, 1 on
+`REFUSED`, and 2 if it could not start
+([main.rs L22-L24](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/crates/tensor-model-verifier/src/main.rs#L22-L24)).
+The adapter reads the verdict from the first line of standard output that is `VERIFIED` or starts with `REFUSED `.
+Nothing before it comes from the proof file, and a reason can quote the file over more than one line.
+`raw_last_line` is the last line, cut to the schema's 4,096 characters.
 
 | Exit | Verdict line | Verdict |
 |---|---|---|
 | 0 | `VERIFIED` | `accept` |
-| 1 | `REFUSED <word>: ...`, where the word is `file`, `version`, `kind`, `shape`, `program`, `exit-code`, `public-values`, `proof`, `not-a-claim`, `claim-mode`, `claim-commitment`, `claim-semantics`, `claim-prompt`, `claim-reply` or `claim-requests` ([INTEGRATION.md L155-L156](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L155-L156)) | `reject` |
-| 1 | `REFUSED request: ...` (the request file names another commitment than `--commitment`; only the adapter writes it) | `invalid_call` |
+| 1 | `REFUSED <word>: ...`, where the word is `file`, `version`, `kind`, `shape`, `program`, `exit-code`, `public-values`, `proof`, `not-a-claim`, `claim-version`, `claim-mode`, `claim-root`, `claim-semantics`, `claim-requests`, `claim-prompt`, `claim-reply` or `description` ([lib.rs L136-L160](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/crates/tensor-model-verifier/src/lib.rs#L136-L160)) | `reject` |
 | 2 | could not start (for example, no proof file) | `invalid_call` |
 | other | anything else | the adapter exits non-zero (no verdict guessed) |
 
-`tests/fixtures/verifier` has a real output for each row except the last, captured on upstream's release proof
-of GPT-2 124M, and one refusal whose reason runs over two lines. Its README has the commands.
+Build B's verifier has no `request` word: the first design's `REFUSED request`, which the adapter read as
+`invalid_call`, is gone, because `H` is not compared. `tests/fixtures/verifier` holds the real verifier's output for
+each row but the last. It was captured on 14 Dec 2026 on M34's proof, the proof `INTEGRATION.md` gives (L106), with
+`tensor-model-verify` built at the pin. Its README has the commands.
 
 ## Commitment, verifier files and prover files
 
-- **`commitment_id`.** The 64 hex digits that `intgpt2 commit` prints: the SHA-256 of the integer weights file.
-- **`verifier_files`.** `commitment.txt`, which holds that commitment and the semantics identifier `intgpt2-v1`.
-  `verify` checks the file against `commitment_id`; the verifier itself needs nothing else.
-- **`prover_files`.** The integer weights file, 128,057,104 bytes for GPT-2 124M on upstream's development machine
-  (measured upstream).
-- **Proof directory.** One part, `reply.proof` (about 1.28 MB, measured upstream), read whole by the verifier.
+- **`commitment_id`.** `R`, the 64 hex digits `tensor model-root` prints: the root of the tensor commitment to the
+  integer weights file
+  ([SPEC-0001 L165-L174](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/specs/SPEC-0001-claim.md#L165-L174)).
+  For upstream's GPT-2 124M file it is `96361072…5e687777`, and `H` is `9143b1e2…d93500a`, v0.1.0's commitment
+  (measured on the laptop with `tensor model-root`, 14 Dec 2026).
+- **`verifier_files`.** `commitment.txt`, which holds `R`, `H`, the semantics identifier `intgpt2-v1` and the
+  description's SHA-256. `verify` checks the file against `commitment_id`. The verifier needs nothing else: it
+  holds GPT-2 124M's description itself.
+- **`prover_files`.** The integer weights file, 128,057,104 bytes, and `R`'s tree beside it, about 1 GiB
+  (INTEGRATION.md L63).
+- **Proof directory.** One part, `full.sp1`, read whole by the verifier: 1,276,795 bytes for M34's proof (measured
+  upstream, INTEGRATION.md L106).
 
 The converter uses floating point, so another machine may write a file that differs in a few integers, with
-another commitment
-([INTEGRATION.md L70-L72](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L70-L72)).
-Every step of a session reads the file `commit` wrote, so a session is consistent with itself.
+another `H` and another `R`. Every step of a session reads the file `commit` wrote, so a session is consistent with
+itself.
 
 ## Values for `system.yaml`
 
 - `granularity: request`, `tokens_covered: prompt_plus_output`. One proof per request, covering its prompt and its
-  512 reply tokens.
+  512 reply tokens ([SPEC-0001 L28-L37](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/specs/SPEC-0001-claim.md#L28-L37)).
 - `incremental_proofs: true`, `steady_boundary: first_proof`, `steady_approximate: false`. Requests are proved one
-  after another, and each proof is released when its `prove` call ends.
+  after another, and each proof is released when its two calls end.
 - `deterministic_proofs: false`. Upstream does not state whether two proofs of one request are equal.
 - `verify_reads: all`. The one part is read whole.
-- `forbidden_flags: --any-program, --unchecked`. "Two options and a command exist only for the tests of the
-  verifier, which must refuse what they make"
-  ([crates/README.md L392-L394](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/crates/README.md#L392-L394)).
-  The adapter passes neither and refuses a call that carries one before it starts
-  (STANDARD.md §13, weakening flags). The command, `prove-elf`, is not a flag, and the adapter never calls it.
-  No weakened-prover control is registered: with honest inputs, `--unchecked` gives an ordinary proof.
+- `forbidden_flags: --any-program, --unchecked`. These are the first design's options that exist only for the
+  verifier's tests
+  ([crates/README.md L414-L416](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/crates/README.md#L414-L416)).
+  Build B's commands have none. `tensor-model-verify` takes `--proof`, `--request`, `--root` and `--description`
+  ([main.rs L33](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/crates/tensor-model-verifier/src/main.rs#L33)),
+  and the adapter never passes `--description`. The adapter still refuses a call that carries one of the two flags.
 
 ### One proof per request
 
-Upstream can prove a batch of 1 to 256 requests in one proof
-([INTEGRATION.md L96-L103](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L96-L103)).
-This adapter proves one request a proof, because:
-- a proof entry has one `request_index` (`schema/adapter-out/1.schema.json`);
-- `verify` takes one prompt and one reply;
-- the harness times each proof's release on its own;
-- upstream finds that batching full requests gains little: 1.11 times less prover gas each for two requests of
-  512 + 512 in SP1's executor (derived upstream; same link).
+Build B's guest takes a batch of one
+([INTEGRATION.md L88-L89](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/INTEGRATION.md#L88-L89)).
+`prove` refuses a batch size other than 1.
 
 ## Image and toolchain versions
 
-All versions are upstream's own: Rust 1.99.0, as `scripts/m5-gpu-setup.sh` installs it; protoc 29.4; SP1's GPU
-server 6.10.0, SHA-256 checked; SP1 6.10.0 through `crates/sp1/Cargo.lock`; NumPy 2.5.5 and safetensors 0.8.0, from
-`convert/uv.lock`. Every download is pinned: by SHA-256 in `inputs.lock`, through a `Cargo.lock`, or, for the
-Ubuntu packages, at an exact version (PIN-5).
+- Rust 1.99.0, as v0.1.0's image had it.
+- SP1's toolchain `succinct-1.96.0-64bit-v3`, the one SP1 6.10.0 installs, to build the two guests the image does
+  not take from `programs/`: `tensor-guest` and `tensor-full-guest`. `tensor-host` embeds all three at compile
+  time. The third guest, `tensor-model-guest`, the one a proof is about, is upstream's tracked
+  `programs/tensor-model-guest`, checked against `program.txt` by `scripts/place-programs.sh --check`. After the
+  build, `tensor model-program` must print `program.txt`'s bytes, SHA-256 and verifying key hash, and
+  `tensor-model-verify program` must print `program.txt` itself.
+- protoc 29.4.
+- SP1's GPU server 6.10.0, with its SHA-256 checked.
+- SP1 6.10.0, through the crates' `Cargo.lock`.
+- NumPy 2.5.5 and safetensors 0.8.0, from `convert/uv.lock`.
+- CUDA 12.9's base, with the card's code built for `sm_90`, the H200's.
 
-## CPU binding
-
-Upstream gives no binding advice beyond the number of SP1's core workers (8), and the harness's binding is used as
-it is. Upstream finds the CPUs matter
-([INTEGRATION.md L204-L206](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L204-L206)).
+Every download is pinned: by SHA-256 in `inputs.lock`, through a `Cargo.lock`, or, for the Ubuntu packages, at an
+exact version (PIN-5). The build runs with no network.
 
 ## Deviations from upstream's measuring setup
 
-- **The machine.** Upstream measured on one NVIDIA L40S, in a container allowing 40.96 CPUs; `prover-h200-hosted`
-  binds 15 CPUs on an H200 (see [Expected run times](#expected-run-times)).
-- **The guest programs.** They are not built here: upstream's `programs/` files, checked against `program.txt` by
-  `scripts/place-programs.sh`, with `SP1_SKIP_PROGRAM_BUILD=true`. This is upstream's documented route without
-  SP1's toolchain ([programs/README.md](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/programs/README.md)).
-  The build then requires `intgpt2-sp1 program` to name the recorded file.
-- **The converter's Python.** Upstream's converter runs under the image's Python 3.12, with the NumPy and safetensors
-  wheels unpacked beside it; upstream makes a uv environment with Python 3.14 and the `float` extra instead
-  ([scripts/m1-setup.sh L59](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/scripts/m1-setup.sh#L59)).
-  The converter needs NumPy and, to read the model, safetensors
-  ([floatmodel.py L16](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/convert/intgpt2/floatmodel.py#L16));
-  the extra's PyTorch and transformers serve upstream's float reference, which the adapter does not run.
-- **The base image.** CUDA 12.9 (that of `systems/sash`), where upstream needs 12.8 or newer.
-- **`TMPDIR`.** `/io/work/tmp`, where upstream's `scripts/m5-gpu-run.sh` leaves it unset, so that SP1 uses `/tmp`
-  (see [Machine needs](#machine-needs)).
+- **The CPU target.** Upstream's `scripts/m20-gpu.sh` builds `tensor` on the proving machine for its own CPU
+  (`-C target-cpu=native`), so that SP1's field has its packed form there
+  ([BUILDING.md L605-L608](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/BUILDING.md#L605-L608)).
+  The image is built once, on the images workflow's runner, for `x86-64-v3`. That target runs on every hosted CPU
+  and on the runner, where the build runs its own checks. SP1's field is then packed for AVX2, not for the AVX-512
+  that the hosted Xeons have. What this costs is not measured; the rehearsal measures it. `x86-64-v4` is the other
+  choice, and it is open for the owner and the maintainers.
+- **The guest programs.** `tensor-model-guest` is upstream's tracked file, as `m20-gpu.sh` places it from a bundle.
+  The two smaller guests are built in the image with SP1's toolchain, as upstream's `scripts/m20-bundle.sh` builds
+  them. Only `tensor-model-guest`'s hash is in a proof.
+- **The converter's Python.** As in v0.1.0's image: Python 3.12, with the NumPy and safetensors wheels unpacked
+  beside it.
+- **`TMPDIR`.** `/io/work/tmp` (see [Machine needs](#machine-needs)).
 
 ## Machine needs
 
-- **The GPU.** SP1 6.10.0 starts its GPU server with `CUDA_VISIBLE_DEVICES=0`, whatever the prover inherits
-  (sp1-cuda 6.10.0, `src/server.rs` L38). So `prove` refuses to start when another GPU is bound: a hosted run binds
-  GPU 0 (`--gpu 0`). In a container, the bound GPU is device 0.
-- **`/dev/shm`.** On x86-64 Linux, SP1's executor keeps the guest's memory in `/dev/shm`. Upstream's set-up refuses
-  a machine with less than 4 GiB there, an estimate
-  ([scripts/m5-gpu-setup.sh L19-L23](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/scripts/m5-gpu-setup.sh#L19-L23)).
-  A container needs that much; Docker gives 64 MiB unless `--shm-size` is passed.
-- **`/tmp`.** SP1 6.10.0 writes its native executor into the temporary folder (`TMPDIR`, else `/tmp`) and runs it
-  from there
-  ([sp1-findings.md L1441-L1458](https://github.com/darshankabariya/zkvm-inference/blob/124c4885255a04ddef09c5b463dfc9f2e4acb21d/research/evidence/sp1-findings.md#L1441-L1458)),
-  and Docker mounts `--tmpfs` with `noexec` unless told otherwise. So `prove` sets `TMPDIR` to `/io/work/tmp`, as
-  the `deepprove` and `flashprove` adapters place theirs under `/io`.
-- **The verifier** needs no GPU: 0.36 s for this proof on a laptop (measured upstream, one run).
+- **The GPU.** SP1 6.10.0 starts its GPU server with `CUDA_VISIBLE_DEVICES=0`, whatever the prover inherits. So
+  `prove` refuses to start when another GPU is bound: a hosted run binds GPU 0. In a container, the bound GPU is
+  device 0.
+- **`/dev/shm`.** SP1's executor keeps the guest's memory in `/dev/shm`. The hosted H200 machines of 4 Dec 2026 had
+  2,144,787,095,552 to 3,117,615,976,448 bytes there (measured, `preview/zkvm-inference/slot-*/manifest.json`).
+- **`/tmp`.** SP1 6.10.0 writes its native executor into the temporary folder and runs it from there. So
+  `card-sp1-prove` gets `TMPDIR=/io/work/tmp`, as v0.1.0's `prove` did on the hosted machines.
+- **Memory.** M34's request peaked at 33,417 MB on the card and 38,289 MB resident on the host (measured upstream,
+  [M34-h200.md L52](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/research/runs/M34-h200.md#L52)).
+- **The verifier** needs no GPU and no weights: 0.026 s for M34's proof on upstream's laptop (measured upstream,
+  INTEGRATION.md L107).
 
 ## Expected run times
 
-**What upstream measured, for one request of 512 + 512 on GPT-2 124M** (one NVIDIA L40S, a container allowing
-40.96 CPUs, SP1's released GPU server and the three settings above, 28 Nov 2026):
-- proving: 2,466.357 s;
-- key set-up: about 11 s more;
-- peak resident memory of SP1's GPU server: 32,781,357,056 bytes;
-- GPU memory: at most 27,347 MiB;
-- proof: 1,276,763 bytes.
+**What upstream measured, for one request of 512 + 512 on GPT-2 124M** (M34: one H200, 15 CPUs of a Xeon Platinum
+8468, 13 Dec 2026, one proof;
+[INTEGRATION.md L93-L118](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/INTEGRATION.md#L93-L118)):
+- the tensor proof, its witness included: 39.508 s. Of that, the witness took 12.515 s, and making `R` took 17.149 s;
+- SP1's compressed proof: 27.048 s;
+- in all: 66.556 s;
+- SP1's set-up of the key: 12.313 s more, outside the 66.556 s.
 
-All measured upstream, one proof
-([INTEGRATION.md L162-L181](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L162-L181)).
+All are measured upstream. INTEGRATION.md derives 4,821 times the benchmark's serving time of 9 Dec 2026, asserted
+there as 0.013806 GPU-seconds a reply.
 
-**One request of the rung through this adapter's entrypoint** (one rented NVIDIA H200, the Dockerfile's steps run
-natively, the prover bound to 15 CPUs as `prover-h200-hosted` binds them, 2 Dec 2026; measured, one run,
-[record](https://github.com/darshankabariya/zkvm-inference/blob/124c4885255a04ddef09c5b463dfc9f2e4acb21d/research/runs/adapter-rehearsal.md)):
-- `prove`: 2,680.421 s, of which the phase `proving` took 2,653.367 s; the proof is 1,276,763 bytes;
-- `verify`: `accept` in 0.217 s on a CPU, and strace shows no weights file opened;
-- the reply equals the one made on a laptop at all 512 positions, and `perturb` gave the laptop's two digests;
-- `/dev/shm`: 3.34 GiB at the sampled peak (sampled every 15 s).
+**What a session here would add or remove** (projected, not run):
+- Each `card-sp1-prove` call sets up the key again, about 12.3 s.
+- `R` is read back from the tree `commit` saved, not made, which may save up to the 17.149 s of making it.
+- Each reply is made first, between the marks: 81.7 to 94.9 s for five replies in v0.1.0's sessions (measured,
+  `preview/zkvm-inference/slot-*/run.json`). Build B's `model-request` runs the same integer model's greedy loop.
 
-**A session of five requests on `prover-h200-hosted` has not been run.** At that rate it would take about
-3.7 GPU-hours of proving, about 20 USD at 5.345 USD per GPU-hour, under the session cap of 40 USD (projected
-from one request).
+So the proving time per reply is between about 62 s and 79 s, and with generation, between about 80 s and 97 s
+(projected, from M34's parts and v0.1.0's generation of 18.03 s a reply). Against the 0.013806 GPU-seconds above,
+that is a proving multiple of about 4,500 to 5,700 times and a total multiple of about 5,800 to 7,000 times
+(projected). The held time between calls is not in these. The benchmark's own run decides the row's figures.
 
 ## Level 1
 
 ### The reply (§2)
 
-`make-request` writes the integer model's own greedy reply. A reply that is not exactly it makes the guest stop,
-with no proof ([INTEGRATION.md L79-L81](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L79-L81)).
-An end token (50256) does not stop it, and the statement covers every one of the 512 reply tokens
-([SPEC-0001 L34-L35](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/specs/SPEC-0001-claim.md#L34-L35)).
+`model-request` writes the integer model's own greedy reply. The statement covers every reply token, and an end
+token (50256) does not shorten it
+([SPEC-0001 L36-L37](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/specs/SPEC-0001-claim.md#L36-L37)).
 `prove` makes every reply before the first proof, between the marks `generation.start` and `generation.end`
-(§4.3), so the harness times generation itself. Each release after the marks is one request's witness and proof.
+(§4.3), so the harness times generation itself. Each release after the marks is one request's tensor proof and SP1
+proof.
 
 ### P1 (§6.2)
 
 The harness hands `prove` the honest state of `commit` with `/models` = W′.
 1. `prove` hashes `/models` and finds it is not what `commit` converted.
-2. It converts W′ into `/io/work/other-gpt2-int.bin` and proves with that.
-3. The proof's claim names W′'s commitment, so `verify` against W's commitment refuses it (`claim-commitment`).
+2. It converts W′ into `/io/work/other-gpt2-int.bin`, makes its `R′` with `card-prove`, and proves with that file.
+3. The proof's claim holds `R′`, so `verify` against W's `R` refuses it (`claim-root`).
 
 `prove` warns of both steps; it does not refuse.
 
 ### The MODEL check's weight change (`perturb`)
 
-The level's change (`levels/L1.yaml`, `systems.zkvm-inference.model_change`), on a CPU:
+The level's change (`levels/L1.yaml`, `systems.zkvm-inference.model_change`) is v0.1.0's, on a CPU. The converter
+is unchanged since then.
 1. Take row 0 of block 0's integer attention matrix: column 0 of `h.0.attn.c_attn.weight`, since the converter
    quantises the transpose.
 2. In that row, find the entry whose int8 code moves by one, toward zero, in the fewest F32 steps. The row's
-   largest entry is never moved, so the row's scale (its largest magnitude over 127) stays
-   ([convert.py L27-L32](https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/convert/intgpt2/convert.py#L27-L32)).
+   largest entry is never moved, so the row's scale (its largest magnitude over 127) stays.
 3. Write that one F32 value into a copy of `/models`.
 4. Convert W and W′ with upstream's converter. Exactly one byte of the two integer files may differ, by that code;
    otherwise `perturb` stops.
-5. The digests are the two files' commitments, as printed by `intgpt2 commit`.
-
-A run without `--level` gets the harness's generic change instead: one step of element 0 of the tensor whose
-name comes first among those of at least 1,024 elements, `h.0.attn.bias`. The converter never reads it, so W′
-has W's commitment: C3 stops ("mutated input is identical to the original") and P1's proof is accepted. The
-MODEL check needs the level's change.
+5. The digests are the two files' SHA-256 (`H`), which `tensor model-root` prints beside `R`.
 
 ### Fidelity
 
-At the pin, upstream's integer GPT-2 replies scored a mean of 238.7 of 512 matched leading tokens against a
-llama.cpp F32 reference, on this rung's 15 prompts, with this repository's `ref-fidelity` entrypoint and
-`iproofs.fidelity` (measured by upstream's maintainer on a laptop, n = 15). It is not a fidelity run of this
-project, and it does not count.
+The integer model is v0.1.0's: the same converter and the same file, whose `H` is v0.1.0's commitment. Build B
+proves it under the same semantics, `intgpt2-v1`
+([INTEGRATION.md L24-L26](https://github.com/darshankabariya/zkvm-inference/blob/a9c634a314c826981f11b99a77555dcd75c5550e/INTEGRATION.md#L24-L26)).
+The new run's replies decide the row's Fidelity.
 
 ## Open items
 
-- **The image is built and has run nothing.** The `images` workflow built it on 2026-12-04 (run 47231696372,
-  adapter commit `8877ec00`), and `system.yaml` pins its digest. No GPU has run it yet.
-- **No session has run through the harness.** One request ran through this entrypoint outside it (see
-  [Expected run times](#expected-run-times)).
-- **Level 1.** This change adds no entry to `levels/L1.yaml` or to the workload's `systems` list; that entry is a
-  separate commit.
+- **The image is not built.** `system.yaml` and `Dockerfile.adapter` carry the all-zero digest until the
+  maintainers' `images` workflow builds the image and prints its digest. The identity is theirs to replace too.
+- **No build B session has run through the harness**, and neither has an H200 rehearsal of this entrypoint.
+- **The CPU target** (see [Deviations](#deviations-from-upstreams-measuring-setup)).
 
 ## Tests
 
-`uv run pytest systems/zkvm-inference/tests` runs on a CPU: every upstream process is `tests/zkvm_stub.py`, and
-`tests/fixtures/verifier` holds the real verifier's own output (see [Verdict mapping](#verdict-mapping)).
-`uv run iproofs level check` passes.
+`uv run pytest systems/zkvm-inference/tests` runs on a CPU. Every upstream process is `tests/zkvm_stub.py`, and
+`tests/fixtures/verifier` holds the real verifier's own output on M34's proof (see
+[Verdict mapping](#verdict-mapping)).
 
 ## Plan
 
-[`plan.yaml`](plan.yaml) is this system's plan (STANDARD.md §10): for each of the 20 figures of §4.2 and each of the six checks, the upstream command at the pin, the record field it fills and the evidence (a test or a stored run); the time limit of every call per profile (§10.2); and the campaign's jobs. `uv run iproofs plan check systems/zkvm-inference/plan.yaml` prints each limit beside the slowest stored call it guards, each job's cost and the campaign's total, and names every entry still empty. No paid job launches while an entry it rests on is empty (§13).
+[`plan.yaml`](plan.yaml) is this system's plan (STANDARD.md §10). It holds:
+- for each of the 20 figures of §4.2 and each of the six checks: the upstream command at the pin, the record field
+  it fills and the evidence (a test or a stored run);
+- the time limit of every call per profile (§10.2);
+- the campaign's three counted sessions of build B.
+
+`uv run iproofs plan check systems/zkvm-inference/plan.yaml --job session-1` passes. No paid job launches while an
+entry it rests on is empty (§13).
 
 - Sessions run on `prover-h200-hosted`; every timed verify runs on `verifier-cpu-hosted` (§6.4).
 - Generation is timed by the harness between the adapter's generation marks (§4.3).
-- Setup makes nothing: the commitment is the weights files' sha256, so setup output is deterministic.
+- Setup makes nothing. `R` is a Merkle root of the weights file, with no secret and no randomness, so setup output
+  is deterministic.
 - Each counted session keeps its proofs and commits W′ in the same job for P1.

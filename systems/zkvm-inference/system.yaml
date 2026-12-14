@@ -6,23 +6,30 @@ contract: "adapter/1"
 upstream:
   repo: "darshankabariya/zkvm-inference"
   url: "https://github.com/darshankabariya/zkvm-inference"
-  commit: "b428baf966918c88d967ab99ba1d1b359343deef"
-# STANDARD.md §11.1: built by the images workflow (run 47231696372) from adapter commit 8877ec00..., a clean
-# tree; public, so a hosted job pulls it by this digest.
+  commit: "a9c634a314c826981f11b99a77555dcd75c5550e"
+# FOR THE MAINTAINERS TO FILL IN (STANDARD.md §11.1; systems/README.md §6). Build B is a new prover
+# base: the images workflow builds systems/zkvm-inference/Dockerfile from a clean checkout of main,
+# pushes it, and prints the manifest digest to pin here as `base`; the adapter image
+# (Dockerfile.adapter, FROM that base) is then `image`. Until then both are the all-zero placeholder,
+# so the runner refuses every job, as this adapter's first commit did (16fd7823). The previous image,
+# sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c, is v0.1.0's (pin b428baf).
 image:
   repository: "ghcr.io/ai-verification-observatory/zkvm-inference"
-  digest: "sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
-# STANDARD.md §11.1: the prover base, the image its stored records ran, so they keep
-# counting together (§11.4)
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 base:
   repository: "ghcr.io/ai-verification-observatory/zkvm-inference"
-  digest: "sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
-# the row's prover identity, `iproofs identity` of its sessions (preview/zkvm-inference/slot-1)
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+# FOR THE MAINTAINERS TO REPLACE: the identity of the row's stored sessions, those of v0.1.0 (pin
+# b428baf, preview/zkvm-inference/slot-1). Build B's sessions have another (a new upstream commit and
+# base, §11.3); `iproofs identity RUN_DIR` of its first counted session prints it.
 identity:
   session: "legacy:sha256:6010bc9d129a10cf088756d85980752b6ddd721dadb009bef60056608f769071"
-# the W' model digest `perturb` reaches with the level's model change (§6.2)
+# the W' model digest `perturb` reaches with the level's model change (§6.2): the safetensors files
+# of W', which depend on the workload's model and on perturb, neither changed by build B (upstream's
+# GPT-2 converter, convert/intgpt2/convert.py, is the same file at b428baf and a9c634a)
 w_prime: "sha256:6def79d975344c11029d428a4a8587acd320815b1581db8889f27b3ac5e3554f"
-# l1-gpt2-p512-o512 (STANDARD.md §3.1): one proof per request (README.md §One proof per request)
+# l1-gpt2-p512-o512 (STANDARD.md §3.1): one proof per request; build B's guest takes a batch of one
+# (INTEGRATION.md L88 at the pin)
 workloads: ["l1-gpt2-p512-o512"]
 profile: "prover-h200-hosted"
 deterministic_proofs: false  # not stated upstream
@@ -31,8 +38,9 @@ incremental_proofs: true
 proofs:
   granularity: "request"
   tokens_covered: "prompt_plus_output"
-  # the verifier reads the one part, reply.proof, whole
+  # the verifier reads the one part, full.sp1 (SP1's compressed proof), whole
   verify_reads: "all"
-# options that exist only for the verifier's own tests (crates/README.md L392-L394 at the pin); the
-# adapter refuses a call that carries one
+# the first design's options that exist only for the verifier's own tests (crates/README.md L414-L416
+# at the pin). Build B's commands, as the adapter calls them, have none; the adapter still refuses a
+# call that carries one
 forbidden_flags: ["--any-program", "--unchecked"]

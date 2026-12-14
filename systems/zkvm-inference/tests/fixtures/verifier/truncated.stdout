@@ -1,4 +1,6 @@
-expected program: verifying key hash 0x00367bc866312a25d0d138a577695815130880f4ba811b03f1c12ae7b6dada82, guest file of 206464 bytes with sha256 7a0edb4884947c4f130abf306d0d6824838587b7113274ca730d7afe5b2b08ae, SP1 6.10.0
-expected claim: mode checked commitment 9143b1e2bce40eb7f9b9b18b75967a080bd59d6e7ee972e6bbb3901a8d93500a semantics intgpt2-v1 prompt 512 tokens reply 512 tokens
-proof file: 600000 bytes, sha256 66604927e56fb2566852d0eaa08c4f865e7a737b8d51a38292f794934ecbf9dd
+expected program: build B's guest of a whole request, verifying key hash 0x0010a84d68c8c0610a48cdcc2e4c2a20bf4a1e4bfde1d0303bca4450fbeef3d3, guest file of 1609104 bytes with sha256 cfcd7e44bc340490cee9daffe626df9312637825541123dbccf5200355706052, SP1 6.10.0
+expected claim: version 3 mode 2 root R 96361072cd714a5d92d06515d21a634db86b13127fc73b3372464f015e687777 semantics intgpt2-v1 prompt 512 tokens reply 512 tokens; 4162 bytes, sha256 7e53218f0efec1385ae9044d00ba3e3f39a27cc73b62df4955520cfa8c8fdec4
+expected description: GPT-2 124M's, descriptions/gpt2-124m.txt (built in), sha256 0f71adab7929bf10a3f51a5effdf0f4f54e27629003f5946b3007a0203a0e426
+not compared: the request file names the commitment H 9143b1e2bce40eb7f9b9b18b75967a080bd59d6e7ee972e6bbb3901a8d93500a (SHA-256 of the weights file), which build B's claim does not hold; that R and H are of one file is checked outside the proof
+proof file: 600000 bytes, sha256 f8ff1516e21a2d5efb277621966a32d1b0fe8527702e75f45347a89349dc10fe
 REFUSED file: not a proof file: io error: unexpected end of file

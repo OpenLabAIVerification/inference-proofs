@@ -24,7 +24,7 @@ SYSTEM = HERE.parent
 ROOT = SYSTEM.parents[1]
 REGISTRY = SchemaRegistry.from_tree(ROOT / "schema")
 FIXTURES = HERE / "fixtures" / "verifier"
-RUN_ID = "2026-12-01-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"
+RUN_ID = "2026-12-14-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"
 SHAPE = {"prompt_tokens": 512, "output_tokens": 512, "batch_size": 1, "batches_per_session": 5,
          "context_window": 1024}  # fmt: skip
 TENSOR = "h.0.attn.c_attn.weight"
