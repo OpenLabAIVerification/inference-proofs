@@ -17,12 +17,14 @@ image:
 base:
   repository: "ghcr.io/ai-verification-observatory/deepprove"
   digest: "sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
-# the row's prover identity is `iproofs identity` of its first session at this pin, named here
-# once it is stored; the previous pin's sessions do not count for this row (§11.3)
+# the row's prover identity, `iproofs identity` of its 2026-12-15 sessions at this pin
+# (preview/deepprove/slot-1 to slot-3, all three alike); the previous pin's do not count (§11.3)
+identity:
+  session: "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d"
 # the W' model digest `perturb` reaches with the level's model change (§6.2): the harness's model
 # digest of W' as weight_change.py writes it from the workload's files, computed on a CPU on
 # 2026-12-15 (row 2779 of h.0.mlp.c_proj.weight; DeepProve's own digest of model and config
-# sha256:6e6e5932); the probe's perturbed commitment must reach it
+# sha256:6e6e5932); the probe's and every session's perturbed commitment reached it
 w_prime: "sha256:4259536f444113d037514de422491a9fb05ec1c8e19286a8be23ce2fb94b94b8"
 # l1-gpt2-p512-o512 (STANDARD.md §3.1): 512 + 512 on GPT-2 124M, five requests a session, one
 # setup in commit, one worker call and one proof per request. README.md §Level 1 has the route.

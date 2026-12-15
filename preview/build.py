@@ -11,8 +11,8 @@ filled, STANDARD.md §5.1).
 
 `preview/zkvm-inference/` holds zkvm-inference's three sessions on the GPT-2 rung (slot-1 to
 slot-3, the 2026-12-04 jobs: slot-1 carries the merged control suite, every slot its CPU
-re-verify), `preview/deepprove/` DeepProve's three sessions on that rung (the 2026-12-08 jobs at
-upstream 0997976: slot-1 ran the control suite in its session, every slot its CPU re-verify)
+re-verify), `preview/deepprove/` DeepProve's three sessions on that rung (the 2026-12-15 jobs at
+upstream f79de43: slot-1 carries the merged control suite, every slot its CPU re-verify)
 and the setup record they loaded, and `preview/ref-serve/` the rung's serving ladder run. Each
 is a run directory as its job wrote it, without the proof bytes. `preview/fidelity/gpt-2/`
 holds the rung's fidelity run (the reference's replies, the controls' and the KL logs, §7).
@@ -30,10 +30,9 @@ build), read by nothing here.
    `<stem>-<slot>` (its directory, and `run_id` in run.json, manifest.json and each
    reverify*/reverify.json; nothing else in a record changes). The setup record goes to
    results/v1.0/sash/_setups/<setup id>/setup.json, byte for byte, so the digest the sessions
-   recorded still matches. The runs of `preview/ref-serve` and `preview/zkvm-inference` go in by
-   `iproofs results import`, in the order of their directory names. `preview/deepprove` is not
-   imported: DeepProve is off the site at Lagrange's request while they fix the worker's
-   quantization (2026-12-10). Each rung directory of
+   recorded still matches. The runs of `preview/ref-serve`, `preview/zkvm-inference` and
+   `preview/deepprove` go in by `iproofs results import`, in the order of their directory names,
+   and DeepProve's setup record beside them the same way. Each rung directory of
    `preview/fidelity` is copied to results/v1.0/fidelity/; the board scores the sessions now in
    the copy against it when it is built (§7.2, §7.3). Each rung directory of
    `preview/top-token` goes to results/v1.0/top-token/, where the board and
@@ -121,11 +120,11 @@ def place_sessions(tree: Path) -> list[str]:
     return ids
 
 
-IMPORTED = ("ref-serve", "zkvm-inference")
+IMPORTED = ("ref-serve", "zkvm-inference", "deepprove")
 
 
 def import_runs(tree: Path, iproofs: Any) -> list[str]:
-    """Each run directory of preview/ref-serve and preview/zkvm-inference,
+    """Each run directory of preview/ref-serve, preview/zkvm-inference and preview/deepprove,
     into the copy's results/v1.0 under the next free run id (`iproofs results import`: slot-1 to
     slot-3 take -1 to -3). A system's setup/setup.json, the record its sessions loaded, goes to
     results/v1.0/<system>/_setups/<setup id>/setup.json byte for byte, so the digest the

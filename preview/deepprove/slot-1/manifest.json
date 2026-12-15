@@ -10,19 +10,19 @@
         "hosted",
         "taskset",
         "-c",
-        "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
         "python3",
         "/opt/deepprove/entrypoint",
         "info",
         "/io/job.json",
         "/io/out.json"
       ],
-      "cpuset": "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
       "exit_code": 0,
       "gpus": "device=0",
-      "mems": "1",
+      "mems": "0",
       "network": "provider",
-      "started_at": "2026-12-08T18:40:33Z",
+      "started_at": "2026-12-15T11:25:25Z",
       "step": "info"
     },
     {
@@ -30,19 +30,19 @@
         "hosted",
         "taskset",
         "-c",
-        "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
         "python3",
         "/opt/deepprove/entrypoint",
         "setup",
         "/io/job.json",
         "/io/out.json"
       ],
-      "cpuset": "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
       "exit_code": 0,
       "gpus": "device=0",
-      "mems": "1",
+      "mems": "0",
       "network": "provider",
-      "started_at": "2026-12-08T18:40:33Z",
+      "started_at": "2026-12-15T11:25:25Z",
       "step": "setup"
     },
     {
@@ -50,19 +50,19 @@
         "hosted",
         "taskset",
         "-c",
-        "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
         "python3",
         "/opt/deepprove/entrypoint",
         "commit",
         "/io/job.json",
         "/io/out.json"
       ],
-      "cpuset": "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
       "exit_code": 0,
       "gpus": "device=0",
-      "mems": "1",
+      "mems": "0",
       "network": "provider",
-      "started_at": "2026-12-08T18:40:44Z",
+      "started_at": "2026-12-15T11:25:37Z",
       "step": "commit"
     },
     {
@@ -70,1343 +70,277 @@
         "hosted",
         "taskset",
         "-c",
-        "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
         "python3",
         "/opt/deepprove/entrypoint",
         "prove",
         "/io/job.json",
         "/io/out.json"
       ],
-      "cpuset": "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
       "exit_code": 0,
       "gpus": "device=0",
-      "mems": "1",
+      "mems": "0",
       "network": "provider",
-      "started_at": "2026-12-08T18:41:08Z",
-      "step": "prove"
-    },
-    {
-      "argv": [
-        "hosted",
-        "strace",
-        "-f",
-        "-y",
-        "--seccomp-bpf",
-        "-e",
-        "trace=open,openat,openat2",
-        "-o",
-        "/tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/verify/req-0-trace/strace.txt",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:00:12Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:00:27Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "strace",
-        "-f",
-        "-y",
-        "--seccomp-bpf",
-        "-e",
-        "trace=open,openat,openat2",
-        "-o",
-        "/tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/verify/req-1-trace/strace.txt",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:00:30Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "strace",
-        "-f",
-        "-y",
-        "--seccomp-bpf",
-        "-e",
-        "trace=open,openat,openat2",
-        "-o",
-        "/tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/verify/req-2-trace/strace.txt",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:00:48Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "strace",
-        "-f",
-        "-y",
-        "--seccomp-bpf",
-        "-e",
-        "trace=open,openat,openat2",
-        "-o",
-        "/tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/verify/req-3-trace/strace.txt",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:06Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "strace",
-        "-f",
-        "-y",
-        "--seccomp-bpf",
-        "-e",
-        "trace=open,openat,openat2",
-        "-o",
-        "/tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/verify/req-4-trace/strace.txt",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:24Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "mutate_reply",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:39Z",
-      "step": "mutate_reply"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:39Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:43Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "mutate_reply",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:44Z",
-      "step": "mutate_reply"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:44Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:48Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "mutate_reply",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:49Z",
-      "step": "mutate_reply"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:49Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:53Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "mutate_reply",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:54Z",
-      "step": "mutate_reply"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:54Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:58Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "mutate_reply",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:59Z",
-      "step": "mutate_reply"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:01:59Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:03Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "mutate_reply",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:04Z",
-      "step": "mutate_reply"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:04Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:08Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "mutate_reply",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:09Z",
-      "step": "mutate_reply"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:09Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:13Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "mutate_reply",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:14Z",
-      "step": "mutate_reply"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:14Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:18Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "mutate_reply",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:19Z",
-      "step": "mutate_reply"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:19Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:23Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:24Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:28Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:32Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:36Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:40Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:44Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:48Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:52Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:53Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:56Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:02:57Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:01Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:02Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:06Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:10Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:14Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:19Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:19Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:24Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:28Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:29Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:31Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "71,72,73,74,75,76,77,78",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "verify",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "71,72,73,74,75,76,77,78",
-      "exit_code": 0,
-      "gpus": null,
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:32Z",
-      "step": "verify"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "prove",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
-      "exit_code": 1,
-      "gpus": "device=0",
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:03:39Z",
-      "step": "prove"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "prove",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
-      "exit_code": 1,
-      "gpus": "device=0",
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:04:05Z",
-      "step": "prove"
-    },
-    {
-      "argv": [
-        "hosted",
-        "taskset",
-        "-c",
-        "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
-        "python3",
-        "/opt/deepprove/entrypoint",
-        "prove",
-        "/io/job.json",
-        "/io/out.json"
-      ],
-      "cpuset": "56,57,58,59,60,61,62,63,64,65,66,67,68,69,70",
-      "exit_code": 1,
-      "gpus": "device=0",
-      "mems": "1",
-      "network": "provider",
-      "started_at": "2026-12-08T20:04:31Z",
+      "started_at": "2026-12-15T11:26:05Z",
       "step": "prove"
     }
   ],
   "commitment": {
-    "commitment_id": "sha256:4d713c1a0e1802486460c212906e3e0dedab2170eb3adcd6b1360ea9aa190205",
+    "commitment_id": "sha256:f660935028dd863005cc02a8b9e86c05678346a965850e9c127aa3729032ee51",
     "prover_files": [
       {
-        "bytes": 9207004960,
-        "digest": "sha256:2e83b9588ddc5fa1b5390ea11c1127398a62ae8ad4f44047ae42f0b81ba889a7",
+        "bytes": 9241536384,
+        "digest": "sha256:4ac49e89d59f0cd29ad04994dfea9decc3fbd16ebc705203a2d61441a4f2dc1e",
         "name": "gpt2.pk"
       }
     ],
     "verifier_files": [
       {
-        "bytes": 48633,
-        "digest": "sha256:64f2c094bb67c5d604450bf7c902afcb1acfc88b698cc83b0d03cbebc2da6fb8",
+        "bytes": 42669,
+        "digest": "sha256:39512db7c5fae65a78b3faf806b3200174d1d0d57a458274e44198f1dbaa187f",
         "name": "gpt2.vk"
       },
       {
-        "bytes": 2059,
-        "digest": "sha256:3b99c98be4c8d420ed82c10a165c4433a451e2e5ea09c2c97ce38a2c2ce7fff7",
+        "bytes": 2081,
+        "digest": "sha256:3b961975cccd60bb55b31bac3e56b8e5309c81225e9a8512626b2b7ef4bf64db",
         "name": "commit.json"
       }
     ]
   },
   "control": false,
   "harness": {
-    "git_commit": "99fde2b67bc4d3e4b91cc53316d3b24e08ab29fd",
+    "git_commit": "17c31264a3c60f507bc76cbd1be88c4d335950f2",
     "git_dirty": false,
     "lock_digest": "sha256:65a347f185a7de70e162c0d4184fb6aa1a52e560ba34a75ecb1d4ce8838c4c30",
     "nonconforming": true,
     "version": "1.0.0"
   },
+  "identity": {
+    "base": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303",
+    "calls": {
+      "commit": [],
+      "prove": [
+        {
+          "argv": [
+            "/usr/local/bin/deep-prove-worker",
+            "--tensor-store",
+            "temporary",
+            "one-shot",
+            "--model",
+            "/models/model.safetensors",
+            "--model-format",
+            "safetensors",
+            "--tokenizer",
+            "/models/tokenizer.json",
+            "--config",
+            "/models/config.json",
+            "--max-new-tokens",
+            "512",
+            "--ignore-eos",
+            "--params",
+            "/io/state/params/gpt2",
+            "<request>"
+          ],
+          "cwd": "/io/state",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/state/tmp"
+          },
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/deep-prove-worker",
+            "--tensor-store",
+            "temporary",
+            "one-shot",
+            "--model",
+            "/models/model.safetensors",
+            "--model-format",
+            "safetensors",
+            "--tokenizer",
+            "/models/tokenizer.json",
+            "--config",
+            "/models/config.json",
+            "--max-new-tokens",
+            "512",
+            "--ignore-eos",
+            "--params",
+            "/io/state/params/gpt2",
+            "<request>"
+          ],
+          "cwd": "/io/state",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/state/tmp"
+          },
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/deep-prove-worker",
+            "--tensor-store",
+            "temporary",
+            "one-shot",
+            "--model",
+            "/models/model.safetensors",
+            "--model-format",
+            "safetensors",
+            "--tokenizer",
+            "/models/tokenizer.json",
+            "--config",
+            "/models/config.json",
+            "--max-new-tokens",
+            "512",
+            "--ignore-eos",
+            "--params",
+            "/io/state/params/gpt2",
+            "<request>"
+          ],
+          "cwd": "/io/state",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/state/tmp"
+          },
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/deep-prove-worker",
+            "--tensor-store",
+            "temporary",
+            "one-shot",
+            "--model",
+            "/models/model.safetensors",
+            "--model-format",
+            "safetensors",
+            "--tokenizer",
+            "/models/tokenizer.json",
+            "--config",
+            "/models/config.json",
+            "--max-new-tokens",
+            "512",
+            "--ignore-eos",
+            "--params",
+            "/io/state/params/gpt2",
+            "<request>"
+          ],
+          "cwd": "/io/state",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/state/tmp"
+          },
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/deep-prove-worker",
+            "--tensor-store",
+            "temporary",
+            "one-shot",
+            "--model",
+            "/models/model.safetensors",
+            "--model-format",
+            "safetensors",
+            "--tokenizer",
+            "/models/tokenizer.json",
+            "--config",
+            "/models/config.json",
+            "--max-new-tokens",
+            "512",
+            "--ignore-eos",
+            "--params",
+            "/io/state/params/gpt2",
+            "<request>"
+          ],
+          "cwd": "/io/state",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/state/tmp"
+          },
+          "inputs": {}
+        }
+      ]
+    },
+    "digest": "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d",
+    "model_digest": "sha256:703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce",
+    "setup": "sha256:7085aff0f4fcb82a32bd0bcc6ee7f7fba2a74a524c33f1fc3b8b171248c4e580",
+    "shape": {
+      "batch_size": 1,
+      "batches_per_session": 5,
+      "context_window": 1024,
+      "output_tokens": 512,
+      "prompt_tokens": 512
+    },
+    "upstream_commit": "f79de4324971855517f98f1bad96be33ed87d058"
+  },
   "level": {
-    "digest": "sha256:6b7b0a069f46a5d6646e3768b57d0b77c01492ea12e80f639b59cb3d819aaa3e",
-    "id": "L1"
+    "constants": {
+      "baseline": "sha256:b870e57771473be2b6eb6f5f67e135061c202ba6a854d89883cbfc08854d4b2c",
+      "fidelity": "sha256:78f44129bdbfc05ed89922e907a0eaf0d9fe2675556ca4ee5f28d630dcf63aca",
+      "prompts": "sha256:710f96c83324920705bcace22c51bfdad3880da45e3b9f67ef3bb9ad497c9eff",
+      "request": "sha256:b6ae878ed270bd05589628ed1d5b5351d23db14f19eac24b5e93b5b8aa661daf"
+    },
+    "digest": "sha256:05ce0e4f1c5cf76cb001c8f9336c0747e02283f36599c30a4b9e852fb70274e1",
+    "id": "L1",
+    "rung": "gpt-2"
   },
   "machine": {
     "container": {
       "cgroup_version": "2",
       "execution": "hosted",
-      "shm_bytes": 3117615865856
+      "shm_bytes": 2144787111936
     },
     "cpu": {
       "bound_prover": [
-        56,
-        57,
-        58,
-        59,
-        60,
-        61,
-        62,
-        63,
-        64,
-        65,
-        66,
-        67,
-        68,
-        69,
-        70
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
       ],
-      "bound_verifier": [
-        71,
-        72,
-        73,
-        74,
-        75,
-        76,
-        77,
-        78
-      ],
-      "bound_verifier_single": [
-        71
-      ],
-      "cgroup_quota_cpus": 26.0,
-      "logical_cpus": 224,
-      "model": "INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.10GHz",
-      "physical_cores": 112,
+      "bound_verifier": [],
+      "cgroup_quota_cpus": 23.0,
+      "logical_cpus": 192,
+      "model": "Intel(R) Xeon(R) Platinum 8488C",
+      "physical_cores": 96,
       "smt_active": true,
       "sockets": 2
     },
     "disk": {
-      "free_bytes_at_start": 10440550924288
+      "free_bytes_at_start": 19748708581376
     },
     "gpu": {
       "bound_index": 0,
       "count_visible": 1,
-      "cuda_driver_api": "13.0",
-      "driver_version": "580.196.07",
+      "cuda_driver_api": "13.2",
+      "driver_version": "595.112.13",
       "memory_total_mib": 143771,
       "model": "NVIDIA H200",
-      "numa_node": 1
+      "numa_node": 0
     },
     "kernel": {
-      "release": "6.18.55+"
+      "release": "6.12.115-140.210.amzn2023.x86_64"
     },
     "memory": {
-      "available_bytes_at_start": 2941930131456,
-      "cgroup_limit_bytes": 360000000000,
-      "total_bytes": 3119975161856
+      "available_bytes_at_start": 2013388029952,
+      "cgroup_limit_bytes": 256000000000,
+      "total_bytes": 2147443154944
     },
     "numa": {
       "bound_mems": [
-        1
+        0
       ],
       "nodes": 2
     },
@@ -1425,11 +359,11 @@
   "proofs": [
     {
       "archive": null,
-      "digest": "sha256:21d3a22611d743dc6b7398e6539f183f6301648eabd76a4a4eeff307d9e62ddc",
+      "digest": "sha256:c03652266f0d27329a047fd9887cb43bd2cf3deb9f77dcec632f37814b5f2593",
       "parts": [
         {
-          "bytes": 14574996,
-          "digest": "sha256:3a39e1d2269593dc76e568301991c2630936539b185d48c94b813702290abc91",
+          "bytes": 13477185,
+          "digest": "sha256:275c6b752a71704dffeb4678e5f5ac9c01d2b338ec74adb057793baa9a3f4dbd",
           "name": "proof.bin"
         }
       ],
@@ -1437,11 +371,11 @@
     },
     {
       "archive": null,
-      "digest": "sha256:b6f089763fa07dd5caf3f629acd35d5747ef2b2fb1cfadf74c106ce14f4a88ac",
+      "digest": "sha256:4821152e9923b439067300650680b4c76852a58ab587251cd23c3e2418719e15",
       "parts": [
         {
-          "bytes": 14575054,
-          "digest": "sha256:79d7bc1fefa62505cc10e31c0adf664df711c6f4a6075119f2b0b3b35178791f",
+          "bytes": 13477590,
+          "digest": "sha256:5e41f38f33e40026843c56ce7d73ed53cc2274aee7f4b0ce6e99d1b091cbd935",
           "name": "proof.bin"
         }
       ],
@@ -1449,11 +383,11 @@
     },
     {
       "archive": null,
-      "digest": "sha256:302247a6b2264efdcf32f7fdd3741cf016e2bae5fcf6f8c0bc5eb58ac47b95c8",
+      "digest": "sha256:ff71afe3dc91aff44be6e14a9b44a1e1095b9f82aa93945047be38629da80056",
       "parts": [
         {
-          "bytes": 14575346,
-          "digest": "sha256:d0e0bc4d6ba5440d91d80858329d0bcbf60d6bc1496ef9e971342f48339bc8ea",
+          "bytes": 13476822,
+          "digest": "sha256:7bcae404750338a1130962d6fd6b63267ff146e9f582d5c50313dcf63591d50f",
           "name": "proof.bin"
         }
       ],
@@ -1461,11 +395,11 @@
     },
     {
       "archive": null,
-      "digest": "sha256:6d572b4a9c6a120e0a6dc878c6cbf6b53836e63338324dcde62f07b611d87b02",
+      "digest": "sha256:758bc9aa9ce741d20b1344cbbfaa596f9c665333ba21d144dab1c24f21e7362b",
       "parts": [
         {
-          "bytes": 14598954,
-          "digest": "sha256:337cc70e89e070805d76f317f491b0d8ed0702e8dfde0803cdf7d4ccb2143650",
+          "bytes": 13476767,
+          "digest": "sha256:50238475a13da24b51b1edeaf2d505955cfc7922285a3580635c81295a2ceda6",
           "name": "proof.bin"
         }
       ],
@@ -1473,11 +407,11 @@
     },
     {
       "archive": null,
-      "digest": "sha256:13518177fc91c10b6780af521307bbe6fd40efbba9e6e2eef696c8ce57be163f",
+      "digest": "sha256:98e72324d6c129e15f465300bad502886128f83d45fef6f9df14c834d1207031",
       "parts": [
         {
-          "bytes": 14575253,
-          "digest": "sha256:3900b90883c26c7dc64603abb4bd85768507e2cf0deb2a3b3825d6b21b37e189",
+          "bytes": 13476134,
+          "digest": "sha256:66c32f6bb22567749ac1edc2b4f6cea333b4839da51ad3836f17c9070edf9961",
           "name": "proof.bin"
         }
       ],
@@ -1485,8 +419,80 @@
     }
   ],
   "provider": "Hugging Face Jobs",
+  "raw": [
+    {
+      "bytes": 0,
+      "call": "prove-000-deep-prove-worker",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-000-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 138416,
+      "call": "prove-000-deep-prove-worker",
+      "digest": "sha256:42febe063f9ec766e9450c519702c3ae351a2a64a7d9c915b5912ecba2b873da",
+      "path": "raw/io/prove-000-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-001-deep-prove-worker",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-001-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 138416,
+      "call": "prove-001-deep-prove-worker",
+      "digest": "sha256:e0140e200bdd400ff987443c75bda9cc3b476a21c2e8c90d3c71c7e432d59da6",
+      "path": "raw/io/prove-001-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-002-deep-prove-worker",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-002-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 138416,
+      "call": "prove-002-deep-prove-worker",
+      "digest": "sha256:642ada4ab9673e66351714fa6e0b940b39296bf1b35ab714f91f8afb5fccd8ef",
+      "path": "raw/io/prove-002-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-003-deep-prove-worker",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-003-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 138416,
+      "call": "prove-003-deep-prove-worker",
+      "digest": "sha256:f4730a75aa6aacadfd4b2bdb2806b07dd253235b6f257dd5017131683f1e6153",
+      "path": "raw/io/prove-003-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-004-deep-prove-worker",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-004-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 138416,
+      "call": "prove-004-deep-prove-worker",
+      "digest": "sha256:afd3dc6f2efd1c9c226b601f6e6711e7b7caf1871c2a88031ccc505fefe5a7d2",
+      "path": "raw/io/prove-004-deep-prove-worker.out",
+      "stream": "stdout"
+    }
+  ],
   "release": "v1.0",
-  "run_id": "2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "run_id": "2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
   "runner": {
     "affiliated_systems": [],
     "handle": "undeclared",
@@ -1532,18 +538,18 @@
     "slot": 1
   },
   "system": {
-    "adapter_commit": "7bdeeeaf4c86bb889fe28388aae86ec0bf3c34ed",
+    "adapter_commit": "82785d0825b92a19e26ab55e46f732e84287c15c",
     "adapter_dirty": false,
-    "claim_digest": "sha256:de8ef219a2607c471f7503ef48e43d3935770c9f22a5ba729511c1d03f5df294",
+    "claim_digest": "sha256:3fe4f1625ef88edc83fec56b01ab67ca24f1b1078a7ca3b3e75eb4a526c5419e",
     "image": {
       "digest_kind": "manifest",
-      "ref": "ghcr.io/ai-verification-observatory/deepprove@sha256:837aa45b63ed6f784046859d02e2c65d3b5f8438faec34dd3888cbaa1f88130d"
+      "ref": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     },
     "image_inputs": [
       {
-        "digest": "sha256:68b57ef62906238643d83f53f11d72e8ee36e20e22b660e5895c011076c1e54b",
+        "digest": "sha256:32d421391491a9601d95512f5190ce290f1dc4341b40c71a0206bac4cf4c2d01",
         "name": "deep-prove",
-        "url": "https://github.com/Lagrange-Labs/deep-prove.git#099797630784ee3868d5755de439c2826439f4ff"
+        "url": "https://github.com/Lagrange-Labs/deep-prove.git#f79de4324971855517f98f1bad96be33ed87d058"
       },
       {
         "digest": "sha256:12d13a398249b6e26a5364d66299b1628b817ca93ddf3ad53e2b8d0803c0e3e5",
@@ -1556,23 +562,24 @@
         "url": "https://pse-trusted-setup-ppot.s3.eu-central-1.amazonaws.com/pot28_0080/ppot_0080_20.ptau"
       }
     ],
+    "mutate_reply_digest": "sha256:5785f0971b4ed56811f8f51569e3eb1ddefc4c492dd3195b39058d47d682687f",
     "name": "deepprove",
     "optional_subcommands": [
       "perturb",
       "mutate_reply"
     ],
-    "system_manifest_digest": "sha256:cb12047c1daa3e8c09a49228b65c5006097e6feac0a9bf2b3b6f773930271725",
+    "system_manifest_digest": "sha256:f985994df0e06c0fd6251fe90037d562620da791ae60d0230da2a0390d58ce88",
     "upstream": {
-      "commit": "099797630784ee3868d5755de439c2826439f4ff",
+      "commit": "f79de4324971855517f98f1bad96be33ed87d058",
       "repo": "Lagrange-Labs/deep-prove"
     }
   },
   "warnings": [
-    "conformance: PC-DRIVER: driver '580.196.07', the profile pins 'unpinned'"
+    "conformance: PC-DRIVER: driver '595.112.13', the profile pins 'unpinned'"
   ],
   "workload": {
     "corpus_digest": "sha256:cedd5c414e7c70b99348140c4ddfde8754446c3d3085f77d5d29a4e7324f639a",
-    "file_digest": "sha256:78f63eaf75a7e91e658734ad7c47d81bb159052af99564760884a1891c7c8218",
+    "file_digest": "sha256:466819001efea5d16c30ab3371a468f939047831d3d237383277e364bab27096",
     "id": "l1-gpt2-p512-o512",
     "model": {
       "digest": "sha256:703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce",
@@ -1581,7 +588,6 @@
     },
     "prompt_seed": "0xf12fe018f4f30a15",
     "prompt_set_digest": "sha256:b81cbea921b0c884a644bc3bc81964c6a916b3912caaf15bfba200dc0c46a7fd",
-    "steady_rule": "batch-membership",
     "version": 1
   }
 }

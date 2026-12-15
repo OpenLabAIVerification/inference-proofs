@@ -1,11 +1,10 @@
 {
-  "failed_opens": 42,
+  "failed_opens": 40,
   "gpu_devices_opened": [],
   "gpu_visible": false,
   "mode": "hosted",
   "model_files_opened": [],
   "model_files_present": false,
-  "model_files_removed": false,
   "opened": [
     {
       "bytes": null,
@@ -209,42 +208,6 @@
     },
     {
       "bytes": null,
-      "path": "/usr/lib/python3.12/__pycache__/shutil.cpython-312.pyc"
-    },
-    {
-      "bytes": null,
-      "path": "/usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc"
-    },
-    {
-      "bytes": null,
-      "path": "/usr/lib/python3.12/__pycache__/bz2.cpython-312.pyc"
-    },
-    {
-      "bytes": null,
-      "path": "/usr/lib/python3.12/__pycache__/_compression.cpython-312.pyc"
-    },
-    {
-      "bytes": null,
-      "path": "/usr/lib/python3.12/lib-dynload/_bz2.cpython-312-x86_64-linux-gnu.so"
-    },
-    {
-      "bytes": null,
-      "path": "/lib/x86_64-linux-gnu/libbz2.so.1.0"
-    },
-    {
-      "bytes": null,
-      "path": "/usr/lib/python3.12/__pycache__/lzma.cpython-312.pyc"
-    },
-    {
-      "bytes": null,
-      "path": "/usr/lib/python3.12/lib-dynload/_lzma.cpython-312-x86_64-linux-gnu.so"
-    },
-    {
-      "bytes": null,
-      "path": "/lib/x86_64-linux-gnu/liblzma.so.5"
-    },
-    {
-      "bytes": null,
       "path": "/usr/lib/python3.12/__pycache__/subprocess.cpython-312.pyc"
     },
     {
@@ -321,6 +284,10 @@
     },
     {
       "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
       "path": "/usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc"
     },
     {
@@ -340,24 +307,32 @@
       "path": "/usr/lib/python3.12/__pycache__/typing.cpython-312.pyc"
     },
     {
-      "bytes": 10008,
-      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2/job.json"
+      "bytes": 10120,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/job.json"
     },
     {
-      "bytes": 2059,
-      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2/verifier/commit.json"
+      "bytes": 2081,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/verifier/commit.json"
     },
     {
-      "bytes": 48633,
-      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2/verifier/gpt2.vk"
+      "bytes": 42669,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/verifier/gpt2.vk"
     },
     {
-      "bytes": 14575346,
-      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2/proof/proof.bin"
+      "bytes": 13476822,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/proof.bin"
     },
     {
-      "bytes": 14575346,
-      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2/verify/proof.bin"
+      "bytes": 13476822,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/verify/proof.bin"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/raw/verify-000-deep-prove-cli.out"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/raw/verify-000-deep-prove-cli.err"
     },
     {
       "bytes": null,
@@ -380,20 +355,20 @@
       "path": "/sys/fs/cgroup/cpu.max"
     },
     {
-      "bytes": 225,
-      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2/commands.jsonl"
+      "bytes": 307,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/commands.jsonl"
     },
     {
-      "bytes": 512,
-      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2/out.json"
+      "bytes": 519,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/out.json"
     }
   ],
   "proof_id": "req-2",
-  "run_id": "2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "run_id": "2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
   "schema": "verify-trace/1",
   "tool": "strace",
   "trace": {
-    "bytes": 33056,
-    "digest": "sha256:d2279be241a5c4d026d5b7686e8c5aee4eef62c4c68808dbe7598df7480298ba"
+    "bytes": 33575,
+    "digest": "sha256:a1f787aac45164fa02c2d0272d943dafcf955f3efe6ca651e37c3e19207a447e"
   }
 }

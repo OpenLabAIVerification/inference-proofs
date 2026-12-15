@@ -1,11 +1,17 @@
 {
-  "control_seed": "0x38e6fdd64f352237",
+  "control_seed": "0xf452f188559a544a",
   "controls": [
     {
       "expected": [
         "rejected"
       ],
       "id": "C1",
+      "identity": {
+        "mutate_reply": "sha256:5785f0971b4ed56811f8f51569e3eb1ddefc4c492dd3195b39058d47d682687f",
+        "session": "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d",
+        "verifier": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303",
+        "w_prime": "sha256:4259536f444113d037514de422491a9fb05ec1c8e19286a8be23ce2fb94b94b8"
+      },
       "note": null,
       "outcome": "rejected",
       "passed": true,
@@ -31,12 +37,12 @@
                 "proof.bin"
               ]
             },
-            "token": 287
+            "token": 322
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 3195763240814195997307325884893256241935842744122334608451798600193315908380, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
-          "seconds": 0.815669793,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 5525568476401223189803397172778869113537981720467090231199832160155522588685, found 6863895319086631461294992335201833539988556659602645874182391570334125325917",
+          "seconds": 1.218969524,
           "seed_index": 0,
           "verdict": "reject"
         },
@@ -59,12 +65,12 @@
                 "proof.bin"
               ]
             },
-            "token": 287
+            "token": 322
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 3195763240814195997307325884893256241935842744122334608451798600193315908380, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
-          "seconds": 0.866481054,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 5525568476401223189803397172778869113537981720467090231199832160155522588685, found 6863895319086631461294992335201833539988556659602645874182391570334125325917",
+          "seconds": 1.068729324,
           "seed_index": 1,
           "verdict": "reject"
         },
@@ -87,12 +93,12 @@
                 "proof.bin"
               ]
             },
-            "token": 287
+            "token": 322
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 3195763240814195997307325884893256241935842744122334608451798600193315908380, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
-          "seconds": 0.815621897,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 5525568476401223189803397172778869113537981720467090231199832160155522588685, found 6863895319086631461294992335201833539988556659602645874182391570334125325917",
+          "seconds": 1.328089647,
           "seed_index": 2,
           "verdict": "reject"
         },
@@ -115,12 +121,12 @@
                 "proof.bin"
               ]
             },
-            "token": 263
+            "token": 320
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 1818802707966735688903792336879578840469254038648882987421113235786484692048, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
-          "seconds": 0.766097901,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 7681557707167543720539773985123439839843646043789403204628576132134301825039, found 6863895319086631461294992335201833539988556659602645874182391570334125325917",
+          "seconds": 1.278693226,
           "seed_index": 0,
           "verdict": "reject"
         },
@@ -143,12 +149,12 @@
                 "proof.bin"
               ]
             },
-            "token": 263
+            "token": 320
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 1818802707966735688903792336879578840469254038648882987421113235786484692048, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
-          "seconds": 0.815648062,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 7681557707167543720539773985123439839843646043789403204628576132134301825039, found 6863895319086631461294992335201833539988556659602645874182391570334125325917",
+          "seconds": 1.018376899,
           "seed_index": 1,
           "verdict": "reject"
         },
@@ -171,41 +177,13 @@
                 "proof.bin"
               ]
             },
-            "token": 263
+            "token": 320
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 1818802707966735688903792336879578840469254038648882987421113235786484692048, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
-          "seconds": 0.816405623,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 7681557707167543720539773985123439839843646043789403204628576132134301825039, found 6863895319086631461294992335201833539988556659602645874182391570334125325917",
+          "seconds": 1.27382121,
           "seed_index": 2,
-          "verdict": "reject"
-        },
-        {
-          "detail": {
-            "position": "interior",
-            "twin": {
-              "raw_exit_code": 0,
-              "verdict": "accept"
-            }
-          },
-          "mutation": {
-            "index": 236,
-            "mutated": {
-              "fields": [
-                "proof.bin io.input[0][748]",
-                "proof.bin io.output[0][747]"
-              ],
-              "parts": [
-                "proof.bin"
-              ]
-            },
-            "token": 199
-          },
-          "outcome": "rejected",
-          "raw_exit_code": 1,
-          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 18292348281551860101506786096900264255208090457707617308849856197068532013378, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
-          "seconds": 0.816402146,
-          "seed_index": 0,
           "verdict": "reject"
         },
         {
@@ -227,12 +205,40 @@
                 "proof.bin"
               ]
             },
-            "token": 199
+            "token": 288
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 15090524187752575882273078774591326025333984315694737370028506674373437136110, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
-          "seconds": 0.815400284,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 6782509267356529756941316805023678179310158202640221529121491354363653523772, found 6863895319086631461294992335201833539988556659602645874182391570334125325917",
+          "seconds": 1.134005935,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "interior",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 354,
+            "mutated": {
+              "fields": [
+                "proof.bin io.input[0][866]",
+                "proof.bin io.output[0][865]"
+              ],
+              "parts": [
+                "proof.bin"
+              ]
+            },
+            "token": 341
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 16275449915289929332875106257456852523812637206901091829759923508799472813997, found 6863895319086631461294992335201833539988556659602645874182391570334125325917",
+          "seconds": 1.369723425,
           "seed_index": 1,
           "verdict": "reject"
         },
@@ -245,22 +251,22 @@
             }
           },
           "mutation": {
-            "index": 152,
+            "index": 8,
             "mutated": {
               "fields": [
-                "proof.bin io.input[0][664]",
-                "proof.bin io.output[0][663]"
+                "proof.bin io.input[0][520]",
+                "proof.bin io.output[0][519]"
               ],
               "parts": [
                 "proof.bin"
               ]
             },
-            "token": 199
+            "token": 14
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 5529785280640837342493964171876265932442806003736104623249815208353746861612, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
-          "seconds": 0.815441249,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 3272102116513638864477075037459751656717526440943949256371905556012714108006, found 6863895319086631461294992335201833539988556659602645874182391570334125325917",
+          "seconds": 1.269269006,
           "seed_index": 2,
           "verdict": "reject"
         }
@@ -275,6 +281,11 @@
         "rejected"
       ],
       "id": "C2",
+      "identity": {
+        "session": "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d",
+        "verifier": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303",
+        "w_prime": "sha256:4259536f444113d037514de422491a9fb05ec1c8e19286a8be23ce2fb94b94b8"
+      },
       "note": null,
       "outcome": "rejected",
       "passed": true,
@@ -289,13 +300,13 @@
             }
           },
           "mutation": {
-            "position": 429,
-            "token": 6132
+            "position": 466,
+            "token": 327
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
           "raw_last_line": "Error: user input not the same",
-          "seconds": 3.921690499,
+          "seconds": 6.238745761,
           "seed_index": 0,
           "verdict": "reject"
         },
@@ -307,13 +318,13 @@
             }
           },
           "mutation": {
-            "position": 276,
-            "token": 465
+            "position": 297,
+            "token": 3739
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
           "raw_last_line": "Error: user input not the same",
-          "seconds": 3.970142539,
+          "seconds": 6.320056888,
           "seed_index": 1,
           "verdict": "reject"
         },
@@ -325,13 +336,13 @@
             }
           },
           "mutation": {
-            "position": 60,
-            "token": 544
+            "position": 222,
+            "token": 4481
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
           "raw_last_line": "Error: user input not the same",
-          "seconds": 3.920036433,
+          "seconds": 6.336744967,
           "seed_index": 2,
           "verdict": "reject"
         }
@@ -346,6 +357,11 @@
         "rejected"
       ],
       "id": "C3",
+      "identity": {
+        "session": "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d",
+        "verifier": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303",
+        "w_prime": "sha256:4259536f444113d037514de422491a9fb05ec1c8e19286a8be23ce2fb94b94b8"
+      },
       "note": null,
       "outcome": "rejected",
       "passed": true,
@@ -364,8 +380,8 @@
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "  proof: SetupId { zkml_version: \"099797\", pcs: \"dp_crypto::arkyper::HyperKZG<ark_ec::models::bn::Bn<ark_bn<redacted:ip>urves::Config>>\", model: ModelId { label: \"model.safetensors\", digest: Some([252, 2, 125, 117, 167, 188, 109, 166, 33, 143, 29, 88, 251, 210, 27, 41, 122, 77, 237, 85, 191, 51, 32, 209, 75, 86, 226, 225, 177, 176, 34, 14]) }, input_shapes: [[1]], capacity: Some(1024), bit_len: 12, quantization_seed: Some(0), srs: Some(Ceremony { name: \"ppot_0080_20.ptau\", digest: \"117b49e5570b4490b9377962c295e369506116e1db6ee035a7a28bcd83011366297bc486ca8df6cb62f247e2fd0f52d44c892ea4f033393457fbb264a59c75ac\" }) }",
-          "seconds": 0.765978545,
+          "raw_last_line": "  proof: SetupId { zkml_version: \"f79de4\", pcs: \"dp_crypto::arkyper::HyperKZG<ark_ec::models::bn::Bn<ark_bn<redacted:ip>urves::Config>>\", model: ModelId { label: \"model.safetensors\", digest: Some([252, 2, 125, 117, 167, 188, 109, 166, 33, 143, 29, 88, 251, 210, 27, 41, 122, 77, 237, 85, 191, 51, 32, 209, 75, 86, 226, 225, 177, 176, 34, 14]) }, input_shapes: [[1]], capacity: Some(1024), bit_len: 16, quantization_seed: Some(0), srs: Some(Ceremony { name: \"ppot_0080_20.ptau\", hash: \"BLAKE2b\", digest: \"117b49e5570b4490b9377962c295e369506116e1db6ee035a7a28bcd83011366297bc486ca8df6cb62f247e2fd0f52d44c892ea4f033393457fbb264a59c75ac\" }) }",
+          "seconds": 1.018261859,
           "seed_index": 0,
           "verdict": "reject"
         },
@@ -381,8 +397,8 @@
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "  proof: SetupId { zkml_version: \"099797\", pcs: \"dp_crypto::arkyper::HyperKZG<ark_ec::models::bn::Bn<ark_bn<redacted:ip>urves::Config>>\", model: ModelId { label: \"model.safetensors\", digest: Some([252, 2, 125, 117, 167, 188, 109, 166, 33, 143, 29, 88, 251, 210, 27, 41, 122, 77, 237, 85, 191, 51, 32, 209, 75, 86, 226, 225, 177, 176, 34, 14]) }, input_shapes: [[1]], capacity: Some(1024), bit_len: 12, quantization_seed: Some(0), srs: Some(Ceremony { name: \"ppot_0080_20.ptau\", digest: \"117b49e5570b4490b9377962c295e369506116e1db6ee035a7a28bcd83011366297bc486ca8df6cb62f247e2fd0f52d44c892ea4f033393457fbb264a59c75ac\" }) }",
-          "seconds": 0.766097352,
+          "raw_last_line": "  proof: SetupId { zkml_version: \"f79de4\", pcs: \"dp_crypto::arkyper::HyperKZG<ark_ec::models::bn::Bn<ark_bn<redacted:ip>urves::Config>>\", model: ModelId { label: \"model.safetensors\", digest: Some([252, 2, 125, 117, 167, 188, 109, 166, 33, 143, 29, 88, 251, 210, 27, 41, 122, 77, 237, 85, 191, 51, 32, 209, 75, 86, 226, 225, 177, 176, 34, 14]) }, input_shapes: [[1]], capacity: Some(1024), bit_len: 16, quantization_seed: Some(0), srs: Some(Ceremony { name: \"ppot_0080_20.ptau\", hash: \"BLAKE2b\", digest: \"117b49e5570b4490b9377962c295e369506116e1db6ee035a7a28bcd83011366297bc486ca8df6cb62f247e2fd0f52d44c892ea4f033393457fbb264a59c75ac\" }) }",
+          "seconds": 1.072793452,
           "seed_index": 1,
           "verdict": "reject"
         },
@@ -398,8 +414,8 @@
           },
           "outcome": "rejected",
           "raw_exit_code": 1,
-          "raw_last_line": "  proof: SetupId { zkml_version: \"099797\", pcs: \"dp_crypto::arkyper::HyperKZG<ark_ec::models::bn::Bn<ark_bn<redacted:ip>urves::Config>>\", model: ModelId { label: \"model.safetensors\", digest: Some([252, 2, 125, 117, 167, 188, 109, 166, 33, 143, 29, 88, 251, 210, 27, 41, 122, 77, 237, 85, 191, 51, 32, 209, 75, 86, 226, 225, 177, 176, 34, 14]) }, input_shapes: [[1]], capacity: Some(1024), bit_len: 12, quantization_seed: Some(0), srs: Some(Ceremony { name: \"ppot_0080_20.ptau\", digest: \"117b49e5570b4490b9377962c295e369506116e1db6ee035a7a28bcd83011366297bc486ca8df6cb62f247e2fd0f52d44c892ea4f033393457fbb264a59c75ac\" }) }",
-          "seconds": 0.766565441,
+          "raw_last_line": "  proof: SetupId { zkml_version: \"f79de4\", pcs: \"dp_crypto::arkyper::HyperKZG<ark_ec::models::bn::Bn<ark_bn<redacted:ip>urves::Config>>\", model: ModelId { label: \"model.safetensors\", digest: Some([252, 2, 125, 117, 167, 188, 109, 166, 33, 143, 29, 88, 251, 210, 27, 41, 122, 77, 237, 85, 191, 51, 32, 209, 75, 86, 226, 225, 177, 176, 34, 14]) }, input_shapes: [[1]], capacity: Some(1024), bit_len: 16, quantization_seed: Some(0), srs: Some(Ceremony { name: \"ppot_0080_20.ptau\", hash: \"BLAKE2b\", digest: \"117b49e5570b4490b9377962c295e369506116e1db6ee035a7a28bcd83011366297bc486ca8df6cb62f247e2fd0f52d44c892ea4f033393457fbb264a59c75ac\" }) }",
+          "seconds": 1.570408996,
           "seed_index": 2,
           "verdict": "reject"
         }
@@ -408,169 +424,6 @@
         "raw_exit_code": 0,
         "verdict": "accept"
       }
-    },
-    {
-      "expected": [
-        "rejected"
-      ],
-      "id": "C4",
-      "note": null,
-      "outcome": "rejected",
-      "passed": true,
-      "side": "verifier",
-      "source": "shared",
-      "trials": [
-        {
-          "mutation": {
-            "request_of": "req-1"
-          },
-          "outcome": "rejected",
-          "raw_exit_code": 1,
-          "raw_last_line": "Error: user input not the same",
-          "seconds": 3.92424992,
-          "seed_index": 0,
-          "verdict": "reject"
-        }
-      ],
-      "twin": {
-        "raw_exit_code": 0,
-        "verdict": "accept"
-      }
-    },
-    {
-      "expected": [
-        "rejected",
-        "invalid_call"
-      ],
-      "id": "C5",
-      "note": null,
-      "outcome": "invalid_call",
-      "passed": true,
-      "side": "verifier",
-      "source": "shared",
-      "trials": [
-        {
-          "mutation": {
-            "bytes": 7287498,
-            "part": "proof.bin"
-          },
-          "outcome": "invalid_call",
-          "raw_exit_code": 1,
-          "raw_last_line": "    1: UnexpectedEnd { additional: 1 }",
-          "seconds": 0.52000266,
-          "seed_index": 0,
-          "verdict": "invalid_call"
-        }
-      ],
-      "twin": {
-        "raw_exit_code": 0,
-        "verdict": "accept"
-      }
-    },
-    {
-      "expected": [
-        "rejected",
-        "invalid_call"
-      ],
-      "id": "C6",
-      "note": null,
-      "outcome": "accepted",
-      "passed": false,
-      "side": "verifier",
-      "source": "shared",
-      "trials": [
-        {
-          "mutation": {
-            "bit_offset": 19705472,
-            "part": "proof.bin"
-          },
-          "outcome": "rejected",
-          "raw_exit_code": 1,
-          "raw_last_line": "    LogUp Verifier error: Calculated sumcheck claim: 607880028282706848461774853140630973882010301852538618941902890957380752095 does not equal this rounds sumcheck output claim: 840092154070519108701934280833543101879984308342729194290121762118346774468 at round: 9",
-          "seconds": 4.036574371,
-          "seed_index": 0,
-          "verdict": "reject"
-        },
-        {
-          "mutation": {
-            "bit_offset": 91383556,
-            "part": "proof.bin"
-          },
-          "outcome": "no_verdict",
-          "raw_exit_code": 101,
-          "raw_last_line": "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "seconds": 0.967473136,
-          "seed_index": 1,
-          "verdict": "no_verdict"
-        },
-        {
-          "mutation": {
-            "bit_offset": 98263553,
-            "part": "proof.bin"
-          },
-          "outcome": "rejected",
-          "raw_exit_code": 1,
-          "raw_last_line": "    LogUp Verifier error: Calculated sumcheck claim: 11041049107106444064656812543481816049164335925170516301042301439244370023052 does not equal this rounds sumcheck output claim: 18498830927421978502367764234271503781524304467220750795646210491363444379027 at round: 5",
-          "seconds": 2.170327932,
-          "seed_index": 2,
-          "verdict": "reject"
-        },
-        {
-          "mutation": {
-            "bit_offset": 92967488,
-            "part": "proof.bin"
-          },
-          "outcome": "no_verdict",
-          "raw_exit_code": 101,
-          "raw_last_line": "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "seconds": 1.016859713,
-          "seed_index": 3,
-          "verdict": "no_verdict"
-        },
-        {
-          "mutation": {
-            "bit_offset": 85312293,
-            "part": "proof.bin"
-          },
-          "outcome": "accepted",
-          "raw_exit_code": 0,
-          "raw_last_line": "2026-12-08T20:03:36.693358Z  INFO dp_cli_verify: deep_prove::verify: deep-prove/src/verify.rs:115: Proof verified successfully proof_path: /tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/controls-io/call-41/verify/proof.bin",
-          "seconds": 4.224517332,
-          "seed_index": 4,
-          "verdict": "accept"
-        }
-      ],
-      "twin": {
-        "raw_exit_code": 0,
-        "verdict": "accept"
-      }
-    },
-    {
-      "expected": [
-        "rejected"
-      ],
-      "id": "C7",
-      "note": "batch size 1: no two proofs in one batch",
-      "outcome": "not_applicable",
-      "passed": null,
-      "side": "verifier",
-      "source": "shared",
-      "trials": [],
-      "twin": null
-    },
-    {
-      "expected": [
-        "rejected",
-        "invalid_call"
-      ],
-      "id": "C8",
-      "note": "the proof has a single part",
-      "outcome": "not_applicable",
-      "passed": null,
-      "side": "verifier",
-      "source": "shared",
-      "trials": [],
-      "twin": null
     },
     {
       "expected": [
@@ -578,6 +431,11 @@
         "rejected"
       ],
       "id": "P1",
+      "identity": {
+        "session": "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d",
+        "verifier": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303",
+        "w_prime": "sha256:4259536f444113d037514de422491a9fb05ec1c8e19286a8be23ce2fb94b94b8"
+      },
       "note": null,
       "outcome": "prover_failed",
       "passed": true,
@@ -589,7 +447,7 @@
           "mutation": {},
           "outcome": "prover_failed",
           "raw_exit_code": 1,
-          "raw_last_line": "adapter: prove exited 1: - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded b5b310b5ed4b30b82a2b763d6fbb69ba41a1a18cedf2f19f2437dbab0f2be6b7 | log: {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":4},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":96798},\"median\":{\"secs\":0,\"nanos\":96309},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nano / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":1,\"fuse_num_writes\":1,\"fuse_num_ops\":1},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":108350},\"median\":{\"secs\":0,\"nanos\":103755},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"na / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":2},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":101228},\"median\":{\"secs\":0,\"nanos\":98401},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nan",
+          "raw_last_line": "adapter: prove exited 1: - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded 6e6e593280274dd65847e2f47c6318b39bb6891094342be8c6f0513deaae61c3 | log: \u001b[2m2026-12-15T12:49:51.824447Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mdp_worker_prove_inference\u001b[0m: \u001b[2mzkml::model::llm\u001b[0m\u001b[2m:\u001b[0m \u001b[2mzkml/src/model/llm.rs\u001b[0m\u001b[2m:\u001b[0m\u001b[2m183\u001b[0m\u001b[2m:\u001b[0m LLM Driver: Loading model gpt2 from SafeTensors: /tmp/iproofs/cache/perturbed/deepprove/703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce/model.safetensors \u001b[2m\u001b[1mproof_id\u001b[0m: one-shot-llm\u001b[0m / \u001b[2m2026-12-15T12:49:54.424500Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mdp_worker_prove_inference\u001b[0m: \u001b[2mzkml::quantization::calibration\u001b[0m\u001b[2m:\u001b[0m \u001b[2mzkml/src/quantization/calibration.rs\u001b[0m\u001b[2m:\u001b[0m\u001b[2m99\u001b[0m\u001b[2m:\u001b[0m Calibrating over 1 corpus passage(s) of 1024 tokens (seed 0) \u001b[2m\u001b[1mproof_id\u001b[0m: one-shot-llm\u001b[0m / \u001b[2m2026-12-15T12:50:23.968918Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mdp_worker_prove_inference\u001b[0m: \u001b[2mzkml::quantization::strategy\u001b[0m\u001b[2m:\u001b[0m \u001b[2mzkml/src/quantization/strategy.rs\u001b[0m\u001b[2m:\u001b[0m\u001b[2m549\u001b[0m\u001b[2m:\u001b[0m Quantized model with 236 layers, output node ids: [Node(162)] \u001b[2m\u001b[1mproof_id\u001b[0m: one-shot-llm\u001b[0m / Caused by: / these proving parameters cannot serve this run: / - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded 6e6e593280274dd65847e2f47c6318b39bb6891094342be8c6f0513deaae61c3",
           "seconds": null,
           "seed_index": 0,
           "verdict": null
@@ -599,7 +457,7 @@
           "mutation": {},
           "outcome": "prover_failed",
           "raw_exit_code": 1,
-          "raw_last_line": "adapter: prove exited 1: - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded b5b310b5ed4b30b82a2b763d6fbb69ba41a1a18cedf2f19f2437dbab0f2be6b7 | log: {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":4},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":96798},\"median\":{\"secs\":0,\"nanos\":96309},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nano / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":1,\"fuse_num_writes\":1,\"fuse_num_ops\":1},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":108350},\"median\":{\"secs\":0,\"nanos\":103755},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"na / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":2},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":101228},\"median\":{\"secs\":0,\"nanos\":98401},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nan",
+          "raw_last_line": "adapter: prove exited 1: - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded 6e6e593280274dd65847e2f47c6318b39bb6891094342be8c6f0513deaae61c3 | log: \u001b[2m2026-12-15T12:50:29.595414Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mdp_worker_prove_inference\u001b[0m: \u001b[2mzkml::model::llm\u001b[0m\u001b[2m:\u001b[0m \u001b[2mzkml/src/model/llm.rs\u001b[0m\u001b[2m:\u001b[0m\u001b[2m183\u001b[0m\u001b[2m:\u001b[0m LLM Driver: Loading model gpt2 from SafeTensors: /tmp/iproofs/cache/perturbed/deepprove/703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce/model.safetensors \u001b[2m\u001b[1mproof_id\u001b[0m: one-shot-llm\u001b[0m / \u001b[2m2026-12-15T12:50:32.110507Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mdp_worker_prove_inference\u001b[0m: \u001b[2mzkml::quantization::calibration\u001b[0m\u001b[2m:\u001b[0m \u001b[2mzkml/src/quantization/calibration.rs\u001b[0m\u001b[2m:\u001b[0m\u001b[2m99\u001b[0m\u001b[2m:\u001b[0m Calibrating over 1 corpus passage(s) of 1024 tokens (seed 0) \u001b[2m\u001b[1mproof_id\u001b[0m: one-shot-llm\u001b[0m / \u001b[2m2026-12-15T12:51:02.379903Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mdp_worker_prove_inference\u001b[0m: \u001b[2mzkml::quantization::strategy\u001b[0m\u001b[2m:\u001b[0m \u001b[2mzkml/src/quantization/strategy.rs\u001b[0m\u001b[2m:\u001b[0m\u001b[2m549\u001b[0m\u001b[2m:\u001b[0m Quantized model with 236 layers, output node ids: [Node(162)] \u001b[2m\u001b[1mproof_id\u001b[0m: one-shot-llm\u001b[0m / Caused by: / these proving parameters cannot serve this run: / - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded 6e6e593280274dd65847e2f47c6318b39bb6891094342be8c6f0513deaae61c3",
           "seconds": null,
           "seed_index": 1,
           "verdict": null
@@ -609,48 +467,496 @@
           "mutation": {},
           "outcome": "prover_failed",
           "raw_exit_code": 1,
-          "raw_last_line": "adapter: prove exited 1: - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded b5b310b5ed4b30b82a2b763d6fbb69ba41a1a18cedf2f19f2437dbab0f2be6b7 | log: {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":4},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":96798},\"median\":{\"secs\":0,\"nanos\":96309},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nano / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":1,\"fuse_num_writes\":1,\"fuse_num_ops\":1},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":108350},\"median\":{\"secs\":0,\"nanos\":103755},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"na / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":2},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":101228},\"median\":{\"secs\":0,\"nanos\":98401},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nan",
+          "raw_last_line": "adapter: prove exited 1: - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded 6e6e593280274dd65847e2f47c6318b39bb6891094342be8c6f0513deaae61c3 | log: \u001b[2m2026-12-15T12:51:07.876399Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mdp_worker_prove_inference\u001b[0m: \u001b[2mzkml::model::llm\u001b[0m\u001b[2m:\u001b[0m \u001b[2mzkml/src/model/llm.rs\u001b[0m\u001b[2m:\u001b[0m\u001b[2m183\u001b[0m\u001b[2m:\u001b[0m LLM Driver: Loading model gpt2 from SafeTensors: /tmp/iproofs/cache/perturbed/deepprove/703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce/model.safetensors \u001b[2m\u001b[1mproof_id\u001b[0m: one-shot-llm\u001b[0m / \u001b[2m2026-12-15T12:51:10.372897Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mdp_worker_prove_inference\u001b[0m: \u001b[2mzkml::quantization::calibration\u001b[0m\u001b[2m:\u001b[0m \u001b[2mzkml/src/quantization/calibration.rs\u001b[0m\u001b[2m:\u001b[0m\u001b[2m99\u001b[0m\u001b[2m:\u001b[0m Calibrating over 1 corpus passage(s) of 1024 tokens (seed 0) \u001b[2m\u001b[1mproof_id\u001b[0m: one-shot-llm\u001b[0m / \u001b[2m2026-12-15T12:51:40.874129Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mdp_worker_prove_inference\u001b[0m: \u001b[2mzkml::quantization::strategy\u001b[0m\u001b[2m:\u001b[0m \u001b[2mzkml/src/quantization/strategy.rs\u001b[0m\u001b[2m:\u001b[0m\u001b[2m549\u001b[0m\u001b[2m:\u001b[0m Quantized model with 236 layers, output node ids: [Node(162)] \u001b[2m\u001b[1mproof_id\u001b[0m: one-shot-llm\u001b[0m / Caused by: / these proving parameters cannot serve this run: / - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded 6e6e593280274dd65847e2f47c6318b39bb6891094342be8c6f0513deaae61c3",
           "seconds": null,
           "seed_index": 2,
           "verdict": null
         }
       ],
       "twin": null
-    },
-    {
-      "expected": [
-        "prover_failed",
-        "rejected"
-      ],
-      "id": "P2",
-      "note": "the workload declares one precision",
-      "outcome": "not_applicable",
-      "passed": null,
-      "side": "prover",
-      "source": "shared",
-      "trials": [],
-      "twin": null
     }
   ],
-  "disclosure_pending": true,
-  "image": "ghcr.io/ai-verification-observatory/deepprove@sha256:837aa45b63ed6f784046859d02e2c65d3b5f8438faec34dd3888cbaa1f88130d",
+  "disclosure_pending": false,
   "perturbed_commitment": {
-    "commitment_id": "sha256:a68ef1c1d7f484b605eb5eb4acca18bc95dfd96688a99044689f0db11678edf6",
-    "model_digest": "sha256:70fbfbb52da37db4f14e3fb62f10bf26cd1a9ad7ac28ff0b51e3fd4d281878f6"
+    "commitment_id": "sha256:a321267a26f0f49832851f0424e446aa518fdf7b0a0f1c6acc204e3fe0350bf6",
+    "model_digest": "sha256:4259536f444113d037514de422491a9fb05ec1c8e19286a8be23ce2fb94b94b8"
   },
-  "run_id": "2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "raw": [
+    {
+      "bytes": 417,
+      "call": "prove-000-deep-prove-worker",
+      "digest": "sha256:67dbb4340e5949d142234ecfd8725a5081776e48e9c716e5ac3b72e943605e00",
+      "path": "controls-raw/controls-io/prove-P1-1/prove-000-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1497,
+      "call": "prove-000-deep-prove-worker",
+      "digest": "sha256:6b5953357d8dbaaf37bd2d42d98667b40e7c51b00de73042e7c11c5cdfcc60d9",
+      "path": "controls-raw/controls-io/prove-P1-1/prove-000-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 417,
+      "call": "prove-000-deep-prove-worker",
+      "digest": "sha256:1ba3d8d370444f4098a1c9d87686c0ab92ecfc5fafc52049cac11ff791829f34",
+      "path": "controls-raw/controls-io/prove-P1-2/prove-000-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1497,
+      "call": "prove-000-deep-prove-worker",
+      "digest": "sha256:4e137e75bd6ed8b0d717d96f17a8f97f0cf353faa9eec05cd82ad8782feceac7",
+      "path": "controls-raw/controls-io/prove-P1-2/prove-000-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 415,
+      "call": "prove-000-deep-prove-worker",
+      "digest": "sha256:857fdb4c82e68b3fce0ed23bfe957f735005a9f73bf81c93b8bc879d81af49a4",
+      "path": "controls-raw/controls-io/prove-P1/prove-000-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1497,
+      "call": "prove-000-deep-prove-worker",
+      "digest": "sha256:bde82b27aecaac3604bd95a1bff9ce0e7b787812880e15e69dbebb13f9cc3e9c",
+      "path": "controls-raw/controls-io/prove-P1/prove-000-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-1/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:dee54ee02d94faf9ed389d9631c7483008a91d9116925dc8eedbb47909b6eea7",
+      "path": "controls-raw/controls-io/verify-C1-1/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 305,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:3115785149cedc34622a8672ea8bd0054c0b1b9bdb41d1fed2b24711732c4f7c",
+      "path": "controls-raw/controls-io/verify-C1-10/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3878,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:af2d5d2cc136d283bcd91016e1fb0dc05189bc7d508cd9b13f8318ff57b2fc60",
+      "path": "controls-raw/controls-io/verify-C1-10/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-11/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4255,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:c304666b8c558d15bfcca15795a29609a1dc90faa7553e19ef50ef634db9cfc1",
+      "path": "controls-raw/controls-io/verify-C1-11/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 305,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:3115785149cedc34622a8672ea8bd0054c0b1b9bdb41d1fed2b24711732c4f7c",
+      "path": "controls-raw/controls-io/verify-C1-12/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3878,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:d2b1d88593f7e3a9f0c803cbabf8629e4e2c7e9a509242f37282718f21b5f0b5",
+      "path": "controls-raw/controls-io/verify-C1-12/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-13/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4255,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:30d966c9d063ad54d968458fc8f0ec44d05f24e55c5000ed5a652dfb743828f5",
+      "path": "controls-raw/controls-io/verify-C1-13/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 305,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:419e84575698c02a1e868ff508b81835f69b5e165b7742a3b7cb862c5be33e11",
+      "path": "controls-raw/controls-io/verify-C1-14/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3878,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:cb4b47e99be1c9593ee808001857ca3aab04eba4f13e84237a8e8f305b7beb7d",
+      "path": "controls-raw/controls-io/verify-C1-14/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-15/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4255,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:4b1ed0d8b3c5d24ebaf0904daf0157f400f50f6a8847b8e54682d9b2293540e2",
+      "path": "controls-raw/controls-io/verify-C1-15/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 306,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:3e37c62d5dd167ce485b18b43723691b79f5ccaeb591f6d4e871a1d7106d2084",
+      "path": "controls-raw/controls-io/verify-C1-16/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3878,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:a07ac820d26da23c2b8adf97e447497e0b02dcb880fb8268224ffec0cd913749",
+      "path": "controls-raw/controls-io/verify-C1-16/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-17/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4255,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:f9084fdf16bab9037086decbe6c733a070404419f27140ba0fc7adade4a1ac58",
+      "path": "controls-raw/controls-io/verify-C1-17/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 305,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e996ebf16f3c011b2c7a15421ac9a70e8422575a7da680ee7881b7ca9234ea61",
+      "path": "controls-raw/controls-io/verify-C1-18/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3878,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:708b81564943a6afefee988df441dadc607111fb41507201d92e14a6063031f1",
+      "path": "controls-raw/controls-io/verify-C1-18/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 305,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:15d597727701e7f3934baf0162d14586413debab4c0c51592882b30d3a960af9",
+      "path": "controls-raw/controls-io/verify-C1-2/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3873,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:861e096c88016f163a8dd6d233026a25e1c2f690d1d699eb7073f9a30bbbf18e",
+      "path": "controls-raw/controls-io/verify-C1-2/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-3/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:ba416335ab0c3f98bbba060c7aa3de07e0639f99a6457d78beabd8d0fb52372a",
+      "path": "controls-raw/controls-io/verify-C1-3/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 305,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:15d597727701e7f3934baf0162d14586413debab4c0c51592882b30d3a960af9",
+      "path": "controls-raw/controls-io/verify-C1-4/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3873,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:d6c69474980ac5e7707eb7067f650747e7ccce12bf96ebc52e1048d46811d7fd",
+      "path": "controls-raw/controls-io/verify-C1-4/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-5/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:5f51b3814937d128a6352e61e5225b6c6e745923a7a79709546cf8831fd9463a",
+      "path": "controls-raw/controls-io/verify-C1-5/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 305,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:15d597727701e7f3934baf0162d14586413debab4c0c51592882b30d3a960af9",
+      "path": "controls-raw/controls-io/verify-C1-6/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3873,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:200883ca886f60589206da258dcb3a912ebbea9ec0d54166ca270c1ef72b33c7",
+      "path": "controls-raw/controls-io/verify-C1-6/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-7/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:46cdf9fa9b4415f272dd7967900826c4be6ed6b628c5a691b27f2779dea1fc2f",
+      "path": "controls-raw/controls-io/verify-C1-7/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 305,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:3115785149cedc34622a8672ea8bd0054c0b1b9bdb41d1fed2b24711732c4f7c",
+      "path": "controls-raw/controls-io/verify-C1-8/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3873,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:c8563f4f12d581426d7eb9c37e5b160117f00ea8487b2399a49abc3ac715a3d1",
+      "path": "controls-raw/controls-io/verify-C1-8/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-9/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:c024ba9636d3d6dab57e75e16dcd593b1fa3c3323f78ddf420cf2a281174ced7",
+      "path": "controls-raw/controls-io/verify-C1-9/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C2-1/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:009dfc9c85e147295d05036e0cbc474242df414a3fa2f82e1b6cab679fe77e7c",
+      "path": "controls-raw/controls-io/verify-C2-1/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 31,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:3da6b19fb75310d3e9db3adb8abf221f0cb73810dc6450ff9993580f94e4cd60",
+      "path": "controls-raw/controls-io/verify-C2-2/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3873,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:d5fe382a27b5d205a8e812e2e9b84a9b8c51fd9e20992eb85198c457d26756be",
+      "path": "controls-raw/controls-io/verify-C2-2/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C2-3/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:03bd6886b43337f204de3b0bee8698809b7f23ea3ae83122ac9f2c7114399053",
+      "path": "controls-raw/controls-io/verify-C2-3/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 31,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:3da6b19fb75310d3e9db3adb8abf221f0cb73810dc6450ff9993580f94e4cd60",
+      "path": "controls-raw/controls-io/verify-C2-4/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3873,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:158d7927aea3cc5c5d27398e27c475f6890f32873f929e48a5b758850f319e9e",
+      "path": "controls-raw/controls-io/verify-C2-4/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C2-5/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:bd7ffd8447a5948172e3248018d9566d2348f9084a9500289012253545b81809",
+      "path": "controls-raw/controls-io/verify-C2-5/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 31,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:3da6b19fb75310d3e9db3adb8abf221f0cb73810dc6450ff9993580f94e4cd60",
+      "path": "controls-raw/controls-io/verify-C2-6/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3873,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:8a3c681d309e5f03b8fe8cc2a61a0cc4276490bf465ff8f001dc7504416361f8",
+      "path": "controls-raw/controls-io/verify-C2-6/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C3-1/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:451d36bbce0b27f799e0484684f7fed7b6e0c60c81a7e05b272a2c1c52b1143e",
+      "path": "controls-raw/controls-io/verify-C3-1/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 1481,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:462a4e3b92ef7e31fd933b6118175b47a9eb78cef88e6397cacf441e6d277aa4",
+      "path": "controls-raw/controls-io/verify-C3-2/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 2838,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:b7797b8ea0cec34b67e2600c34768d9ea1724d8b2734bdea05892305495222b9",
+      "path": "controls-raw/controls-io/verify-C3-2/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C3-3/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:21f631109dff6955e59b214ea99d5e77c2d2d49b08da0ffd370239798775585b",
+      "path": "controls-raw/controls-io/verify-C3-3/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 1481,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:2d7952a0770db1862e84f757de740632ea6e86b805e2d9f16856061aaa71f0fc",
+      "path": "controls-raw/controls-io/verify-C3-4/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 2838,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:9cc6aaa05a9127f89a0dcd89c2c4e0ef3cd3950b2c396977a9045ac3169893f2",
+      "path": "controls-raw/controls-io/verify-C3-4/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C3-5/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4249,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:3a87197aaf676dc8514e004d02f16bcc08da24599a30ca17797bd387d6896f0a",
+      "path": "controls-raw/controls-io/verify-C3-5/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 1481,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:5b09e330300b5e296c1025bd135bfd7d232890597d74b3715230e5fcf9966a83",
+      "path": "controls-raw/controls-io/verify-C3-6/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 2838,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:12f69801f80a8734a6b65696eba768f359d128baaad8cd203214a94132d411e3",
+      "path": "controls-raw/controls-io/verify-C3-6/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    }
+  ],
+  "run_id": "2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
   "schema": "controls/1",
   "summary": {
-    "accepted": 1,
+    "accepted": 0,
     "error": 0,
-    "invalid_call": 1,
+    "invalid_call": 0,
     "no_verdict": 0,
-    "not_applicable": 3,
-    "passed": 6,
+    "not_applicable": 0,
+    "passed": 4,
     "prover_failed": 1,
-    "rejected": 4,
-    "run": 10,
+    "rejected": 3,
+    "run": 4,
     "void": 0
-  },
-  "verifier_profile": "verifier-cpu"
+  }
 }
