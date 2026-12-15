@@ -343,7 +343,7 @@ Upstream gives no binding guidance for `deep-prove-worker` or `deep-prove-cli`. 
 
 ## Tests
 
-The CPU tests in `systems/deepprove/tests/` run the entrypoint in process with `deepprove_stub.py` in place of both upstream programs. The stub's keys and proof files follow the layouts above and its verifier prints upstream's strings. `tests/fixtures/verifier/` holds the real `deep-prove-cli verify`'s own output for nine cases (exit 0, 1 and 101) on a proof of the earlier 2026-12-08 session 1, at the previous pin, and `test_verdicts_of_the_real_verifier` maps each (INV-ADAPTER-9; its README says how they were captured). They are recaptured from the first session's proof at this pin. `test_deepprove_weight_change.py` runs `weight_change.py` on a small model it writes, against a hand-computed case.
+The CPU tests in `systems/deepprove/tests/` run the entrypoint in process with `deepprove_stub.py` in place of both upstream programs. The stub's keys and proof files follow the layouts above and its verifier prints upstream's strings. `tests/fixtures/verifier/` holds the real `deep-prove-cli verify`'s own output for nine cases (exit 0, 1 and 101) on req-0 of the 2026-12-15 session 1 at this pin, and `test_verdicts_of_the_real_verifier` maps each (INV-ADAPTER-9; its README says how they were captured). `test_deepprove_weight_change.py` runs `weight_change.py` on a small model it writes, against a hand-computed case.
 
 [U-llmhead]: https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/deep-prove/src/middleware/llm.rs#L19-L26
 [U-vhead]: https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/deep-prove/src/verify.rs#L109-L152
