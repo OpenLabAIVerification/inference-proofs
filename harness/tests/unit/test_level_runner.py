@@ -826,6 +826,36 @@ def test_reverify_times_the_untraced_call_and_traces_another(tmp_path: Path) -> 
         assert read(run_dir, p["trace"])["tool"] == "strace"
 
 
+def test_the_traced_verify_runs_on_fewer_cpus(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """§6.4: the timed call keeps every verifier CPU; the traced call, whose time is no figure,
+    runs on the first TRACE_CPUS of them (SASH on 16 CPUs: 1,741 s untraced, 5,210 s traced)."""
+    import iproofs.runner as runner_module  # noqa: PLC0415
+
+    path = f"{fake_strace(tmp_path / 'bin')}{os.pathsep}{os.environ['PATH']}"
+    run_dir = level_runner(path).run(spec(tmp_path / "r"))
+    verifier_host = on_verifier_host(level_runner(path))
+    monkeypatch.setattr(runner_module, "TRACE_CPUS", 1)
+    calls: list[tuple[str, str]] = []
+    run_container = Runner._run_container
+
+    def spy(self: Runner, job: object, sub: str, io: Path, cpuset: str, *rest: object) -> object:
+        calls.append((io.name, cpuset))
+        return run_container(self, job, sub, io, cpuset, *rest)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Runner, "_run_container", spy)
+    reverify_run(verifier_host, run_dir)
+    every = verifier_host.env.cpus("verifier")[0]
+    assert len(every.split(",")) == 3
+    timed = [c for name, c in calls if not name.endswith("-traced")]
+    traced = [c for name, c in calls if name.endswith("-traced")]
+    assert timed
+    assert len(traced) == len(timed)
+    assert set(timed) == {every}
+    assert set(traced) == {every.split(",")[0]}
+
+
 def test_a_later_reverify_counts_and_keeps_the_earlier(tmp_path: Path) -> None:
     """§11.3: a re-verify forced by another verifier environment goes to reverify-2/, beside
     the first, which stays; the run's verdicts, traces and record are the later one's."""
