@@ -7,23 +7,23 @@ upstream:
   repo: "Lagrange-Labs/deep-prove"
   url: "https://github.com/Lagrange-Labs/deep-prove"
   commit: "f79de4324971855517f98f1bad96be33ed87d058"
-# Built by the images workflow (run 48336980463: Dockerfile.adapter over `base`, adapter commit
-# ceaf92ed); README.md §Licence. The 2026-12-08 sessions ran the base itself (837aa45b, run
-# 48129683722).
+# Built by the images workflow from the Dockerfile at f79de43 (run 49426829360, adapter commit
+# 82785d08); README.md §Licence. The sessions at this pin run it, so it is also the base. The
+# previous pin's sessions ran 837aa45b (run 48129683722).
 image:
   repository: "ghcr.io/ai-verification-observatory/deepprove"
-  digest: "sha256:868f22e8144277d38673e8f109c4dd609a0612e3396470d3d6cc13359bebc312"
-# STANDARD.md §11.1: the prover base, the image its stored records ran, so they keep
-# counting together (§11.4); Dockerfile.adapter layers this checkout's adapter files over it
+  digest: "sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+# STANDARD.md §11.1: the prover base; Dockerfile.adapter layers a checkout's adapter files over it
 base:
   repository: "ghcr.io/ai-verification-observatory/deepprove"
-  digest: "sha256:837aa45b63ed6f784046859d02e2c65d3b5f8438faec34dd3888cbaa1f88130d"
-# the row's prover identity, `iproofs identity` of its 2026-12-08 sessions (preview/deepprove/slot-1)
-identity:
-  session: "legacy:sha256:e017df5ff3321d36698ae83b43ff8a12ad596852eaf00136cbed02c1f852dd62"
-# the W' model digest `perturb` reaches with the level's model change (§6.2): the perturbed
-# commitment of the stored control suite (preview/deepprove/slot-1/controls.json)
-w_prime: "sha256:70fbfbb52da37db4f14e3fb62f10bf26cd1a9ad7ac28ff0b51e3fd4d281878f6"
+  digest: "sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+# the row's prover identity is `iproofs identity` of its first session at this pin, named here
+# once it is stored; the previous pin's sessions do not count for this row (§11.3)
+# the W' model digest `perturb` reaches with the level's model change (§6.2): the harness's model
+# digest of W' as weight_change.py writes it from the workload's files, computed on a CPU on
+# 2026-12-15 (row 2779 of h.0.mlp.c_proj.weight; DeepProve's own digest of model and config
+# sha256:6e6e5932); the probe's perturbed commitment must reach it
+w_prime: "sha256:4259536f444113d037514de422491a9fb05ec1c8e19286a8be23ce2fb94b94b8"
 # l1-gpt2-p512-o512 (STANDARD.md §3.1): 512 + 512 on GPT-2 124M, five requests a session, one
 # setup in commit, one worker call and one proof per request. README.md §Level 1 has the route.
 workloads: ["l1-gpt2-p512-o512"]
