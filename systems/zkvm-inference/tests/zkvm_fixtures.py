@@ -74,6 +74,10 @@ def load(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     monkeypatch.setenv("IPROOFS_INPUTS", str(inputs))
     monkeypatch.setenv("IPROOFS_ZKVM_CONVERT", str(convert))
     monkeypatch.setenv("IPROOFS_ZKVM_EXEC", str(stub))
+    # The host's own CPU never chooses the build in a test: a runner with AVX-512 would run
+    # tensor-v4, a laptop without /proc/cpuinfo tensor. No file here, so the x86-64-v3 build,
+    # unless a test writes one.
+    monkeypatch.setenv("IPROOFS_CPUINFO", str(tmp_path / "cpuinfo"))
     for var in ("IPROOFS_ZKVM_STUB_FAIL", "IPROOFS_ZKVM_BIN", "IPROOFS_ZKVM_PYTHON",
                 "IPROOFS_ADAPTER_COMMIT", "IPROOFS_ADAPTER_DIRTY",
                 "CUDA_VISIBLE_DEVICES"):  # fmt: skip
