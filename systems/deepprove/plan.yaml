@@ -7,7 +7,7 @@ system: "deepprove"
 kind: "prover"
 standard: "305f0ffee21f74a8b15a02ff3bd403b97b61e0ca"
 identity:
-  upstream: {repository: "https://github.com/Lagrange-Labs/deep-prove", commit: "099797630784ee3868d5755de439c2826439f4ff"}
+  upstream: {repository: "https://github.com/Lagrange-Labs/deep-prove", commit: "f79de4324971855517f98f1bad96be33ed87d058"}
   image: "ghcr.io/ai-verification-observatory/deepprove@sha256:837aa45b63ed6f784046859d02e2c65d3b5f8438faec34dd3888cbaa1f88130d"
   model: "gpt-2"
   shape: "l1-gpt2-p512-o512"
@@ -23,9 +23,19 @@ configuration:
     offered: "the CPU-only build (the default, no `--features` flag, ndarray backend), or `--features cuda`"
     taken: "`--features cuda` for deep-prove-worker; deep-prove-cli keeps the default build, since verify runs with no GPU (STANDARD.md §6.4)"
     why: "upstream documents a GPU build; the H200 is held either way (STANDARD.md §4.6, §4.7)"
-    source: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L84-L111"
+    source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L89-L116"
+  - choice: "curve"
+    offered: "`--curve bn254` (the default) or `--curve bls12-381`"
+    taken: "BN254, upstream's default: no `--curve` is passed"
+    why: "§4.7: the publisher's default"
+    source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L36-L41"
+  - choice: "quantization bit width"
+    offered: "16-bit symmetric quantization (the default), or another width set by the `ZKML_BIT_LEN` environment variable (typical values: 8, 10, 12, 16)"
+    taken: "the default 16: `ZKML_BIT_LEN` is unset"
+    why: "§4.7: the publisher's default"
+    source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L11"
 profiles: {run: "prover-h200-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200-hosted"]}
-generation: {how: "phase", phase: "generate", upstream_line: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/src/model/llm.rs#L527-L530 to #L615-L637"}
+generation: {how: "phase", phase: "generate", upstream_line: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/model/llm.rs#L502-L505 to #L596-L618"}
 figures:
   "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: {run: "2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
   "2": {command: "prove, phase generate", field: "run.json#/adapter_phases/prove/generate", evidence: {run: "2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"}}

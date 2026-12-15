@@ -12,7 +12,7 @@ from deepprove_fixtures import ROOT, SYSTEM, load, run_step
 from iproofs.provenance import dockerfile_problems
 from iproofs.schema import SchemaRegistry
 
-COMMIT = "099797630784ee3868d5755de439c2826439f4ff"
+COMMIT = "f79de4324971855517f98f1bad96be33ed87d058"
 REGISTRY = SchemaRegistry.from_tree(ROOT / "schema")
 
 

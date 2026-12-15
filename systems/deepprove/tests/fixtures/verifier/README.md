@@ -5,6 +5,8 @@ standard error (`<case>.stderr`) and exit code (`<case>.exit`), kept as it print
 `tests/test_deepprove_level1.py` maps each onto a verdict (INV-ADAPTER-9: every documented exit code).
 
 - **Upstream:** Lagrange-Labs/deep-prove at `099797630784ee3868d5755de439c2826439f4ff`, dp-crypto at `22e8e93`.
+  That is the adapter's previous pin; at `f79de4324971855517f98f1bad96be33ed87d058` these cases are
+  recaptured from the first session's proof.
 - **Binary:** `/usr/local/bin/deep-prove-cli` of the adapter's image
   `ghcr.io/ai-verification-observatory/deepprove@sha256:d8a5673e6399e0a12038302b9ae9f8129de74dae8469703ae65fbb2471da4333`
   (the CPU build, default features), taken from the image's layer that holds it, run in `ubuntu:24.04` (linux/amd64,

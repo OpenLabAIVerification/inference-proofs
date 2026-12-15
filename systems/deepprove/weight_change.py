@@ -1,40 +1,53 @@
 """The MODEL check's weight change for DeepProve (STANDARD.md §6.2; levels/L1.yaml
 systems.deepprove.model_change), on a CPU, standard library only.
 
-DeepProve quantizes GPT-2's FP32 weights when it loads them (U is
-https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff):
+DeepProve does not commit the FP32 weights as stored: it rewrites them, then quantizes the
+result (U is https://github.com/Lagrange-Labs/deep-prove/blob/
+f79de4324971855517f98f1bad96be33ed87d058). The worker and setup derive the provable model with
+`into_provable_llm_with_transform::<GPT2>` (U/deep-prove/src/bin/worker/immediate.rs#L582-L587,
+U/zkml/src/model/llm.rs#L269-L298), which applies GPT-2's rewrite (U/zkml/src/quantization/
+llm_quant/gpt2.rs#L28-L131) and then quantizes. The tensor changed here is
+`h.0.mlp.c_proj.weight`, block 0's MLP down projection, F32 [n_inner, n_embd], used as stored
+(`X(sp)@WD(pe)`, U/zkml/src/parser/llm/transformer/feed_forward.rs#L122-L132,
+U/zkml/src/parser/llm/models/gpt2/decoder/mod.rs#L142-L161) and read on every token. The rewrite
+does two things to it, in this order:
 
-- Tensors are read by name with no `transformer.` prefix (U/zkml/src/parser/llm/models/gpt2/
-  mod.rs#L230-L236, decoder/attention.rs#L250-L262) as little-endian f32 with no conversion
-  (U/zkml/src/parser/safe.rs#L460-L480). `h.0.attn.c_proj.weight` is block 0's attention output
-  projection, [n_embd, n_embd], read on every token, one tensor with one scale.
-- The scale is one per tensor: a = max |w| over the tensor, s = fl32(2a / 4095) for the default
-  12 bits, codes -2048 to 2047, `ZKML_BIT_LEN` unset (U/zkml/src/layers/einsum/quantise.rs#L78-
-  L99, U/zkml/src/quantization/mod.rs#L28-L37, #L56-L77). It depends on no calibration or seed.
-- A code is clamp(round_half_even(fl32(w / s)), -2048, 2047): `div_scalar(scale).round().int()
-  .clamp(min, max)` (U/zkml/src/tensor/burn_wrapper.rs#L2062-L2073); in a CPU build,
-  burn-ndarray at the pinned burn revision divides in f32 and rounds the quotient ties to even
-  (ops/base.rs L683-L688, ops/tensor.rs L34-L38, L574-L580), as the scalar path does
-  (quantization/mod.rs#L143-L152). The image's worker is a `cuda` build: this runs on burn's
-  CUDA backend, whose division and rounding were not read. The target below is chosen so that
-  the code holds under any round-to-nearest rule and a quotient a few ulps off.
+1. It centers each row (`modify_matrix_subtract_mean`), since the tensor writes the residual
+   stream that the next LayerNorm, now an RMSNorm, reads (U/zkml/src/model/transform/impls/
+   gpt2rmsnorm.rs#L120-L152, #L191-L266).
+2. It rotates each row (`post_hadamard_einsum_layer`, U/zkml/src/quantization/llm_quant/
+   gpt2.rs#L101-L110, #L280-L328). With n = n_embd and b = n - 2^floor(log2 n) (256 for 768),
+   the row is cut into n / b blocks. Each block is multiplied on the right by the unnormalized
+   Sylvester Hadamard matrix of size b. The permutation then puts element k + (n / b) i at
+   position b k + i. The Hadamard blocks are applied again, and the result is scaled by 1 / b
+   (U/zkml/src/quantization/llm_quant/rotation.rs#L9-L32, #L105-L180). The rotation R is
+   orthogonal: R^-1 = R^T.
 
-The change: the first element of the tensor in row-major order whose value is not the abs max,
-whose code q is at most 2045 in magnitude, and for which w' = fl32((q + d) s), d one step toward
-zero (+1 at zero), quantizes to q + d with fl32(w' / s) within 0.25 of it. w' is the dequantized
-value of the new code, half a step from any rounding tie. |w'| < a, so a, s and every other code
-of the tensor stay as they were. W' is the model directory with those 4 bytes rewritten.
+Then the rewritten tensor takes one scale: a = max |w| over all of it, s = (a - (-a)) / (MAX - MIN),
+with codes MIN to MAX for the default 16 bits (U/zkml/src/layers/einsum/quantise.rs#L79-L100,
+U/zkml/src/quantization/mod.rs#L27-L33, #L56-L77). A code is round(w / s), clamped
+(U/zkml/src/tensor/burn_wrapper.rs#L2065-L2072). The calibration only sets activation scales.
 
-Float32 without numpy: every value read from the file is an f32, held exactly in a Python float
-(f64). One f64 operation on two f32 values, rounded once to f32 (`struct` packs to nearest, ties
-to even), is the correctly rounded f32 result for +, -, * and / (53 >= 2 * 24 + 2), which is what
-IEEE f32 hardware returns. a + a and the product of a code (12 bits) and s (24 bits) are exact in
-f64. Python's round() on a float rounds ties to even, exactly as Rust's round_ties_even on the
-quotient widened to f64.
+So the representation DeepProve commits is the rotated, quantized tensor, and one of its
+weights moves by one step when row i of the stored tensor changes by sign * s * R^T e_k
+(sign toward zero, e_k the k-th unit row). One stored F32 weight cannot do it: each moves all
+n rotated values of its row by about the same amount, so a second code would cross a boundary
+about 1/n code later, closer than float32 rounding. Centering subtracts the change's mean, so
+the other values of the row also move, by a known fraction of a code (about 1/n), computed here.
+
+The worker computes the rewrite in float32 on the GPU, and this file computes it in float64.
+Each value then carries a rounding error proportional to its row's norm. TAU is the clearance
+asked for, as a fraction of the norm: 1e-7. On GPT-2 at the workload's revision, float32 on a CPU
+against float64 erred by 1e-8 of a value's row norm at the median and 1.7e-7 at the largest of
+its 2.4 million values; no row keeps all its values 1.7e-7 of its norm from a boundary. The row
+is the one whose values lie farthest, relative to its norm, from a rounding boundary, before the
+change and after; the row holding the abs max is not eligible. The change is refused unless
+every value of the row, the moved one included, is at least TAU times the norm from a boundary
+before and after, and the scale is unchanged.
 
 The digests are DeepProve's own model digest, the one its SetupId records and C3's refusal
 prints: SHA-256 over model.safetensors then config.json (U/deep-prove/src/bin/worker/
-immediate.rs#L440-L467), computed here from the files.
+immediate.rs#L465-L499), computed here from the files.
 """
 
 import hashlib
@@ -48,17 +61,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 UPSTREAM = ("https://github.com/Lagrange-Labs/deep-prove/blob/"
-            "099797630784ee3868d5755de439c2826439f4ff")  # fmt: skip
-TENSOR = "h.0.attn.c_proj.weight"
+            "f79de4324971855517f98f1bad96be33ed87d058")  # fmt: skip
+TENSOR = "h.0.mlp.c_proj.weight"
 MODEL, CONFIG = "model.safetensors", "config.json"
 # levels/L1.yaml systems.deepprove.model_change, the words that say what changes
 CHANGE = ("one quantized weight of a block-0 dense layer changed by one step in DeepProve's own "
           "quantized representation")  # fmt: skip
-BIT_LEN = 12  # quantization/mod.rs L28-L33, the default when ZKML_BIT_LEN is unset
-MIN, MAX = -(1 << (BIT_LEN - 1)), (1 << (BIT_LEN - 1)) - 1  # -2048, 2047
-# codes this close to the clamp are skipped, so w' stays clear of the abs max that sets s
-HEADROOM = 2
-MARGIN = 0.25  # how far fl32(w' / s) may lie from the new code, in codes
+BIT_LEN = 16  # quantization/mod.rs L27-L33, the default when ZKML_BIT_LEN is unset
+MIN, MAX = -(1 << (BIT_LEN - 1)), (1 << (BIT_LEN - 1)) - 1  # -32768, 32767
+TAU = 1e-7  # the float32 rounding bound, a fraction of a row's norm
 CHUNK = 1 << 24
 
 
@@ -67,49 +78,131 @@ def f32(x: float) -> float:
     return float(struct.unpack("<f", struct.pack("<f", x))[0])
 
 
-def f32_bits(x: float) -> int:
-    return int(struct.unpack("<I", struct.pack("<f", x))[0])
+def hadamard(block: Sequence[float]) -> list[float]:
+    """The block times the unnormalized Sylvester Hadamard matrix of its length, which is
+    symmetric: the fast Walsh-Hadamard transform in natural order."""
+    v, h = list(block), 1
+    while h < len(v):
+        for start in range(0, len(v), 2 * h):
+            for i in range(start, start + h):
+                x, y = v[i], v[i + h]
+                v[i], v[i + h] = x + y, x - y
+        h *= 2
+    return v
+
+
+def block_size(n: int) -> int:
+    """b = n - 2^floor(log2 n), which must cut n into whole power-of-two blocks."""
+    b = n - (1 << (n.bit_length() - 1))
+    if b < 2 or b & (b - 1) or n % b:
+        raise SystemExit(f"deepprove: n_embd {n} does not cut into the rotation's blocks")
+    return b
+
+
+def rotate(row: Sequence[float], inverse: bool = False) -> list[float]:
+    """apply_hadamard_with_perm::<true, INVERT> on one row: Hadamard blocks, the permutation
+    (transposed for the inverse), Hadamard blocks, times 1 / b."""
+    n = len(row)
+    b = block_size(n)
+    blocks = n // b
+    y = [x for k in range(blocks) for x in hadamard(row[k * b : (k + 1) * b])]
+    where = [k + blocks * i for k in range(blocks) for i in range(b)]  # permuted[p] = y[where[p]]
+    permuted = [0.0] * n
+    for p, q in enumerate(where):
+        if inverse:
+            permuted[q] = y[p]
+        else:
+            permuted[p] = y[q]
+    z = [x for k in range(blocks) for x in hadamard(permuted[k * b : (k + 1) * b])]
+    return [x / b for x in z]
+
+
+def rewritten(row: Sequence[float]) -> list[float]:
+    """One row as DeepProve commits it, before quantization: centered, then rotated."""
+    mean = math.fsum(row) / len(row)
+    return rotate([x - mean for x in row])
 
 
 def scale_of(a: float) -> float:
-    """ScalingFactor::from_absolute_max(a): (a - (-a)) / (MAX - MIN) in f32."""
-    return f32(f32(a + a) / float(MAX - MIN))
+    """ScalingFactor::from_absolute_max(a) in float32: (a - (-a)) / (MAX - MIN)."""
+    a = f32(a)
+    return f32(f32(a + a) / (MAX - MIN))
 
 
-def code(w: float, s: float) -> int:
-    """clamp(round_half_even(fl32(w / s)), MIN, MAX)."""
-    return max(MIN, min(MAX, round(f32(w / s))))
+def code(x: float, s: float) -> int:
+    return max(MIN, min(MAX, round(x / s)))
 
 
-def abs_max(values: Sequence[float]) -> float:
-    return max(abs(w) for w in values)
+def to_boundary(u: float) -> float:
+    """How far u, in codes, lies from the nearest rounding boundary."""
+    return 0.5 - abs(u - round(u))
 
 
 @dataclass(frozen=True)
 class Change:
-    index: int  # row-major, in the tensor
-    old: float
-    new: float
+    row: int
+    col: int  # the moved element of the rewritten row
+    old: tuple[float, ...]  # the stored row, F32
+    new: tuple[float, ...]
     code_old: int
     code_new: int
+    clearance: float  # codes: the least distance of a value of the row to a boundary
 
 
-def choose(values: Sequence[float], codes: Sequence[int], a: float, s: float) -> Change:
-    """The first element, row-major, whose one-step change toward zero moves its code alone."""
-    for i, (w, q) in enumerate(zip(values, codes, strict=True)):
-        if abs(w) == a or abs(q) > MAX - HEADROOM:
-            continue
-        target = q - 1 if q > 0 else q + 1
-        new = f32(target * s)
-        if (new != w and abs(new) < a and code(new, s) == target
-                and abs(f32(new / s) - target) <= MARGIN):  # fmt: skip
-            return Change(i, w, new, q, target)
-    raise SystemExit(f"deepprove: no element of {TENSOR} has a one-step change toward zero that "
-                     "leaves its tensor's scale as it was")  # fmt: skip
+def changed_row(row: Sequence[float], k: int, sign: float, s: float) -> tuple[float, ...]:
+    """The stored row moved by sign * s * R^T e_k, each weight rounded to F32."""
+    unit = [0.0] * len(row)
+    unit[k] = 1.0
+    back = rotate(unit, inverse=True)
+    return tuple(f32(w + sign * s * d) for w, d in zip(row, back, strict=True))
 
 
-def read_tensor(path: Path, n: int) -> tuple[int, tuple[float, ...]]:
-    """(file offset of element 0, the values) of TENSOR, which must be F32 [n, n]: a safetensors
+def try_row(row: Sequence[float], rot: Sequence[float], i: int, a: float, s: float,
+            least: float) -> Change | None:  # fmt: skip
+    """The change in row i, if one holds every value `least` codes from a boundary."""
+    u = [x / s for x in rot]
+    # the moved value: the one farthest from a boundary among the nonzero codes
+    k = max((j for j in range(len(u)) if round(u[j])), key=lambda j: to_boundary(u[j]),
+            default=None)  # fmt: skip
+    if k is None:
+        return None
+    sign = -1.0 if u[k] > 0 else 1.0
+    new = changed_row(row, k, sign, s)
+    after = [x / s for x in rewritten(new)]
+    if max(abs(x) for x in after) * s >= a:
+        return None
+    moved = [j for j in range(len(u)) if code(u[j] * s, s) != code(after[j] * s, s)]
+    clearance = min(to_boundary(x) for x in (*u, *after))
+    if moved != [k] or clearance < least:
+        return None
+    return Change(i, k, tuple(row), new, round(u[k]), round(after[k]), clearance)
+
+
+def search(values: Sequence[float], m: int, n: int) -> tuple[Change, float, list[list[float]]]:
+    """The change, the rewritten tensor's abs max, and its rows."""
+    rows = [list(values[i * n : (i + 1) * n]) for i in range(m)]
+    rot = [rewritten(r) for r in rows]
+    a = max(abs(x) for r in rot for x in r)
+    if not (math.isfinite(a) and a > 0):
+        raise SystemExit(f"deepprove: {TENSOR} rewritten has abs max {a!r}, not a positive "
+                         "finite number")  # fmt: skip
+    s = scale_of(a)
+    norm = [math.sqrt(math.fsum(x * x for x in r)) / s for r in rot]  # codes
+    eligible = [i for i in range(m) if max(abs(x) for x in rot[i]) < a and norm[i] > 0]
+    # rows by the least distance of a value to a boundary, relative to the row's norm
+    score = {i: min(to_boundary(x / s) for x in rot[i]) / norm[i] for i in eligible}
+    for i in sorted(eligible, key=lambda i: (-score[i], i)):
+        if score[i] < TAU:
+            break
+        made = try_row(rows[i], rot[i], i, a, s, TAU * norm[i])
+        if made is not None:
+            return made, a, rot
+    raise SystemExit(f"deepprove: no row of {TENSOR} holds every rewritten value {TAU} of its "
+                     "norm from a rounding boundary, before and after the change")  # fmt: skip
+
+
+def read_tensor(path: Path, m: int, n: int) -> tuple[int, tuple[float, ...]]:
+    """(file offset of element 0, the values) of TENSOR, which must be F32 [m, n]: a safetensors
     file is an 8-byte little-endian header length, the JSON header, then the data."""
     with path.open("rb") as f:
         size = int.from_bytes(f.read(8), "little")
@@ -117,13 +210,23 @@ def read_tensor(path: Path, n: int) -> tuple[int, tuple[float, ...]]:
         if info is None:
             raise SystemExit(f"deepprove: {path.name} holds no {TENSOR}")
         start, end = info["data_offsets"]
-        if info["dtype"] != "F32" or info["shape"] != [n, n] or end - start != 4 * n * n:
+        if info["dtype"] != "F32" or info["shape"] != [m, n] or end - start != 4 * m * n:
             raise SystemExit(f"deepprove: {TENSOR} is {info['dtype']} {info['shape']}, not F32 "
-                             f"[{n}, {n}] (n_embd)")  # fmt: skip
+                             f"[{m}, {n}] (n_inner, n_embd)")  # fmt: skip
         offset = 8 + size + start
         f.seek(offset)
-        data = f.read(4 * n * n)
-    return offset, struct.unpack(f"<{n * n}f", data)
+        data = f.read(4 * m * n)
+    return offset, struct.unpack(f"<{m * n}f", data)
+
+
+def dims(model_dir: Path) -> tuple[int, int]:
+    """(n_inner, n_embd); GPT-2's config leaves n_inner null for 4 n_embd."""
+    config = json.loads((model_dir / CONFIG).read_text())
+    n = config.get("n_embd")
+    m = config.get("n_inner") or (4 * n if isinstance(n, int) else None)
+    if not (isinstance(m, int) and isinstance(n, int) and m > 0 and n > 0):
+        raise SystemExit(f"deepprove: {CONFIG} gives n_inner {m!r}, n_embd {n!r}")
+    return m, n
 
 
 def model_digest(model_dir: Path) -> str:
@@ -151,45 +254,46 @@ def differs_only_in(a: Path, b: Path, start: int, end: int) -> bool:
     return True
 
 
-def check(src: Path, dst: Path, n: int, a: float, s: float, codes: Sequence[int],
+def check(src: Path, dst: Path, m: int, n: int, a: float, rot: Sequence[Sequence[float]],
           change: Change) -> None:  # fmt: skip
-    """W' read back: the same abs max and scale bit for bit, one code moved by one, and the file
-    differs from W's only in the changed element's 4 bytes."""
-    offset, values = read_tensor(dst, n)
-    a2 = abs_max(values)
-    if (f32_bits(a2), f32_bits(scale_of(a2))) != (f32_bits(a), f32_bits(s)):
-        raise SystemExit(f"deepprove: W' has abs max {a2!r}, scale {scale_of(a2)!r}; W has "
-                         f"{a!r}, {s!r}")  # fmt: skip
-    moved = [i for i, (q, w) in enumerate(zip(codes, values, strict=True)) if code(w, s) != q]
-    if moved != [change.index] or code(values[change.index], s) != change.code_new:
-        raise SystemExit(f"deepprove: W' moves the codes of elements {moved[:8]}, not "
-                         f"{change.index} to {change.code_new}")  # fmt: skip
-    at = offset + 4 * change.index
-    if not differs_only_in(src, dst, at, at + 4) or values[change.index] != change.new:
-        raise SystemExit(f"deepprove: W' differs from W outside bytes {at} to {at + 3}")
+    """W' read back and rewritten again: the abs max, so the scale, unchanged; one code of the
+    rewritten tensor moved by one; and the file differs from W's only in the changed row."""
+    offset, values = read_tensor(dst, m, n)
+    i = change.row
+    row = values[i * n : (i + 1) * n]
+    after = rewritten(row)
+    s = scale_of(a)
+    if max(abs(x) for x in after) >= a:
+        raise SystemExit(f"deepprove: W' row {i} reaches the rewritten abs max {a!r}")
+    moved = [j for j in range(n) if code(rot[i][j], s) != code(after[j], s)]
+    if moved != [change.col] or code(after[change.col], s) != change.code_new:
+        raise SystemExit(f"deepprove: W' moves the codes of row {i} at {moved[:8]}, not "
+                         f"{change.col} to {change.code_new}")  # fmt: skip
+    if abs(change.code_new - change.code_old) != 1 or abs(change.code_new) > abs(change.code_old):
+        raise SystemExit(f"deepprove: code {change.code_old} to {change.code_new} is not one "
+                         "step toward zero")  # fmt: skip
+    at = offset + 4 * i * n
+    if not differs_only_in(src, dst, at, at + 4 * n) or tuple(row) != change.new:
+        raise SystemExit(f"deepprove: W' differs from W outside bytes {at} to {at + 4 * n - 1}")
 
 
 def perturbation(model_dir: Path, out_dir: Path, change: str) -> dict[str, object]:
-    """§6.2: write W' (model_dir with one 12-bit code of TENSOR moved one step toward
-    zero) to out_dir, file names kept, and return the change's record. Nothing is written when
-    the change is refused."""
+    """§6.2: write W' (model_dir with one 16-bit code of the tensor DeepProve commits for
+    TENSOR moved one step toward zero) to out_dir, file names kept, and return the change's
+    record. Nothing is written when the change is refused."""
     if "ZKML_BIT_LEN" in os.environ:
         raise SystemExit("deepprove: ZKML_BIT_LEN is set; the change is made for the default "
                          f"{BIT_LEN}-bit codes, which every counted run uses")  # fmt: skip
     if CHANGE not in change:
         raise SystemExit(f"deepprove: perturb makes the level's change ({CHANGE}), not "
                          f"{change!r}")  # fmt: skip
-    n = json.loads((model_dir / CONFIG).read_text())["n_embd"]
-    if not isinstance(n, int) or n <= 0:
-        raise SystemExit(f"deepprove: {CONFIG} n_embd is {n!r}, not a positive integer")
-    offset, values = read_tensor(model_dir / MODEL, n)
-    a = abs_max(values)
-    if not (math.isfinite(a) and a > 0):
-        raise SystemExit(f"deepprove: {TENSOR} has abs max {a!r}, not a positive finite number")
-    s = scale_of(a)
-    codes = [code(w, s) for w in values]
-    made = choose(values, codes, a, s)
-    at = offset + 4 * made.index
+    m, n = dims(model_dir)
+    block_size(n)
+    offset, values = read_tensor(model_dir / MODEL, m, n)
+    if not all(math.isfinite(w) for w in values):
+        raise SystemExit(f"deepprove: {TENSOR} holds a value that is not finite")
+    made, a, rot = search(values, m, n)
+    at = offset + 4 * made.row * n
     shutil.copytree(model_dir, out_dir, copy_function=shutil.copyfile, dirs_exist_ok=True)
     # copytree copies a directory's mode, and /models is read-only: the harness moves W' out of
     # /io/perturbed afterwards, which needs writable directories (runner.py _perturb)
@@ -197,23 +301,25 @@ def perturbation(model_dir: Path, out_dir: Path, change: str) -> dict[str, objec
         q.chmod(0o755 if q.is_dir() else 0o644)
     with (out_dir / MODEL).open("r+b") as f:
         f.seek(at)
-        f.write(struct.pack("<f", made.new))
-    check(model_dir / MODEL, out_dir / MODEL, n, a, s, codes, made)
-    row, col = divmod(made.index, n)
+        f.write(struct.pack(f"<{n}f", *made.new))
+    check(model_dir / MODEL, out_dir / MODEL, m, n, a, rot, made)
+    s = scale_of(a)
     tool = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     return {
         "tensor": TENSOR,
-        "index": made.index,
-        "old": struct.pack("<f", made.old).hex(),
-        "new": struct.pack("<f", made.new).hex(),
-        "unit": f"one step of DeepProve's {BIT_LEN}-bit weight code toward zero: code "
-                f"{made.code_old} to {made.code_new} of {TENSOR} element ({row}, {col}) (input "
-                f"row, output column), at the tensor's scale {s!r} (abs max {a!r}), both "
-                f"unchanged; the F32 value becomes the new code's dequantized value; bytes {at} "
-                f"to {at + 3} of {MODEL}",
+        "index": made.row * n + made.col,
+        "old": made.code_old,
+        "new": made.code_new,
+        "unit": f"one step of DeepProve's {BIT_LEN}-bit code toward zero in the tensor it "
+                f"commits for {TENSOR} (each row centered, then rotated): code {made.code_old} "
+                f"to {made.code_new} at row {made.row}, column {made.col}, at the scale "
+                f"{s!r} (rewritten abs max {a!r}), unchanged. Made by moving stored row "
+                f"{made.row} by the inverse rotation of that step, bytes {at} to "
+                f"{at + 4 * n - 1} of {MODEL}; every rewritten value of the row stays "
+                f"{made.clearance:.4f} codes or more from a rounding boundary, before and after",
         "digest_w": model_digest(model_dir),
         "digest_w_prime": model_digest(out_dir),
         "digest_tool": "DeepProve's SetupId model digest, SHA-256 over model.safetensors then "
-                       f"config.json ({UPSTREAM}/deep-prove/src/bin/worker/immediate.rs#L440-"
-                       f"L467), computed by systems/deepprove/weight_change.py (sha256:{tool})",
+                       f"config.json ({UPSTREAM}/deep-prove/src/bin/worker/immediate.rs#L465-"
+                       f"L499), computed by systems/deepprove/weight_change.py (sha256:{tool})",
     }  # fmt: skip

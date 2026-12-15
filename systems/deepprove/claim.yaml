@@ -1,11 +1,12 @@
 # DeepProve claim card (STANDARD.md §4.4), draft: not reviewed by DeepProve's maintainers (none reached), so
 # reviewed_by is empty. Every value copies Lagrange-Labs/deep-prove at the pinned commit (AGENTS.md
-# rule 9), read on 2026-12-07; quoted text is upstream's own wording, and "not stated" marks silence.
+# rule 9), read on 2026-12-15; quoted text is upstream's own wording, and "not stated" marks silence.
 # Where a value rests on code rather than a document, the source is the code at the pin (read, not run).
 #
 # The configuration is the one the adapter runs (systems/deepprove/README.md): `deep-prove-worker setup`
 # run once by `commit` with `--srs-ceremony` and `--srs-ceremony-digest`, `one-shot --params` per
-# request, and `deep-prove-cli verify --vk` against the key `commit` wrote. Our run configuration, which
+# request, and `deep-prove-cli verify --vk` against the key `commit` wrote, all over BN254, upstream's
+# default curve (no `--curve` is passed). Our run configuration, which
 # no upstream sentence states and which therefore sits in no field:
 #   ceremony file   ppot_0080_20.ptau (Perpetual Powers of Tau, published by PSE), installed in the
 #                   image at /opt/deepprove/ppot_0080_20.ptau, fetched from
@@ -16,19 +17,20 @@
 #                   (passed as --srs-ceremony-digest)
 #   Both digests were computed by us on 2026-12-07 from that URL. PSE publishes no digest for
 #   truncated files; its prepare-phase-2.md says the ptau format embeds a verifiable contribution
-#   history. Upstream asks for "the BLAKE2b-512 digest the ceremony published for the file"
-#   (assumptions.3): the digest we pass is ours, not a published one.
+#   history. Upstream asks to "Pass the digest published for the file", for BN254 "the BLAKE2b-512
+#   digest the ceremony publishes" (assumptions.3): the digest we pass is ours, not a published one.
 #   quantization seed 0 (--quantization-seed 0, our choice; upstream draws one at random otherwise)
 #   context window  --max-context 1024 at setup and verify; --ignore-eos at prove and verify
+#   bit width       ZKML_BIT_LEN unset, so upstream's default (precision)
 # A sentence upstream writes beside its zero-knowledge wording, copied and not read as any claim:
 # "HyperKZG needs only the first `n + 1` G1 powers and `[1]G2`, `[τ]G2` (it never uses the hiding
-# `gamma` powers)" (zkml/src/srs/ceremony.rs L5-L6). README.md L11 opens with a superlative ("the
+# `gamma` powers)" (zkml/src/srs/ceremony/bn254.rs L5-L6). README.md L11 opens with a superlative ("the
 # first end-to-end ..."), which no field reuses (AGENTS.md rule 10).
 schema: "claim/1"
 system: "deepprove"
 configuration: "ceremony-setup-vk"
 card_version: 1
-upstream: {repo: "Lagrange-Labs/deep-prove", commit: "099797630784ee3868d5755de439c2826439f4ff"}
+upstream: {repo: "Lagrange-Labs/deep-prove", commit: "f79de4324971855517f98f1bad96be33ed87d058"}
 claim_class: "greedy-continuation/exact-match/committed-weights"
 relation: >-
   DeepProve "concatenates the input tokens and the claimed output tokens into a single sequence, and
@@ -45,7 +47,27 @@ security:
       `deep-prove-cli verify` with `--vk`, the verifying key "as written by `deep-prove-worker
       setup`" (`deep-prove-worker verify` has the "Same behaviour"); the book's wording: it "proves
       each layer has correctly computed the output with high probability"
-  level: "not stated"
+  # verbatim, zkml/README.md L38 at the pin (zkml/src/curve.rs L6-L7 says the same); that it is the
+  # level of a proof over the curve this row runs is our reading. BLS12-381, the other `--curve`
+  # option, is stated at "about 120–128 bits of security" (L39); this row does not run it.
+  level: >-
+    `bn254` (the default): the faster of the two, but the improved number-field-sieve attacks bring
+    it down to about 100 bits of security
+  read_as:
+    what: >-
+      the level of a proof over BN254, the default curve, which this row runs (no `--curve` is
+      passed): upstream gives the curve's security against number-field-sieve attacks, and says the
+      whole proof and its commitment scheme run over that curve; a bound on a false reply being
+      accepted is not stated
+    quotes:
+      - text: >-
+          The whole proof runs over the scalar field of a pairing-friendly curve, chosen at runtime
+          with `--curve`:
+        source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L36"
+      - text: >-
+          The whole IOP (sumchecks, LogUp-GKR, claim aggregation) runs over the curve's scalar field,
+          and //! the polynomial commitment scheme is HyperKZG over the same curve.
+        source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/curve.rs#L3-L4"
   model: {assumption: "not stated", adversary: "not_stated"}
   # not_stated, as on the other cards: for the ceremony source this row runs, upstream says "Sound
   # without trusting anyone, as long as one ceremony participant was honest" (assumptions.2) and
@@ -72,11 +94,14 @@ assumptions:
     public powers-of-tau ceremony, whose trapdoor nobody knows as long as one participant was honest"
   - >-
     The ceremony source is "Sound without trusting anyone, as long as one ceremony participant was
-    honest. HyperKZG over BN254 only."
+    honest. HyperKZG only, over the ceremony's curve."
   - >-
-    "Pass the BLAKE2b-512 digest the ceremony published for the file (`b2sum` prints it): without it
-    the file is still checked to be a consistent set of powers, but not tied to the public ceremony.
-    The transcript name and digest are recorded in the parameters, and `verify` reports them."
+    "Pass the digest published for the file: without it the file is still checked to be a
+    consistent set of powers, but not tied to the public ceremony. The transcript name and digest
+    are recorded in the parameters, and `verify` reports them." For BN254, the curve this row runs:
+    "A snarkjs `.ptau` transcript, such as the Perpetual Powers of Tau files (`ppot_0080_<k>.ptau`,
+    published by PSE; GPT-2 needs `k = 20`), identified by the BLAKE2b-512 digest the ceremony
+    publishes (`b2sum` prints it)."
   - >-
     The verifier takes "The verifying key to check the proof against, as written by
     `deep-prove-worker setup`"; setup "Writes `<out>.pk` (kept by the prover) and `<out>.vk`
@@ -119,65 +144,70 @@ residual:
     "`ConvCtx::verify_convolution` discards every one of the six subclaims returned by
     `IOPVerifierState::verify`, so its sumcheck results are never tied back to the claims they are
     supposed to bind" (the documentation of a test module)
-# Upstream gives both figures for `bench-llm --accuracy` (zkml/README.md L345: by default "every
-# layer uses a single scaling factor"); `deep-prove-worker`, which this configuration runs, has no
-# `--accuracy` flag at the pin and always quantizes the default way (deep-prove/src/bin/worker/immediate.rs L545-L552).
+# Upstream gives both figures for `bench-llm --accuracy` (zkml/README.md L397: by default "every
+# layer uses a single scaling factor"). `deep-prove-worker`, which this configuration runs, has no
+# `--accuracy` flag at the pin and always quantizes GPT-2 that way: "The `--accuracy` quantization of
+# `bench-llm`: a function-preserving rewrite of the float model, then wider residual-stream
+# quantization, calibrated over a random sequence drawn from the seed."
+# (deep-prove/src/bin/worker/immediate.rs L582-L587). Both figures are stated at 12-bit quantization;
+# this row runs the 16-bit default (precision), for which upstream states no figure.
 quality_gap:
-  - metric: "cosine similarity to the floating-point baseline at 12-bit quantization (GPT-2); zkml/README.md L345 ties this figure to `bench-llm --accuracy`, which `deep-prove-worker` does not offer"
+  - metric: "cosine similarity to the floating-point baseline at 12-bit quantization (GPT-2); zkml/README.md L397 ties this figure to `bench-llm --accuracy`, whose quantization `deep-prove-worker` runs; this row quantizes at the 16-bit default"
     value: "≥99.6%"
-    source: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/README.md#L27"
-  - metric: "cosine similarity versus the floating-point baseline at 12-bit quantization (GPT-2), in the higher-fidelity mode `--accuracy` of `bench-llm`, which `deep-prove-worker` does not offer"
+    source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/README.md#L27"
+  - metric: "cosine similarity versus the floating-point baseline at 12-bit quantization (GPT-2), in the higher-fidelity mode `--accuracy` of `bench-llm`, whose quantization `deep-prove-worker` runs; this row quantizes at the 16-bit default"
     value: "above 99.6%"
-    source: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L345"
+    source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L397"
 # STANDARD.md §4.2 #20, as the README states it. Scope all: the sentence names "weights and
-# activations". The code default agrees (zkml/src/quantization/mod.rs L28-L33, `unwrap_or(12)`);
+# activations". The code default agrees (zkml/src/quantization/mod.rs L28-L33, `unwrap_or(16)`);
 # the adapter leaves ZKML_BIT_LEN unset and weight_change.py refuses to run when it is set.
 precision:
   scope: "all"
-  bits: 12
+  bits: 16
   quote: >-
     The framework quantizes weights and activations into a fixed zero-centered range. The default
-    range is `[-2^11, 2^11-1]` (12-bit symmetric quantization); the bit width can be set via the
+    range is `[-2^15, 2^15-1]` (16-bit symmetric quantization); the bit width can be set via the
     `ZKML_BIT_LEN` environment variable (typical values: 8, 10, 12, 16).
-  source: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L11"
+  source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L11"
 availability: "available"
 sources:
-  relation: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L21"
-  relation.commitment: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L25"
-  relation.verifier: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/src/model/llm.rs#L952-L978"
-  security.notion: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/deep-prove/src/verify.rs#L25-L45"
-  security.notion.worker: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/deep-prove/src/bin/worker/main.rs#L414-L417"
-  security.notion.wording: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/docs/src/overview.md#L22"
-  security.setup: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/src/srs.rs#L31-L43"
-  security.setup.readme: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L181-L188"
-  zero_knowledge: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/README.md#L3"
-  zero_knowledge.hidden: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/docs/src/LLMs.md#L5"
-  zero_knowledge.not_hidden: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/docs/src/LLMs.md#L5"
-  assumptions: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/docs/src/LLMs.md#L5"
-  assumptions.0: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/docs/src/LLMs.md#L5"
-  assumptions.1: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L181-L188"
-  assumptions.2: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/src/srs.rs#L40-L41"
-  assumptions.3: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L197-L204"
-  assumptions.4: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/deep-prove/src/verify.rs#L30-L34"
-  assumptions.4.setup: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/deep-prove/src/bin/worker/main.rs#L280-L284"
-  assumptions.5: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/deep-prove/src/verify.rs#L36-L44"
-  assumptions.6: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/src/model/llm.rs#L959-L966"
-  assumptions.6.file: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/deep-prove/src/verify.rs#L120-L183"
-  coverage: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L17-L21"
-  coverage.phase: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L21"
-  coverage.unit: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/deep-prove/src/bin/worker/immediate.rs#L1-L8"
-  coverage.tokens_covered: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/src/model/llm.rs#L932-L978"
-  coverage.operations: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/README.md#L13"
-  coverage.operations.layers: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L27-L34"
-  coverage.policy: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/docs/src/llms-layers/argmax.md#L2"
-  binding: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/docs/src/commitments.md#L9-L20"
-  binding.parameters: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/src/params.rs#L127-L129"
-  residual: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L3"
-  residual.0: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L3"
-  residual.1: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/src/iop/soundness.rs#L8-L11"
-  availability: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/README.md#L43-L45"
-  availability.licence: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/LICENSE#L12"
-  forbidden_flags: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/src/srs.rs#L134-L137"
-  forbidden_flags.readme: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L181-L184"
+  relation: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L21"
+  relation.commitment: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L25"
+  relation.verifier: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/model/llm.rs#L935-L961"
+  security.level: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L36-L38"
+  security.notion: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/deep-prove/src/verify.rs#L26-L46"
+  security.notion.worker: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/deep-prove/src/bin/worker/main.rs#L423-L426"
+  security.notion.wording: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/docs/src/overview.md#L22"
+  security.setup: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/srs.rs#L32-L44"
+  security.setup.readme: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L186-L193"
+  zero_knowledge: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/README.md#L3"
+  zero_knowledge.hidden: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/docs/src/LLMs.md#L5"
+  zero_knowledge.not_hidden: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/docs/src/LLMs.md#L5"
+  assumptions: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/docs/src/LLMs.md#L5"
+  assumptions.0: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/docs/src/LLMs.md#L5"
+  assumptions.1: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L186-L193"
+  assumptions.2: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/srs.rs#L41-L42"
+  assumptions.3: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L213-L220"
+  assumptions.4: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/deep-prove/src/verify.rs#L31-L35"
+  assumptions.4.setup: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/deep-prove/src/bin/worker/main.rs#L288-L292"
+  assumptions.5: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/deep-prove/src/verify.rs#L37-L45"
+  assumptions.6: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/model/llm.rs#L942-L949"
+  assumptions.6.file: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/deep-prove/src/verify.rs#L142-L206"
+  coverage: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L17-L21"
+  coverage.phase: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L21"
+  coverage.unit: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/deep-prove/src/bin/worker/immediate.rs#L1-L8"
+  coverage.tokens_covered: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/model/llm.rs#L913-L961"
+  coverage.operations: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/README.md#L13"
+  coverage.operations.layers: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L27-L34"
+  coverage.policy: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/docs/src/llms-layers/argmax.md#L2"
+  binding: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/docs/src/commitments.md#L9-L20"
+  binding.parameters: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/params.rs#L153-L155"
+  residual: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L3"
+  residual.0: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L3"
+  residual.1: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/iop/soundness.rs#L8-L11"
+  availability: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/README.md#L43-L45"
+  availability.licence: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/LICENSE#L12"
+  forbidden_flags: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/srs.rs#L153-L156"
+  forbidden_flags.readme: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L186-L189"
 reviewed_by: []
 forbidden_flags: ["--kzg-trapdoor-file"]

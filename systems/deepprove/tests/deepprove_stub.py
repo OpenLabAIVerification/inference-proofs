@@ -33,7 +33,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-MAGIC, VK_MAGIC, PK_MAGIC = b"DPLLMPF1", b"ZKMLVK02", b"ZKMLPK03"
+MAGIC, VK_MAGIC, PK_MAGIC = b"DPLLMPF3", b"ZKMLVK04", b"ZKMLPK05"
+CURVE = b"\x00"  # BN254, the byte after each magic
 FILLER = bytes(range(256)) * 4  # with a 32-byte tag, stands in for zkml's Proof
 FIELDS = ("max_context", "ignore_eos", "verifier", "trailing", "short", "capacity", "seed",
           "srs", "model")  # fmt: skip
@@ -90,8 +91,9 @@ def setup_id(s: dict[str, Any]) -> bytes:
     seed, and the SrsKind variant Ceremony (2)."""
     return (string(s["version"]) + string(s["pcs"]) + string(s["label"]) + b"\x01"
             + bytes.fromhex(s["digest"]) + varint(1) + varint(1) + varint(1) + b"\x01"
-            + varint(s["capacity"]) + varint(12) + b"\x01" + varint(s["seed"]) + b"\x01"
-            + varint(2) + string(s["srs_name"]) + string(s["srs_digest"]))  # fmt: skip
+            + varint(s["capacity"]) + varint(16) + b"\x01" + varint(s["seed"]) + b"\x01"
+            + varint(2) + string(s["srs_name"]) + string("BLAKE2b")
+            + string(s["srs_digest"]))  # fmt: skip
 
 
 class Reader:
@@ -147,7 +149,7 @@ class Reader:
         self.take(1)
         s["seed"] = self.varint()
         self.take(2)
-        s["srs_name"], s["srs_digest"] = self.string(), self.string()
+        s["srs_name"], s["srs_hash"], s["srs_digest"] = self.string(), self.string(), self.string()
         return s
 
 
@@ -186,7 +188,7 @@ def io_bytes(prompt: list[int], reply: list[int], splits: Splits) -> bytes:
 def proof_file(prompt_text: str, tokens: list[int], prompt: list[int], reply: list[int],
                setup: bytes, fields: Fields) -> bytes:  # fmt: skip
     """The bytes of one proof: tokens is what upstream tokenized, prompt the sequence proved."""
-    head = (MAGIC + string("gpt2") + string(prompt_text) + varint(len(tokens))
+    head = (MAGIC + CURVE + string("gpt2") + string(prompt_text) + varint(len(tokens))
             + b"".join(varint(t) for t in tokens) + b"\x01" + string("response"))  # fmt: skip
     io = io_bytes(prompt, reply, fields.splits)
     proof = hashlib.sha256(setup + io).digest() + FILLER
@@ -244,7 +246,7 @@ def setup(argv: list[str]) -> int:
     if "--srs-ceremony-digest" not in opts or "--srs-ceremony" not in opts:
         print("stub: setup without a ceremony and its digest", file=sys.stderr)
         return 2
-    s = {"version": "stub-0997976", "pcs": "stub::HyperKZG<Bn254>",
+    s = {"version": "stub-f79de43", "pcs": "stub::HyperKZG<Bn254>",
          "label": Path(opts["--model"]).name,
          "digest": model_digest(opts["--model"], opts["--config"]),
          "capacity": int(opts["--max-context"]), "seed": int(opts["--quantization-seed"]),
@@ -253,9 +255,9 @@ def setup(argv: list[str]) -> int:
     autotune()
     ident, out = setup_id(s), opts["--out"]
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    Path(out + ".pk").write_bytes(PK_MAGIC + len(ident).to_bytes(8, "little") + ident
+    Path(out + ".pk").write_bytes(PK_MAGIC + CURVE + len(ident).to_bytes(8, "little") + ident
                                   + b"\x00" * 4096)  # fmt: skip
-    Path(out + ".vk").write_bytes(VK_MAGIC + ident + b"\x07" * 300)
+    Path(out + ".vk").write_bytes(VK_MAGIC + CURVE + ident + b"\x07" * 300)
     where = "deep_prove_worker::immediate"
     log(where, f"Generating proving parameters for a context of {s['capacity']} tokens")
     log("zkml::srs::ceremony", "Reading 1048577 powers of tau")
@@ -269,7 +271,7 @@ def one_shot(argv: list[str]) -> int:
     opts = options(argv)
     text = next(a for a in argv if a.startswith("--prompt="))[len("--prompt=") :]
     pk = Path(opts["--params"] + ".pk").read_bytes()
-    s = Reader(pk, 16).setup_id()
+    s = Reader(pk, 17).setup_id()
     log("deep_prove_worker::immediate",
         f"Reusing parameters generated for a context of {s['capacity']} tokens")  # fmt: skip
     loaded = model_digest(opts["--model"], opts["--config"])
@@ -335,13 +337,13 @@ def decode(path: str) -> Read:
     if not path.endswith(".bin"):
         raise Failure(f"unknown proof file extension '.{path.rsplit('.', 1)[-1]}'. Supported "
                       "extensions: .postcard, .pc, .bin")  # fmt: skip
-    if len(buf) < len(MAGIC):
+    if len(buf) <= len(MAGIC):
         raise Failure(f"reading `{path}`", "too short to be a one-shot proof file")
     if buf[: len(MAGIC)] != MAGIC:
         raise Failure(f"reading `{path}`", "not a one-shot proof file written by this version "
-                      "(expected magic DPLLMPF1); regenerate it with the current "
+                      "(expected magic DPLLMPF3); regenerate it with the current "
                       "deep-prove-worker")  # fmt: skip
-    r = Reader(buf, len(MAGIC))
+    r = Reader(buf, len(MAGIC) + 1)
     try:
         r.string()
         prompt_text = r.string()
@@ -376,8 +378,8 @@ def verify(argv: list[str]) -> int:
     key = Path(vk).read_bytes()
     if key[:8] != VK_MAGIC:
         raise Failure(f"loading `{vk}`", f"{vk} is not a verifier context file written by this "
-                      "format version (expected magic ZKMLVK02)")  # fmt: skip
-    if key[8 : 8 + len(proof.setup)] != proof.setup:
+                      "format version (expected magic ZKMLVK04)")  # fmt: skip
+    if key[9 : 9 + len(proof.setup)] != proof.setup:
         raise Failure(f"`{vk}` does not belong to the setup this proof was produced under\n  "
                       "key:   SetupId { .. }\n  proof: SetupId { .. }")  # fmt: skip
     log(where, f"verifying against `{vk}`")
