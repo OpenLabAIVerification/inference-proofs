@@ -242,8 +242,22 @@ jobs:
     probe: false
     expected_bytes: 50000000
     repeats: "upstream commit or prover build"
+  - id: "controls-2"
+    computes: "P1's verify on verifier-cpu-hosted: the W' trials session 1's job proved under controls-p1/, judged with the recorded seed; one part of its suite"
+    mode: "controls"
+    args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1", "P1"]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 3600
+    estimate_s: 900
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
   - id: "merge-1"
-    computes: "controls.json of session 1 from its parts: P1 from the session's job, C1 to C3 from controls-1"
+    computes: "controls.json of session 1 from its parts: C1 to C3 from controls-1, P1 from controls-2 (its trials proved in the session's job)"
     mode: "merge"
     args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
