@@ -203,7 +203,7 @@ jobs:
   - id: "reverify-3"
     computes: "every kept proof of session 3 verified on verifier-cpu-hosted with no GPU and no model file"
     mode: "reverify"
-    args: ["deepprove", null]  # session 3's stored run path
+    args: ["deepprove", "runs/20261215T125340Z-deepprove-session-3/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
