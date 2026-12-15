@@ -173,30 +173,31 @@ def test_one_commit_five_proofs_each_with_its_reply(adapter: ModuleType) -> None
         assert p["parts"] == ["full.sp1"]
         assert len(p["claimed_output"]) == 512
         assert adapter.host(f"/io/proofs/req-{i}/full.sp1").is_file()
-    assert done["prove"]["warnings"] == []  # each card-prove read the saved R (R_from=saved)
+    assert done["prove"]["warnings"] == []  # the session read the saved R (R_from=saved)
     assert not list(adapter.host("/io/proofs").glob(".tmp-*"))
     # the tensor proof (6,295,928 bytes for M34's request) stays with the prover, and is not kept
-    assert not adapter.host("/io/work/full.proof").exists()
-    assert not adapter.host("/io/work/full.claim").exists()
+    assert sorted(p.name for p in adapter.host("/io/work/session").iterdir()) == []
     check_requests(AdapterOut.from_tree(done["prove"]), 512)  # INV-REQ-2, STANDARD.md §6.1
-    phases = {p["name"] for p in done["prove"]["phases"]}
-    assert phases == {"weights", "generation", "tensor_proof", "sp1_proof"}
+    phases = [p["name"] for p in done["prove"]["phases"]]
+    assert phases == ["weights", "generation", "session_setup", "tensor_proof", "sp1_proof",
+                      "session_other"]  # fmt: skip
+    assert all(p["seconds"] >= 0 for p in done["prove"]["phases"])
 
 
 def test_the_argv_of_each_request(adapter: ModuleType) -> None:
-    """INTEGRATION.md L69-L72 at the pin (the two proofs of a request, as M34 ran them), and
-    `tensor model-request` (crates/tensor-host/src/model.rs L620-L653); nothing else."""
-    session(adapter, PROMPTS[:1])
+    """INTEGRATION.md, "A session of requests" and "Writing the replies", at the pin: `tensor
+    model-request` for each reply, then one `tensor card-session` (crates/tensor-host/src/card.rs,
+    session_cmd); nothing else."""
+    session(adapter, PROMPTS[:2])
     argv = commands(adapter)
-    make, card, sp1 = argv[-3:]
-    assert make == ["/usr/local/bin/tensor", "model-request", "/io/state/gpt2-int.bin",
-                    "/io/work/prompt-0.txt", "r0", "512", "512"]  # fmt: skip
-    assert card == ["/usr/local/bin/tensor", "card-prove", "/io/state/gpt2-int.bin",
-                    "/io/work/request-0.txt", "28", "/io/work/full.proof",
-                    "/io/work/full.claim"]  # fmt: skip
-    assert sp1 == ["/usr/local/bin/tensor", "card-sp1-prove", "/io/state/gpt2-int.bin",
-                   "/io/work/full.claim", "/io/work/full.proof", "/io/proofs/.tmp-req-0/full.sp1",
-                   "cuda"]  # fmt: skip
+    make0, make1 = sorted(argv[-3:-1], key=lambda a: a[4])  # logged as each ends
+    card = argv[-1]
+    assert make0 == ["/usr/local/bin/tensor", "model-request", "/io/state/gpt2-int.bin",
+                     "/io/work/prompt-0.txt", "r0", "512", "512"]  # fmt: skip
+    assert make1[4] == "r1"
+    assert card == ["/usr/local/bin/tensor", "card-session", "/io/state/gpt2-int.bin", "28",
+                    "/io/work/session", "cuda", "/io/work/request-0.txt",
+                    "/io/work/request-1.txt"]  # fmt: skip
     for forbidden in ("--any-program", "--unchecked", "host", "profile", "single", "cpu", "mock"):
         assert all(forbidden not in a for a in argv)  # forbidden_flags; card-prove's options
     # §4.3, §5.2, §11.1: each line names its raw output, there whole; the request's files, id
@@ -206,13 +207,17 @@ def test_the_argv_of_each_request(adapter: ModuleType) -> None:
     assert sorted(p.name for p in raw.iterdir()) == sorted(
         f"{c['raw']}{s}" for c in lines for s in (".out", ".err"))  # fmt: skip
     assert all({"env", "inputs", "request_args"} <= set(c) for c in lines)
-    marked = [[c["argv"][i] for i in c["request_args"]] for c in lines[-3:]]
-    assert marked == [["/io/work/prompt-0.txt", "r0"], ["/io/work/request-0.txt"],
-                      ["/io/work/full.claim", "/io/work/full.proof",
-                       "/io/proofs/.tmp-req-0/full.sp1"]]  # fmt: skip
+    marked = sorted([c["argv"][i] for i in c["request_args"]] for c in lines[-3:])
+    assert marked == [["/io/work/prompt-0.txt", "r0"], ["/io/work/prompt-1.txt", "r1"],
+                      ["/io/work/request-0.txt", "/io/work/request-1.txt"]]  # fmt: skip
     assert lines[-1]["env"] == {"TMPDIR": "/io/work/tmp"}  # SP1's defaults otherwise (§4.7)
     assert lines[-2]["env"] == {}
-    assert lines[-1]["raw"] == f"prove-{len(lines) - 1:03d}-tensor"
+    # the replies' calls are named in the requests' order, whichever ends first
+    names = {c["argv"][4] if c["argv"][1] == "model-request" else "session": c["raw"]
+             for c in lines[-3:]}  # fmt: skip
+    first = len(lines) - 3
+    assert names == {"r0": f"prove-{first:03d}-tensor", "r1": f"prove-{first + 1:03d}-tensor",
+                     "session": f"prove-{first + 2:03d}-tensor"}  # fmt: skip
     line = adapter.host("/io/work/prompt-0.txt").read_text().splitlines()[1]
     assert line.split()[0] == "r0"
     assert [int(x) for x in line.split()[1:]] == PROMPTS[0]
@@ -223,8 +228,9 @@ def test_every_reply_is_made_before_the_first_proof_between_the_marks(adapter: M
     and each release after them is one request's two proofs."""
     session(adapter)
     steps = [a[1] for a in commands(adapter)
-             if a[1] in ("model-request", "card-prove", "card-sp1-prove")]  # fmt: skip
-    assert steps == ["model-request"] * 5 + ["card-prove", "card-sp1-prove"] * 5
+             if a[1] in ("model-request", "card-prove", "card-sp1-prove",
+                         "card-session")]  # fmt: skip
+    assert steps == ["model-request"] * 5 + ["card-session"]
     marks = adapter.host("/io/marks")
     assert sorted(f.name for f in marks.iterdir()) == ["generation.end", "generation.start"]
     assert all(f.stat().st_size == 0 for f in marks.iterdir())
@@ -253,72 +259,107 @@ def test_a_failed_prove_stops_with_its_lines_and_releases_nothing(
     adapter: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("IPROOFS_ZKVM_STUB_FAIL", "prove")
-    with pytest.raises(SystemExit, match="tensor card-sp1-prove exited 1") as e:
+    with pytest.raises(SystemExit, match="tensor card-session exited 1") as e:
         session(adapter, PROMPTS[:1])
     assert "SP1's prover stopped" in str(e.value)
     assert not adapter.host("/io/proofs/req-0").exists()
 
 
+def test_a_session_that_stops_keeps_the_proofs_released_before(
+    adapter: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each proof is released as the session's line for it arrives: when request 1's SP1 proof
+    fails, request 0's proof is already in /io/proofs, and request 1's is not."""
+    monkeypatch.setenv("IPROOFS_ZKVM_STUB_FAIL", "prove-1")
+    with pytest.raises(SystemExit, match="tensor card-session exited 1"):
+        session(adapter, PROMPTS[:3])
+    assert adapter.host("/io/proofs/req-0/full.sp1").is_file()
+    assert not adapter.host("/io/proofs/req-1").exists()
+    assert not list(adapter.host("/io/proofs").glob(".tmp-*"))
+
+
+def test_each_proof_is_released_before_the_session_ends(
+    adapter: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The release follows the line `card_session_request` while the process still runs: the
+    raw output, written as it arrives, holds request 0's line when req-0 appears."""
+    seen: list[bool] = []
+    real = adapter.os.rename
+
+    def rename(src: Any, dst: Any) -> None:
+        real(src, dst)
+        if str(dst).endswith("/io/proofs/req-0"):
+            raw = sorted(adapter.host("/io/raw").glob("prove-*-tensor.out"))[-1].read_text()
+            seen.append("card_session_request index=0" in raw and "index=1" not in raw.split(
+                "card_session_request index=0", 1)[1])  # fmt: skip
+
+    monkeypatch.setattr(adapter.os, "rename", rename)
+    session(adapter, PROMPTS[:2])
+    assert seen == [True]
+
+
 def test_public_values_other_than_the_claim_stop_prove(
     adapter: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """card-sp1-prove prints whether the proof's public values are the claim, C and the
-    description, `yes` or `no` (crates/tensor-host/src/card.rs L236-L246): on `no`, nothing is
+    """card-session prints whether each proof's public values are the claim, C and the
+    description, `yes` or `no` (crates/tensor-host/src/card.rs, sp1_one): on `no`, nothing is
     released."""
-    real = adapter.run
-
-    def unequal(argv: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
-        p = real(argv, **kw)
-        if argv[1:2] == ["card-sp1-prove"]:
-            p.stdout = p.stdout.replace("description=yes", "description=no")
-        return p
-
-    monkeypatch.setattr(adapter, "run", unequal)
+    monkeypatch.setenv("IPROOFS_ZKVM_STUB_FAIL", "public-values")
     with pytest.raises(SystemExit, match="description=no, not yes"):
         session(adapter, PROMPTS[:1])
     assert not adapter.host("/io/proofs/req-0").exists()
-
-
-# card-sp1-prove's output on one H200, as upstream recorded it in M34 (research/runs/M34-h200.md
-# L203-L204 at the pin)
-M34_SP1_PROVE = (
-    "RESULT card_sp1_client backend=cuda client_s=0.884\n"
-    "RESULT card_sp1_prove backend=cuda kind=compressed setup_s=12.313 prove_s=27.048 "
-    "proof_bytes=1276795 "
-    "proof_sha256=492416aac42ec150309a2ee47306c2c95707afb6c44735305910e4758b3ca4c0 "
-    "public_values_bytes=4226 public_values_equal_claim_C_description=yes\n"
-)
+    line = json.loads(adapter.host("/io/commands.jsonl").read_text().splitlines()[-1])
+    assert line["argv"][1] == "card-session"  # the stopped call still has its line
 
 
 def test_prove_releases_the_proof_on_the_lines_upstream_prints(
     adapter: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """prove reads card-sp1-prove's lines as M34 printed them, not only as the stub prints them."""
-    real = adapter.run
-
-    def m34(argv: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
-        p = real(argv, **kw)
-        if argv[1:2] == ["card-sp1-prove"]:
-            p.stdout = M34_SP1_PROVE
-        return p
-
-    monkeypatch.setattr(adapter, "run", m34)
+    """prove reads card_sp1_prove's line as M34 printed it, not only as the stub prints it."""
+    monkeypatch.setenv("IPROOFS_ZKVM_STUB_LINES", "m34")
     done = session(adapter, PROMPTS[:1])
     assert [p["proof_id"] for p in done["prove"]["proofs"]] == ["req-0"]
     assert adapter.host("/io/proofs/req-0/full.sp1").is_file()
 
 
 def test_a_request_without_the_saved_root_is_a_warning(adapter: ModuleType) -> None:
-    """INTEGRATION.md L61-L63: each request reads back the `R` commit saved; a card-prove that made
-    it again (R_from=made) is said."""
+    """INTEGRATION.md L61-L63: the session reads back the `R` commit saved; a session that made it
+    again (R_from=made) is said."""
     adapter.host("/io/prompts.jsonl").write_text(json.dumps(PROMPTS[0]) + "\n")
     c = run_step(adapter, "commit", model_dir="/models")
     adapter.host("/io/state/gpt2-int.bin.r").unlink()
     p = run_step(adapter, "prove", commitment_id=c["commitment_id"], model_dir="/models",
                  prover_files=c["prover_files"], prompts_file="/io/prompts.jsonl",
                  batch_size=1, batches=1)  # fmt: skip
-    assert p["warnings"] == ["request 0: card-prove made R again (R_from=made), not read from the "
-                             "tree commit saved"]  # fmt: skip
+    assert p["warnings"] == ["card-session made R again (R_from=made), not read from the tree "
+                             "commit saved"]  # fmt: skip
+
+
+@pytest.mark.parametrize(("flags", "build"), [
+    ("fpu sse2 avx2 avx512f avx512dq avx512cd avx512bw avx512vl", "tensor-v4"),
+    ("fpu sse2 avx2 avx512f", "tensor"),
+    ("fpu sse2 avx2", "tensor"),
+    (None, "tensor"),
+])  # fmt: skip
+def test_the_cpu_build_follows_the_cpu(
+    adapter: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    flags: str | None,
+    build: str,
+) -> None:
+    """S1: the x86-64-v4 build runs when the first CPU has every AVX-512 flag of that level, the
+    x86-64-v3 build otherwise (or when there is no /proc/cpuinfo); commit and prove run the same
+    one, and the command log names it."""
+    cpuinfo = tmp_path / "cpuinfo"
+    if flags is not None:
+        cpuinfo.write_text(f"processor\t: 0\nflags\t\t: {flags}\n\nprocessor\t: 1\n"
+                           "flags\t\t: fpu\n")  # fmt: skip
+    monkeypatch.setattr(adapter, "CPUINFO", str(cpuinfo))
+    session(adapter, PROMPTS[:1])
+    tensors = [a[0] for a in commands(adapter) if a[1] in ("model-root", "model-request",
+                                                           "card-session")]  # fmt: skip
+    assert tensors == [f"/usr/local/bin/{build}"] * 3
 
 
 def test_sp1_gets_a_temporary_folder_under_io(adapter: ModuleType) -> None:
@@ -489,7 +530,7 @@ def test_verdicts_of_the_real_verifier(adapter: ModuleType, case: str, verdict: 
 
 
 def test_the_captured_accept_is_m34s_proof_of_the_recorded_program() -> None:
-    """The fixtures are of upstream's proof of M34 (INTEGRATION.md L106) and the program of
+    """The fixtures are of upstream's proof of M34 (INTEGRATION.md L130) and the program of
     crates/tensor-model-verifier/program.txt at the pin, against the root of GPT-2 124M's file."""
     _, stdout, _ = captured("accept")
     assert "proof file: 1276795 bytes, sha256 " \

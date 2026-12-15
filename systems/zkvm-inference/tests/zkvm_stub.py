@@ -17,12 +17,22 @@ argv the adapter builds, as upstream would in shape, not in substance:
   `R`, the prompt and the reply; its line says `R_from=saved` when W.r is there and is W's;
 - `tensor card-sp1-prove W CLAIM PROOF OUT cuda` writes a "proof": JSON of that claim; like SP1, it
   first writes its executor into TMPDIR;
+- `tensor card-session W 28 OUTDIR cuda REQUEST...` does the two above for each request in turn,
+  with upstream's lines (crates/tensor-host/src/card.rs, session_cmd): `card_session_setup` once
+  (`R_from=saved` when W.r is there and is W's), then for request K `card_prove`, `card_claim`,
+  `card_sp1_prove`, and `card_session_request index=K` after OUTDIR/K.proof, K.claim and K.sp1,
+  each written under a temporary name and renamed; `card_session` at the end;
+- `tensor-v4` is `tensor` (the x86-64-v4 build of the same source);
 - `tensor-model-verify` answers with the words of upstream's verifier
   (crates/tensor-model-verifier/src/lib.rs, `Refusal`) on those files: VERIFIED, or REFUSED file,
   claim-root, claim-prompt, claim-reply; exit 2 when the proof file is not there.
 
 Nothing here is a captured upstream output: tests/fixtures/verifier holds the real verifier's.
-IPROOFS_ZKVM_STUB_FAIL=prove makes card-sp1-prove exit 1. Any other program exits 99.
+IPROOFS_ZKVM_STUB_FAIL=prove makes card-sp1-prove, and card-session at its first request's SP1
+proof, exit 1; =prove-1 makes card-session exit 1 at request 1's, after request 0's lines;
+=public-values makes the session's card_sp1_prove line say `no` (and exit 1, as upstream does).
+IPROOFS_ZKVM_STUB_LINES=m34 makes the session print request 0's card_sp1_prove line as M34's
+record has it. Any other program exits 99.
 """
 
 import hashlib
@@ -148,6 +158,79 @@ def card_sp1_prove(argv: list[str]) -> int:
     return 0
 
 
+def card_session(argv: list[str]) -> int:
+    weights, piece, outdir, backend, *requests = argv[2:]
+    fail = os.environ.get("IPROOFS_ZKVM_STUB_FAIL", "")
+    tmp = Path(os.environ.get("TMPDIR", "/nonexistent"))
+    if not tmp.is_dir():
+        print(f"stub: TMPDIR {tmp} is not a folder", file=sys.stderr)
+        return 96
+    (tmp / "sp1-native-runner-bin-stub").write_bytes(b"")
+    saved = Path(weights + ".r")
+    r_from = "saved" if saved.is_file() and json.loads(saved.read_text())["R"] == root(weights) \
+        else "made"  # fmt: skip
+    out = Path(outdir)
+    out.mkdir(parents=True, exist_ok=True)
+    print(f"RESULT card_sp1_client backend={backend} client_s=0.001", flush=True)
+    print(f"RESULT card_session_setup backend={backend} requests={len(requests)} piece={piece} "
+          f"table=stub states_a_call=8 load_s=0.001 R_values_s=0.001 commit_R_s=0.001 "
+          f"client_s=0.001 sp1_setup_s=0.001 setup_s=0.004 R_from={r_from} R={root(weights)}",
+          flush=True)  # fmt: skip
+
+    def whole(path: Path, text: str) -> None:
+        Path(f"{path}.tmp").write_text(text)
+        os.rename(f"{path}.tmp", path)
+
+    for k, request in enumerate(requests):
+        q = read_request(request)
+        if q["commitment"] != [sha(weights)]:
+            print(f"tensor: request {k} ({request}): the request's commitment "
+                  f"{q['commitment'][0]} is not the weights file's SHA-256 {sha(weights)}",
+                  file=sys.stderr)  # fmt: skip
+            return 1
+        doc = {"root": root(weights), "prompt": q["prompt"], "reply": q["reply"]}
+        whole(out / f"{k}.proof", json.dumps({"stub-tensor-proof": doc, "piece": piece}))
+        whole(out / f"{k}.claim", json.dumps(doc))
+        print(f"RESULT card_prove T=1024 piece={piece} table=stub lay=card commit_R_s=0.000 "
+              f"R_from={r_from} description_sha256={DESCRIPTION}", flush=True)  # fmt: skip
+        print(f"RESULT card_claim T=1024 piece={piece} accepted=yes R={root(weights)}", flush=True)
+        if fail == "prove" or (fail == "prove-1" and k == 1):
+            print(f"tensor: request {k} ({request}): proving: SP1's prover stopped (stub)",
+                  file=sys.stderr)  # fmt: skip
+            return 1
+        whole(out / f"{k}.sp1", json.dumps({"stub-proof": doc}))
+        sp1 = out / f"{k}.sp1"
+        equal = "no" if fail == "public-values" else "yes"
+        line = (
+            f"RESULT card_sp1_prove backend={backend} kind=compressed setup_s=0.000 "
+            f"prove_s=0.001 proof_bytes={sp1.stat().st_size} proof_sha256={sha(str(sp1))} "
+            f"public_values_bytes=0 public_values_equal_claim_C_description={equal}"
+        )
+        if os.environ.get("IPROOFS_ZKVM_STUB_LINES") == "m34" and k == 0:
+            line = M34_SP1_PROVE
+        print(line, flush=True)
+        if equal == "no":
+            print(f"tensor: request {k} ({request}): the public values are not the claim, C and "
+                  "the description's SHA-256", file=sys.stderr)  # fmt: skip
+            return 1
+        print(f"RESULT card_session_request index={k} request={request} tensor_s=0.002 "
+              f"sp1_s=0.001 seconds=0.003 proof={out / f'{k}.proof'} claim={out / f'{k}.claim'} "
+              f"sp1_proof={sp1}", flush=True)  # fmt: skip
+    print(f"RESULT card_session backend={backend} requests={len(requests)} setup_s=0.004 "
+          f"seconds=0.010")  # fmt: skip
+    return 0
+
+
+# card-sp1-prove's line on one H200, as upstream recorded it in M34 (research/runs/M34-h200.md
+# L204 at a9c634a)
+M34_SP1_PROVE = (
+    "RESULT card_sp1_prove backend=cuda kind=compressed setup_s=12.313 prove_s=27.048 "
+    "proof_bytes=1276795 "
+    "proof_sha256=492416aac42ec150309a2ee47306c2c95707afb6c44735305910e4758b3ca4c0 "
+    "public_values_bytes=4226 public_values_equal_claim_C_description=yes"
+)
+
+
 def verify(argv: list[str]) -> int:
     proof, expected = Path(arg(argv, "--proof")), arg(argv, "--root")
     if not proof.is_file():
@@ -183,8 +266,9 @@ def main(argv: list[str]) -> int:
         return convert(argv)
     name = Path(argv[0]).name
     commands = {"model-root": model_root, "model-request": model_request,
-                "card-prove": card_prove, "card-sp1-prove": card_sp1_prove}  # fmt: skip
-    if name == "tensor" and len(argv) > 1 and argv[1] in commands:
+                "card-prove": card_prove, "card-sp1-prove": card_sp1_prove,
+                "card-session": card_session}  # fmt: skip
+    if name in ("tensor", "tensor-v4") and len(argv) > 1 and argv[1] in commands:
         return commands[argv[1]](argv)
     if name == "tensor-model-verify":
         return verify(argv)

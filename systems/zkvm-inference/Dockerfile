@@ -4,7 +4,7 @@
 # features `card,cuda` and its card's passes for the H200 (INTEGRATION.md L65-L67; scripts/m20-gpu.sh
 # L245-L268), its whole request's guest the recorded file (programs/tensor-model-guest, checked by upstream's
 # scripts/place-programs.sh and by `tensor model-program` against crates/tensor-model-verifier/program.txt);
-# crates/tensor-model-verifier for verify (INTEGRATION.md L82). NumPy and safetensors are for upstream's
+# crates/tensor-model-verifier for verify (INTEGRATION.md L106). NumPy and safetensors are for upstream's
 # converter. B1 every FROM by digest; B2 one `fetch` stage, every download in inputs.lock or in a Cargo.lock;
 # B3 `RUN --network=none` after it; B4 no patch or sed over upstream source; B5 /opt/iproofs/inputs.json; B6
 # the adapter commit and dirty flag as build arguments.
@@ -26,7 +26,7 @@ RUN rm -f /etc/apt/sources.list.d/cuda*.list \
     git=1:2.43.0-1ubuntu7.5 pkg-config=1.8.1-2build1 python3=3.12.3-0ubuntu2.1 strace=6.8-0ubuntu2 \
  && rm -rf /var/lib/apt/lists/*
 COPY zkvm-inference/inputs.lock /fetch/inputs.lock
-ADD --keep-git-dir=true https://github.com/darshankabariya/zkvm-inference.git#a9c634a314c826981f11b99a77555dcd75c5550e /src
+ADD --keep-git-dir=true https://github.com/darshankabariya/zkvm-inference.git#9cde090747314360ac7f4b63334276593a4dee32 /src
 ADD --checksum=sha256:891c6366d7100feda0bca4c03ce63f3c9ac827cbebbc283e7433061d42c6a376 https://static.rust-lang.org/dist/rust-1.99.0-x86_64-unknown-linux-gnu.tar.xz /fetch/
 ADD --checksum=sha256:23905647c8ba007bed72e9207ceada06d08023f4dca73c87a122acbe7468ce07 https://github.com/succinctlabs/rust/releases/download/succinct-1.96.0-64bit-v3/rust-toolchain-x86_64-unknown-linux-gnu.tar.gz /fetch/
 ADD --checksum=sha256:3074ee900792fa7bf06ab56bd14af83048016cac08abf2a2ae34aaa571a9c110 https://github.com/protocolbuffers/protobuf/releases/download/v29.4/protoc-29.4-linux-x86_64.zip /fetch/
@@ -37,7 +37,7 @@ ENV CARGO_HOME=/opt/cargo PATH=/opt/rust/bin:/opt/protoc/bin:$PATH
 # SP1's toolchain goes where `sp1up` (sp1-cli 6.10.0, install-toolchain) unpacks it: the archive's files at
 # the top of one folder, its two bin folders made 0755. It is not linked to rustup: the image has no rustup,
 # and the guests' build below finds it by PATH.
-RUN test "$(git -C /src rev-parse HEAD)" = a9c634a314c826981f11b99a77555dcd75c5550e \
+RUN test "$(git -C /src rev-parse HEAD)" = 9cde090747314360ac7f4b63334276593a4dee32 \
  && test "sha256:$(git -C /src archive --format=tar HEAD | sha256sum | cut -d' ' -f1)" \
          = "$(awk -F'\t' '$1 == "zkvm-inference" {print $3}' /fetch/inputs.lock)" \
  && tar -xJf /fetch/rust-1.99.0-x86_64-unknown-linux-gnu.tar.xz -C /tmp \
@@ -88,9 +88,13 @@ WORKDIR /src
 #    L249-L256 puts the bundle's (a rebuild on another machine can give other bytes: AUDIT.md, "The guest
 #    program");
 # 4. crates/tensor-host with the card's passes for the H200's sm_90 and SP1's CUDA prover, the guests not
-#    built (SP1_SKIP_PROGRAM_BUILD), as scripts/m20-gpu.sh L261-L262 builds it, but for x86-64-v3 where it
-#    builds for the machine's own CPU (`-C target-cpu=native`): the image is built on one machine and runs on
-#    another, and its build runs the command below (plan.yaml, configuration);
+#    built (SP1_SKIP_PROGRAM_BUILD), as scripts/m20-gpu.sh L261-L262 builds it, but twice where it builds
+#    for the machine's own CPU (`-C target-cpu=native`): the image is built on one machine and runs on
+#    another. /usr/local/bin/tensor is built for x86-64-v3, which the build's own checks below run on any
+#    runner; /usr/local/bin/tensor-v4 for x86-64-v4 (AVX-512), which the entrypoint runs when the CPU has
+#    that level's AVX-512 flags, as the hosted H200s' Xeons have, so that SP1's field is packed 16 to a
+#    vector as upstream's native build packs it there (plan.yaml, configuration). The two make the same
+#    proofs;
 # 5. `tensor model-program` must print the recorded program's bytes, SHA-256 and key (program.txt), and
 #    `tensor-model-verify program` the text of program.txt;
 # 6. GPT-2 124M's description, which `tensor` reads at run time from the source tree it was built in
@@ -108,6 +112,11 @@ RUN --network=none scripts/place-programs.sh --check \
  && cargo build --release --locked --offline --manifest-path crates/tensor-model-verifier/Cargo.toml \
  && cp crates/tensor-host/target/release/tensor crates/tensor-model-verifier/target/release/tensor-model-verify \
     /usr/local/bin/ \
+ && ( cd crates/tensor-host && SP1_SKIP_PROGRAM_BUILD=true CARD_ARCH=sm_90 \
+      RUSTFLAGS="-C target-cpu=x86-64-v4" CARGO_NET_OFFLINE=true \
+      cargo build --release --locked --offline --features card,cuda ) \
+ && cp crates/tensor-host/target/release/tensor /usr/local/bin/tensor-v4 \
+ && ! cmp -s /usr/local/bin/tensor /usr/local/bin/tensor-v4 \
  && mkdir -p /opt/zkvm-inference \
  && /usr/local/bin/tensor model-program > /opt/zkvm-inference/model-program.txt \
  && grep -q "^RESULT model_program bytes=$(sed -n 's/^elf_bytes //p' crates/tensor-model-verifier/program.txt) sha256=$(sed -n 's/^elf_sha256 //p' crates/tensor-model-verifier/program.txt) vkey=$(sed -n 's/^vkey_bytes32 //p' crates/tensor-model-verifier/program.txt) setup_s=" \

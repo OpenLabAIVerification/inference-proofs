@@ -9,7 +9,7 @@ from zkvm_fixtures import SYSTEM, load, run_step
 
 from iproofs.provenance import dockerfile_problems
 
-COMMIT = "a9c634a314c826981f11b99a77555dcd75c5550e"
+COMMIT = "9cde090747314360ac7f4b63334276593a4dee32"
 
 
 @pytest.fixture
@@ -36,6 +36,13 @@ def test_upstream_pinned_and_checked() -> None:
     assert "scripts/place-programs.sh --check" in build
     assert "SP1_SKIP_PROGRAM_BUILD=true CARD_ARCH=sm_90" in build
     assert "--features card,cuda" in build
+    # S1: two builds of the same source, the build's checks below run with the x86-64-v3 one
+    assert build.count('RUSTFLAGS="-C target-cpu=x86-64-v3"') == 1
+    assert build.count('RUSTFLAGS="-C target-cpu=x86-64-v4"') == 1
+    assert "cp crates/tensor-host/target/release/tensor /usr/local/bin/tensor-v4" in build
+    v4 = build.index('x86-64-v4"')
+    assert build.index("/usr/local/bin/tensor model-program") > v4
+    assert "/usr/local/bin/tensor-v4 model-program" not in build
     place = "cp programs/tensor-model-guest crates/tensor-model-guest/target/elf-compilation/"
     assert place in build
     assert "/usr/local/bin/tensor model-program > /opt/zkvm-inference/model-program.txt" in build
