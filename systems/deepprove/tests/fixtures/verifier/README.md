@@ -6,7 +6,7 @@ standard error (`<case>.stderr`) and exit code (`<case>.exit`), kept as it print
 
 - **Upstream:** Lagrange-Labs/deep-prove at `099797630784ee3868d5755de439c2826439f4ff`, dp-crypto at `22e8e93`.
 - **Binary:** `/usr/local/bin/deep-prove-cli` of the adapter's image
-  `ghcr.io/ai-verification-observatory/deepprove@sha256:d8a5673e6399e0a12038302b9ae9f8129de74dae8469703ae65fbb2471da4333`
+  `ghcr.io/openlabaiverification/deepprove@sha256:d8a5673e6399e0a12038302b9ae9f8129de74dae8469703ae65fbb2471da4333`
   (the CPU build, default features), taken from the image's layer that holds it, run in `ubuntu:24.04` (linux/amd64,
   emulated). The verifier needs no GPU.
 - **Captured:** 8 Dec 2026.

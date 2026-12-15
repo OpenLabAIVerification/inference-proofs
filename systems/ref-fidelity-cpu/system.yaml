@@ -19,7 +19,7 @@ engine:
 # d5f63d9a3e0db87edc48c7ff5ccd62a897b35888 (adapter_dirty false). The GPT-2 adoption check of
 # 2026-12-09 first ran a local build of a8ef068f, sha256:034f8130....
 image:
-  repository: "ghcr.io/ai-verification-observatory/ref-fidelity-cpu"
+  repository: "ghcr.io/openlabaiverification/ref-fidelity-cpu"
   digest: "sha256:dbd1099752aec019574077189ace6865ec2cd1f074bcd6db9465f7cf351dc806"
 workloads:
 - id: l1-l31-8b-p512-o512

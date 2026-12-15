@@ -8,7 +8,7 @@
 Shared open-weights models, standardized hardware, consistent timing rules,<br>
 and a claim card next to every number explaining what the proof actually establishes.</p>
 
-<a href="https://github.com/ai-verification-observatory/inference-proofs/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/ai-verification-observatory/inference-proofs/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
+<a href="https://github.com/OpenLabAIVerification/inference-proofs/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/OpenLabAIVerification/inference-proofs/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
 <a href="releases/v1.0/board.json"><img alt="Level 1, release v1.0" src="https://img.shields.io/badge/Level%201-v1.0-5B7BFF?style=for-the-badge"></a>
 <a href="https://www.inferenceproofs.ai"><img alt="Site" src="https://img.shields.io/badge/site-inferenceproofs.ai-0B0B0B?style=for-the-badge"></a>
 <br>
@@ -196,7 +196,7 @@ The earlier release `v0.1` stays in [`releases/v0.1/`](releases/v0.1/) as a reco
 The harness is a Python package (`iproofs`, Python 3.12 and 3.13) managed with [uv](https://docs.astral.sh/uv/). Everything below runs on a laptop without a GPU.
 
 ```bash
-git clone https://github.com/ai-verification-observatory/inference-proofs
+git clone https://github.com/OpenLabAIVerification/inference-proofs
 cd inference-proofs
 uv sync
 uv run iproofs --version

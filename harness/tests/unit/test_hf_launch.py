@@ -15,7 +15,7 @@ from iproofs.plan import IMAGE_PULL_S
 
 ROOT = Path(__file__).resolve().parents[3]
 IPROOFS = Path(sys.executable).parent / "iproofs"
-IMAGE = ("ghcr.io/ai-verification-observatory/iproofs-fake@sha256:"
+IMAGE = ("ghcr.io/openlabaiverification/iproofs-fake@sha256:"
          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")  # fmt: skip
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}  # fmt: skip

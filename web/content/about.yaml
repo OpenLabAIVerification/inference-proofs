@@ -151,7 +151,7 @@ parts:
     rows:
       - k: Contest a row
         src:
-          - [issues, "https://github.com/ai-verification-observatory/inference-proofs/issues"]
+          - [issues, "https://github.com/OpenLabAIVerification/inference-proofs/issues"]
         text: >-
           Open an issue naming the row, the fact you dispute, and your supporting source. We
           respond publicly in the issue and log every resulting change below.

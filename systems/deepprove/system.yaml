@@ -11,12 +11,12 @@ upstream:
 # ceaf92ed); README.md §Licence. The 2026-12-08 sessions ran the base itself (837aa45b, run
 # 48129683722).
 image:
-  repository: "ghcr.io/ai-verification-observatory/deepprove"
+  repository: "ghcr.io/openlabaiverification/deepprove"
   digest: "sha256:868f22e8144277d38673e8f109c4dd609a0612e3396470d3d6cc13359bebc312"
 # STANDARD.md §11.1: the prover base, the image its stored records ran, so they keep
 # counting together (§11.4); Dockerfile.adapter layers this checkout's adapter files over it
 base:
-  repository: "ghcr.io/ai-verification-observatory/deepprove"
+  repository: "ghcr.io/openlabaiverification/deepprove"
   digest: "sha256:837aa45b63ed6f784046859d02e2c65d3b5f8438faec34dd3888cbaa1f88130d"
 # the row's prover identity, `iproofs identity` of its 2026-12-08 sessions (preview/deepprove/slot-1)
 identity:

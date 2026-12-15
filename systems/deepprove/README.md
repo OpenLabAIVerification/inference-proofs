@@ -219,7 +219,7 @@ Choices made here:
 - `deterministic_proofs: false`: under `--params` a proving call draws no randomness, but zkml's `ChunkProof` holds std `HashMap`s ([`zkml/src/iop/mod.rs` L8, L64-L80][U-iopmod]), which serialize in a per-process random order, so the proof's bytes differ between runs (read, not run).
 - `verify_reads: all`: the verifier reads `proof.bin` whole.
 - `forbidden_flags: ["--kzg-trapdoor-file"]` ([`srs.rs` L134-L137][U-trap]). The adapter never passes it.
-- `image`: `ghcr.io/ai-verification-observatory/deepprove`, at the manifest digest the `images` workflow emits. The pinned image (`868f22e8…`, run 48336980463) is `Dockerfile.adapter` built at commit `ceaf92ed`, with the raw output, the command-log fields and `mutate_reply.py` above. The stored sessions ran its base (`837aa45b…`) with their own adapter; their records do not change.
+- `image`: `ghcr.io/openlabaiverification/deepprove`, at the manifest digest the `images` workflow emits. The pinned image (`868f22e8…`, run 48336980463) is `Dockerfile.adapter` built at commit `ceaf92ed`, with the raw output, the command-log fields and `mutate_reply.py` above. The stored sessions ran its base (`837aa45b…`) with their own adapter; their records do not change.
 - `base`: the image the 2026-12-08 sessions ran (`837aa45b…`), which `Dockerfile.adapter` layers this checkout's adapter files over (STANDARD.md §11.1, §11.4); `identity`: the legacy prover identity of the 2026-12-08 sessions (§11.4); `w_prime`: the W' digest of their control suite (§6.2); `generation_phase: generate` ([§The steps of a prove call](#the-steps-of-a-prove-call)).
 - Time limits: per call and profile in [`plan.yaml`](plan.yaml) (STANDARD.md §10.2, [§Plan](#plan)).
 

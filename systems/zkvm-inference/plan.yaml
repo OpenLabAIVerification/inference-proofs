@@ -8,7 +8,7 @@ kind: "prover"
 standard: null
 identity:
   upstream: {repository: "https://github.com/darshankabariya/zkvm-inference", commit: "b428baf966918c88d967ab99ba1d1b359343deef"}
-  image: "ghcr.io/ai-verification-observatory/zkvm-inference@sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
+  image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
   model: "gpt-2"
   shape: "l1-gpt2-p512-o512"
 setup_deterministic: true  # setup makes nothing; the commitment is the weights files' sha256
@@ -99,7 +99,7 @@ jobs:
     args: ["zkvm-inference", "l1-gpt2-p512-o512:1:level=L1:session=1:keep-proofs:perturbed"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/zkvm-inference@sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
     timeout_s: null
     estimate_s: null
     saves_partial: true
@@ -114,7 +114,7 @@ jobs:
     env: {IPROOFS_REVERIFY_AGAIN: "1"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/zkvm-inference@sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
     timeout_s: 1900
     estimate_s: 120  # the stored re-verifies of these sessions held cpu-xl 48 s to 54 s
     saves_partial: true
@@ -129,7 +129,7 @@ jobs:
     env: {IPROOFS_REVERIFY_AGAIN: "1"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/zkvm-inference@sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
     timeout_s: 1900
     estimate_s: 120  # the stored re-verifies of these sessions held cpu-xl 48 s to 54 s
     saves_partial: true
@@ -144,7 +144,7 @@ jobs:
     env: {IPROOFS_REVERIFY_AGAIN: "1"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/zkvm-inference@sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
     timeout_s: 1900
     estimate_s: 120  # the stored re-verifies of these sessions held cpu-xl 48 s to 54 s
     saves_partial: true

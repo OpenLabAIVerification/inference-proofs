@@ -17,7 +17,7 @@ from iproofs.provenance import file_digest
 from iproofs.schema import SchemaRegistry, load_document, parse_tree
 from iproofs.serialize import load_yaml
 
-REPOSITORY = "https://github.com/ai-verification-observatory/inference-proofs"
+REPOSITORY = "https://github.com/OpenLabAIVerification/inference-proofs"
 FACTS = "web/content/facts.json"
 LEVEL = "levels/L1.yaml"
 LEARN = "web/content"  # the Learn pages' words: index.yaml and one Markdown file per page

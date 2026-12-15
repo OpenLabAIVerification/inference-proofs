@@ -6,7 +6,7 @@ This folder holds the standalone explainer page (`index.html`) served at `https:
 
 Create a separate Vercel project connected to this GitHub repository, alongside the existing project for `web/`:
 
-1. In the Vercel dashboard (in the same team that owns `inferenceproofs.ai`), choose **Add New -> Project** and import `ai-verification-observatory/inference-proofs`.
+1. In the Vercel dashboard (in the same team that owns `inferenceproofs.ai`), choose **Add New -> Project** and import `OpenLabAIVerification/inference-proofs`.
 2. Name the project (for example `inference-proofs-whatis`).
 3. Set **Root Directory** to `whatis`.
 4. Leave **Framework Preset** as **Other** and keep **Build Command**, **Output Directory** and **Install Command** at their defaults (`whatis/vercel.json` sets `framework: null`, `buildCommand: null`, `outputDirectory: "."`, security headers and the `ignoreCommand`).

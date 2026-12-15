@@ -12,7 +12,7 @@ engine:
 # STANDARD.md §11.1: built by the images workflow from main at d713177d12fc49a453e3ce40b89b77d706f294cc
 # (adapter_dirty false) and pushed to the project registry.
 image:
-  repository: ghcr.io/ai-verification-observatory/ref-recompute
+  repository: ghcr.io/openlabaiverification/ref-recompute
   digest: sha256:fa4519d20f329b5b2d59d7b73c6b15070ec7eda61a277ca4dd907137ff4d463b
 workloads:
 - id: sash-l31-8b-c4096

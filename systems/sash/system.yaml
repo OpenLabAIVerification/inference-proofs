@@ -14,12 +14,12 @@ upstream:
   url: "https://github.com/sg-ai-safety-hub/zk-inference-prover"
   commit: "4f41667297430a598165c4a8604258fe37d952ae"
 image:
-  repository: "ghcr.io/ai-verification-observatory/sash"
+  repository: "ghcr.io/openlabaiverification/sash"
   digest: "sha256:6aed18aa324f621b15928ffd5a00d633938a0a2a380de1af1d93da8e426b7bf7"
 # STANDARD.md §11.1: the prover base, the image its stored records ran, so they keep
 # counting together (§11.4)
 base:
-  repository: "ghcr.io/ai-verification-observatory/sash"
+  repository: "ghcr.io/openlabaiverification/sash"
   digest: "sha256:6aed18aa324f621b15928ffd5a00d633938a0a2a380de1af1d93da8e426b7bf7"
 # the row's prover identity, `iproofs identity` of its 2026-11-27 sessions (preview/sash/slot-1)
 identity:

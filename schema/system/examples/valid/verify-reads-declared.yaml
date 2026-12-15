@@ -8,7 +8,7 @@ upstream:
   url: "https://github.com/anthropics/FlashProve"
   commit: "9e2bdd8ff5bf9c62f18263d7dac189b0400b260c"
   tag: "v0.16.0"
-image: {repository: "ghcr.io/ai-verification-observatory/iproofs-flashprove", digest: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+image: {repository: "ghcr.io/openlabaiverification/iproofs-flashprove", digest: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
 maintainers:
   - {handle: "example-handle", organisation: "Example Organisation"}
 workloads: ["fp-maverick-w1024-b1", "fp-maverick-w1024-b24"]

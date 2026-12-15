@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = SchemaRegistry.from_tree(ROOT / "schema")
 ENV = {"IPROOFS_FAKE_UPSTREAM": "64168df9fd0706dfd955b6795fa6f535872dff78",
        "IPROOFS_FAKE_DELAY_S": "0"}  # fmt: skip
-PUBLIC = "ghcr.io/ai-verification-observatory/iproofs-fake@sha256:" + "a" * 64
+PUBLIC = "ghcr.io/openlabaiverification/iproofs-fake@sha256:" + "a" * 64
 
 
 @pytest.fixture(scope="module")

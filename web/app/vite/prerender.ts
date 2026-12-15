@@ -128,7 +128,7 @@ export function llms(site: string, pages: readonly ListedPage[]): string {
     '',
     '## Records',
     '',
-    '- [Source repository](https://github.com/ai-verification-observatory/inference-proofs)',
+    '- [Source repository](https://github.com/OpenLabAIVerification/inference-proofs)',
     `- [Sitemap](${site}/sitemap.xml)`,
     '',
   ].join('\n');

@@ -10,12 +10,12 @@ upstream:
   url: "https://github.com/anthropics/FlashProve"
   commit: "9e2bdd8ff5bf9c62f18263d7dac189b0400b260c"
 image:
-  repository: "ghcr.io/ai-verification-observatory/flashprove"
+  repository: "ghcr.io/openlabaiverification/flashprove"
   digest: "sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1"
 # STANDARD.md §11.1: the prover base, the image its stored records ran, so they keep
 # counting together (§11.4)
 base:
-  repository: "ghcr.io/ai-verification-observatory/flashprove"
+  repository: "ghcr.io/openlabaiverification/flashprove"
   digest: "sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1"
 # the row's prover identity, `iproofs identity` of its v1.0 sessions
 identity:
