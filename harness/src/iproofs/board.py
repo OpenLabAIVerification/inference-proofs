@@ -1164,7 +1164,9 @@ def _rows(root: Path, release: str, level: object, rung: object, n: int,
             record_path(release, system) if build is not None else None,
         )  # fmt: skip
         fid = states["fidelity"]
-        scored = row_fidelity(stored, system, {k: s.run.run for k, s in sessions.counted.items()})
+        scored = row_fidelity(
+            stored, system, {k: s.run.verified_run() for k, s in sessions.counted.items()}
+        )
         doc = None if stored.fidelity is None else stored.fidelity.document([scored])
         petals["faithful_model"] = faithful_model(
             fid.state, fid.cause, doc, system, _policy(root, system, configuration),
