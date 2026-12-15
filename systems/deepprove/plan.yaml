@@ -133,7 +133,7 @@ jobs:
   - id: "session-1"
     computes: "one counted session of slot 1, loading the stored setup; its proofs are kept, W' is committed in the session and P1's prove trials run after its last reply"
     mode: "run"
-    args: ["deepprove", null]  # l1-gpt2-p512-o512:1:level=L1:session=1:perturbed:controls:keep-proofs:setup=<setup-1's>
+    args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=1:perturbed:controls:keep-proofs:setup=runs/20261215T111230Z-deepprove-setup-1/dev-results/v1.0/deepprove/_setups/2026-12-15-setup-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "h200"
     profile: "prover-h200-hosted"
     image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
@@ -145,28 +145,28 @@ jobs:
     expected_bytes: 72899603  # 5 proofs, 72,899,603 B in session 1 of 2026-12-08
     repeats: "upstream commit or prover build"
   - id: "session-2"
-    computes: "one counted session of slot 2, loading the stored setup; its proofs are kept"
+    computes: "one counted session of slot 2, loading the stored setup; its proofs are kept and W' is committed in the session (§6.2)"
     mode: "run"
-    args: ["deepprove", null]  # l1-gpt2-p512-o512:1:level=L1:session=2:keep-proofs:setup=<setup-1's>
+    args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=2:perturbed:keep-proofs:setup=runs/20261215T111230Z-deepprove-setup-1/dev-results/v1.0/deepprove/_setups/2026-12-15-setup-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "h200"
     profile: "prover-h200-hosted"
     image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 21600
-    estimate_s: 6600
+    estimate_s: 6900  # 900 s besides, W' commit 319 s, prove 5 x 1,057.5 s
     saves_partial: true
     counted: true
     probe: false
     expected_bytes: 72899603
     repeats: "upstream commit or prover build"
   - id: "session-3"
-    computes: "one counted session of slot 3, loading the stored setup; its proofs are kept"
+    computes: "one counted session of slot 3, loading the stored setup; its proofs are kept and W' is committed in the session (§6.2)"
     mode: "run"
-    args: ["deepprove", null]  # l1-gpt2-p512-o512:1:level=L1:session=3:keep-proofs:setup=<setup-1's>
+    args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=3:perturbed:keep-proofs:setup=runs/20261215T111230Z-deepprove-setup-1/dev-results/v1.0/deepprove/_setups/2026-12-15-setup-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "h200"
     profile: "prover-h200-hosted"
     image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 21600
-    estimate_s: 6600
+    estimate_s: 6900  # 900 s besides, W' commit 319 s, prove 5 x 1,057.5 s
     saves_partial: true
     counted: true
     probe: false
