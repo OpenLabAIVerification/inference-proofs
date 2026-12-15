@@ -175,7 +175,7 @@ jobs:
   - id: "reverify-1"
     computes: "every kept proof of session 1 verified on verifier-cpu-hosted with no GPU and no model file"
     mode: "reverify"
-    args: ["deepprove", null]  # session 1's stored run path
+    args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
@@ -189,7 +189,7 @@ jobs:
   - id: "reverify-2"
     computes: "every kept proof of session 2 verified on verifier-cpu-hosted with no GPU and no model file"
     mode: "reverify"
-    args: ["deepprove", null]  # session 2's stored run path
+    args: ["deepprove", "runs/20261215T111846Z-deepprove-session-2/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
@@ -217,7 +217,7 @@ jobs:
   - id: "seed-1"
     computes: "the control seed of session 1's suite, drawn once"
     mode: "seed"
-    args: ["deepprove", null]  # session 1's stored run path
+    args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
@@ -231,7 +231,7 @@ jobs:
   - id: "controls-1"
     computes: "C1, C2 and C3 against session 1's kept proofs on verifier-cpu-hosted, with the recorded seed: one part of its suite"
     mode: "controls"
-    args: ["deepprove", null, "C1,C2,C3"]  # session 1's stored run path
+    args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1", "C1,C2,C3"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
@@ -245,7 +245,7 @@ jobs:
   - id: "merge-1"
     computes: "controls.json of session 1 from its parts: P1 from the session's job, C1 to C3 from controls-1"
     mode: "merge"
-    args: ["deepprove", null]  # session 1's stored run path
+    args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
