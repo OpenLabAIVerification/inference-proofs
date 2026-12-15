@@ -39,7 +39,12 @@ def test_upstream_pinned_and_checked() -> None:
     # S1: two builds of the same source, the build's checks below run with the x86-64-v3 one
     assert build.count('RUSTFLAGS="-C target-cpu=x86-64-v3"') == 1
     assert build.count('RUSTFLAGS="-C target-cpu=x86-64-v4"') == 1
-    assert "cp crates/tensor-host/target/release/tensor /usr/local/bin/tensor-v4" in build
+    # the v4 build names its target: RUSTFLAGS then miss the build scripts, which run on the runner
+    assert "--features card,cuda --target x86_64-unknown-linux-gnu )" in build
+    assert (
+        "cp crates/tensor-host/target/x86_64-unknown-linux-gnu/release/tensor "
+        "/usr/local/bin/tensor-v4"
+    ) in build
     v4 = build.index('x86-64-v4"')
     assert build.index("/usr/local/bin/tensor model-program") > v4
     assert "/usr/local/bin/tensor-v4 model-program" not in build

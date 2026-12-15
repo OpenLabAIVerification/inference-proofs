@@ -94,7 +94,9 @@ WORKDIR /src
 #    runner; /usr/local/bin/tensor-v4 for x86-64-v4 (AVX-512), which the entrypoint runs when the CPU has
 #    that level's AVX-512 flags, as the hosted H200s' Xeons have, so that SP1's field is packed 16 to a
 #    vector as upstream's native build packs it there (plan.yaml, configuration). The two make the same
-#    proofs;
+#    proofs. The x86-64-v4 build names its target, so that RUSTFLAGS reach `tensor` and not the build
+#    scripts, which run on the build's own machine: a runner without AVX-512 stops them with SIGILL
+#    (a test build on 15 Dec 2026, num-traits 0.2.19);
 # 5. `tensor model-program` must print the recorded program's bytes, SHA-256 and key (program.txt), and
 #    `tensor-model-verify program` the text of program.txt;
 # 6. GPT-2 124M's description, which `tensor` reads at run time from the source tree it was built in
@@ -114,8 +116,8 @@ RUN --network=none scripts/place-programs.sh --check \
     /usr/local/bin/ \
  && ( cd crates/tensor-host && SP1_SKIP_PROGRAM_BUILD=true CARD_ARCH=sm_90 \
       RUSTFLAGS="-C target-cpu=x86-64-v4" CARGO_NET_OFFLINE=true \
-      cargo build --release --locked --offline --features card,cuda ) \
- && cp crates/tensor-host/target/release/tensor /usr/local/bin/tensor-v4 \
+      cargo build --release --locked --offline --features card,cuda --target x86_64-unknown-linux-gnu ) \
+ && cp crates/tensor-host/target/x86_64-unknown-linux-gnu/release/tensor /usr/local/bin/tensor-v4 \
  && ! cmp -s /usr/local/bin/tensor /usr/local/bin/tensor-v4 \
  && mkdir -p /opt/zkvm-inference \
  && /usr/local/bin/tensor model-program > /opt/zkvm-inference/model-program.txt \
