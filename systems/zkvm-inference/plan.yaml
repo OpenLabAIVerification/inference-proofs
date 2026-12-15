@@ -2,14 +2,14 @@
 # of every call, and the campaign's jobs. null is an entry not known yet: `iproofs plan check --job
 # ID` refuses a paid job while any entry it rests on is null. Limits are at least 3 times the
 # slowest stored call of their profile, which `iproofs plan check` prints beside each (§10.2).
-# Build B, upstream's v0.2.0 design (pin 9cde090). The image is not built yet: every image below is
+# Build B, upstream's v0.2.0 design (pin cc176ff, the tag v0.2.0). The image is not built yet: every image below is
 # the all-zero digest until the maintainers' images workflow prints the real one (system.yaml).
 schema: "plan/1"
 system: "zkvm-inference"
 kind: "prover"
 standard: "d5027ef6e5448cc314940b694542468f34a0d3b4"  # STANDARD.md's last change on main, 2026-12-10
 identity:
-  upstream: {repository: "https://github.com/darshankabariya/zkvm-inference", commit: "9cde090747314360ac7f4b63334276593a4dee32"}
+  upstream: {repository: "https://github.com/darshankabariya/zkvm-inference", commit: "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"}
   image: "ghcr.io/ai-verification-observatory/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
   model: "gpt-2"
   shape: "l1-gpt2-p512-o512"
@@ -24,43 +24,43 @@ configuration:
     offered: "cuda or cpu, an argument of `tensor card-session` (and of `tensor card-sp1-prove`)"
     taken: "cuda"
     why: "upstream documents a GPU backend, and the row holds the H200 either way (STANDARD.md §4.6, §4.7); INTEGRATION.md's commands name it"
-    source: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/crates/README.md#L982-L983"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/crates/README.md#L982-L983"
   - choice: "the tensor proof's piece"
     offered: "the PIECE argument of `tensor card-session` (and of `tensor card-prove`)"
     taken: "28, a piece of 2^28"
     why: "the value INTEGRATION.md's commands give, and M34's run"
-    source: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/INTEGRATION.md#L70"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/INTEGRATION.md#L70"
   - choice: "SP1 settings"
     offered: "SP1 6.10.0's defaults, or its SP1_WORKER_* variables"
     taken: "SP1's defaults: no variable set"
     why: "INTEGRATION.md's commands set none, and M34's proof was made with none"
-    source: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/INTEGRATION.md#L69-L72"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/INTEGRATION.md#L69-L72"
   - choice: "the CPU the prover is built for"
     offered: "upstream builds `tensor` for the machine's own CPU (-C target-cpu=native), so that SP1's field has its packed form there"
     taken: "both x86-64-v4 and x86-64-v3, the v4 build run where the CPU has its AVX-512 flags (avx512f, bw, cd, dq, vl in /proc/cpuinfo), the v3 build otherwise; the command log names the one that ran"
     why: "the image is built once, on the images workflow's runner, not on the H200 host, so native would build for the runner. The hosted H200s' Xeons have AVX-512, where SP1's field is packed 16 to a vector as upstream's native build packs it (8 with AVX2); x86-64-v3 runs on every hosted CPU and on the runner, where the image runs its own checks with it. Upstream's tensor proof is the CPU prover's word for word whichever build makes it"
-    source: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/BUILDING.md#L605-L608"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/BUILDING.md#L605-L608"
   - choice: "requests in a proof"
     offered: "1: build B's guest takes a batch of one"
     taken: "1"
     why: "the workload's shape.batch_size, and the only size build B proves"
-    source: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/INTEGRATION.md#L112-L113"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/INTEGRATION.md#L112-L113"
   - choice: "where the weights are converted and R is made"
     offered: "`tensor model-root` once per model, saving R beside the file, where each request reads it back"
     taken: "commit: convert, then `tensor model-root`; prove reads the saved R"
     why: "R depends on the weights file alone, so it is one-time work, as upstream runs it"
-    source: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/INTEGRATION.md#L54-L63"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/INTEGRATION.md#L54-L63"
   - choice: "how a session's requests are proved"
     offered: "`tensor card-prove` then `tensor card-sp1-prove` for each request, or `tensor card-session` for all of them in one process"
     taken: "`tensor card-session`, each proof released as the session's line for it arrives"
     why: "INTEGRATION.md documents it for a session: it loads the weights and R and sets SP1's key up once, not once a request, and its tensor proofs are the same bytes as `card-prove`'s"
-    source: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/INTEGRATION.md#L74-L89"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/INTEGRATION.md#L74-L89"
   - choice: "where the reply is made"
     offered: "`tensor model-request`, its own command, one reply a process on one core"
     taken: "every reply before the first proof, between the generation marks: one model-request process a reply, all at once up to the host's cores"
     why: "STANDARD.md §4.3: generation is timed by the harness's marks; INTEGRATION.md documents writing a session's replies that way, each reply the same bytes as one written alone"
-    source: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/INTEGRATION.md#L91-L96"
-    source: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/crates/README.md#L1165"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/INTEGRATION.md#L91-L96"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/crates/README.md#L1165"
 profiles: {run: "prover-h200-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200-hosted"]}
 generation: {how: "marks", phase: null, upstream_line: null}
 figures:

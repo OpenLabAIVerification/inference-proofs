@@ -1,17 +1,18 @@
 # zkvm-inference claim card (STANDARD.md §4.4), for build B, the design of upstream's v0.2.0. Every value is
 # copied from darshankabariya/zkvm-inference at the pinned commit, or is "not stated" where that repository
 # is silent (INV-CLAIM-2). Each source was read at the pin on 2026-12-14 (AUDIT.md, "What changed since the
-# audit").
+# audit"); the pin moved to the tag v0.2.0 on 2026-12-15, read again where the documents changed.
 # Upstream states one conjectured bound, D-026, taken by its maintainer on 14 Dec 2026 (plan/DECISIONS.md
-# L509-L511), and says it is no security claim (README.md L14, L26-L27; SECURITY.md L3, L47). D-026 names the
-# sentence the benchmark prints as the stated security level (plan/DECISIONS.md L533-L536); `security.level`
-# is that sentence, and the bound itself is in properties.yaml in SECURITY.md's words. SP1's own statements
+# L509-L511), and states its level in one sentence, D-029 (plan/DECISIONS.md L599-L606; SECURITY.md L47-L48;
+# README.md L26-L27), which replaced D-026's sentence; README.md L14 and SECURITY.md L3 still say there is no
+# security claim. `security.level` is D-029's sentence, and the bound itself is in properties.yaml in
+# SECURITY.md's words. SP1's own statements
 # are SP1's, at another repository, and are not copied here (INV-CLAIM-3).
 schema: "claim/1"
 system: "zkvm-inference"
 configuration: "gpt2-greedy"
 card_version: 2
-upstream: {repo: "darshankabariya/zkvm-inference", commit: "9cde090747314360ac7f4b63334276593a4dee32"}
+upstream: {repo: "darshankabariya/zkvm-inference", commit: "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"}
 claim_class: "greedy-continuation/exact-match/committed-weights"
 relation: >
   A proof states that the integer model whose weights file has the root R, given this prompt, gives this
@@ -21,7 +22,7 @@ security:
   notion:
     kind: "soundness"
     verifier: "tensor-model-verify (crates/tensor-model-verifier), which accepts SP1's compressed proof of the recorded guest program whose public values are the claim, C and the SHA-256 of the expected description"
-  level: "This is not a security claim: build B states one conjectured bound (D-026), on a heuristic basis and with no written argument for its protocol as composed."
+  level: "Build B's stated soundness level is this conjectured bound: its basis is heuristic, and no written argument yet covers its protocol as composed."
   model:
     assumption: "Two hash functions, taken as ideal: SHA-256 as a random oracle, and the permutation of Poseidon2 over KoalaBear, as SP1 6.10.0 computes it, as a random permutation. Reed-Solomon codes: the proximity properties of Reed-Solomon codes in the unique-decoding regime. The bound is conjectured on these and on build B's protocol, as composed, having these terms and no others, which is not established in writing"
     adversary: "classical"
@@ -84,33 +85,33 @@ precision:
   quote: >-
     int8 matrices, directly after the last int32 array, in this order. Each is stored row after row,
     one byte per entry, two's complement
-  source: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/specs/SPEC-0003-integer-gpt2.md#L289-L290"
+  source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/specs/SPEC-0003-integer-gpt2.md#L289-L290"
 availability: "research"
 sources:
-  relation: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/README.md#L18-L19"
-  relation.statement: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/specs/SPEC-0001-claim.md#L28-L30"
-  security.notion: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/plan/DECISIONS.md#L509"
-  security.notion.verifier: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/README.md#L18-L22"
-  security.level: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/SECURITY.md#L47-L48"
-  security.level.decision: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/plan/DECISIONS.md#L533-L536"
-  security.model: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/SECURITY.md#L14-L20"
-  security.model.basis: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/SECURITY.md#L41-L45"
-  security.setup: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/SECURITY.md#L10-L11"
-  zero_knowledge: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/README.md#L34"
-  assumptions: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/SECURITY.md#L25-L45"
-  assumptions.0: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/SECURITY.md#L43-L45"
-  assumptions.1: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/SECURITY.md#L25-L34"
-  assumptions.2: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/crates/tensor-model-verifier/src/main.rs#L10-L11"
-  coverage: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/specs/SPEC-0001-claim.md#L28-L37"
-  coverage.tokens_covered: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/specs/SPEC-0001-claim.md#L28-L37"
-  coverage.operations: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/README.md#L5-L8"
-  coverage.policy: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/specs/SPEC-0001-claim.md#L28-L30"
-  coverage.unit: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/README.md#L35"
-  binding: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/README.md#L18-L22"
-  residual: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/README.md#L24-L35"
-  residual.4: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/README.md#L28-L29"
-  availability: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/README.md#L14"
-  forbidden_flags: "https://github.com/darshankabariya/zkvm-inference/blob/9cde090747314360ac7f4b63334276593a4dee32/crates/README.md#L414-L416"
+  relation: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L18-L19"
+  relation.statement: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/specs/SPEC-0001-claim.md#L28-L30"
+  security.notion: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/plan/DECISIONS.md#L509"
+  security.notion.verifier: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L18-L22"
+  security.level: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L47-L48"
+  security.level.decision: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/plan/DECISIONS.md#L603-L606"
+  security.model: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L14-L20"
+  security.model.basis: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L41-L45"
+  security.setup: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L10-L11"
+  zero_knowledge: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L35"
+  assumptions: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L25-L45"
+  assumptions.0: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L43-L45"
+  assumptions.1: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L25-L34"
+  assumptions.2: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/crates/tensor-model-verifier/src/main.rs#L10-L11"
+  coverage: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/specs/SPEC-0001-claim.md#L28-L37"
+  coverage.tokens_covered: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/specs/SPEC-0001-claim.md#L28-L37"
+  coverage.operations: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L5-L8"
+  coverage.policy: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/specs/SPEC-0001-claim.md#L28-L30"
+  coverage.unit: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L36"
+  binding: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L18-L22"
+  residual: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L24-L36"
+  residual.4: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L29-L30"
+  availability: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L14"
+  forbidden_flags: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/crates/README.md#L414-L416"
 reviewed_by: []
 # the first design's options that exist only for the verifier's tests; build B's commands have none
 # (tensor-model-verify's usage, crates/tensor-model-verifier/src/main.rs L33), and the adapter refuses both

@@ -49,7 +49,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-UPSTREAM_COMMIT = "9cde090747314360ac7f4b63334276593a4dee32"  # INV-ADAPTER-2
+UPSTREAM_COMMIT = "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"  # INV-ADAPTER-2
 WORKLOADS = ["l1-gpt2-p512-o512"]
 PROFILE = "prover-h200-hosted"
 INPUTS = Path(os.environ.get("IPROOFS_INPUTS", "/opt/iproofs/inputs.json"))  # B5

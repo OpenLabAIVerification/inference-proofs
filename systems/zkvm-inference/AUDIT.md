@@ -172,6 +172,30 @@ image was built, no GPU was used and no session ran through the harness.
 - **`system.yaml`, `Dockerfile.adapter`.** The image, its base and the identity are the maintainers' to fill in,
   and are marked so.
 
+### 2026-12-15: the pin at the tag `v0.2.0`, sessions, two builds
+
+- **The pin.** `a9c634a` is now `cc176ff8f9d024508f1849c0fd0a8cddcad2a100`, the commit upstream's tag `v0.2.0`
+  names. `git archive --format=tar` at the pin hashes to `c40ea7a7…6e29c4a`, which `inputs.lock` records; the same
+  method gives `3079360a…f3f703` at `a9c634a`. Every link moved to the line range where the same lines stand at the
+  pin, found by their content. Three quoted passages changed upstream and were read again: `SECURITY.md` L47-L48 and
+  `README.md` L26-L27 now give the level in D-029's sentence, which `claim.yaml`'s `security.level` quotes.
+- **`prove`.** The replies are written in parallel, one `tensor model-request` process each, up to the host's CPUs
+  (`INTEGRATION.md` L91-L96). The requests are proved in one `tensor card-session` (L74-L89), which sets up the
+  weights, `R` and SP1's key once and writes each proof as soon as it is made; the adapter streams the session's
+  lines and releases each proof by an atomic rename. The tensor proofs are those of `card-prove`, byte for byte.
+- **Two builds.** The image holds `tensor` for x86-64-v3 and `tensor-v4` for x86-64-v4, built with `--target` so the
+  v4 flags never reach a build script. `prove` runs `tensor-v4` when `/proc/cpuinfo` has `avx512f`, `avx512bw`,
+  `avx512cd`, `avx512dq` and `avx512vl`; the build's own checks use `tensor`. The tests point `IPROOFS_CPUINFO` at a
+  file of their own, so the runner's CPU never chooses.
+- **One session on an H200, as a test, not a benchmark session** (upstream's record `research/runs/M35-h200.md`).
+  The image built on the machine; the job ran a session of five requests and exited 0; the phases summed to the
+  prove call within 0.1 %; five proofs verified in the image with no GPU and no network; C1, C2 and C3 were refused,
+  and P1's three proofs were refused on a CPU host. Of the items below: `R` and `H` were `96361072…5e687777` and
+  `9143b1e2…d93500a`; `R_from=saved`; the verifier's output in the image equalled the fixtures; request 0's tensor
+  proof took 31.480 s with the x86-64-v3 build and 27.850 s with the x86-64-v4 build, the same proof.
+- **The image on a hosted runner.** `images.yml`'s build steps built the image at the fork's commit `d5d8de30`; no
+  image was pushed.
+
 ### To confirm on build B's first run
 
 - `R` and `H` from `commit` in the image equal `96361072…5e687777` and `9143b1e2…d93500a`. The converter uses

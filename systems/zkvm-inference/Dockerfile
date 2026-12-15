@@ -26,7 +26,7 @@ RUN rm -f /etc/apt/sources.list.d/cuda*.list \
     git=1:2.43.0-1ubuntu7.5 pkg-config=1.8.1-2build1 python3=3.12.3-0ubuntu2.1 strace=6.8-0ubuntu2 \
  && rm -rf /var/lib/apt/lists/*
 COPY zkvm-inference/inputs.lock /fetch/inputs.lock
-ADD --keep-git-dir=true https://github.com/darshankabariya/zkvm-inference.git#9cde090747314360ac7f4b63334276593a4dee32 /src
+ADD --keep-git-dir=true https://github.com/darshankabariya/zkvm-inference.git#cc176ff8f9d024508f1849c0fd0a8cddcad2a100 /src
 ADD --checksum=sha256:891c6366d7100feda0bca4c03ce63f3c9ac827cbebbc283e7433061d42c6a376 https://static.rust-lang.org/dist/rust-1.99.0-x86_64-unknown-linux-gnu.tar.xz /fetch/
 ADD --checksum=sha256:23905647c8ba007bed72e9207ceada06d08023f4dca73c87a122acbe7468ce07 https://github.com/succinctlabs/rust/releases/download/succinct-1.96.0-64bit-v3/rust-toolchain-x86_64-unknown-linux-gnu.tar.gz /fetch/
 ADD --checksum=sha256:3074ee900792fa7bf06ab56bd14af83048016cac08abf2a2ae34aaa571a9c110 https://github.com/protocolbuffers/protobuf/releases/download/v29.4/protoc-29.4-linux-x86_64.zip /fetch/
@@ -37,7 +37,7 @@ ENV CARGO_HOME=/opt/cargo PATH=/opt/rust/bin:/opt/protoc/bin:$PATH
 # SP1's toolchain goes where `sp1up` (sp1-cli 6.10.0, install-toolchain) unpacks it: the archive's files at
 # the top of one folder, its two bin folders made 0755. It is not linked to rustup: the image has no rustup,
 # and the guests' build below finds it by PATH.
-RUN test "$(git -C /src rev-parse HEAD)" = 9cde090747314360ac7f4b63334276593a4dee32 \
+RUN test "$(git -C /src rev-parse HEAD)" = cc176ff8f9d024508f1849c0fd0a8cddcad2a100 \
  && test "sha256:$(git -C /src archive --format=tar HEAD | sha256sum | cut -d' ' -f1)" \
          = "$(awk -F'\t' '$1 == "zkvm-inference" {print $3}' /fetch/inputs.lock)" \
  && tar -xJf /fetch/rust-1.99.0-x86_64-unknown-linux-gnu.tar.xz -C /tmp \
