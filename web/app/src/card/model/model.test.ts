@@ -146,13 +146,13 @@ describe('standing', () => {
     });
     expect(standing(W, fp).rank).toBeNull();
   });
-  it('checks not run yet are ours, and the count fits throughout the header', () => {
+  it('checks not run yet are ours, and the count fits beside the publisher', () => {
     const st = standing(WNotRun, notRun);
     expect(words(notRun, WNotRun)).toEqual({
       detail: '4 of 6 checks not run yet',
-      long: '4 of 6 checks not run yet',
-      mid: '4 of 6 checks not run yet',
-      short: '4 of 6 checks not run yet',
+      long: '4 of 6 not run yet',
+      mid: '4 not run yet',
+      short: '4 not run yet',
     });
     expect([st.word, st.cause, st.ours, st.passed]).toEqual(['Not passed yet', 'not run', true, false]);
   });
@@ -176,9 +176,9 @@ describe('standing', () => {
       ),
     ).toEqual({
       detail: '1 of 6 checks failed, 2 not run yet',
-      long: '1 of 6 checks failed, 2 not run yet',
-      mid: '1 of 6 checks failed, 2 not run yet',
-      short: '1 of 6 checks failed, 2 not run yet',
+      long: '1 of 6 checks failed',
+      mid: '1 of 6 failed',
+      short: '1 of 6 failed',
     });
   });
   it('a place among the ranked provers, the figure an incomplete one lacks, or none', () => {
@@ -331,11 +331,10 @@ describe('the parts of the print', () => {
     expect(parts(W, { kind: 'prover', data: fp }, 'mini')).toEqual({ front: [], back: [] });
   });
   it("pointing at a passed front's standing points at its filled field; elsewhere at the standing", () => {
-    const at = (data: Sys, side: 'front' | 'back') =>
-      markOf(W, { kind: 'prover', data }, 'hand', side, 'standing', 'key');
-    expect(at(fp, 'front')).toEqual({ at: 'part', part: 'proving', side: 'front', look: 'key' });
-    expect(at(fp, 'back')).toEqual({ at: 'part', part: 'standing', side: 'back', look: 'key' });
-    expect(at({ ...fp, passed: false }, 'front')).toEqual({ at: 'part', part: 'standing', side: 'front', look: 'key' });
+    const at = (data: Sys, side: 'front' | 'back') => markOf(W, { kind: 'prover', data }, 'hand', side, 'standing');
+    expect(at(fp, 'front')).toEqual({ at: 'part', part: 'proving', side: 'front' });
+    expect(at(fp, 'back')).toEqual({ at: 'part', part: 'standing', side: 'back' });
+    expect(at({ ...fp, passed: false }, 'front')).toEqual({ at: 'part', part: 'standing', side: 'front' });
   });
   it('a part is printed when it, or a part inside it, is kept', () => {
     const it = { kind: 'prover', data: fp } as const;

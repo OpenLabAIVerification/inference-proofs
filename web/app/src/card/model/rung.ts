@@ -2,7 +2,7 @@
 import type { Rung, System } from '../../data/ip';
 import { fmt, params, plural, times } from '../../lib/format';
 import { em } from '../../lib/measure';
-import { leadSize, nilSize } from './fit';
+import { fill, leadSize, nilSize, SHEET } from './fit';
 import { backName, type FittedName, frontName } from './prover';
 import { COPIES, type Copy, causeOf, copies, NIL, shortModel, splitUnit, val } from './read';
 
@@ -39,10 +39,11 @@ function copiesFront(r: Rung, hand: { lines: number }): Copy[] {
   return c.length && hand.lines + c.length + 1 <= 8 ? c : [];
 }
 
-/* the lead of a side: a numeral and its unit at a fitted size, or the words where it would stand */
+/* the lead of a side: a numeral and its unit at a fitted size, or the words where it would stand; `fit` is the size that
+   holds its small line (the cause, or what the numeral counts) on one line */
 export type ServingLead =
-  | { at: 'nil'; label: string; words: string; size: number; cause: string }
-  | { at: 'figure'; label: string; numeral: string; unit: string; size: number; after: string };
+  | { at: 'nil'; label: string; words: string; size: number; cause: string; fit: number }
+  | { at: 'figure'; label: string; numeral: string; unit: string; size: number; after: string; fit: number };
 type ListRow = { id: string; name: string; value: string; nil: boolean };
 export type ListGroup = { word: string; rows: ListRow[] };
 
@@ -63,18 +64,15 @@ export function modelFront(r: Rung): ModelFrontView {
   const hand = modelHand(r);
   const { n, p, shown } = hand;
   let lead: ServingLead;
-  if (g == null)
-    lead = {
-      at: 'nil',
-      label: 'Serving one reply',
-      words: NIL,
-      size: nilSize(NIL, 15),
-      cause: causeOf(sv.seconds, sv.cause),
-    };
-  else {
+  if (g == null) {
+    /* the front has no line under its numeral: the cause follows the label */
+    const label = 'Serving one reply';
+    const cause = causeOf(sv.seconds, sv.cause);
+    lead = { at: 'nil', label, words: NIL, size: nilSize(NIL, 15), cause, fit: fill(`${label}: ${cause}`, SHEET) };
+  } else {
     const [numeral, unit] = splitUnit(fmt.gpus(g));
     const fit = leadSize(numeral, 28, 0.2 + em(unit) * 0.44);
-    lead = { at: 'figure', label: 'Serving one reply', numeral, unit, size: fit, after: '' };
+    lead = { at: 'figure', label: 'Serving one reply', numeral, unit, size: fit, after: '', fit: 0 };
   }
   const row = (s: System): ListRow => {
     const x = val(s.proving_x);
@@ -112,19 +110,16 @@ export function modelBack(r: Rung): ModelBackView {
   const sv = r.serving;
   const tps = val(sv.tokens_per_s);
   let lead: ServingLead;
-  if (tps == null)
-    lead = {
-      at: 'nil',
-      label: 'Serving throughput',
-      words: NIL,
-      size: nilSize(NIL, 9.2),
-      cause: causeOf(sv.tokens_per_s, sv.cause),
-    };
-  else {
+  if (tps == null) {
+    const cause = causeOf(sv.tokens_per_s, sv.cause);
+    const fit = cause ? fill(cause, SHEET) : 0;
+    lead = { at: 'nil', label: 'Serving throughput', words: NIL, size: nilSize(NIL, 9.2), cause, fit };
+  } else {
     const numeral = fmt.rate(tps);
     const on = sv.gpus ? `, on ${sv.gpus} × ${sv.gpu_model}` : '';
     const after = `tokens per GPU-second${on}`;
-    lead = { at: 'figure', label: 'Serving throughput', numeral, unit: '', size: leadSize(numeral, 17, 0), after };
+    const size = leadSize(numeral, 17, 0);
+    lead = { at: 'figure', label: 'Serving throughput', numeral, unit: '', size, after, fit: fill(after, SHEET) };
   }
   const figure = (x: number | null, f: (x: number) => string): RowValue => {
     if (x == null) return { at: 'nil', words: NIL };

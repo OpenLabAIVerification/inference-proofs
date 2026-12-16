@@ -20,7 +20,7 @@ export const SIZE = { width: 1200, height: 630, scale: 2 } as const;
 
 /* The ticket's measures, which share.css reads as custom properties: its width, its side margin, the band's width,
    the gutter between the band and the list, the gap between the name and the standing; then the small size (labels,
-   details, the chip), a unit's size, the smallest a cause is set, and the largest a name, the numeral, the words in
+   the chip), a unit's size, and the largest a name, the numeral, the words in
    its place, a figure and a criterion are set. */
 const T = {
   wide: 1112,
@@ -30,7 +30,6 @@ const T = {
   gap: 56,
   small: 22,
   unit: 20,
-  cause: 15,
   name: 130,
   lead: 190,
   nil: 96,
@@ -114,9 +113,9 @@ export function Share({ w, s, art = null }: { w: World; s: Sys; art?: Art | null
 
   /* the head: the name takes the room the standing leaves, on one line (the chip and its gap: share.css .shr-chip,
      .shr-st) */
-  const chip = (line(st.word, 800, 0.05) + 0.8) * T.small;
-  const miss = st.passed ? 0 : small(st.detail);
-  const standing = Math.max(pubWide(f.publisher, art) + (st.passed ? 0 : 22 + chip), rankWide(f.place), miss);
+  const chip = (line(st.detail, 800, 0.05) + 0.8) * T.small;
+  const end = st.passed ? rankWide(f.place) : chip;
+  const standing = pubWide(f.publisher, art) + (end ? 22 + end : 0);
   const nameRoom = T.wide - 2 * T.pad - standing - T.gap;
   const ns = Math.min(T.name, nameRoom / em(f.name.text.toUpperCase()));
 
@@ -138,8 +137,6 @@ export function Share({ w, s, art = null }: { w: World; s: Sys; art?: Art | null
     const unit = u ? (em(u, 800) + u.length * 0.02 + 0.24) * T.unit : 0;
     fs = Math.min(fs, (column - unit) / em(x.value.numeral, 800));
   }
-  const cause = f.figs.cause?.text ?? '';
-  const cs = cause ? Math.max(T.cause, Math.min(T.small, side / line(cause, 800, TRACK))) : T.small;
   const widest = Math.max(...f.criteria.map((c) => line(c.name, 800, TRACK) + line(c.grade, 800, TRACK) + 0.8));
   const rs = Math.min(T.row, (side - 28) / widest);
 
@@ -157,21 +154,18 @@ export function Share({ w, s, art = null }: { w: World; s: Sys; art?: Art | null
         '--fu': T.unit,
         '--ns': ns,
         '--ls': ls,
+        '--lead': T.lead,
         '--fs': fs,
-        '--cs': cs,
         '--rs': rs,
       })}
     >
       <div className="shr-tk">
         <div className="shr-hd">
           <span className="shr-name">{f.name.text}</span>
-          <span className="shr-id">
-            <span className="shr-st">
-              {f.publisher ? <Pub pub={f.publisher} art={art} /> : null}
-              {st.passed ? null : <span className="shr-chip is-hollow">{st.word}</span>}
-            </span>
+          <span className="shr-st">
+            {f.publisher ? <Pub pub={f.publisher} art={art} /> : null}
+            {st.passed ? null : <span className="shr-chip is-hollow">{st.detail}</span>}
             {f.place ? <Rank place={f.place} /> : null}
-            {st.passed ? null : <span className="shr-d">{st.detail}</span>}
           </span>
         </div>
         <div className="shr-bd">
@@ -200,7 +194,6 @@ export function Share({ w, s, art = null }: { w: World; s: Sys; art?: Art | null
               {f.figs.items.map((x) => (
                 <Figure key={x.k} fig={x} />
               ))}
-              {cause ? <span className="shr-lab shr-cause">{cause}</span> : null}
             </div>
             <div className="shr-crit">
               {f.criteria.map((c) => (

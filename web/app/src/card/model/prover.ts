@@ -1,11 +1,12 @@
 /* What a prover's card prints on each side, read from the record: the words, the figures and the sizes they are set
    at. The faces (card/faces) lay it out. */
 import { fmt } from '../../lib/format';
+import { em } from '../../lib/measure';
 import { formatted, type Sentence, sentence } from './figure';
-import { type NameFit, nameSize } from './fit';
+import { line, type NameFit, nameSize, SMALL } from './fit';
 import { causeOf, checkInk, checkName, checksHead, gradeInk, noBase, perProof, pinLine, ranOn, rungOf } from './read';
 import { type FigRow, figRow } from './row';
-import { checkWords, type Standing, standing } from './standing';
+import { checkWords, END, type Standing, standing } from './standing';
 import type { Size, Sys, World } from './types';
 
 /* a name set to fit the head of a side: front 13.4 (6.2 on two lines), back 9.2 (4.3) */
@@ -18,9 +19,10 @@ export const backName = (text: string): FittedName => ({ text, fit: nameSize(tex
 export type Place = { word: string | null; long: string; short: string };
 function place(st: Standing): Place | null {
   if (!st.rank) return null;
+  const lacks = st.rank.at === 'incomplete' ? `${st.rank.figure} missing` : '';
   return st.rank.at === 'placed'
     ? { word: st.rank.word, long: st.rank.long, short: st.rank.short }
-    : { word: null, long: `${st.rank.figure} missing`, short: 'not ranked' };
+    : { word: null, long: line(lacks, 800, 0.035) * SMALL.hand <= END ? lacks : 'not ranked', short: 'not ranked' };
 }
 /* Who publishes it, under its name: an organisation's mark (a file the site serves, drawn in the card's ink) with its
    name heard, or one person's GitHub account beside GitHub's mark */
@@ -69,12 +71,12 @@ export function proverFront(w: World, s: Sys, size: Size): ProverFrontView {
       note: perProof(s),
       noun: 'Proving vs serving',
     }),
-    /* the share of same tokens holds no cause of its own in the record */
+    /* a figure missing says so in its place; why is on the prover's page */
     figs: figRow(
       [
-        { k: 'size', part: 'proof-size', label: 'Proof size', text: texts[0], cause: causeOf(s.proof_bytes, null) },
-        { k: 'verify', part: 'verify-time', label: 'Verify time', text: texts[1], cause: causeOf(s.verify_s, null) },
-        { k: 'fid', part: 'fidelity', label: 'Token match', text: texts[2], cause: '' },
+        { k: 'size', part: 'proof-size', label: 'Proof size', text: texts[0] },
+        { k: 'verify', part: 'verify-time', label: 'Verify time', text: texts[1] },
+        { k: 'fid', part: 'fidelity', label: 'Token match', text: texts[2] },
       ],
       24,
       size,
@@ -85,6 +87,8 @@ export function proverFront(w: World, s: Sys, size: Size): ProverFrontView {
   };
 }
 
+/* the room beside the chip on the back's head, in hundredths of the card */
+const PIN_ROOM = 66;
 type CheckRow = { id: string; name: string; long: string; short: string; ink: string };
 export type ProverBackView = {
   name: FittedName;
@@ -93,7 +97,8 @@ export type ProverBackView = {
   total: Sentence;
   figs: FigRow;
   checks: { head: string; rows: CheckRow[] };
-  pin: string | null;
+  /* the line on a changed pin, at the size that holds it beside the chip */
+  pin: { text: string; size: number } | null;
   repo: string;
   commit: string;
 };
@@ -101,6 +106,7 @@ export function proverBack(w: World, s: Sys, size: Size): ProverBackView {
   const rp = s.replies_per_proof;
   const texts = [rp == null ? null : String(rp), formatted(s.once.seconds, fmt.gpus)] as const;
   const words = checkWords(s);
+  const pin = pinLine(w, s);
   return {
     name: backName(s.name),
     standing: standing(w, s),
@@ -115,7 +121,6 @@ export function proverBack(w: World, s: Sys, size: Size): ProverBackView {
       note: '',
       noun: 'Total vs serving',
     }),
-    /* replies per proof missing are "not stated": the words are the cause */
     figs: figRow(
       [
         {
@@ -124,9 +129,8 @@ export function proverBack(w: World, s: Sys, size: Size): ProverBackView {
           label: rp === 1 ? 'Reply per proof' : 'Replies per proof',
           text: texts[0],
           missing: 'not stated',
-          cause: '',
         },
-        { k: 'once', part: 'one-time', label: 'One-time work', text: texts[1], cause: causeOf(s.once.seconds, null) },
+        { k: 'once', part: 'one-time', label: 'One-time work', text: texts[1] },
       ],
       38,
       size,
@@ -138,7 +142,7 @@ export function proverBack(w: World, s: Sys, size: Size): ProverBackView {
         return { id: c.id, name: checkName(c), long, short, ink: checkInk(c) };
       }),
     },
-    pin: pinLine(w, s),
+    pin: pin ? { text: pin, size: +(PIN_ROOM / (em(pin, 800) + pin.length * 0.02)).toFixed(2) } : null,
     repo: (s.repo ?? '').split('/').pop() ?? '',
     commit: s.commit.slice(0, 7),
   };

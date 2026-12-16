@@ -19,8 +19,8 @@ export type Standing = {
   detail: string;
   /* every form, the fullest first */
   forms: readonly string[];
-  /* the fullest forms that fit in the header on a card in hand, on a card on the table (280 px and up) and on the
-     narrowest card on the table (256 px) */
+  /* the fullest forms that fit in the chip at the end of the publisher's line: on a card in hand, on a card on the
+     table (280 px and up) and on the narrowest card on the table (256 px) */
   long: string;
   mid: string;
   short: string;
@@ -59,8 +59,10 @@ function forms(s: Sys, held: Check[], failed: Check[], und: Check[], ours: boole
       named,
       `${failed.length} of ${n} checks failed, ${und.length} ${openWord}`,
       `${failed.length} failed, ${und.length} ${openWord}`,
-      passedForm,
-      `${held.length} of ${n} passed`,
+      /* where both do not fit, the failure is the one said */
+      `${failed.length} of ${n} checks failed`,
+      `${failed.length} of ${n} failed`,
+      `${failed.length} failed`,
     ];
   else if (failed.length)
     all = [
@@ -75,7 +77,7 @@ function forms(s: Sys, held: Check[], failed: Check[], und: Check[], ours: boole
       one,
       named,
       `${und.length} of ${n} checks not run yet`,
-      `${und.length} checks not run yet`,
+      `${und.length} of ${n} not run yet`,
       `${und.length} not run yet`,
     ];
   else
@@ -100,6 +102,11 @@ function rankOf(w: World, s: Sys): Rank | null {
   return { at: 'placed', n: s.position, of: ranked, word: nth(s.position), long: tail, short: tail };
 }
 
+/* the room at the end of the publisher's line, in hundredths of the card: half the print */
+export const END = 44;
+/* a chip's width in em of its type (card.css .ipc-chip) */
+const chip = (t: string): number => line(t, 800, 0.05) + 0.8;
+
 /* The standing in words, with what is missing counted from the record's checks. A check not decided says whose move it
    is when the record does: "not run" is ours, and is said "not run yet", with "our" where the line has room for the
    noun ("4 of our 6 checks not run yet"). */
@@ -113,15 +120,15 @@ export function standing(w: World, s: Sys): Standing {
   const all = forms(s, held, failed, und, ours);
   /* widths: in hundredths of the card for a card in hand; in px at the floors of the narrowest card on the table */
   const last = all[all.length - 1] ?? '';
-  const fitted = (room: number, size: number): string => all.find((f) => line(f, 800, 0.035) * size <= room) ?? last;
+  const fitted = (room: number, size: number): string => all.find((f) => chip(f) * size <= room) ?? last;
   return {
     word: s.standing,
     passed: s.passed,
     detail: all[0] ?? '',
     forms: all,
-    long: fitted(88.8, SMALL.hand),
-    mid: fitted(280 * 0.888, SMALL_PX),
-    short: fitted(TABLE_MIN * 0.888, SMALL_PX),
+    long: fitted(END, SMALL.hand),
+    mid: fitted((280 * END) / 100, SMALL_PX),
+    short: fitted((TABLE_MIN * END) / 100, SMALL_PX),
     failed: failed.length,
     held,
     und,

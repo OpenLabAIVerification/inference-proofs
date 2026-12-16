@@ -1,6 +1,6 @@
 /* The parts of a full card's print, by side, in the order of the print. A prover's front lists name, standing,
    position, proving, model, replies-per-proof, proof-size, verify-time, fidelity, criteria and imprint. Its back
-   lists name, standing, total, model, replies-per-proof, one-time, checks, pin and imprint. A model prints its name
+   lists name, pin, standing, total, model, replies-per-proof, one-time, checks and imprint. A model prints its name
    and imprint. A system not run prints its imprint and its name on the back. A small card and a pile have no parts. */
 import { assertNever } from '../../lib/assert';
 import { perProof, pinLine, val } from './read';
@@ -10,7 +10,6 @@ import {
   isSmall,
   type Keep,
   type Mark,
-  type MarkLook,
   NO_MARK,
   type PartName,
   type Parts,
@@ -33,10 +32,9 @@ export function parts(w: World, it: Item, size: Size = 'table'): Parts {
       front.push('proving', 'model');
       if (hasPerProof(it)) front.push('replies-per-proof');
       front.push('proof-size', 'verify-time', 'fidelity', 'criteria', ...s.criteria.map(criterion), 'imprint');
-      const back: PartName[] = ['name', 'standing', 'total', 'model', 'replies-per-proof', 'one-time', 'checks'];
-      back.push(...s.checks.map(check));
-      if (pinLine(w, s)) back.push('pin');
-      back.push('imprint');
+      const back: PartName[] = pinLine(w, s) ? ['name', 'pin'] : ['name'];
+      back.push('standing', 'total', 'model', 'replies-per-proof', 'one-time', 'checks');
+      back.push(...s.checks.map(check), 'imprint');
       return { front, back };
     }
     case 'model':
@@ -73,8 +71,8 @@ export function printed(it: Item, part: string, keep: Keep): boolean {
 }
 /* the part a view points at, when it is printed on the side that is up. A passed prover's front prints no standing:
    its filled field says it, so pointing at its standing points at the field */
-export function markOf(w: World, it: Item, size: Size, side: Side, mark: string | null, look: MarkLook): Mark {
+export function markOf(w: World, it: Item, size: Size, side: Side, mark: string | null): Mark {
   const to = mark === 'standing' && side === 'front' && it.kind === 'prover' && it.data.passed ? 'proving' : mark;
   const part = to == null ? undefined : parts(w, it, size)[side].find((x) => x === to);
-  return part === undefined ? NO_MARK : { at: 'part', part, side, look };
+  return part === undefined ? NO_MARK : { at: 'part', part, side };
 }
