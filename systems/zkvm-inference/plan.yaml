@@ -6,7 +6,7 @@
 schema: "plan/1"
 system: "zkvm-inference"
 kind: "prover"
-standard: "d5027ef6e5448cc314940b694542468f34a0d3b4"  # STANDARD.md's last change on main, 2026-12-10
+standard: "e7bc73b2651fc3a8629918660109ec5c2ec3287c"  # STANDARD.md's last change, 2026-12-15
 identity:
   upstream: {repository: "https://github.com/darshankabariya/zkvm-inference", commit: "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"}
   image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
