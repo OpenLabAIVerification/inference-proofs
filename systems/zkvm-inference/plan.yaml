@@ -115,8 +115,7 @@ campaign:
 # about 570 s the whole job after the pull. Its peaks: 61,945 MiB of GPU memory, 41.1 GB of host memory. The
 # estimates take 200 s a job besides and the image pull. A GPU job keeps its proofs, so hf-job.sh holds 3,600 s of its
 # timeout for the upload and 600 s for the pull. No setup job: setup makes nothing, and each session's own commit
-# is figure 7. A null in args waits for the
-# stored run path of the job it reads.
+# is figure 7.
 jobs:
   - id: "probe-1"
     computes: "the probe (§10.4): slot 1's first request, W' committed on this host, its proof kept, and P1's prove trials after it"
@@ -191,7 +190,7 @@ jobs:
   - id: "reverify-1"
     computes: "every kept proof of session 1 verified on verifier-cpu-hosted with no GPU and no model file"
     mode: "reverify"
-    args: ["zkvm-inference", null]  # session 1's stored run path
+    args: ["zkvm-inference", "runs/20261216T130335Z-zkvm-inference-session-1/dev-results/v1.0/zkvm-inference/2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
@@ -205,7 +204,7 @@ jobs:
   - id: "reverify-2"
     computes: "every kept proof of session 2 verified on verifier-cpu-hosted with no GPU and no model file"
     mode: "reverify"
-    args: ["zkvm-inference", null]  # session 2's stored run path
+    args: ["zkvm-inference", "runs/20261216T130413Z-zkvm-inference-session-2/dev-results/v1.0/zkvm-inference/2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
@@ -219,7 +218,7 @@ jobs:
   - id: "reverify-3"
     computes: "every kept proof of session 3 verified on verifier-cpu-hosted with no GPU and no model file"
     mode: "reverify"
-    args: ["zkvm-inference", null]  # session 3's stored run path
+    args: ["zkvm-inference", "runs/20261216T130415Z-zkvm-inference-session-3/dev-results/v1.0/zkvm-inference/2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
@@ -233,7 +232,7 @@ jobs:
   - id: "seed-1"
     computes: "the control seed of session 1's suite, drawn once"
     mode: "seed"
-    args: ["zkvm-inference", null]  # session 1's stored run path
+    args: ["zkvm-inference", "runs/20261216T130335Z-zkvm-inference-session-1/dev-results/v1.0/zkvm-inference/2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
@@ -247,7 +246,7 @@ jobs:
   - id: "controls-1"
     computes: "C1, C2 and C3 against session 1's kept proofs on verifier-cpu-hosted, with the recorded seed: one part of its suite, after reverify-1"
     mode: "controls"
-    args: ["zkvm-inference", null, "C1,C2,C3"]  # session 1's stored run path
+    args: ["zkvm-inference", "runs/20261216T130335Z-zkvm-inference-session-1/dev-results/v1.0/zkvm-inference/2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1", "C1,C2,C3"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
@@ -261,7 +260,7 @@ jobs:
   - id: "controls-2"
     computes: "P1's verify on verifier-cpu-hosted: the W' trials session 1's job proved under controls-p1/, judged with the recorded seed; one part of its suite"
     mode: "controls"
-    args: ["zkvm-inference", null, "P1"]  # session 1's stored run path
+    args: ["zkvm-inference", "runs/20261216T130335Z-zkvm-inference-session-1/dev-results/v1.0/zkvm-inference/2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1", "P1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
@@ -275,7 +274,7 @@ jobs:
   - id: "merge-1"
     computes: "controls.json of session 1 from its parts: C1 to C3 from controls-1, P1 from controls-2"
     mode: "merge"
-    args: ["zkvm-inference", null]  # session 1's stored run path
+    args: ["zkvm-inference", "runs/20261216T130335Z-zkvm-inference-session-1/dev-results/v1.0/zkvm-inference/2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"

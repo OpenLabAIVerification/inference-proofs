@@ -16,8 +16,10 @@ image:
 base:
   repository: "ghcr.io/openlabaiverification/zkvm-inference"
   digest: "sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
-# the row's prover identity is `iproofs identity` of its first session at this pin, named here once it is stored;
-# v0.1.0's sessions do not count for this row (§11.3)
+# the row's prover identity, `iproofs identity` of its three sessions of 2026-12-16; v0.1.0's sessions do not count
+# for this row (§11.3)
+identity:
+  session: "sha256:4acb37f4eab3063d267628d156422af85c2c91323c231cb8be91787fecd40b48"
 # the W' model digest `perturb` reaches with the level's model change (§6.2): the safetensors files
 # of W', which depend on the workload's model and on perturb, neither changed by build B (upstream's
 # GPT-2 converter, convert/intgpt2/convert.py, is the same file at b428baf, a9c634a, 9cde090 and cc176ff)
