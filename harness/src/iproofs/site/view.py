@@ -81,11 +81,24 @@ def _system(sid: str, facts: Any, root: Path) -> dict[str, Any]:
         # the publisher's paper at the row's pinned commit, linked from the band; a link at
         # another commit stops the build
         "paper": _paper(sid, row.paper if row is not None else None, up),
+        # who publishes it, on its card under its name: an organisation's name and mark, or one
+        # person's GitHub account (web/DEPTH.md); a mark the site does not serve stops the build
+        "publisher": _publisher(sid, row.publisher if row is not None else None, root),
         # how a generation phase of its own generates, in the publisher's words (§4.3)
         "generation": None if row is None or row.generation is None else
         {"words": row.generation.words, "quote": row.generation.quote,
          "url": row.generation.url},
     }  # fmt: skip
+
+
+def _publisher(sid: str, pub: Any, root: Path) -> dict[str, Any] | None:
+    """Who publishes a system, as its card prints them. An organisation's mark is a file the site
+    serves (web/app/public/); a person is named by their GitHub account."""
+    if pub is None:
+        return None
+    if pub.mark is not None and not (root / "web" / "app" / "public" / pub.mark).is_file():
+        raise inputs.config(f"{sid}: the publisher's mark {pub.mark} is not under web/app/public/")
+    return {"name": pub.name, "kind": pub.kind, "handle": pub.handle, "mark": pub.mark}
 
 
 def _paper(sid: str, url: str | None, up: object) -> str | None:

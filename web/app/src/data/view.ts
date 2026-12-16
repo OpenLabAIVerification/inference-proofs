@@ -42,10 +42,21 @@ export const View = z.object({
       ...viewRung,
     }),
   ),
-  /* the card: the line on a changed pin */
+  /* the card: the line on a changed pin, and who publishes the system (an organisation's name and mark, a person's
+     GitHub account) */
   systems: z.record(
     z.string(),
     z.object({
+      publisher: z.optional(
+        z.nullable(
+          z.object({
+            name: z.string(),
+            kind: z.enum(['organisation', 'person']),
+            handle: z.optional(z.nullable(z.string())),
+            mark: z.optional(z.nullable(z.string())),
+          }),
+        ),
+      ),
       pin: z.optional(
         z.nullable(
           z.object({

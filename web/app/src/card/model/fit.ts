@@ -66,9 +66,6 @@ export const leadSize = (t: string, max: number, unit = 0.32): number =>
   +Math.min(max, 88.2 / (em(t) + unit)).toFixed(2);
 /* the words that stand where a numeral would */
 export const nilSize = (t: string, max: number): number => +Math.min(max, 87 / em(t.toUpperCase())).toFixed(2);
-/* a criterion's question on a card in hand: the size at which the longest of them fits */
-export const askSize = (asks: readonly string[]): number =>
-  +Math.min(3.3, 83 / Math.max(...asks.map((a) => em(a, 800) + a.length * 0.02))).toFixed(2);
 
 /* ---------- the small cards, in px ---------- */
 /* The lead figure is one size on every small card: the block is as wide as its figure needs. The field of every

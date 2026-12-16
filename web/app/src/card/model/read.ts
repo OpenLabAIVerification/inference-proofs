@@ -5,8 +5,8 @@ import { plural } from '../../lib/format';
 import type { Sys, World } from './types';
 
 /* ---------- the five questions, each put so that Met is its yes ---------- */
-/* Two of the stored questions read the other way round ("Could a fake reply pass verification? Partly met"): a card
-   prints them so. The record stays as it is read. */
+/* Two of the stored questions read the other way round ("Could a fake reply pass verification? Partly met"): the
+   system page and Learn print them so (a card prints no question since 2026-12-10). The record stays as it is read. */
 export const ASKS: Readonly<Record<string, string>> = {
   unforgeable: 'Are fake replies ruled out?',
   no_trusted_party: 'Does checking work without a trusted setup or party?',
@@ -43,10 +43,10 @@ export function rungOf(w: World, s: Sys): Rung | null {
   if (s.rungRef) return s.rungRef;
   return w.ip.rungs.find((r) => r.systems.includes(s)) ?? w.ip.rungs.find((r) => r.id === s.rung) ?? null;
 }
-/* 'on Llama 4 Maverick': the model a prover ran on */
-export const onModel = (w: World, s: Sys): string => {
+/* 'Llama 4 Maverick': the model a prover ran on, as its card prints it (the label says "on") */
+export const ranOn = (w: World, s: Sys): string => {
   const r = rungOf(w, s);
-  return `on ${r ? shortModel(r.model) : s.rung}`;
+  return r ? shortModel(r.model) : s.rung;
 };
 
 /* one ink a model, by its place on the ladder; none is a state ink */

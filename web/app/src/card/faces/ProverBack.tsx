@@ -34,16 +34,13 @@ export function ProverBack({ p, s }: { p: Print; s: Sys }) {
     <>
       <span className="ipc-bh ipc-id">
         <Name p={p} name={b.name} />
-        <span className="ipc-on">
-          <Part p={p} name="model" className="ipc-onl ipc-d" k="on">
-            {b.on}
-          </Part>
+        <span className="ipc-on ipc-prover-detail">
           <Part p={p} name="standing" k="st">
             <Chip passed={st.passed} word={st.word} />
           </Part>
         </span>
       </span>
-      <Field p={p} part="total" k="total" back passed={st.passed} sentence={b.total} />
+      <Field p={p} part="total" k="total" back passed={st.passed} sentence={b.total} model={b.on} />
       <Figs p={p} row={b.figs} two />
       <Checks p={p} list={b.checks} />
       {b.pin ? (

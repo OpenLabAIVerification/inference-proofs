@@ -10,7 +10,7 @@ import { roll } from '../../app/motion';
 import { arrive, FADE, hold, release, SWAP, spring, wipe as wipeOpen } from '../../app/spring';
 import { type CardHandle, partClicked } from '../../card';
 import { reduced } from '../../lib/media';
-import { type Box, type Flight, flightOf, fly, restRect } from './fly';
+import { type Box, type Flight, flightOf, flightOnto, fly, restRect } from './fly';
 import { oneColumn } from './focus';
 
 /* the walk's places the press reads: the card's button, the text under the drawing, the phone's foot */
@@ -174,7 +174,9 @@ function createPress(): Press {
       if (oneColumn()) {
         const cell = fl?.rect && slot?.parentNode instanceof Element ? slot.parentNode.querySelector('.cell') : null;
         const r = (cell ?? slot)?.getBoundingClientRect();
-        if (fl && slot && r?.width) land(p, fl, slot, r);
+        /* a passed card prints no standing, its small card does: the word lands there all the same */
+        const to = fl ?? (part === 'standing' && slot ? flightOnto(p.below, slot) : null);
+        if (to && slot && r?.width) land(p, to, slot, r);
       } else if (fl && card && fl.dst instanceof HTMLElement) land(p, fl, fl.wait, restRect(card, fl.dst));
       if (turned) return 420;
       return fl?.rect ? 220 : 320;

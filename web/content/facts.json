@@ -117,6 +117,12 @@
         "meta-llama/Llama-2-7b-hf (model id as given)"
       ],
       "name": "DeepProve",
+      "publisher": {
+        "kind": "organisation",
+        "mark": "members/lagrange.svg",
+        "mark_source": "https://lagrange.dev/",
+        "name": "Lagrange"
+      },
       "reason": "not yet run",
       "status": {
         "state": "active"
@@ -152,6 +158,12 @@
       "name": "FlashProve",
       "overview_workload": "fp-maverick-w1024-b24",
       "paper": "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/paper/paper.pdf",
+      "publisher": {
+        "kind": "organisation",
+        "mark": "publishers/anthropic.svg",
+        "mark_source": "https://www.anthropic.com/",
+        "name": "Anthropic"
+      },
       "reason": "not yet run",
       "status": {
         "quote": "A research artifact: not maintained, not accepting contributions.",
@@ -291,6 +303,12 @@
         "upstream_commit": "eb95bfa887299d1637550228d42086c27cbb2b3b",
         "upstream_outcome": "SASH's own code refused one Level 1 prompt",
         "url": "https://github.com/sg-ai-safety-hub/zk-inference-prover/pull/36"
+      },
+      "publisher": {
+        "kind": "organisation",
+        "mark": "members/sash.svg",
+        "mark_source": "https://www.aisafety.sg/",
+        "name": "SASH"
       },
       "reason": "not yet run",
       "status": {
@@ -440,6 +458,14 @@
         "state": "active"
       },
       "technique": "accumulation / folding of repeated blocks"
+    },
+    "zkvm-inference": {
+      "name": "zkvm-inference",
+      "publisher": {
+        "handle": "darshankabariya",
+        "kind": "person",
+        "name": "darshankabariya"
+      }
     }
   },
   "schema": "site-facts/1",

@@ -50,6 +50,14 @@ export function flightOf(below: HTMLElement | null, node: HTMLElement | null): F
   return { src: num, box: f, dst: dd, wait: dd.closest('.ipc-lead,.ipc-v') ?? dd, rect: false };
 }
 
+/* the word of this step flown onto a place the card it is read from does not print (a passed card's standing, which
+   the small card of a phone's strip prints as its chip) */
+export function flightOnto(below: HTMLElement | null, dst: Element): Flight | null {
+  const f = below?.querySelector('[data-fly]');
+  const num = f?.querySelector('.fig b');
+  return f && num ? { src: num, box: f, dst, wait: dst, rect: false } : null;
+}
+
 /* the thing of this step leaves its sentence and lands on its place on the card, at that place's size: it runs along
    its own baseline first, then rises. `landed` is called as it is all but there (the copy and its place then change
    over). False: no flight (the part is printed in place) */

@@ -481,23 +481,11 @@
   @container style(--provers-per: 1px) {
     .is-open
       > .provers-hand
-      > .ipc[data-lead]:not([data-whole~="1"]):not(.is-up):not(:has(> .ipc-hit:focus-visible))
-      .ipc-det {
-      visibility: hidden;
-    }
-    .is-open
-      > .provers-hand
       > .ipc[data-lead]:not([data-whole~="1"]):not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {
       content: attr(data-lead);
     }
   }
   @container style(--provers-per: 2px) {
-    .is-open
-      > .provers-hand
-      > .ipc[data-lead]:not([data-whole~="2"]):not(.is-up):not(:has(> .ipc-hit:focus-visible))
-      .ipc-det {
-      visibility: hidden;
-    }
     .is-open
       > .provers-hand
       > .ipc[data-lead]:not([data-whole~="2"]):not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {
@@ -507,12 +495,6 @@
   @container style(--provers-per: 3px) {
     .is-open
       > .provers-hand
-      > .ipc[data-lead]:not([data-whole~="3"]):not(.is-up):not(:has(> .ipc-hit:focus-visible))
-      .ipc-det {
-      visibility: hidden;
-    }
-    .is-open
-      > .provers-hand
       > .ipc[data-lead]:not([data-whole~="3"]):not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {
       content: attr(data-lead);
     }
@@ -520,23 +502,11 @@
   @container style(--provers-per: 4px) {
     .is-open
       > .provers-hand
-      > .ipc[data-lead]:not([data-whole~="4"]):not(.is-up):not(:has(> .ipc-hit:focus-visible))
-      .ipc-det {
-      visibility: hidden;
-    }
-    .is-open
-      > .provers-hand
       > .ipc[data-lead]:not([data-whole~="4"]):not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {
       content: attr(data-lead);
     }
   }
   @container style(--provers-per: 5px) {
-    .is-open
-      > .provers-hand
-      > .ipc[data-lead]:not([data-whole~="5"]):not(.is-up):not(:has(> .ipc-hit:focus-visible))
-      .ipc-det {
-      visibility: hidden;
-    }
     .is-open
       > .provers-hand
       > .ipc[data-lead]:not([data-whole~="5"]):not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {

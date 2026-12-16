@@ -819,6 +819,18 @@ class StatusFacts(Document):
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class PublisherFacts(Document):
+    """Who publishes a system, as its card names them: an organisation by its name and its mark
+    (a file under web/app/public/, its source recorded), or one person by their GitHub account."""
+
+    name: str
+    kind: str  # organisation | person
+    handle: str | None = None  # a person's GitHub account, as the repository's path names it
+    mark: str | None = None  # an organisation's mark, a file under web/app/public/
+    mark_source: str | None = None  # where the mark was taken from
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class PinFacts(Document):
     """A row that runs a change to the publisher's code (§12)."""
 
@@ -855,6 +867,7 @@ class RowFacts(Document):
     generation: GenerationFacts | None = None
     reason_source: ReasonSource | None = None  # §1.4
     paper: str | None = None  # the publisher's paper, at the row's pinned commit (2026-11-16)
+    publisher: PublisherFacts | None = None  # who publishes it, on its card (web/DEPTH.md)
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)

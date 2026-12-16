@@ -184,6 +184,84 @@
           ],
           "type": "object"
         },
+        "publisher": {
+          "$comment": "who publishes the system, printed on its card under its name (web/DEPTH.md): an organisation by its name and its mark, or one person by their GitHub account",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/text"
+            },
+            "kind": {
+              "enum": [
+                "organisation",
+                "person"
+              ]
+            },
+            "handle": {
+              "description": "a person's GitHub account, as the repository's path names it",
+              "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$",
+              "type": "string"
+            },
+            "mark": {
+              "description": "an organisation's mark, a file under web/app/public/, drawn in the card's ink",
+              "pattern": "^[a-z0-9-]+/[a-z0-9.-]+\\.(svg|png)$",
+              "type": "string"
+            },
+            "mark_source": {
+              "$ref": "#/$defs/url",
+              "description": "where the mark was taken from"
+            }
+          },
+          "required": [
+            "name",
+            "kind"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "person"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "handle"
+                ],
+                "not": {
+                  "required": [
+                    "mark"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "organisation"
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "handle"
+                  ]
+                }
+              }
+            },
+            {
+              "dependentRequired": {
+                "mark": [
+                  "mark_source"
+                ]
+              }
+            }
+          ],
+          "type": "object"
+        },
         "reason": {
           "description": "STANDARD.md §1.4: the one fixed reason a system has no row on the board",
           "enum": [

@@ -63,3 +63,4 @@ results/**/replies.jsonl
 # Site build dependencies and deployment output
 web/node_modules/
 web/public/
+.vercel/

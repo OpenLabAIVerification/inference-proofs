@@ -92,8 +92,13 @@ test('a printed part of the card leads to its step', async ({ page, errors }) =>
 });
 
 test('the card is printed part by part: what a step has not reached is not printed', async ({ page, errors }) => {
-  await visit(page, '/learn/proving?prover=flashprove');
+  await visit(page, '/learn/request?prover=flashprove');
   const card = page.locator('#stage .learn-cardbox .ipc');
+  const field = card.locator('[data-part="proving"]');
+  await expect(field).toHaveClass(/is-unprinted/);
+  await expect(field.locator('[data-part="model"]')).not.toHaveClass(/is-unprinted/);
+  await expect(field.locator('.ipc-field-title')).toHaveCSS('opacity', '1');
+  await visit(page, '/learn/proving?prover=flashprove');
   await expect(card.locator('[data-part="proving"]')).not.toHaveClass(/is-unprinted/);
   await expect(card.locator('[data-part="proof-size"]')).toHaveClass(/is-unprinted/);
   await page.locator('#stage .learn-next').click();

@@ -40,7 +40,7 @@ export function sources(
       ? [
           {
             part: 'proving',
-            label: 'Proving one reply',
+            label: 'Proving',
             r: textOf(
               has(s.proving_s) && has(c.sv.seconds)
                 ? `${gpus(s.proving_s)} proving ÷ ${gpus(c.sv.seconds)} serving`
@@ -64,7 +64,15 @@ export function sources(
           { part: 'standing', label: s.standing, r: words(passage('passed'), [2]), step: 'standing' },
         ]
       : [
-          { part: 'standing', label: s.standing, r: textOf(cap(cardStanding(w, s).detail)), step: 'standing' },
+          {
+            part: 'standing',
+            label: s.standing,
+            /* a passed card prints no word for it: its filled field says it */
+            r: textOf(
+              s.passed ? `Shown by the filled field: ${cardStanding(w, s).detail}` : cap(cardStanding(w, s).detail),
+            ),
+            step: 'standing',
+          },
           {
             part: 'total',
             label: 'Generating and proving',
@@ -95,13 +103,13 @@ export function sources(
           },
           {
             part: 'criteria',
-            label: `${s.criteria.length} criteria`,
+            label: 'Criteria',
             r: textOf('Five security and fidelity properties graded from published docs and tests.'),
             step: 'criteria',
           },
           {
             part: 'model',
-            label: `On ${c.model}`,
+            label: c.model,
             r: textOf(
               has(c.sv.seconds)
                 ? `Serving one reply costs ${gpus(c.sv.seconds)}`

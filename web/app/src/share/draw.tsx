@@ -11,7 +11,7 @@ import { type Board, board } from '../app/board';
 import { words } from '../app/words';
 import { edition, label, proverFront, type Sys, type World, world } from '../card/model';
 import { type DataName, parse } from '../data/load';
-import { Share } from './Share';
+import { type Art, Share } from './Share';
 import css from './share.css?raw';
 
 export { SIZE } from './Share';
@@ -47,15 +47,38 @@ export function alt(w: World, s: Sys): string {
     const name = s.incomplete.find((m) => m.figure === FIGURE[x.part])?.name;
     return name && said.includes(name) ? [] : [`${x.label}: ${v.words}.`];
   });
-  /* the criteria by grade, in the card's order of first meeting: "Mostly met (our reading): Integrity, Fidelity." */
+  /* the criteria by grade, in the card's order of first meeting: "Mostly met: Integrity, Fidelity." */
   const grades = new Map<string, string[]>();
-  for (const c of f.criteria.rows) {
-    const k = `${c.grade}${c.reading ? ' (our reading)' : ''}`;
-    grades.set(k, [...(grades.get(k) ?? []), c.name]);
-  }
+  for (const c of f.criteria) grades.set(c.grade, [...(grades.get(c.grade) ?? []), c.name]);
   const criteria = [...grades].map(([k, names]) => `${k}: ${names.join(', ')}.`);
   const stamp = `${edition(w)}, data through ${w.ip.release.date}.`;
   return [`${said}${note}`, ...figs, ...criteria, stamp].join(' ');
+}
+
+/* the marks the site serves (web/app/public/), as text, by their path there */
+const MARKS: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>(['../../public/publishers/*.svg', '../../public/members/*.svg'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }),
+  ).map(([k, v]) => [k.replace('../../public/', ''), v]),
+);
+
+/* a publisher's mark, inlined: the organisation's own, or GitHub's beside a person's account */
+function art(w: World, s: Sys): Art | null {
+  const p = proverFront(w, s, 'hand').publisher;
+  if (!p) return null;
+  const file = p.kind === 'person' ? 'publishers/github.svg' : p.mark;
+  if (!file) return null;
+  const body = MARKS[file];
+  const box = body && /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/.exec(body);
+  if (!body || !box) throw new Error(`${file}: a mark is an SVG file of the site with a viewBox`);
+  return {
+    src: `data:image/svg+xml;base64,${Buffer.from(body).toString('base64')}`,
+    ratio: Number(box[1]) / Number(box[2]),
+  };
 }
 
 export function picture(w: World, s: Sys): Picture {
@@ -64,7 +87,7 @@ export function picture(w: World, s: Sys): Picture {
     '<!doctype html><html lang="en"><head><meta charset="utf-8">',
     '<link rel="stylesheet" href="/fonts/faces.css">',
     `<style>${css}</style></head>`,
-    `<body>${renderToStaticMarkup(<Share w={w} s={s} />)}</body></html>`,
+    `<body>${renderToStaticMarkup(<Share w={w} s={s} art={art(w, s)} />)}</body></html>`,
   ].join('\n');
   return {
     id: s.id,

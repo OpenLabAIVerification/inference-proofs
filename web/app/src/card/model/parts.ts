@@ -1,7 +1,7 @@
-/* The parts of a full card's print, by side, in the order of the print. A prover's front: name standing model position
-   proving replies-per-proof proof-size verify-time fidelity criteria criterion:<id> imprint; its back: name model
-   standing total replies-per-proof one-time checks check:<id> pin imprint. A model prints its name and its imprint; a system not run
-   its imprint, and its name on the back. A small card and a pile have no parts. */
+/* The parts of a full card's print, by side, in the order of the print. A prover's front lists name, standing,
+   position, proving, model, replies-per-proof, proof-size, verify-time, fidelity, criteria and imprint. Its back
+   lists name, standing, total, model, replies-per-proof, one-time, checks, pin and imprint. A model prints its name
+   and imprint. A system not run prints its imprint and its name on the back. A small card and a pile have no parts. */
 import { assertNever } from '../../lib/assert';
 import { perProof, pinLine, val } from './read';
 import { standing } from './standing';
@@ -28,12 +28,12 @@ export function parts(w: World, it: Item, size: Size = 'table'): Parts {
   switch (it.kind) {
     case 'prover': {
       const s = it.data;
-      const front: PartName[] = ['name', 'standing', 'model'];
+      const front: PartName[] = ['name', 'standing'];
       if (standing(w, s).rank) front.push('position');
-      front.push('proving');
+      front.push('proving', 'model');
       if (hasPerProof(it)) front.push('replies-per-proof');
       front.push('proof-size', 'verify-time', 'fidelity', 'criteria', ...s.criteria.map(criterion), 'imprint');
-      const back: PartName[] = ['name', 'model', 'standing', 'total', 'replies-per-proof', 'one-time', 'checks'];
+      const back: PartName[] = ['name', 'standing', 'total', 'model', 'replies-per-proof', 'one-time', 'checks'];
       back.push(...s.checks.map(check));
       if (pinLine(w, s)) back.push('pin');
       back.push('imprint');
@@ -71,8 +71,10 @@ export function partSide(w: World, it: Item, part: string, up: Side, size: Size 
 export function printed(it: Item, part: string, keep: Keep): boolean {
   return !keep || keep.has(part) || nested(it, part).some((k) => keep.has(k));
 }
-/* the part a view points at, when it is printed on the side that is up */
+/* the part a view points at, when it is printed on the side that is up. A passed prover's front prints no standing:
+   its filled field says it, so pointing at its standing points at the field */
 export function markOf(w: World, it: Item, size: Size, side: Side, mark: string | null, look: MarkLook): Mark {
-  const part = mark == null ? undefined : parts(w, it, size)[side].find((x) => x === mark);
+  const to = mark === 'standing' && side === 'front' && it.kind === 'prover' && it.data.passed ? 'proving' : mark;
+  const part = to == null ? undefined : parts(w, it, size)[side].find((x) => x === to);
   return part === undefined ? NO_MARK : { at: 'part', part, side, look };
 }
