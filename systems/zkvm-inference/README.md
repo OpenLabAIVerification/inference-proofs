@@ -10,9 +10,8 @@ Upstream is licensed MIT or Apache-2.0
 ([`LICENSE-MIT`](https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/LICENSE-MIT),
 [`LICENSE-APACHE`](https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/LICENSE-APACHE)).
 
-Upstream is pinned at `cc176ff8f9d024508f1849c0fd0a8cddcad2a100`, the commit its `v0.2.0` is to be tagged at. If
-the tag lands on another commit, the pin moves to the tag's commit. Every link below is at the pin. The program it
-proves is the one `crates/tensor-model-verifier/program.txt` records, M33's: 1,609,104 bytes, SHA-256
+Upstream is pinned at `cc176ff8f9d024508f1849c0fd0a8cddcad2a100`, the commit of its tag `v0.2.0`. Every link below
+is at the pin. The program it proves is the one `crates/tensor-model-verifier/program.txt` records, M33's: 1,609,104 bytes, SHA-256
 `cfcd7e44bc340490cee9daffe626df9312637825541123dbccf5200355706052`, verifying key hash
 `0x0010a84d68c8c0610a48cdcc2e4c2a20bf4a1e4bfde1d0303bca4450fbeef3d3`. The adapter for v0.1.0, pin `b428baf`, was
 audited on 2026-12-03 ([`AUDIT.md`](AUDIT.md)), and that file lists what changed since then.
@@ -229,10 +228,11 @@ The new run's replies decide the row's Fidelity.
 - for each of the 20 figures of §4.2 and each of the six checks: the upstream command at the pin, the record field
   it fills and the evidence (a test or a stored run);
 - the time limit of every call per profile (§10.2);
-- the campaign's three counted sessions of build B.
+- the campaign's jobs: the probe, three counted sessions, their re-verifies, and session 1's control suite (P1's
+  proofs are made in session 1's own job, since only the proofs leave the host).
 
-`uv run iproofs plan check systems/zkvm-inference/plan.yaml --job session-1` passes. No paid job launches while an
-entry it rests on is empty (§13).
+`uv run iproofs plan check systems/zkvm-inference/plan.yaml --job JOB` names what still keeps a job from launching
+(§13). The sessions wait for the probe's record, which figures 1, 6, 12 and 14 and the RUN check rest on.
 
 - Sessions run on `prover-h200-hosted`; every timed verify runs on `verifier-cpu-hosted` (§6.4).
 - Generation is timed by the harness between the adapter's generation marks (§4.3).

@@ -1,12 +1,12 @@
 # Statement facts of zkvm-inference's glyph (STANDARD.md §8.1), copied from darshankabariya/zkvm-inference at the
 # pin for the configuration the row runs (claim.yaml: build B, `tensor-model-verify`). No state is typed. Every
-# quote was checked against the pin by program on 2026-12-14: each is a substring of the lines its link names,
+# quote was checked against the pin by program on 2026-12-15: each is a substring of the lines its link names,
 # joined with spaces (AUDIT.md, "What changed since the audit").
 schema: "properties/2"
 system: "zkvm-inference"
 configuration: "gpt2-greedy"
 upstream: {repo: "darshankabariya/zkvm-inference", commit: "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"}
-read: "2026-12-14"
+read: "2026-12-15"
 # STANDARD.md §1.4 reason 2: one sentence states both the committed model's computation and greedy decoding.
 level_statement:
   sources_read: ["README.md", "specs/SPEC-0001-claim.md"]
