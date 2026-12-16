@@ -22,11 +22,11 @@ engine:
 # (Dockerfile.adapter, images workflow run 48305555790; adapter_dirty false): the top-token pass
 # of §7.4.
 image:
-  repository: "ghcr.io/ai-verification-observatory/ref-fidelity-vllm"
+  repository: "ghcr.io/openlabaiverification/ref-fidelity-vllm"
   digest: "sha256:eb047b0c425db65bdbaed4593ba38ab02d65f769ea90a47ddb6a8017c821dad2"
 # §11.1: the image Dockerfile.adapter builds over (the run 43453880303 build above).
 base:
-  repository: "ghcr.io/ai-verification-observatory/ref-fidelity-vllm"
+  repository: "ghcr.io/openlabaiverification/ref-fidelity-vllm"
   digest: "sha256:cff50bee049bbe1388213a5f7469f9621bcec720986d1bdd59919d4d9cb77194"
 workloads:
 - id: l1-maverick-p512-o512

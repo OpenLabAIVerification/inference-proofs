@@ -8,7 +8,7 @@
 Shared open-weights models, standardized hardware, consistent timing rules,<br>
 and a claim card next to every number explaining what the proof actually establishes.</p>
 
-<a href="https://github.com/ai-verification-observatory/inference-proofs/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/ai-verification-observatory/inference-proofs/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
+<a href="https://github.com/OpenLabAIVerification/inference-proofs/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/OpenLabAIVerification/inference-proofs/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
 <a href="releases/v1.0/board.json"><img alt="Level 1, release v1.0" src="https://img.shields.io/badge/Level%201-v1.0-5B7BFF?style=for-the-badge"></a>
 <a href="https://www.inferenceproofs.ai"><img alt="Site" src="https://img.shields.io/badge/site-inferenceproofs.ai-0B0B0B?style=for-the-badge"></a>
 <br>
@@ -181,7 +181,7 @@ Level 1 ([`levels/L1.yaml`](levels/L1.yaml)) is a three-model open-weights ladde
 |---|---|---|---|
 | FlashProve | [`anthropics/FlashProve@9e2bdd8`](https://github.com/anthropics/FlashProve/tree/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c) (v0.16.0) | Llama 4 Maverick (`l1-maverick-p512-o512`) | [`exact-match-cp-verify`](systems/flashprove/claim.yaml) |
 | SASH zk-inference-prover | Commit [`4f41667`](https://github.com/sg-ai-safety-hub/zk-inference-prover/pull/36/commits/4f41667297430a598165c4a8604258fe37d952ae) from [pull request #36](https://github.com/sg-ai-safety-hub/zk-inference-prover/pull/36) (authored by this project's owner, unmerged upstream; upstream `eb95bfa` refused one Level 1 prompt) | Llama 3.1 8B, W8A8 (`l1-l31-8b-p512-o512`) | [`sound-defaults`](systems/sash/claim.yaml) |
-| DeepProve | [`Lagrange-Labs/deep-prove@0997976`](https://github.com/Lagrange-Labs/deep-prove/tree/099797630784ee3868d5755de439c2826439f4ff) (`verify` checks each proof against the verifying key `commit` writes with upstream `setup` from a public powers-of-tau ceremony file; its three GPT-2 sessions are development records in [`preview/deepprove/`](preview/deepprove/), not v1.0 results; see [systems/deepprove/README.md](systems/deepprove/README.md)) | GPT-2 (`l1-gpt2-p512-o512`) | [`ceremony-setup-vk`](systems/deepprove/claim.yaml) |
+| DeepProve | [`Lagrange-Labs/deep-prove@f79de43`](https://github.com/Lagrange-Labs/deep-prove/tree/f79de4324971855517f98f1bad96be33ed87d058) (`verify` checks each proof against the verifying key `commit` writes with upstream `setup` from a public powers-of-tau ceremony file; its three GPT-2 sessions are development records in [`preview/deepprove/`](preview/deepprove/), not v1.0 results; see [systems/deepprove/README.md](systems/deepprove/README.md)) | GPT-2 (`l1-gpt2-p512-o512`) | [`ceremony-setup-vk`](systems/deepprove/claim.yaml) |
 | Production serving (reference) | vLLM | Each rung's model at publisher release precision | not a proof |
 
 No two runnable systems share a rung yet, so no system is ranked against another. All numbers (with scopes, sample sizes, and ranges) live on **[inferenceproofs.ai](https://www.inferenceproofs.ai)** and in `releases/v1.0/board.json`; this README omits figures so it never drifts from them.
@@ -196,7 +196,7 @@ The earlier release `v0.1` stays in [`releases/v0.1/`](releases/v0.1/) as a reco
 The harness is a Python package (`iproofs`, Python 3.12 and 3.13) managed with [uv](https://docs.astral.sh/uv/). Everything below runs on a laptop without a GPU.
 
 ```bash
-git clone https://github.com/ai-verification-observatory/inference-proofs
+git clone https://github.com/OpenLabAIVerification/inference-proofs
 cd inference-proofs
 uv sync
 uv run iproofs --version

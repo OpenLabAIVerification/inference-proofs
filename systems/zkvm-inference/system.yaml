@@ -14,10 +14,10 @@ upstream:
 # so the runner refuses every job, as this adapter's first commit did (16fd7823). The previous image,
 # sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c, is v0.1.0's (pin b428baf).
 image:
-  repository: "ghcr.io/ai-verification-observatory/zkvm-inference"
+  repository: "ghcr.io/openlabaiverification/zkvm-inference"
   digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 base:
-  repository: "ghcr.io/ai-verification-observatory/zkvm-inference"
+  repository: "ghcr.io/openlabaiverification/zkvm-inference"
   digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 # FOR THE MAINTAINERS TO REPLACE: the identity of the row's stored sessions, those of v0.1.0 (pin
 # b428baf, preview/zkvm-inference/slot-1). Build B's sessions have another (a new upstream commit and

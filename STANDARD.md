@@ -207,7 +207,7 @@ Each check is `held`, `failed` or `undecided`. An undecided check has one cause:
 - Trials run on honest proofs of any complete session of the row's prover identity. Each trial has an honest twin that must be accepted; a rejected twin makes the trial `void`, retried with the next seed, up to 10 seeds per series (each C1 position is its own series), until 3 valid trials exist.
 - C1 interior position for trial `k`: `seeded_index(control_seed, "C1-interior", k, 510) + 1`. The control seed is drawn once per session the trials run on and stored beside it; it is never redrawn.
 - Where the verifier reads the reply from the proof, the adapter's `mutate_reply` changes one token inside the proof and nothing else; without it REPLY is `undecided (system limit)`.
-- **W′** (MODEL): one stored weight of a dense tensor read on every request, moved by one unit in the representation the system commits. Where the system quantizes at load, the change must move the stored integer code. The adapter's `perturb` subcommand (CPU only) writes W′ and logs tensor, index, old and new values and upstream digests. `perturb` is deterministic: any job may remake W′ from the published files and must reach the digest recorded in `system.yaml` before the first counted session. No verifiable change: MODEL is `undecided (not run)`.
+- **W′** (MODEL): one stored weight of a dense tensor read on every request, moved by one unit in the representation the system commits. Where the system quantizes at load, the change must move the stored integer code. Where it rewrites the weights before it quantizes them (a rotation, a folded norm), the unit is one code of the tensor it commits: W′ moves the stored weights by that code's step taken back through the rewrite, so the stored change spans what the rewrite mixes (one row of DeepProve's rotated tensors), and no other committed code may move. The adapter's `perturb` subcommand (CPU only) writes W′ and logs tensor, index, old and new values and upstream digests. `perturb` is deterministic: any job may remake W′ from the published files and must reach the digest recorded in `system.yaml` before the first counted session. No verifiable change: MODEL is `undecided (not run)`.
 - A failed P1 prove counts as a refusal only when its log matches a documented upstream stop listed in `system.yaml` (`p1_refusals`), or the prover answers the request "failed" with no proof as its documentation says, the honest twin was accepted, and no adapter exception or layout guard fired. Anything else is an `error` trial and does not count.
 - W′ and C3, P1 are negative-control jobs: there, and only there, an adapter may feed W′ in place of the published files (AGENTS.md rule 4). P1's prove trials run on the session's hardware from its kept commit state, or inside the session job after its last counted reply where that state holds a secret; their proofs are verified on `verifier-cpu-hosted` (§6.4).
 
@@ -218,6 +218,7 @@ Replay, truncate, bit flip, swap, drop part. Optional: no check reads them, and 
 ### 6.4 Verify without weights
 
 - The verify process runs under `strace -f -e trace=open,openat,openat2` (or the host's equivalent); the trace is reduced to opened paths and sizes in `verify-trace/<proof_id>.json`. A path inside the model directory or matching `model.files` is a model file. No tracer in the image: `undecided (not run)`.
+- The traced call is never timed. Verify time (§4.2 #13) is the wall time of an untraced call of the same proof on the same CPUs, and the trace comes from a second call, whose verdict must be the first's. Why: the tracer stops every thread the verifier starts, so its cost grows with the thread count (DeepProve's cli on 16 CPUs: 5 s untraced, 27 s traced). The traced call runs on the first 8 of the verifier's CPUs, since its time is no figure (SASH's verifier on 16 CPUs: 1,741 s untraced, 5,210 s traced; 2,157 s traced on 8).
 - A session on a GPU host runs no verify while the GPU is held. Its verdicts come from a verify of the kept proof bytes on `verifier-cpu-hosted`, with the verifier build of the row's identity, matching each proof's digest. A counted session never verifies in its own job, on any profile.
 - Why: a verifier that needs the weights does not let a relying party check a reply without them; and a verify on a held GPU pays GPU time for CPU work.
 
@@ -410,6 +411,7 @@ Each stored output keys on the calls that made it: a setup on its own calls; ses
 | Prompts, request shape | everything on the rung |
 | The prover profile's hardware | sessions; RUN, VERIFY WITHOUT WEIGHTS and FIDELITY are recomputed from them; controls and statements stay |
 | Verifier build only | re-verify and C1 to C3; timing of `c` and `F` stays |
+| A verify time taken under the trace (§6.4) | re-verify |
 | Baseline engine pin or ladder | the baseline only |
 | Fidelity engine pin or controls | the rung's fidelity runs only |
 

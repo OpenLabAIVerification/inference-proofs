@@ -49,7 +49,8 @@ export function fetched(base: string): Source {
   const once = <K extends DataName>(name: K): (() => Promise<Data[K]>) => {
     let p: Promise<Data[K]> | null = null;
     return () => {
-      p ??= fetch(`${base}data/${name}.json`)
+      // `no-cache`: always asked of the server, so a copy the browser kept from an earlier build is never shown
+      p ??= fetch(`${base}data/${name}.json`, { cache: 'no-cache' })
         .then((r) => {
           if (!r.ok) throw new Error(`data/${name}.json: ${r.status}`);
           return r.text();

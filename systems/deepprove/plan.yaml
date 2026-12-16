@@ -7,8 +7,8 @@ system: "deepprove"
 kind: "prover"
 standard: "305f0ffee21f74a8b15a02ff3bd403b97b61e0ca"
 identity:
-  upstream: {repository: "https://github.com/Lagrange-Labs/deep-prove", commit: "099797630784ee3868d5755de439c2826439f4ff"}
-  image: "ghcr.io/ai-verification-observatory/deepprove@sha256:837aa45b63ed6f784046859d02e2c65d3b5f8438faec34dd3888cbaa1f88130d"
+  upstream: {repository: "https://github.com/Lagrange-Labs/deep-prove", commit: "f79de4324971855517f98f1bad96be33ed87d058"}
+  image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
   model: "gpt-2"
   shape: "l1-gpt2-p512-o512"
 # two setups of one build wrote different vks and pks (README.md §Open items, 1)
@@ -23,9 +23,19 @@ configuration:
     offered: "the CPU-only build (the default, no `--features` flag, ndarray backend), or `--features cuda`"
     taken: "`--features cuda` for deep-prove-worker; deep-prove-cli keeps the default build, since verify runs with no GPU (STANDARD.md §6.4)"
     why: "upstream documents a GPU build; the H200 is held either way (STANDARD.md §4.6, §4.7)"
-    source: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/README.md#L84-L111"
+    source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L89-L116"
+  - choice: "curve"
+    offered: "`--curve bn254` (the default) or `--curve bls12-381`"
+    taken: "BN254, upstream's default: no `--curve` is passed"
+    why: "§4.7: the publisher's default"
+    source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L36-L41"
+  - choice: "quantization bit width"
+    offered: "16-bit symmetric quantization (the default), or another width set by the `ZKML_BIT_LEN` environment variable (typical values: 8, 10, 12, 16)"
+    taken: "the default 16: `ZKML_BIT_LEN` is unset"
+    why: "§4.7: the publisher's default"
+    source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/README.md#L11"
 profiles: {run: "prover-h200-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200-hosted"]}
-generation: {how: "phase", phase: "generate", upstream_line: "https://github.com/Lagrange-Labs/deep-prove/blob/099797630784ee3868d5755de439c2826439f4ff/zkml/src/model/llm.rs#L527-L530 to #L615-L637"}
+generation: {how: "phase", phase: "generate", upstream_line: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/model/llm.rs#L502-L505 to #L596-L618"}
 figures:
   "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: {run: "2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
   "2": {command: "prove, phase generate", field: "run.json#/adapter_phases/prove/generate", evidence: {run: "2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
@@ -55,10 +65,12 @@ checks:
   FIDELITY: {command: "none beyond the accepted replies", field: "board row checks.fidelity, from the rung's fidelity run records and top-token scores (§7.3)", evidence: {test: "harness/tests/unit/test_checks.py::test_fidelity_from_the_rung_records"}}
 # slowest stored, 2026-12-08: commit 201.9 s (the setup's), prove 5295.4 s (session 1's five
 # calls), verify 20.5 s in the session and 40.1 s on verifier-cpu-hosted; perturb and
-# mutate_reply are not timed in the stored records
+# mutate_reply are not timed in the stored records: weight_change.py took 2.4 s on a laptop CPU
+# over GPT-2's 548 MB file, and mutate_reply edits two fields of one 14.6 MB proof, so 600 s is
+# a hang guard for both
 time_limits_s:
-  prover-h200-hosted: {info: 600, setup: 600, commit: 1200, prove: 16200, verify: 600, perturb: null, mutate_reply: null}
-  verifier-cpu-hosted: {verify: 600, mutate_reply: null}
+  prover-h200-hosted: {info: 600, setup: 600, commit: 1200, prove: 16200, verify: 600, perturb: 600, mutate_reply: 600}
+  verifier-cpu-hosted: {verify: 600, mutate_reply: 600}
 # bucket_quota_bytes: the private storage a PRO account includes (1 TB; storage-limits, read
 # 2026-12-09), beyond which storage is billed, not refused. platform_max_timeout_s: Jobs documents
 # no maximum (jobs-configuration, read 2026-12-09); one day is taken.
@@ -68,47 +80,193 @@ campaign:
   bucket_quota_bytes: 1000000000000
   platform_max_timeout_s: 86400
   round_trip: "the 2026-12-08 sessions' proofs (14.6 MB each) went up through the bucket API, and separate cpu-xl jobs found and verified each by its digest (preview/deepprove/slot-*/reverify)"
-  anonymous_pull: "each image the jobs name answers an anonymous ghcr.io pull token and a manifest GET with 200, checked 2026-12-09"
+  anonymous_pull: "each image the jobs name answers an anonymous ghcr.io pull token and a manifest GET with 200, checked 2026-12-09; the f79de43 image (bbd2fff8) on 2026-12-15"
+# The estimates came from the 2026-12-08 records at the previous pin until the probe measured
+# this one (§10.2). The probe (runs/20261215T102852Z-deepprove-probe-1, 2026-12-15): commit 318.9 s
+# (W's setup), prove 1,057.5 s for one request against 1,059 s at the previous pin, P1's three
+# refusals at the pk load in 107 s, 1,913 s the whole job. About 900 s a job besides (image pull,
+# harness install, self-test, weights fetch and check, upload). Each timeout is at least 3 times
+# its estimate.
 jobs:
+  - id: "probe-1"
+    computes: "the probe (§10.4): slot 1's first request, committed under a fresh setup of W and of W' on this host, its proof kept, and P1's prove trials after it"
+    mode: "run"
+    args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=1:probe:perturbed:controls:keep-proofs"]
+    flavor: "h200"
+    profile: "prover-h200-hosted"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 9000
+    estimate_s: 2700  # 900 s besides, 2 commits of 202 s, one prove of 1,059 s, P1's 3 refusals at the pk load
+    saves_partial: true
+    counted: false
+    probe: true
+    expected_bytes: 30000000000  # the W and W' setups' io/state (2 pks of 9.2 GB) are not uploaded with keep-proofs; one proof of 14.6 MB, logs
+    repeats: "upstream commit or prover build"
+  - id: "probe-reverify"
+    computes: "the probe's proof verified on verifier-cpu-hosted with no GPU and no model file, timed untraced and traced apart (§6.4)"
+    mode: "reverify"
+    args: ["deepprove", "runs/20261215T102852Z-deepprove-probe-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 3600
+    estimate_s: 900
+    saves_partial: true
+    counted: false
+    probe: true
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
   - id: "setup-1"
     computes: "one setup under the ceremony file, run by commit; its pk and vk are stored for the sessions to restore"
     mode: "setup"
     args: ["deepprove", "l1-gpt2-p512-o512:level=L1"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:868f22e8144277d38673e8f109c4dd609a0612e3396470d3d6cc13359bebc312"
-    timeout_s: null
-    estimate_s: null
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 86400
+    estimate_s: 1300  # 900 s besides, commit 318.9 s in the probe
     saves_partial: false
     counted: false
     probe: false
-    expected_bytes: 9207053593  # gpt2.pk 9,207,004,960 B and gpt2.vk 48,633 B; autotune cache not counted yet
-    repeats: null
+    expected_bytes: 9207053593  # gpt2.pk 9,207,004,960 B and gpt2.vk 48,633 B at the previous pin
+    repeats: "upstream commit or prover build"
   - id: "session-1"
-    computes: "one counted session of slot 1, loading the stored setup; its proofs are kept and W' is committed in the session for P1"
+    computes: "one counted session of slot 1, loading the stored setup; its proofs are kept, W' is committed in the session and P1's prove trials run after its last reply"
     mode: "run"
-    args: ["deepprove", null]  # l1-gpt2-p512-o512:1:level=L1:session=1:keep-proofs:perturbed:setup=<the stored setup>
+    args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=1:perturbed:controls:keep-proofs:setup=runs/20261215T111230Z-deepprove-setup-1/dev-results/v1.0/deepprove/_setups/2026-12-15-setup-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:868f22e8144277d38673e8f109c4dd609a0612e3396470d3d6cc13359bebc312"
-    timeout_s: null
-    estimate_s: null
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 21600
+    estimate_s: 7000  # 900 s besides, the setup's copy from the bucket, W' commit 319 s, prove 5 x 1,057.5 s, P1 107 s
     saves_partial: true
     counted: true
     probe: false
-    expected_bytes: 72899603  # 5 proofs, 72,899,603 B in session 1 of 2026-12-08; W' commit files and raw output not counted yet
-    repeats: null
+    expected_bytes: 72899603  # 5 proofs, 72,899,603 B in session 1 of 2026-12-08
+    repeats: "upstream commit or prover build"
+  - id: "session-2"
+    computes: "one counted session of slot 2, loading the stored setup; its proofs are kept and W' is committed in the session (§6.2)"
+    mode: "run"
+    args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=2:perturbed:keep-proofs:setup=runs/20261215T111230Z-deepprove-setup-1/dev-results/v1.0/deepprove/_setups/2026-12-15-setup-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
+    flavor: "h200"
+    profile: "prover-h200-hosted"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 21600
+    estimate_s: 6900  # 900 s besides, W' commit 319 s, prove 5 x 1,057.5 s
+    saves_partial: true
+    counted: true
+    probe: false
+    expected_bytes: 72899603
+    repeats: "upstream commit or prover build"
+  - id: "session-3"
+    computes: "one counted session of slot 3, loading the stored setup; its proofs are kept and W' is committed in the session (§6.2)"
+    mode: "run"
+    args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=3:perturbed:keep-proofs:setup=runs/20261215T111230Z-deepprove-setup-1/dev-results/v1.0/deepprove/_setups/2026-12-15-setup-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
+    flavor: "h200"
+    profile: "prover-h200-hosted"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 21600
+    estimate_s: 6900  # 900 s besides, W' commit 319 s, prove 5 x 1,057.5 s
+    saves_partial: true
+    counted: true
+    probe: false
+    expected_bytes: 72899603
+    repeats: "upstream commit or prover build"
   - id: "reverify-1"
     computes: "every kept proof of session 1 verified on verifier-cpu-hosted with no GPU and no model file"
     mode: "reverify"
-    args: ["deepprove", null]  # the stored run path, once session 1 is stored
+    args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:868f22e8144277d38673e8f109c4dd609a0612e3396470d3d6cc13359bebc312"
-    timeout_s: null
-    estimate_s: null
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 3600
+    estimate_s: 900
     saves_partial: true
     counted: false
     probe: false
-    expected_bytes: 0
-    repeats: null
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "reverify-2"
+    computes: "every kept proof of session 2 verified on verifier-cpu-hosted with no GPU and no model file"
+    mode: "reverify"
+    args: ["deepprove", "runs/20261215T111846Z-deepprove-session-2/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 3600
+    estimate_s: 900
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "reverify-3"
+    computes: "every kept proof of session 3 verified on verifier-cpu-hosted with no GPU and no model file"
+    mode: "reverify"
+    args: ["deepprove", "runs/20261215T125340Z-deepprove-session-3/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 3600
+    estimate_s: 900
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "seed-1"
+    computes: "the control seed of session 1's suite, drawn once"
+    mode: "seed"
+    args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 86400
+    estimate_s: 300
+    saves_partial: false
+    counted: false
+    probe: false
+    expected_bytes: 1000000
+    repeats: "upstream commit or prover build"
+  - id: "controls-1"
+    computes: "C1, C2 and C3 against session 1's kept proofs on verifier-cpu-hosted, with the recorded seed: one part of its suite"
+    mode: "controls"
+    args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1", "C1,C2,C3"]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 7200
+    estimate_s: 1800
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 50000000
+    repeats: "upstream commit or prover build"
+  - id: "controls-2"
+    computes: "P1's verify on verifier-cpu-hosted: the W' trials session 1's job proved under controls-p1/, judged with the recorded seed; one part of its suite"
+    mode: "controls"
+    args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1", "P1"]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 3600
+    estimate_s: 900
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "merge-1"
+    computes: "controls.json of session 1 from its parts: C1 to C3 from controls-1, P1 from controls-2 (its trials proved in the session's job)"
+    mode: "merge"
+    args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    timeout_s: 86400
+    estimate_s: 300
+    saves_partial: false
+    counted: false
+    probe: false
+    expected_bytes: 1000000
+    repeats: "upstream commit or prover build"

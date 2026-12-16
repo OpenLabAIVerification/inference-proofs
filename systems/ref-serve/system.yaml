@@ -24,7 +24,7 @@ engine:
 # the development install from the engine image (docs/runbooks/hf-jobs.md, IPROOFS_DEV_IMAGE).
 # The previous pin, sha256:217b8686..., was built from main at 2dacdc85.
 image:
-  repository: ghcr.io/ai-verification-observatory/ref-serve
+  repository: ghcr.io/openlabaiverification/ref-serve
   digest: sha256:6954422608fbb653ca97804dbc5a561d27afa9a7a5540f6dd6ad38e74fe6b8aa
 workloads:
 - id: sash-l31-8b-c4096

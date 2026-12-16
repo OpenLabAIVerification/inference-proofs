@@ -9,7 +9,7 @@
 #     -f systems/zkvm-inference/Dockerfile.adapter systems
 # FOR THE MAINTAINERS TO FILL IN: the base digest system.yaml `base` pins, once the images workflow has
 # built and pushed build B's base (systems/zkvm-inference/Dockerfile); the all-zero placeholder until then.
-FROM ghcr.io/ai-verification-observatory/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000
+FROM ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000
 COPY zkvm-inference/entrypoint /opt/zkvm-inference-adapter/entrypoint
 ARG IPROOFS_ADAPTER_COMMIT=unknown
 ARG IPROOFS_ADAPTER_DIRTY=true

@@ -162,7 +162,7 @@ def test_commit_runs_setup_once_and_records_it(adapter: ModuleType) -> None:
     assert record["ptau"]["blake2b_512"] == B2
     assert record["setup"]["model_digest"] == model
     assert record["setup"]["srs"] == {"kind": "ceremony", "name": "ppot_0080_20.ptau",
-                                      "digest": B2}  # fmt: skip
+                                      "hash": "BLAKE2b", "digest": B2}  # fmt: skip
     assert record["setup_log"] == {
         "powers_of_tau": "Reading 1048577 powers of tau",
         "wrote": "Wrote proving key to /io/state/params/gpt2.pk and verifying key to "
@@ -425,7 +425,7 @@ def test_c3_another_models_key_is_rejected(adapter: ModuleType) -> None:
 def test_a_stated_window_the_proof_does_not_claim_is_rejected(adapter: ModuleType) -> None:
     c = session(adapter, PROMPTS[:1])["commit"]
     head = adapter.read_head(adapter.host("/io/proofs/req-0/proof.bin").read_bytes())
-    ident = adapter.host("/io/state/params/gpt2.vk").read_bytes()[8:-300]
+    ident = adapter.host("/io/state/params/gpt2.vk").read_bytes()[9:-300]
     prompt = PROMPTS[0]
     data = stub.proof_file(head.prompt, prompt, prompt, stub.reply_of(prompt, 512), ident,
                            stub.Fields(max_context=1000))  # fmt: skip
@@ -559,7 +559,7 @@ def test_mutate_reply_refuses_a_position_past_the_reply(adapter: ModuleType) -> 
 
 
 def proof_bytes(adapter: ModuleType, **over: Any) -> bytes:
-    ident = adapter.host("/io/state/params/gpt2.vk").read_bytes()[8:-300]
+    ident = adapter.host("/io/state/params/gpt2.vk").read_bytes()[9:-300]
     prompt = PROMPTS[0]
     fields = stub.Fields(**{"max_context": 1024, **over})
     return stub.proof_file("p", prompt, prompt, stub.reply_of(prompt, 512), ident, fields)
@@ -585,8 +585,10 @@ def test_read_proof_refuses_bytes_after_the_setup(adapter: ModuleType,
 def test_read_proof_refuses_an_unexpected_layout(adapter: ModuleType) -> None:
     commit(adapter)
     buf = proof_bytes(adapter)
-    with pytest.raises(SystemExit, match="does not begin with DPLLMPF1"):
+    with pytest.raises(SystemExit, match="does not begin with DPLLMPF3"):
         adapter.read_proof(buf[8:])
+    with pytest.raises(SystemExit, match="not BN254"):
+        adapter.read_proof(buf[:8] + b"\x01" + buf[9:])
     head = adapter.read_head(buf)
     other = adapter.encode_head(head, [1, *head.tokens[1:]]) + buf[head.end :]
     with pytest.raises(SystemExit, match="exactly once"):

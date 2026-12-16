@@ -5,7 +5,7 @@
 #   docker build --build-arg IPROOFS_ADAPTER_COMMIT=$(git rev-parse HEAD) \
 #     --build-arg IPROOFS_ADAPTER_DIRTY=$(test -z "$(git status --porcelain)" && echo false || echo true) \
 #     -f systems/ref-fidelity-vllm/Dockerfile.adapter systems
-FROM ghcr.io/ai-verification-observatory/ref-fidelity-vllm@sha256:cff50bee049bbe1388213a5f7469f9621bcec720986d1bdd59919d4d9cb77194
+FROM ghcr.io/openlabaiverification/ref-fidelity-vllm@sha256:cff50bee049bbe1388213a5f7469f9621bcec720986d1bdd59919d4d9cb77194
 COPY ref-fidelity-vllm/entrypoint /opt/ref-fidelity-vllm/entrypoint
 COPY ref-fidelity-vllm/system.yaml /opt/iproofs/system.yaml
 ARG IPROOFS_ADAPTER_COMMIT=unknown

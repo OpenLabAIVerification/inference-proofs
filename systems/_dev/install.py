@@ -26,7 +26,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 OPT = Path("/opt")  # the tests install under a temporary directory instead
-BLOB = "https://github.com/ai-verification-observatory/inference-proofs/blob"
+BLOB = "https://github.com/OpenLabAIVerification/inference-proofs/blob"
 ADAPTER_UID = "10001"
 ENV_PREFIXES = ("VLLM_", "NCCL_", "CUDA_", "TORCH_")  # SRV-3
 BINDING_ENV = ("CUDA_VISIBLE_DEVICES", "CUDA_DEVICE_ORDER")  # set by the harness (§4.6)

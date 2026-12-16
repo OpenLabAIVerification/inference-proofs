@@ -1,0 +1,123 @@
+{
+  "adapter": {
+    "adapter_commit": "d5f63d9a3e0db87edc48c7ff5ccd62a897b35888",
+    "adapter_dirty": false
+  },
+  "calls": [
+    {
+      "call": "info",
+      "exit_code": 0,
+      "phases": [],
+      "seconds": 0.4002939579077065,
+      "stderr_tail": [],
+      "step": "info"
+    },
+    {
+      "call": "top-token",
+      "exit_code": 0,
+      "phases": [
+        {
+          "name": "convert",
+          "seconds": 46.94799977100001
+        },
+        {
+          "name": "top_token",
+          "seconds": 33.43991972399999
+        }
+      ],
+      "seconds": 80.80171383311972,
+      "stderr_tail": [],
+      "step": "prove"
+    }
+  ],
+  "gpus": [],
+  "harness": {
+    "git_commit": "d4336a0d3efbadd931e3b9b203b7e44303a9fe1b",
+    "git_dirty": false
+  },
+  "identity": {
+    "build": "sha256:dbd1099752aec019574077189ace6865ec2cd1f074bcd6db9465f7cf351dc806",
+    "commit": "cd959bae99ff4bed22bef2604f45241c09bbb8c8",
+    "dtype": "f32",
+    "engine": "llama.cpp",
+    "mask_copy": "sha256:afd5453c97241646a28026cef423fe09b3cf0d84cc7877ead8f54e38cbe38d38",
+    "release": "sha256:703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce"
+  },
+  "identity_digest": "sha256:061966979c3db0fe0a7339e5bba1541a9275b0e6f17d4ed19055420a7a2f9e5d",
+  "image": "ghcr.io/ai-verification-observatory/ref-fidelity-cpu@sha256:dbd1099752aec019574077189ace6865ec2cd1f074bcd6db9465f7cf351dc806",
+  "level": {
+    "constants": {
+      "baseline": "sha256:b870e57771473be2b6eb6f5f67e135061c202ba6a854d89883cbfc08854d4b2c",
+      "fidelity": "sha256:78f44129bdbfc05ed89922e907a0eaf0d9fe2675556ca4ee5f28d630dcf63aca",
+      "prompts": "sha256:710f96c83324920705bcace22c51bfdad3880da45e3b9f67ef3bb9ad497c9eff",
+      "request": "sha256:b6ae878ed270bd05589628ed1d5b5351d23db14f19eac24b5e93b5b8aa661daf"
+    },
+    "digest": "sha256:05ce0e4f1c5cf76cb001c8f9336c0747e02283f36599c30a4b9e852fb70274e1",
+    "id": "L1",
+    "rung": "gpt-2"
+  },
+  "limit": null,
+  "logs": {
+    "commands-llama.cpp-cpu-5.jsonl": "sha256:0caa55ffa3a8b3865f8b85fa4e6a676ca640e8371602ec2fd7e6dcab65ed79b9",
+    "logs/llama.cpp-cpu-5/convert-reference.log": "sha256:9b68c600d53a3d644998f7d23eaa50668b53815dbee746697951c3fcc6a71c94",
+    "raw/server-logs/llama.cpp-cpu-5/server-top-token.log": "sha256:60a2d526ac430ad57501d22ab73b4cb789a1efd0168c358ce602c71dbbdf1a6a"
+  },
+  "name": "llama.cpp-cpu-5",
+  "prompts_digest": "sha256:bd61e348490726b3418533c19a4a2539727fc6bcc0af05dd8905461aa9bb83a9",
+  "rate_check": null,
+  "reference": {
+    "checked": "against the serving record",
+    "mask_buffers": {
+      "copy_sha256": "sha256:afd5453c97241646a28026cef423fe09b3cf0d84cc7877ead8f54e38cbe38d38",
+      "dropped": [
+        "h.0.attn.bias",
+        "h.1.attn.bias",
+        "h.10.attn.bias",
+        "h.11.attn.bias",
+        "h.2.attn.bias",
+        "h.3.attn.bias",
+        "h.4.attn.bias",
+        "h.5.attn.bias",
+        "h.6.attn.bias",
+        "h.7.attn.bias",
+        "h.8.attn.bias",
+        "h.9.attn.bias"
+      ],
+      "file": "model.safetensors",
+      "release_sha256": "sha256:248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    "serving": "gpt2-fp32"
+  },
+  "reference_gguf": "sha256:f06da5cdf1b006a0a3d8e1d15255c9af065e94dcc9f6c25bb2024f79a7d5750f",
+  "release": "v1.0",
+  "requested": 2,
+  "rung": "gpt-2",
+  "schema": "top-token-run/1",
+  "scores": {
+    "digest": "sha256:2cf39acdda7c6865be9379f22087fb64312a921f29b4d1f9616e8ec2ca05aaba",
+    "file": "scores-llama.cpp-cpu-5.jsonl"
+  },
+  "sets": {
+    "deepprove": [
+      "sha256:5da907277364c6d9523d881c6a8ba8257d452b4e17031d4154186cc10e50e4ae",
+      "sha256:8e5e033f147b0870e10d0d5f27e4b8fabb78da6ba051d9bea492bea9a306cab6",
+      "sha256:f8cab87a6b3cb5dcf0ddfccb4f26fa17a0ce375848aa4cc422bb7a462be19aa2",
+      "sha256:f13a1161d9a1f1b4bb3680422b4b4ac1ac60ac8334428769886a2517b2f497bc",
+      "sha256:87badf706fd99be2ebd072f1b076c45dae334ac3b242ff96a876781f77732849",
+      "sha256:a0dbeedee91136a45c118d1b4a9bda39b22a85fa88d0ea84a624c21f53280d0a",
+      "sha256:68d90ee81e1bb4ec9c9f1ba968137d4f80ae9bda2b9beff33d2b8c1bb247a803",
+      "sha256:cbf6e1d3d413029f6890659a248b389803275c7182faf3f1dc469f7218012e53",
+      "sha256:49e7ed6f063371a9a145528d5f2e7de375cf43c9fa205acbe6676d0716d092a3",
+      "sha256:e1582a5784fe8508a694d260626fc61a144dfbd213e8506608ab5e4a53d6c483",
+      "sha256:a9fab73614fa623ab6380e79e98094a55a9ffdf8969571dac6f278f90aff7e82",
+      "sha256:515a3b88e5aa4f64ca8d659a2b326789331603cfc026193bc64a778a966fc7f8",
+      "sha256:959f9f360485b9ef513683e68f76515fdcaf4c5211fd7658e477fc8220acd5b6",
+      "sha256:7f33976985be1cc7cb373e805bfc7b6e14ae3f04a52ff768cecdd54b62d79381",
+      "sha256:e2b0655f4648e2ee214f9bc414bd823d2110129d06d7be95f57da723a1e9e4b6"
+    ]
+  },
+  "slots": 1,
+  "started": "2026-12-15T18:57:19Z",
+  "stopped": null,
+  "stored": 2
+}

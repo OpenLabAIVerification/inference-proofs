@@ -10,7 +10,7 @@ kind: "prover"
 standard: "d5027ef6e5448cc314940b694542468f34a0d3b4"  # STANDARD.md's last change on main, 2026-12-10
 identity:
   upstream: {repository: "https://github.com/darshankabariya/zkvm-inference", commit: "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"}
-  image: "ghcr.io/ai-verification-observatory/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+  image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
   model: "gpt-2"
   shape: "l1-gpt2-p512-o512"
 setup_deterministic: true  # setup makes nothing; commit's R is a Merkle root of the weights file, with no secret and no randomness (SPEC-0001 §10)
@@ -119,7 +119,7 @@ jobs:
     args: ["zkvm-inference", "l1-gpt2-p512-o512:1:level=L1:session=1:keep-proofs:perturbed"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
     timeout_s: 6900  # 3 x the estimate, the image pull (600 s) and the upload reserve (900 s)
     estimate_s: 1800  # projected: the job's prove of five requests and its two commits (W and W'), with room for what is not measured yet; the step runs no control
     saves_partial: true
@@ -133,7 +133,7 @@ jobs:
     args: ["zkvm-inference", "l1-gpt2-p512-o512:2:level=L1:session=2:keep-proofs:perturbed"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
     timeout_s: 6900  # 3 x the estimate, the image pull (600 s) and the upload reserve (900 s)
     estimate_s: 1800  # projected: the job's prove of five requests and its two commits (W and W'), with room for what is not measured yet; the step runs no control
     saves_partial: true
@@ -147,7 +147,7 @@ jobs:
     args: ["zkvm-inference", "l1-gpt2-p512-o512:3:level=L1:session=3:keep-proofs:perturbed"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
     timeout_s: 6900  # 3 x the estimate, the image pull (600 s) and the upload reserve (900 s)
     estimate_s: 1800  # projected: the job's prove of five requests and its two commits (W and W'), with room for what is not measured yet; the step runs no control
     saves_partial: true

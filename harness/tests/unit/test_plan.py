@@ -28,7 +28,7 @@ from iproofs.schema import SchemaRegistry
 
 ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = SchemaRegistry.from_tree(ROOT / "schema")
-IMAGE = ("ghcr.io/ai-verification-observatory/iproofs-fake@sha256:"
+IMAGE = ("ghcr.io/openlabaiverification/iproofs-fake@sha256:"
          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")  # fmt: skip
 CALLS = ("info", "setup", "commit", "prove", "verify", "perturb", "mutate_reply")
 

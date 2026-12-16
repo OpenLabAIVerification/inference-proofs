@@ -20,7 +20,7 @@
   ],
   "engine": {
     "commit": "4f41667297430a598165c4a8604258fe37d952ae",
-    "image": "ghcr.io/ai-verification-observatory/sash@sha256:abababababababababababababababababababababababababababababababab",
+    "image": "ghcr.io/openlabaiverification/sash@sha256:abababababababababababababababababababababababababababababababab",
     "tool": "sash"
   },
   "failed_prompts": [
@@ -75,7 +75,7 @@
   "sessions": [
     {
       "adapter_commit": "2222222222222222222222222222222222222222",
-      "image": "ghcr.io/ai-verification-observatory/sash@sha256:abababababababababababababababababababababababababababababababab",
+      "image": "ghcr.io/openlabaiverification/sash@sha256:abababababababababababababababababababababababababababababababab",
       "run": "2026-11-12-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1",
       "slot": 1,
       "upstream_commit": "4f41667297430a598165c4a8604258fe37d952ae"

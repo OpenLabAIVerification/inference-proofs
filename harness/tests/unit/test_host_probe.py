@@ -75,7 +75,7 @@ class _Response:
 
 
 def opener(url: str, timeout: float) -> _Response:
-    if "token?scope=repository:ai-verification-observatory/sash" in url:
+    if "token?scope=repository:openlabaiverification/sash" in url:
         return _Response()  # public
     if "ghcr.io" in url:
         raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)  # type: ignore[arg-type]
@@ -99,11 +99,11 @@ def host(tmp_path: Path, *, sha: bool = True) -> Path:
     (root / "proc/self/mounts").write_text(f"/dev/nvme0n1p1 {root} ext4 rw 0 0\n")
     (root / "systems/sash").mkdir(parents=True)
     (root / "systems/sash/system.yaml").write_text(
-        'image:\n  repository: "ghcr.io/ai-verification-observatory/sash"\n'
+        'image:\n  repository: "ghcr.io/openlabaiverification/sash"\n'
     )
     (root / "systems/flashprove").mkdir(parents=True)
     (root / "systems/flashprove/system.yaml").write_text(
-        "image:\n  repository: ghcr.io/ai-verification-observatory/flashprove\n"
+        "image:\n  repository: ghcr.io/openlabaiverification/flashprove\n"
     )
     return root
 
@@ -183,8 +183,8 @@ def test_sections_on_a_fixture_host(tmp_path: Path) -> None:
                                "nvidia_container_toolkit": "1.17.3"}  # fmt: skip
     net = r["network"]
     assert (net["ghcr.io"], net["huggingface.co"]) == (401, 200)
-    assert net["anonymous_pull"] == {"ai-verification-observatory/flashprove": False,
-                                     "ai-verification-observatory/sash": True}  # fmt: skip
+    assert net["anonymous_pull"] == {"openlabaiverification/flashprove": False,
+                                     "openlabaiverification/sash": True}  # fmt: skip
 
 
 def test_verdicts_against_prover_h200(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -204,8 +204,8 @@ def test_verdicts_against_prover_h200(tmp_path: Path, monkeypatch: pytest.Monkey
     assert v["cpus_usable"] == "fail"  # 4 < 24 + 8
     assert v["cpus_on_gpu_numa_node"] == "fail"  # GPU 1 has no NUMA node: iproofs run refuses it
     assert v["work_disk_free_gib"] in ("pass", "fail")  # the test machine's own disk
-    assert v["pull_ai-verification-observatory/sash"] == "pass"
-    assert v["pull_ai-verification-observatory/flashprove"] == "login"
+    assert v["pull_openlabaiverification/sash"] == "pass"
+    assert v["pull_openlabaiverification/flashprove"] == "login"
     suggested = next(row for row in r["requirements"] if row["id"] == "suggested_gpu_index")
     assert suggested["found"] == 1
     assert "cpus_total" in r["failed"]

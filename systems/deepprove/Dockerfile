@@ -6,7 +6,7 @@
 # its toolkit is devenv's pkgs.cudatoolkit, which devenv.lock resolves to CUDA 13.4 (read, not run).
 # The image takes 13.0 because it matches those bindings and does not exceed the H200 hosts' CUDA
 # 13.2 driver API, which loads the kernels cubecl compiles with NVRTC at run time. Upstream's README
-# asks for CUDA 12.x (zkml/README.md L84; README.md §7). Two programs from one checkout, both
+# asks for CUDA 12.x (zkml/README.md L89; README.md §7). Two programs from one checkout, both
 # `--locked`: deep-prove-worker with `--features cuda` (burn's CUDA backend and HyperKZG's MSMs on
 # the GPU), deep-prove-cli with default features (CPU), since verify runs with no GPU (STANDARD.md
 # §6.4). README.md §5 has what the CUDA build needs and why. B1 every FROM by digest; B2 one `fetch`
@@ -42,7 +42,7 @@ RUN rm -f /etc/apt/sources.list.d/cuda*.list \
     ca-certificates=${CA_CERTIFICATES_VERSION} python3=3.12.3-0ubuntu2.1 strace=6.8-0ubuntu2 \
  && rm -rf /var/lib/apt/lists/*
 COPY deepprove/inputs.lock /fetch/inputs.lock
-ADD --keep-git-dir=true https://github.com/Lagrange-Labs/deep-prove.git#099797630784ee3868d5755de439c2826439f4ff /src
+ADD --keep-git-dir=true https://github.com/Lagrange-Labs/deep-prove.git#f79de4324971855517f98f1bad96be33ed87d058 /src
 ADD --checksum=sha256:12d13a398249b6e26a5364d66299b1628b817ca93ddf3ad53e2b8d0803c0e3e5 https://static.rust-lang.org/dist/2026-01-27/rust-nightly-x86_64-unknown-linux-gnu.tar.xz /fetch/
 # The SRS for `deep-prove-worker setup --srs-ceremony` (README.md §1): PSE's Perpetual Powers of
 # Tau transcript of power 20, at the file name DeepProve records in every setup identity. Its
@@ -51,7 +51,7 @@ ADD --checksum=sha256:12d13a398249b6e26a5364d66299b1628b817ca93ddf3ad53e2b8d0803
 # RUN makes it readable for the adapter's user.
 ADD --checksum=sha256:560412532a1205145d5f21585274fb2cef61273496ddc7186aec855aab01a8cd https://pse-trusted-setup-ppot.s3.eu-central-1.amazonaws.com/pot28_0080/ppot_0080_20.ptau /opt/deepprove/ppot_0080_20.ptau
 ENV CARGO_HOME=/opt/cargo PATH=/opt/rust/bin:$PATH
-RUN test "$(git -C /src rev-parse HEAD)" = 099797630784ee3868d5755de439c2826439f4ff \
+RUN test "$(git -C /src rev-parse HEAD)" = f79de4324971855517f98f1bad96be33ed87d058 \
  && test "sha256:$(git -C /src archive --format=tar HEAD | sha256sum | cut -d' ' -f1)" \
          = "$(awk -F'\t' '$1 == "deep-prove" {print $3}' /fetch/inputs.lock)" \
  && test "$(b2sum /opt/deepprove/ppot_0080_20.ptau | cut -d' ' -f1)" \
@@ -69,7 +69,7 @@ WORKDIR /src
 # Two cargo calls, since Cargo unifies features within one: the worker with `cuda`, the cli with
 # the default (CPU) features, which verify runs with no GPU. CUDARC_CUDA_VERSION=13000 is upstream
 # CI's (.github/workflows/tests.yml L145): cudarc takes its bindings' CUDA version from it.
-# EC_GPU_CUDA_NVCC_ARGS, which ec-gpu-gen documents (README.md L78-L87 at 2606f2c), is its default
+# EC_GPU_CUDA_NVCC_ARGS, which ec-gpu-gen documents (README.md L78-L87 at 7c429be), is its default
 # nvcc arguments (ec-gpu-gen/src/source.rs L645-L659) with the H200's sm_90 in place of sm_86,
 # sm_80 and sm_75. The cli must not link libcuda. Upstream's Dockerfile adds `-F otel`
 # (OpenTelemetry export); a container without network has nothing to export to (README.md §7).

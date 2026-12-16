@@ -1,0 +1,593 @@
+{
+  "claim": {
+    "card_version": 1,
+    "configuration": "ceremony-setup-vk",
+    "system": "deepprove"
+  },
+  "commands": [
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
+        "python3",
+        "/opt/deepprove/entrypoint",
+        "info",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
+      "exit_code": 0,
+      "gpus": "device=0",
+      "mems": "0",
+      "network": "provider",
+      "started_at": "2026-12-15T11:25:25Z",
+      "step": "info"
+    },
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
+        "python3",
+        "/opt/deepprove/entrypoint",
+        "setup",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
+      "exit_code": 0,
+      "gpus": "device=0",
+      "mems": "0",
+      "network": "provider",
+      "started_at": "2026-12-15T11:25:25Z",
+      "step": "setup"
+    },
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
+        "python3",
+        "/opt/deepprove/entrypoint",
+        "commit",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
+      "exit_code": 0,
+      "gpus": "device=0",
+      "mems": "0",
+      "network": "provider",
+      "started_at": "2026-12-15T11:25:37Z",
+      "step": "commit"
+    },
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
+        "python3",
+        "/opt/deepprove/entrypoint",
+        "prove",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
+      "exit_code": 0,
+      "gpus": "device=0",
+      "mems": "0",
+      "network": "provider",
+      "started_at": "2026-12-15T11:26:05Z",
+      "step": "prove"
+    }
+  ],
+  "commitment": {
+    "commitment_id": "sha256:f660935028dd863005cc02a8b9e86c05678346a965850e9c127aa3729032ee51",
+    "prover_files": [
+      {
+        "bytes": 9241536384,
+        "digest": "sha256:4ac49e89d59f0cd29ad04994dfea9decc3fbd16ebc705203a2d61441a4f2dc1e",
+        "name": "gpt2.pk"
+      }
+    ],
+    "verifier_files": [
+      {
+        "bytes": 42669,
+        "digest": "sha256:39512db7c5fae65a78b3faf806b3200174d1d0d57a458274e44198f1dbaa187f",
+        "name": "gpt2.vk"
+      },
+      {
+        "bytes": 2081,
+        "digest": "sha256:3b961975cccd60bb55b31bac3e56b8e5309c81225e9a8512626b2b7ef4bf64db",
+        "name": "commit.json"
+      }
+    ]
+  },
+  "control": false,
+  "harness": {
+    "git_commit": "17c31264a3c60f507bc76cbd1be88c4d335950f2",
+    "git_dirty": false,
+    "lock_digest": "sha256:65a347f185a7de70e162c0d4184fb6aa1a52e560ba34a75ecb1d4ce8838c4c30",
+    "nonconforming": true,
+    "version": "1.0.0"
+  },
+  "identity": {
+    "base": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303",
+    "calls": {
+      "commit": [],
+      "prove": [
+        {
+          "argv": [
+            "/usr/local/bin/deep-prove-worker",
+            "--tensor-store",
+            "temporary",
+            "one-shot",
+            "--model",
+            "/models/model.safetensors",
+            "--model-format",
+            "safetensors",
+            "--tokenizer",
+            "/models/tokenizer.json",
+            "--config",
+            "/models/config.json",
+            "--max-new-tokens",
+            "512",
+            "--ignore-eos",
+            "--params",
+            "/io/state/params/gpt2",
+            "<request>"
+          ],
+          "cwd": "/io/state",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/state/tmp"
+          },
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/deep-prove-worker",
+            "--tensor-store",
+            "temporary",
+            "one-shot",
+            "--model",
+            "/models/model.safetensors",
+            "--model-format",
+            "safetensors",
+            "--tokenizer",
+            "/models/tokenizer.json",
+            "--config",
+            "/models/config.json",
+            "--max-new-tokens",
+            "512",
+            "--ignore-eos",
+            "--params",
+            "/io/state/params/gpt2",
+            "<request>"
+          ],
+          "cwd": "/io/state",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/state/tmp"
+          },
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/deep-prove-worker",
+            "--tensor-store",
+            "temporary",
+            "one-shot",
+            "--model",
+            "/models/model.safetensors",
+            "--model-format",
+            "safetensors",
+            "--tokenizer",
+            "/models/tokenizer.json",
+            "--config",
+            "/models/config.json",
+            "--max-new-tokens",
+            "512",
+            "--ignore-eos",
+            "--params",
+            "/io/state/params/gpt2",
+            "<request>"
+          ],
+          "cwd": "/io/state",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/state/tmp"
+          },
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/deep-prove-worker",
+            "--tensor-store",
+            "temporary",
+            "one-shot",
+            "--model",
+            "/models/model.safetensors",
+            "--model-format",
+            "safetensors",
+            "--tokenizer",
+            "/models/tokenizer.json",
+            "--config",
+            "/models/config.json",
+            "--max-new-tokens",
+            "512",
+            "--ignore-eos",
+            "--params",
+            "/io/state/params/gpt2",
+            "<request>"
+          ],
+          "cwd": "/io/state",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/state/tmp"
+          },
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/deep-prove-worker",
+            "--tensor-store",
+            "temporary",
+            "one-shot",
+            "--model",
+            "/models/model.safetensors",
+            "--model-format",
+            "safetensors",
+            "--tokenizer",
+            "/models/tokenizer.json",
+            "--config",
+            "/models/config.json",
+            "--max-new-tokens",
+            "512",
+            "--ignore-eos",
+            "--params",
+            "/io/state/params/gpt2",
+            "<request>"
+          ],
+          "cwd": "/io/state",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/state/tmp"
+          },
+          "inputs": {}
+        }
+      ]
+    },
+    "digest": "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d",
+    "model_digest": "sha256:703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce",
+    "setup": "sha256:7085aff0f4fcb82a32bd0bcc6ee7f7fba2a74a524c33f1fc3b8b171248c4e580",
+    "shape": {
+      "batch_size": 1,
+      "batches_per_session": 5,
+      "context_window": 1024,
+      "output_tokens": 512,
+      "prompt_tokens": 512
+    },
+    "upstream_commit": "f79de4324971855517f98f1bad96be33ed87d058"
+  },
+  "level": {
+    "constants": {
+      "baseline": "sha256:b870e57771473be2b6eb6f5f67e135061c202ba6a854d89883cbfc08854d4b2c",
+      "fidelity": "sha256:78f44129bdbfc05ed89922e907a0eaf0d9fe2675556ca4ee5f28d630dcf63aca",
+      "prompts": "sha256:710f96c83324920705bcace22c51bfdad3880da45e3b9f67ef3bb9ad497c9eff",
+      "request": "sha256:b6ae878ed270bd05589628ed1d5b5351d23db14f19eac24b5e93b5b8aa661daf"
+    },
+    "digest": "sha256:05ce0e4f1c5cf76cb001c8f9336c0747e02283f36599c30a4b9e852fb70274e1",
+    "id": "L1",
+    "rung": "gpt-2"
+  },
+  "machine": {
+    "container": {
+      "cgroup_version": "2",
+      "execution": "hosted",
+      "shm_bytes": 2144787111936
+    },
+    "cpu": {
+      "bound_prover": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "bound_verifier": [],
+      "cgroup_quota_cpus": 23.0,
+      "logical_cpus": 192,
+      "model": "Intel(R) Xeon(R) Platinum 8488C",
+      "physical_cores": 96,
+      "smt_active": true,
+      "sockets": 2
+    },
+    "disk": {
+      "free_bytes_at_start": 19748708581376
+    },
+    "gpu": {
+      "bound_index": 0,
+      "count_visible": 1,
+      "cuda_driver_api": "13.2",
+      "driver_version": "595.112.13",
+      "memory_total_mib": 143771,
+      "model": "NVIDIA H200",
+      "numa_node": 0
+    },
+    "kernel": {
+      "release": "6.12.115-140.210.amzn2023.x86_64"
+    },
+    "memory": {
+      "available_bytes_at_start": 2013388029952,
+      "cgroup_limit_bytes": 256000000000,
+      "total_bytes": 2147443154944
+    },
+    "numa": {
+      "bound_mems": [
+        0
+      ],
+      "nodes": 2
+    },
+    "os": {},
+    "provider": "Hugging Face Jobs",
+    "verifier_host": "same_as_prover"
+  },
+  "profile": {
+    "prover": "prover-h200-hosted",
+    "reference_digest": "sha256:5efc64f73f37097073813728a545d6037032e125586202b72bfa52acfe7949ee",
+    "reference_file": "reference/v1.0.yaml",
+    "verifier": "verifier-cpu",
+    "verifier_host": "same_as_prover"
+  },
+  "prompts_from": null,
+  "proofs": [
+    {
+      "archive": null,
+      "digest": "sha256:c03652266f0d27329a047fd9887cb43bd2cf3deb9f77dcec632f37814b5f2593",
+      "parts": [
+        {
+          "bytes": 13477185,
+          "digest": "sha256:275c6b752a71704dffeb4678e5f5ac9c01d2b338ec74adb057793baa9a3f4dbd",
+          "name": "proof.bin"
+        }
+      ],
+      "proof_id": "req-0"
+    },
+    {
+      "archive": null,
+      "digest": "sha256:4821152e9923b439067300650680b4c76852a58ab587251cd23c3e2418719e15",
+      "parts": [
+        {
+          "bytes": 13477590,
+          "digest": "sha256:5e41f38f33e40026843c56ce7d73ed53cc2274aee7f4b0ce6e99d1b091cbd935",
+          "name": "proof.bin"
+        }
+      ],
+      "proof_id": "req-1"
+    },
+    {
+      "archive": null,
+      "digest": "sha256:ff71afe3dc91aff44be6e14a9b44a1e1095b9f82aa93945047be38629da80056",
+      "parts": [
+        {
+          "bytes": 13476822,
+          "digest": "sha256:7bcae404750338a1130962d6fd6b63267ff146e9f582d5c50313dcf63591d50f",
+          "name": "proof.bin"
+        }
+      ],
+      "proof_id": "req-2"
+    },
+    {
+      "archive": null,
+      "digest": "sha256:758bc9aa9ce741d20b1344cbbfaa596f9c665333ba21d144dab1c24f21e7362b",
+      "parts": [
+        {
+          "bytes": 13476767,
+          "digest": "sha256:50238475a13da24b51b1edeaf2d505955cfc7922285a3580635c81295a2ceda6",
+          "name": "proof.bin"
+        }
+      ],
+      "proof_id": "req-3"
+    },
+    {
+      "archive": null,
+      "digest": "sha256:98e72324d6c129e15f465300bad502886128f83d45fef6f9df14c834d1207031",
+      "parts": [
+        {
+          "bytes": 13476134,
+          "digest": "sha256:66c32f6bb22567749ac1edc2b4f6cea333b4839da51ad3836f17c9070edf9961",
+          "name": "proof.bin"
+        }
+      ],
+      "proof_id": "req-4"
+    }
+  ],
+  "provider": "Hugging Face Jobs",
+  "raw": [
+    {
+      "bytes": 0,
+      "call": "prove-000-deep-prove-worker",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-000-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 138416,
+      "call": "prove-000-deep-prove-worker",
+      "digest": "sha256:42febe063f9ec766e9450c519702c3ae351a2a64a7d9c915b5912ecba2b873da",
+      "path": "raw/io/prove-000-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-001-deep-prove-worker",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-001-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 138416,
+      "call": "prove-001-deep-prove-worker",
+      "digest": "sha256:e0140e200bdd400ff987443c75bda9cc3b476a21c2e8c90d3c71c7e432d59da6",
+      "path": "raw/io/prove-001-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-002-deep-prove-worker",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-002-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 138416,
+      "call": "prove-002-deep-prove-worker",
+      "digest": "sha256:642ada4ab9673e66351714fa6e0b940b39296bf1b35ab714f91f8afb5fccd8ef",
+      "path": "raw/io/prove-002-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-003-deep-prove-worker",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-003-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 138416,
+      "call": "prove-003-deep-prove-worker",
+      "digest": "sha256:f4730a75aa6aacadfd4b2bdb2806b07dd253235b6f257dd5017131683f1e6153",
+      "path": "raw/io/prove-003-deep-prove-worker.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-004-deep-prove-worker",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-004-deep-prove-worker.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 138416,
+      "call": "prove-004-deep-prove-worker",
+      "digest": "sha256:afd3dc6f2efd1c9c226b601f6e6711e7b7caf1871c2a88031ccc505fefe5a7d2",
+      "path": "raw/io/prove-004-deep-prove-worker.out",
+      "stream": "stdout"
+    }
+  ],
+  "release": "v1.0",
+  "run_id": "2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "runner": {
+    "affiliated_systems": [],
+    "handle": "undeclared",
+    "organisation": "undeclared"
+  },
+  "schema": "manifest/1",
+  "self_test": {
+    "checks": [
+      {
+        "name": "ST-CLOCK",
+        "passed": true
+      },
+      {
+        "name": "ST-SAMPLER",
+        "passed": true
+      },
+      {
+        "name": "ST-JITTER",
+        "passed": true
+      },
+      {
+        "name": "ST-CGROUP",
+        "passed": true
+      },
+      {
+        "name": "ST-WATCH",
+        "passed": true
+      },
+      {
+        "name": "ST-NVML",
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  "session": {
+    "beacon": {
+      "round": 33867489,
+      "seed": "0xf12fe018f4f30a15"
+    },
+    "requests": 5,
+    "rung": "gpt-2",
+    "slot": 1
+  },
+  "system": {
+    "adapter_commit": "82785d0825b92a19e26ab55e46f732e84287c15c",
+    "adapter_dirty": false,
+    "claim_digest": "sha256:3fe4f1625ef88edc83fec56b01ab67ca24f1b1078a7ca3b3e75eb4a526c5419e",
+    "image": {
+      "digest_kind": "manifest",
+      "ref": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    },
+    "image_inputs": [
+      {
+        "digest": "sha256:32d421391491a9601d95512f5190ce290f1dc4341b40c71a0206bac4cf4c2d01",
+        "name": "deep-prove",
+        "url": "https://github.com/Lagrange-Labs/deep-prove.git#f79de4324971855517f98f1bad96be33ed87d058"
+      },
+      {
+        "digest": "sha256:12d13a398249b6e26a5364d66299b1628b817ca93ddf3ad53e2b8d0803c0e3e5",
+        "name": "rust-nightly-2026-01-27",
+        "url": "https://static.rust-lang.org/dist/2026-01-27/rust-nightly-x86_64-unknown-linux-gnu.tar.xz"
+      },
+      {
+        "digest": "sha256:560412532a1205145d5f21585274fb2cef61273496ddc7186aec855aab01a8cd",
+        "name": "ppot-0080-20",
+        "url": "https://pse-trusted-setup-ppot.s3.eu-central-1.amazonaws.com/pot28_0080/ppot_0080_20.ptau"
+      }
+    ],
+    "mutate_reply_digest": "sha256:5785f0971b4ed56811f8f51569e3eb1ddefc4c492dd3195b39058d47d682687f",
+    "name": "deepprove",
+    "optional_subcommands": [
+      "perturb",
+      "mutate_reply"
+    ],
+    "system_manifest_digest": "sha256:f985994df0e06c0fd6251fe90037d562620da791ae60d0230da2a0390d58ce88",
+    "upstream": {
+      "commit": "f79de4324971855517f98f1bad96be33ed87d058",
+      "repo": "Lagrange-Labs/deep-prove"
+    }
+  },
+  "warnings": [
+    "conformance: PC-DRIVER: driver '595.112.13', the profile pins 'unpinned'"
+  ],
+  "workload": {
+    "corpus_digest": "sha256:cedd5c414e7c70b99348140c4ddfde8754446c3d3085f77d5d29a4e7324f639a",
+    "file_digest": "sha256:466819001efea5d16c30ab3371a468f939047831d3d237383277e364bab27096",
+    "id": "l1-gpt2-p512-o512",
+    "model": {
+      "digest": "sha256:703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce",
+      "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+      "source": "huggingface:openai-community/gpt2"
+    },
+    "prompt_seed": "0xf12fe018f4f30a15",
+    "prompt_set_digest": "sha256:b81cbea921b0c884a644bc3bc81964c6a916b3912caaf15bfba200dc0c46a7fd",
+    "version": 1
+  }
+}
