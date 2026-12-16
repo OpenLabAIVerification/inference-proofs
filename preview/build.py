@@ -16,7 +16,8 @@ re-verify), `preview/deepprove/2026-12-15/` DeepProve's three sessions on that r
 re-verify) and the setup record they loaded (the 2026-12-08 sessions at the previous pin stay
 archived in `preview/deepprove/` and are not imported), and `preview/ref-serve/` the rung's
 serving ladder run. Each is a run directory as its job wrote it, without the proof bytes.
-`preview/fidelity/gpt-2/` holds the rung's fidelity run (the reference's replies, the controls' and the KL logs, §7).
+`preview/fidelity/gpt-2/` holds the rung's fidelity run (the reference's replies, the controls'
+and the KL logs, §7).
 `preview/top-token/<rung>/` holds the rung's top-token scores (`iproofs top-token run`, GPT-2's
 on the CPU reference image, the 8B's and Maverick's in their rung jobs: the reference's top
 token at each position of each control's and row's own replies, §7.4).
