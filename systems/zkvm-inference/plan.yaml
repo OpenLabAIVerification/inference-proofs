@@ -59,32 +59,31 @@ configuration:
     taken: "every reply before the first proof, between the generation marks: one model-request process a reply, all at once up to the host's cores"
     why: "STANDARD.md §4.3: generation is timed by the harness's marks; INTEGRATION.md documents writing a session's replies that way, each reply the same bytes as one written alone"
     source: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/INTEGRATION.md#L91-L96"
-# Figures 1, 6, 12 and 14 and the RUN check rest on the probe (§10): null, which refuses every session, until
-# probe-1 has run at this pin and its run id stands here. The stored 2026-12-04 runs are v0.1.0's.
+# Figures 1, 6, 12 and 14 and the RUN check rest on the probe, stored in preview/probes/zkvm-inference/2026-12-16.
 profiles: {run: "prover-h200-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200-hosted"]}
 generation: {how: "marks", phase: null, upstream_line: null}
 figures:
-  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: null}
+  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: {run: "2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
   "2": {command: "prove: generation between /io/marks", field: "run.json marks generation.start, generation.end", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_every_reply_is_made_before_the_first_proof_between_the_marks"}}
   "3": {command: "none: figure 1 less figure 2", field: "board.json row proving_seconds_per_reply", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
   "4": {command: "none: figure 1 over the baseline, in held GPU-seconds", field: "board.json row total_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
   "5": {command: "none: figure 3 over the baseline, in held GPU-seconds", field: "board.json row proving_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
-  "6": {command: "none: the workload", field: "workloads/l1-gpt2-p512-o512.yaml#/shape/batch_size", evidence: null}
+  "6": {command: "none: the workload", field: "workloads/l1-gpt2-p512-o512.yaml#/shape/batch_size", evidence: {run: "2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
   "7": {command: "commit: convert, then tensor model-root", field: "run.json#/events commit.start to prove.start", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_commit_is_r_the_root_model_root_prints"}}
   "8": {command: "none: figures 7 and 1", field: "board.json row one_time_mark_replies", evidence: {test: "harness/tests/unit/test_further_reply.py::test_the_one_time_mark"}}
   "9": {command: "ref-serve ladder (rung job)", field: "the rung's baseline", evidence: {run: "2026-12-09-ref-serve-l1-gpt2-p512-o512-serving-h200x1-hosted-1"}}
   "10": {command: "none: 512 over figure 1", field: "board.json row proved_tokens_per_second", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
   "11": {command: "ref-serve ladder (rung job)", field: "the rung's served rate", evidence: {run: "2026-12-09-ref-serve-l1-gpt2-p512-o512-serving-h200x1-hosted-1"}}
-  "12": {command: "samplers during prove", field: "run.json#/metrics prove_gpu_util_mean, prove_gpu_memory_peak, prove_cpu_seconds, prove_host_memory_peak_anon; manifest.json#/machine/cpu/model", evidence: null}
+  "12": {command: "samplers during prove", field: "run.json#/metrics prove_gpu_util_mean, prove_gpu_memory_peak, prove_cpu_seconds, prove_host_memory_peak_anon; manifest.json#/machine/cpu/model", evidence: {run: "2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
   "13": {command: "verify (tensor-model-verify), on verifier-cpu-hosted", field: "reverify/reverify.json#/proofs/*/seconds", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_verify_accepts_the_honest_proof"}}
-  "14": {command: "the release watcher", field: "run.json#/metrics/proof_bytes_per_request", evidence: null}
+  "14": {command: "the release watcher", field: "run.json#/metrics/proof_bytes_per_request", evidence: {run: "2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
   "16": {command: "none beyond the accepted replies", field: "board row top_token, from the rung's top-token scores (iproofs top-token run, a rung job)", evidence: {test: "harness/tests/unit/test_top_token.py::test_set_figure_needs_every_reply_scored_at_the_identity"}}
   "17": {command: "the six checks", field: "board.json row checks", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
   "18": {command: "none: properties.yaml at the pin", field: "board.json row glyph", evidence: {test: "harness/tests/unit/test_glyph.py::test_real_properties_files"}}
   "19": {command: "none: claim.yaml at the pin", field: "claim.yaml#/security", evidence: {test: "harness/tests/unit/test_board.py::test_the_statements_come_from_the_claim_card_at_the_pin"}}
   "20": {command: "none: the publisher's documents at the pin", field: "board.json row proved_precision", evidence: {test: "harness/tests/unit/test_board.py::test_the_statements_come_from_the_claim_card_at_the_pin"}}
 checks:
-  RUN: {command: "commit, prove", field: "run.json#/status, #/failure", evidence: null}
+  RUN: {command: "commit, prove", field: "run.json#/status, #/failure", evidence: {run: "2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
   MODEL: {command: "perturb, then commit and prove on W'", field: "controls C3, P1", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_c3_the_honest_proof_against_the_commitment_of_other_weights"}}
   PROMPT: {command: "verify on a changed prompt", field: "controls C2", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_c2_a_changed_prompt_token_is_refused"}}
   REPLY: {command: "verify on a changed reply", field: "controls C1", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_c1_a_changed_reply_token_is_refused"}}
@@ -111,10 +110,10 @@ campaign:
   platform_max_timeout_s: 86400
   round_trip: "the 2026-12-04 sessions' proofs went up through the bucket API, and separate cpu-xl jobs found and verified each by its digest (preview/zkvm-inference/slot-*/reverify); build B's proofs are files of the same kind, 1.28 MB each"
   anonymous_pull: "the image the jobs name (a1f82eda) answers an anonymous ghcr.io pull token and a manifest GET with 200, checked 2026-12-16"
-# Estimates are projected from upstream's record of one session on a rented H200 (research/runs/M35-h200.md at
-# the pin: commit 31.1 s, prove 388.0 s for five requests, 14.9 s of it the session's set-up and about 71 s a
-# request) and from about 900 s a job besides (image pull, harness install, self-test, weights, upload), as
-# DeepProve's plan takes. The probe replaces them. A GPU job keeps its proofs, so hf-job.sh holds 3,600 s of its
+# The probe (runs/20261216T124739Z-zkvm-inference-probe-1, 2026-12-16) measured: W' 49 s, commit 25.2 s, prove
+# 89.0 s for one request (replies 13.9 s, the session's set-up 14.0 s, the proof 58.6 s), P1's three trials 344 s,
+# about 570 s the whole job after the pull. Its peaks: 61,945 MiB of GPU memory, 41.1 GB of host memory. The
+# estimates take 200 s a job besides and the image pull. A GPU job keeps its proofs, so hf-job.sh holds 3,600 s of its
 # timeout for the upload and 600 s for the pull. No setup job: setup makes nothing, and each session's own commit
 # is figure 7. A null in args waits for the
 # stored run path of the job it reads.
@@ -136,7 +135,7 @@ jobs:
   - id: "probe-reverify"
     computes: "the probe's proof verified on verifier-cpu-hosted with no GPU and no model file, timed untraced and traced apart (§6.4)"
     mode: "reverify"
-    args: ["zkvm-inference", null]  # the probe's stored run path
+    args: ["zkvm-inference", "runs/20261216T124739Z-zkvm-inference-probe-1/dev-results/v1.0/zkvm-inference/2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
@@ -155,7 +154,7 @@ jobs:
     profile: "prover-h200-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 7200
-    estimate_s: 1800  # 900 s besides, W' 75 s, commit 31 s, prove 388 s, P1 3 x 125 s
+    estimate_s: 1200  # 400 s besides with the pull, W' 49 s, commit 25 s, prove 330 to 390 s, P1 344 s
     saves_partial: true
     counted: true
     probe: false
@@ -169,7 +168,7 @@ jobs:
     profile: "prover-h200-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 7200
-    estimate_s: 1500  # 900 s besides, W' 75 s, commit 31 s, prove 388 s
+    estimate_s: 900  # 400 s besides with the pull, W' 49 s, commit 25 s, prove 330 to 390 s
     saves_partial: true
     counted: true
     probe: false
@@ -183,7 +182,7 @@ jobs:
     profile: "prover-h200-hosted"
     image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 7200
-    estimate_s: 1500  # 900 s besides, W' 75 s, commit 31 s, prove 388 s
+    estimate_s: 900  # 400 s besides with the pull, W' 49 s, commit 25 s, prove 330 to 390 s
     saves_partial: true
     counted: true
     probe: false
