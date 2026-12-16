@@ -7,9 +7,7 @@
 #   docker build --build-arg IPROOFS_ADAPTER_COMMIT=$(git rev-parse HEAD) \
 #     --build-arg IPROOFS_ADAPTER_DIRTY=$(test -z "$(git status --porcelain)" && echo false || echo true) \
 #     -f systems/zkvm-inference/Dockerfile.adapter systems
-# FOR THE MAINTAINERS TO FILL IN: the base digest system.yaml `base` pins, once the images workflow has
-# built and pushed build B's base (systems/zkvm-inference/Dockerfile); the all-zero placeholder until then.
-FROM ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000
+FROM ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade
 COPY zkvm-inference/entrypoint /opt/zkvm-inference-adapter/entrypoint
 ARG IPROOFS_ADAPTER_COMMIT=unknown
 ARG IPROOFS_ADAPTER_DIRTY=true

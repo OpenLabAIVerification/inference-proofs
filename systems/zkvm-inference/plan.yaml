@@ -2,15 +2,14 @@
 # of every call, and the campaign's jobs. null is an entry not known yet: `iproofs plan check --job
 # ID` refuses a paid job while any entry it rests on is null. Limits are at least 3 times the
 # slowest stored call of their profile, which `iproofs plan check` prints beside each (§10.2).
-# Build B, upstream's v0.2.0 design (pin cc176ff, the tag v0.2.0). The image is not built yet: every image below is
-# the all-zero digest until the maintainers' images workflow prints the real one (system.yaml).
+# Build B, upstream's v0.2.0 design (pin cc176ff, the tag v0.2.0).
 schema: "plan/1"
 system: "zkvm-inference"
 kind: "prover"
 standard: "d5027ef6e5448cc314940b694542468f34a0d3b4"  # STANDARD.md's last change on main, 2026-12-10
 identity:
   upstream: {repository: "https://github.com/darshankabariya/zkvm-inference", commit: "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"}
-  image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+  image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
   model: "gpt-2"
   shape: "l1-gpt2-p512-o512"
 setup_deterministic: true  # setup makes nothing; commit's R is a Merkle root of the weights file, with no secret and no randomness (SPEC-0001 §10)
@@ -111,7 +110,7 @@ campaign:
   bucket_quota_bytes: 1000000000000
   platform_max_timeout_s: 86400
   round_trip: "the 2026-12-04 sessions' proofs went up through the bucket API, and separate cpu-xl jobs found and verified each by its digest (preview/zkvm-inference/slot-*/reverify); build B's proofs are files of the same kind, 1.28 MB each"
-  anonymous_pull: null  # set once the pinned image answers an anonymous pull token and a manifest GET with 200 (§10.5)
+  anonymous_pull: "the image the jobs name (a1f82eda) answers an anonymous ghcr.io pull token and a manifest GET with 200, checked 2026-12-16"
 # Estimates are projected from upstream's record of one session on a rented H200 (research/runs/M35-h200.md at
 # the pin: commit 31.1 s, prove 388.0 s for five requests, 14.9 s of it the session's set-up and about 71 s a
 # request) and from about 900 s a job besides (image pull, harness install, self-test, weights, upload), as
@@ -126,7 +125,7 @@ jobs:
     args: ["zkvm-inference", "l1-gpt2-p512-o512:1:level=L1:session=1:probe:perturbed:controls:keep-proofs"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 7200
     estimate_s: 1500  # 900 s besides, W' 75 s, commit 31 s, one request 100 s, P1 3 x 125 s
     saves_partial: true
@@ -140,7 +139,7 @@ jobs:
     args: ["zkvm-inference", null]  # the probe's stored run path
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 3600
     estimate_s: 600
     saves_partial: true
@@ -154,7 +153,7 @@ jobs:
     args: ["zkvm-inference", "l1-gpt2-p512-o512:1:level=L1:session=1:perturbed:controls:keep-proofs"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 7200
     estimate_s: 1800  # 900 s besides, W' 75 s, commit 31 s, prove 388 s, P1 3 x 125 s
     saves_partial: true
@@ -168,7 +167,7 @@ jobs:
     args: ["zkvm-inference", "l1-gpt2-p512-o512:1:level=L1:session=2:perturbed:keep-proofs"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 7200
     estimate_s: 1500  # 900 s besides, W' 75 s, commit 31 s, prove 388 s
     saves_partial: true
@@ -182,7 +181,7 @@ jobs:
     args: ["zkvm-inference", "l1-gpt2-p512-o512:1:level=L1:session=3:perturbed:keep-proofs"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 7200
     estimate_s: 1500  # 900 s besides, W' 75 s, commit 31 s, prove 388 s
     saves_partial: true
@@ -196,7 +195,7 @@ jobs:
     args: ["zkvm-inference", null]  # session 1's stored run path
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 3600
     estimate_s: 600
     saves_partial: true
@@ -210,7 +209,7 @@ jobs:
     args: ["zkvm-inference", null]  # session 2's stored run path
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 3600
     estimate_s: 600
     saves_partial: true
@@ -224,7 +223,7 @@ jobs:
     args: ["zkvm-inference", null]  # session 3's stored run path
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 3600
     estimate_s: 600
     saves_partial: true
@@ -238,7 +237,7 @@ jobs:
     args: ["zkvm-inference", null]  # session 1's stored run path
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 86400
     estimate_s: 300
     saves_partial: false
@@ -252,7 +251,7 @@ jobs:
     args: ["zkvm-inference", null, "C1,C2,C3"]  # session 1's stored run path
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 3600
     estimate_s: 900
     saves_partial: true
@@ -266,7 +265,7 @@ jobs:
     args: ["zkvm-inference", null, "P1"]  # session 1's stored run path
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 3600
     estimate_s: 600
     saves_partial: true
@@ -280,7 +279,7 @@ jobs:
     args: ["zkvm-inference", null]  # session 1's stored run path
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    image: "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
     timeout_s: 86400
     estimate_s: 300
     saves_partial: false

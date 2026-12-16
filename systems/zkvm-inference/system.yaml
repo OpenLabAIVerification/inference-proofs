@@ -7,24 +7,17 @@ upstream:
   repo: "darshankabariya/zkvm-inference"
   url: "https://github.com/darshankabariya/zkvm-inference"
   commit: "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"
-# FOR THE MAINTAINERS TO FILL IN (STANDARD.md §11.1; systems/README.md §6). Build B is a new prover
-# base: the images workflow builds systems/zkvm-inference/Dockerfile from a clean checkout of main,
-# pushes it, and prints the manifest digest to pin here as `base`; the adapter image
-# (Dockerfile.adapter, FROM that base) is then `image`. Until then both are the all-zero placeholder,
-# so the runner refuses every job, as this adapter's first commit did (16fd7823). The previous image,
-# sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c, is v0.1.0's (pin b428baf).
+# Built by the images workflow from the Dockerfile at cc176ff (run 49791147991, adapter commit 902af6ef), a clean
+# tree; public. The sessions at this pin run it, so it is also the base (STANDARD.md §11.1). v0.1.0's sessions ran
+# 6e3f0581 (pin b428baf).
 image:
   repository: "ghcr.io/openlabaiverification/zkvm-inference"
-  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  digest: "sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
 base:
   repository: "ghcr.io/openlabaiverification/zkvm-inference"
-  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
-# FOR THE MAINTAINERS TO REPLACE: the identity of the row's stored sessions, those of v0.1.0 (pin
-# b428baf, preview/zkvm-inference/slot-1). Build B's sessions have another (a new upstream commit and
-# base, §11.3) and are archived, not counted, until it is here (checks.py row_sessions);
-# `iproofs identity RUN_DIR` of build B's first session prints it.
-identity:
-  session: "legacy:sha256:6010bc9d129a10cf088756d85980752b6ddd721dadb009bef60056608f769071"
+  digest: "sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
+# the row's prover identity is `iproofs identity` of its first session at this pin, named here once it is stored;
+# v0.1.0's sessions do not count for this row (§11.3)
 # the W' model digest `perturb` reaches with the level's model change (§6.2): the safetensors files
 # of W', which depend on the workload's model and on perturb, neither changed by build B (upstream's
 # GPT-2 converter, convert/intgpt2/convert.py, is the same file at b428baf, a9c634a, 9cde090 and cc176ff)

@@ -210,8 +210,7 @@ The new run's replies decide the row's Fidelity.
 
 ## Open items
 
-- **The image is not built.** `system.yaml` and `Dockerfile.adapter` carry the all-zero digest until the
-  maintainers' `images` workflow builds the image and prints its digest. The identity is theirs to replace too.
+- **The row has no identity yet.** `system.yaml` names it once the first session at this pin is stored.
 - **No benchmark session of build B has run.** Upstream ran one session of this entrypoint through the harness on
   an H200, as a test (above); the benchmark's sessions decide the row.
 - **The CPU target** (see [Deviations](#deviations-from-upstreams-measuring-setup)).
