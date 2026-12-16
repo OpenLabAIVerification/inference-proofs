@@ -3,7 +3,7 @@ digest, which C1 keys on (§11.1), changes only when it changes. Standard librar
 
 The proof with reply token `position` changed where the verifier reads it, IO input element
 P + position, and in the element the verifier pairs with it, IO output element P + position - 1,
-the argmax of the row before (U/zkml/src/model/llm.rs L969-L978). Every other byte is unchanged:
+the argmax of the row before (U/zkml/src/model/llm.rs L951-L961). Every other byte is unchanged:
 the head, the setup identity and the fields after IO. The entrypoint's read_proof decodes the
 file (README.md §Proof file) and gives where each IO element lies. It decides nothing."""
 
@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Any
 
 PROOF = "proof.bin"
-FIELD = 33  # one BN254 scalar as bincode bytes: length 32, then 32 bytes little-endian
+# one BN254 scalar as bincode bytes: length 32, then 32 bytes little-endian (SerializableField,
+# U/zkml/src/lib.rs L62, with dp-crypto's compressed serde, dp-crypto/src/lib.rs L9-L30 at 56d8fe9)
+FIELD = 33
 
 
 def mutate(src: Path, out: Path, buf: bytes, proof: Any, position: int,

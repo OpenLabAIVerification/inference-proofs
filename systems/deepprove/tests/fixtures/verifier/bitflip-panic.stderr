@@ -1,4 +1,4 @@
 
-thread 'main' (1) panicked at /opt/cargo/git/checkouts/dp-crypto-8724f154af4b9820/22e8e93/dp-crypto/src/sumcheck/verifier.rs:151:17:
-9th round's prover message is not consistent with the claim. 5834704125398524434856289883924007971795884979814098622922651922844809560481 6915394692082812978261400557204087389609470662619042891143136608929170886188
+thread 'main' (335) panicked at /opt/cargo/git/checkouts/dp-crypto-8724f154af4b9820/56d8fe9/dp-crypto/src/sumcheck/verifier.rs:151:17:
+0th round's prover message is not consistent with the claim. 12460835687313836294677907260226637194033414305100479186079074209400746845856 12460835687313836294677907260592012603366140034651400394258144964314729981600
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

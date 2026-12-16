@@ -1,0 +1,533 @@
+{
+  "harness": {
+    "git_commit": "ec84838d30d4388a14ca511fdc02586438c47501",
+    "git_dirty": false
+  },
+  "host": {
+    "machine": {
+      "container": {
+        "cgroup_version": "2",
+        "execution": "hosted"
+      },
+      "cpu": {
+        "bound_prover": [],
+        "bound_verifier": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "cgroup_quota_cpus": 16.0,
+        "logical_cpus": 64,
+        "model": "AMD EPYC 7R13 Processor",
+        "physical_cores": 32,
+        "smt_active": true,
+        "sockets": 1
+      },
+      "disk": {
+        "free_bytes_at_start": 439258189824
+      },
+      "kernel": {
+        "release": "6.12.116-143.222.amzn2023.x86_64"
+      },
+      "memory": {
+        "available_bytes_at_start": 459776528384,
+        "cgroup_limit_bytes": 133999996928,
+        "total_bytes": 529681702912
+      },
+      "numa": {
+        "bound_mems": [
+          0
+        ],
+        "nodes": 2
+      },
+      "os": {},
+      "provider": "Hugging Face Jobs",
+      "verifier_host": "separate"
+    },
+    "nonconforming": []
+  },
+  "identity": {
+    "session": "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d",
+    "verifier": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+  },
+  "image": {
+    "digest_kind": "manifest",
+    "ref": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+  },
+  "profile": "verifier-cpu-hosted",
+  "proofs": [
+    {
+      "host": {
+        "machine": {
+          "container": {
+            "cgroup_version": "2",
+            "execution": "hosted"
+          },
+          "cpu": {
+            "bound_prover": [],
+            "bound_verifier": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "cgroup_quota_cpus": 16.0,
+            "logical_cpus": 64,
+            "model": "AMD EPYC 7R13 Processor",
+            "physical_cores": 32,
+            "smt_active": true,
+            "sockets": 1
+          },
+          "disk": {
+            "free_bytes_at_start": 439258189824
+          },
+          "kernel": {
+            "release": "6.12.116-143.222.amzn2023.x86_64"
+          },
+          "memory": {
+            "available_bytes_at_start": 459776528384,
+            "cgroup_limit_bytes": 133999996928,
+            "total_bytes": 529681702912
+          },
+          "numa": {
+            "bound_mems": [
+              0
+            ],
+            "nodes": 2
+          },
+          "os": {},
+          "provider": "Hugging Face Jobs",
+          "verifier_host": "separate"
+        },
+        "nonconforming": []
+      },
+      "proof_digest": "sha256:d09de7b22174b04d4a688d688702a304523db28ce675ff0ac1c66bfe7983f60b",
+      "proof_id": "req-0",
+      "seconds": 6.409344063,
+      "trace": "reverify/verify-trace/req-0.json",
+      "verdict": "accept"
+    },
+    {
+      "host": {
+        "machine": {
+          "container": {
+            "cgroup_version": "2",
+            "execution": "hosted"
+          },
+          "cpu": {
+            "bound_prover": [],
+            "bound_verifier": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "cgroup_quota_cpus": 16.0,
+            "logical_cpus": 64,
+            "model": "AMD EPYC 7R13 Processor",
+            "physical_cores": 32,
+            "smt_active": true,
+            "sockets": 1
+          },
+          "disk": {
+            "free_bytes_at_start": 439258189824
+          },
+          "kernel": {
+            "release": "6.12.116-143.222.amzn2023.x86_64"
+          },
+          "memory": {
+            "available_bytes_at_start": 459776528384,
+            "cgroup_limit_bytes": 133999996928,
+            "total_bytes": 529681702912
+          },
+          "numa": {
+            "bound_mems": [
+              0
+            ],
+            "nodes": 2
+          },
+          "os": {},
+          "provider": "Hugging Face Jobs",
+          "verifier_host": "separate"
+        },
+        "nonconforming": []
+      },
+      "proof_digest": "sha256:4b081385d3b4478cc955990b77ded0d68f1f25ec557fb56372ad7541798a48f1",
+      "proof_id": "req-1",
+      "seconds": 6.143644208,
+      "trace": "reverify/verify-trace/req-1.json",
+      "verdict": "accept"
+    },
+    {
+      "host": {
+        "machine": {
+          "container": {
+            "cgroup_version": "2",
+            "execution": "hosted"
+          },
+          "cpu": {
+            "bound_prover": [],
+            "bound_verifier": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "cgroup_quota_cpus": 16.0,
+            "logical_cpus": 64,
+            "model": "AMD EPYC 7R13 Processor",
+            "physical_cores": 32,
+            "smt_active": true,
+            "sockets": 1
+          },
+          "disk": {
+            "free_bytes_at_start": 439258189824
+          },
+          "kernel": {
+            "release": "6.12.116-143.222.amzn2023.x86_64"
+          },
+          "memory": {
+            "available_bytes_at_start": 459776528384,
+            "cgroup_limit_bytes": 133999996928,
+            "total_bytes": 529681702912
+          },
+          "numa": {
+            "bound_mems": [
+              0
+            ],
+            "nodes": 2
+          },
+          "os": {},
+          "provider": "Hugging Face Jobs",
+          "verifier_host": "separate"
+        },
+        "nonconforming": []
+      },
+      "proof_digest": "sha256:cb22a8d479edec5c496870dd1d87d07031e0a4934eeb5c116623f12bbf90c693",
+      "proof_id": "req-2",
+      "seconds": 6.051967113,
+      "trace": "reverify/verify-trace/req-2.json",
+      "verdict": "accept"
+    },
+    {
+      "host": {
+        "machine": {
+          "container": {
+            "cgroup_version": "2",
+            "execution": "hosted"
+          },
+          "cpu": {
+            "bound_prover": [],
+            "bound_verifier": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "cgroup_quota_cpus": 16.0,
+            "logical_cpus": 64,
+            "model": "AMD EPYC 7R13 Processor",
+            "physical_cores": 32,
+            "smt_active": true,
+            "sockets": 1
+          },
+          "disk": {
+            "free_bytes_at_start": 439258189824
+          },
+          "kernel": {
+            "release": "6.12.116-143.222.amzn2023.x86_64"
+          },
+          "memory": {
+            "available_bytes_at_start": 459776528384,
+            "cgroup_limit_bytes": 133999996928,
+            "total_bytes": 529681702912
+          },
+          "numa": {
+            "bound_mems": [
+              0
+            ],
+            "nodes": 2
+          },
+          "os": {},
+          "provider": "Hugging Face Jobs",
+          "verifier_host": "separate"
+        },
+        "nonconforming": []
+      },
+      "proof_digest": "sha256:610515c06e4c8d352e3779e863e6b675fc469e62b5e5de1562781bb3a27bfc90",
+      "proof_id": "req-3",
+      "seconds": 5.892976138,
+      "trace": "reverify/verify-trace/req-3.json",
+      "verdict": "accept"
+    },
+    {
+      "host": {
+        "machine": {
+          "container": {
+            "cgroup_version": "2",
+            "execution": "hosted"
+          },
+          "cpu": {
+            "bound_prover": [],
+            "bound_verifier": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "cgroup_quota_cpus": 16.0,
+            "logical_cpus": 64,
+            "model": "AMD EPYC 7R13 Processor",
+            "physical_cores": 32,
+            "smt_active": true,
+            "sockets": 1
+          },
+          "disk": {
+            "free_bytes_at_start": 439258189824
+          },
+          "kernel": {
+            "release": "6.12.116-143.222.amzn2023.x86_64"
+          },
+          "memory": {
+            "available_bytes_at_start": 459776528384,
+            "cgroup_limit_bytes": 133999996928,
+            "total_bytes": 529681702912
+          },
+          "numa": {
+            "bound_mems": [
+              0
+            ],
+            "nodes": 2
+          },
+          "os": {},
+          "provider": "Hugging Face Jobs",
+          "verifier_host": "separate"
+        },
+        "nonconforming": []
+      },
+      "proof_digest": "sha256:cd6facff56dc58213398eadc5ef665f329d52f97a1e5d306ab379c9716d83f56",
+      "proof_id": "req-4",
+      "seconds": 5.80569129,
+      "trace": "reverify/verify-trace/req-4.json",
+      "verdict": "accept"
+    }
+  ],
+  "raw": [
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/verify/req-0/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3760,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:0a3d215c971f9d37be2c52b9c32955308f594d6e3882bb216afc8d6d780d1f5e",
+      "path": "raw/verify/req-0/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/verify/req-0-traced/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 3802,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:9014eb0b89c267cfe161725b82082e652c251481724d83a2c09b21c924a59e57",
+      "path": "raw/verify/req-0-traced/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/verify/req-1/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4333,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:2c37ae290a1047ca6a5c6af8f2b6378acba83f3a354f03cf9ec72b6b9fa28ade",
+      "path": "raw/verify/req-1/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/verify/req-1-traced/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4375,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:1b490ad360df9c9596612ce57f15c057f79b572296c02747f1ba86c8ecee21d1",
+      "path": "raw/verify/req-1-traced/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/verify/req-2/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4131,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:312288e754a3a39b33e7974184a9f81dd304cc671c2207474815ecdea122e2cd",
+      "path": "raw/verify/req-2/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/verify/req-2-traced/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4173,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:8c4e943f0aee36f549722ab147d436f30a11c4e7a26ae18de0a26ffe044ff09f",
+      "path": "raw/verify/req-2-traced/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/verify/req-3/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4235,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:f314f2fe54b09e65286cd177f11a4e9803a36bc9aa75ad62fa9fa71ea70abf72",
+      "path": "raw/verify/req-3/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/verify/req-3-traced/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4277,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:dc6ef2cf193d0c26db26ea71f268486569d9f2e1febdd2f8944aa84c38f7c8e4",
+      "path": "raw/verify/req-3-traced/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/verify/req-4/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4170,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:645f9d7641ecf2f0bf647941af79841d0d253595a59fb4fab2fd31d968676169",
+      "path": "raw/verify/req-4/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/verify/req-4-traced/verify-000-deep-prove-cli.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4212,
+      "call": "verify-000-deep-prove-cli",
+      "digest": "sha256:82240be079900db37888555632ecb53dcde83c871d13a5a2e240d444f0db48c4",
+      "path": "raw/verify/req-4-traced/verify-000-deep-prove-cli.out",
+      "stream": "stdout"
+    }
+  ],
+  "run_id": "2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "run_manifest_digest": "sha256:944747c49705e74de05bd572a27beb0c871559847b7681897268485b0e8553df",
+  "schema": "reverify/1"
+}
