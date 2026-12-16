@@ -47,7 +47,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-UPSTREAM_COMMIT = "099797630784ee3868d5755de439c2826439f4ff"  # INV-ADAPTER-2
+UPSTREAM_COMMIT = "f79de4324971855517f98f1bad96be33ed87d058"  # INV-ADAPTER-2
 WORKLOADS = ["l1-gpt2-p512-o512"]
 PROFILE = "prover-h200-hosted"  # README.md §Machine
 INPUTS = Path(os.environ.get("IPROOFS_INPUTS", "/opt/iproofs/inputs.json"))  # B5
@@ -64,11 +64,16 @@ RECORD = STATE + "/commit.json"
 VERIFIER_FILES = [VK, RECORD]
 PROVER_FILES = [PK]
 PROOF = "proof.bin"  # the verifier picks the bincode reader by the `.bin` extension
-MAGIC = b"DPLLMPF1"  # a one-shot proof file's first 8 bytes (deep-prove/src/middleware/llm.rs)
-VK_MAGIC, PK_MAGIC = b"ZKMLVK02", b"ZKMLPK03"  # zkml/src/params.rs
+# a one-shot proof file's first 8 bytes (deep-prove/src/middleware/llm.rs L12-L17)
+MAGIC = b"DPLLMPF3"
+VK_MAGIC, PK_MAGIC = b"ZKMLVK04", b"ZKMLPK05"  # zkml/src/params.rs L71-L75
+# the byte after each magic names the curve (zkml/src/curve.rs L42-L56): BN254, upstream's
+# default, which every run uses (no --curve is passed)
+CURVE = 0
 CAPACITY = 1024  # setup's --max-context and verify's: 512 prompt + 512 reply tokens
 REPLY = 512
 QUANTIZATION_SEED = 0  # ours, recorded: README.md §7
+BIT_LEN = 16  # upstream's default, ZKML_BIT_LEN unset (zkml/src/quantization/mod.rs L27-L33)
 # The ceremony file (inputs.lock ppot-0080-20): the image fetches it with ADD --checksum and
 # checks its BLAKE2b-512 at build; upstream checks it again at setup against PTAU_B2. Both
 # digests were computed by us from PSE's URL on 2026-12-07 (README.md §7). The file name is part
@@ -177,7 +182,7 @@ def commitment_of(files: list[str]) -> str:
 def model_digest(model_dir: str) -> str:
     """DeepProve's own model digest, which it writes into every setup identity: SHA-256 over
     model.safetensors and then config.json, tokenizer.json not included (deep-prove/src/bin/
-    worker/immediate.rs L440-L468)."""
+    worker/immediate.rs L465-L499)."""
     h = hashlib.sha256()
     for name in ("model.safetensors", "config.json"):
         with host(f"{model_dir}/{name}").open("rb") as f:
@@ -206,7 +211,7 @@ def byte_decoder() -> dict[str, int]:
 
 def prompt_text(ids: list[int], vocab_file: str) -> str:
     """The text whose bytes are the request's tokens joined. The one-shot worker takes text and
-    tokenizes it itself (immediate.rs L576-L578); prove checks afterwards that upstream's tokens
+    tokenizes it itself (immediate.rs L617-L619); prove checks afterwards that upstream's tokens
     are the request's ids. A request whose bytes are not UTF-8 (a window that cuts a character)
     or hold a NUL cannot be passed as a command-line string, and is refused."""
     inverse = {v: k for k, v in json.loads(host(vocab_file).read_text()).items()}
@@ -241,7 +246,7 @@ def model_args(model_dir: str) -> list[str]:
 
 
 def setup_argv(model_dir: str) -> list[str]:
-    """deep-prove-worker setup (worker/main.rs L280-L326): no tensor store (setup runs no
+    """deep-prove-worker setup (worker/main.rs L288-L334): no tensor store (setup runs no
     inference), the ceremony file and the digest upstream checks it against before any work."""
     return [WORKER, "setup", *model_args(model_dir), "--max-context", str(CAPACITY),
             "--out", PARAMS, "--quantization-seed", str(QUANTIZATION_SEED),
@@ -249,8 +254,8 @@ def setup_argv(model_dir: str) -> list[str]:
 
 
 def worker_argv(model_dir: str, text: str) -> list[str]:
-    """deep-prove-worker one-shot under the committed parameters (worker/main.rs L202-L221,
-    L327-L413): `--ignore-eos` is a bare switch here; `--prompt=` so a prompt that begins with
+    """deep-prove-worker one-shot under the committed parameters (worker/main.rs L202-L229,
+    L335-L422): `--ignore-eos` is a bare switch here; `--prompt=` so a prompt that begins with
     `-` stays a value."""
     return [WORKER, "--tensor-store", "temporary", "one-shot", *model_args(model_dir),
             "--max-new-tokens", str(REPLY), "--ignore-eos", "--params", PARAMS,
@@ -286,7 +291,7 @@ def string(s: str) -> bytes:
 class Reader:
     """bincode 2 with `config::standard()` through serde (little endian, variable-length
     integers, u8 and bool and Option tags one byte, enum variants as a varint), the encoding
-    the worker writes and the verifier reads (deep-prove/src/middleware/llm.rs L47-L71)."""
+    the worker writes and the verifier reads (deep-prove/src/middleware/llm.rs L66-L84)."""
 
     def __init__(self, buf: bytes | bytearray, pos: int = 0) -> None:
         self.buf, self.pos = buf, pos
@@ -330,7 +335,7 @@ class Reader:
         return [self.varint() for _ in range(self.varint())]  # Vec<usize>, and Shape(Vec<usize>)
 
     def field(self) -> int:
-        """SerializableField: serde bytes of arkworks' compressed form (zkml/src/lib.rs L61):
+        """SerializableField: serde bytes of arkworks' compressed form (zkml/src/lib.rs L62):
         32 bytes, little endian."""
         if (n := self.varint()) != 32:
             raise SystemExit(f"deepprove: a field element of {n} bytes at {self.pos}, not 32")
@@ -358,8 +363,8 @@ class Reader:
         return out
 
     def setup_id(self) -> "SetupId":
-        """SetupId (zkml/src/params.rs L130-L157) with ModelId (L87-L95) and SrsKind (zkml/src/
-        srs.rs L46-L56)."""
+        """SetupId (zkml/src/params.rs L156-L183) with ModelId (L116-L123) and SrsKind (zkml/src/
+        srs.rs L46-L62), whose Ceremony variant holds name, hash and digest."""
         version, pcs, label = self.string(), self.string(), self.string()
         digest = self.take(32).hex() if self.some() else None
         shapes = [self.usizes() for _ in range(self.varint())]
@@ -370,9 +375,9 @@ class Reader:
         if self.some():
             variant = self.varint()
             if variant == 2:
-                srs = Srs("ceremony", self.string(), self.string())
+                srs = Srs("ceremony", self.string(), self.string(), self.string())
             elif variant in (0, 1):
-                srs = Srs(("fresh", "pinned")[variant], None, None)
+                srs = Srs(("fresh", "pinned")[variant], None, None, None)
             else:
                 raise SystemExit(f"deepprove: SrsKind variant {variant} is not one of three")
         return SetupId(version, pcs, label, digest, shapes, capacity, bit_len, seed, srs)
@@ -390,7 +395,8 @@ class Tensor:
 class Srs:
     kind: str  # fresh, pinned or ceremony
     name: str | None
-    digest: str | None  # BLAKE2b-512, hex
+    hash: str | None  # the digest's hash function: BLAKE2b for a BN254 ceremony
+    digest: str | None  # hex
 
 
 @dataclass
@@ -408,9 +414,9 @@ class SetupId:
 
 @dataclass
 class Head:
-    """LlmOneShotOutput's leading fields after the magic (deep-prove/src/middleware/llm.rs
-    L22-L26): the model name, the prompt text, the prompt tokens the verifier checks as
-    `user_input`, and the response text, for logging only."""
+    """LlmOneShotOutput's leading fields after the magic and the curve byte (deep-prove/src/
+    middleware/llm.rs L22-L26, L66-L75): the model name, the prompt text, the prompt tokens the
+    verifier checks as `user_input`, and the response text, for logging only."""
 
     model_name: str
     prompt: str
@@ -447,9 +453,11 @@ class ProofFile:
 
 
 def read_head(buf: bytes | bytearray) -> Head:
-    if len(buf) < len(MAGIC) or bytes(buf[: len(MAGIC)]) != MAGIC:
+    if len(buf) <= len(MAGIC) or bytes(buf[: len(MAGIC)]) != MAGIC:
         raise SystemExit(f"deepprove: the file does not begin with {MAGIC.decode()}")
-    r = Reader(buf, len(MAGIC))
+    if buf[len(MAGIC)] != CURVE:
+        raise SystemExit(f"deepprove: the proof is over curve {buf[len(MAGIC)]}, not BN254")
+    r = Reader(buf, len(MAGIC) + 1)
     name, prompt = r.string(), r.string()
     tokens = r.usizes()
     response = r.string() if r.some() else None
@@ -457,9 +465,9 @@ def read_head(buf: bytes | bytearray) -> Head:
 
 
 def encode_head(head: Head, tokens: list[int]) -> bytes:
-    """The magic and the head with `tokens` in place of the file's own."""
+    """The magic, the curve and the head with `tokens` in place of the file's own."""
     response = b"\x01" + string(head.response) if head.response is not None else b"\x00"
-    return (MAGIC + string(head.model_name) + string(head.prompt) + varint(len(tokens))
+    return (MAGIC + bytes([CURVE]) + string(head.model_name) + string(head.prompt) + varint(len(tokens))
             + b"".join(varint(t) for t in tokens) + response)  # fmt: skip
 
 
@@ -501,23 +509,27 @@ def read_proof(buf: bytes | bytearray) -> ProofFile:
 def setup_problems(s: SetupId, digest: str | None) -> list[str]:
     """How a setup identity differs from the one commit asks for; the model digest only when
     one is given."""
-    want = Srs("ceremony", PTAU_NAME, PTAU_B2)
+    want = Srs("ceremony", PTAU_NAME, "BLAKE2b", PTAU_B2)
     model = s.model_digest if digest is None else digest
     checks = [("capacity", s.capacity, CAPACITY),
               ("quantization seed", s.quantization_seed, QUANTIZATION_SEED),
+              ("bit length", s.bit_len, BIT_LEN),
               ("SRS", s.srs, want), ("model label", s.model_label, "model.safetensors"),
               ("model digest", s.model_digest, model)]  # fmt: skip
     return [f"setup {name} is {got!r}, not {exp!r}" for name, got, exp in checks if got != exp]
 
 
 def key_setup(path: str) -> SetupId:
-    """The setup identity a key file leads with: right after the magic in a vk, after the magic
-    and the header's length in a pk (zkml/src/params.rs L304-L340, L436-L461)."""
+    """The setup identity a key file leads with: right after the magic and the curve in a vk,
+    after the magic, the curve and the header's length in a pk (zkml/src/params.rs
+    L13-L21, L330-L368, L488-L503)."""
     with host(path).open("rb") as f:
         buf = f.read(1 << 16)  # the identity is a few hundred bytes; the pk runs to GiB
-    magic, at = (VK_MAGIC, 8) if path.endswith(".vk") else (PK_MAGIC, 16)
+    magic, at = (VK_MAGIC, 9) if path.endswith(".vk") else (PK_MAGIC, 17)
     if buf[:8] != magic:
         raise SystemExit(f"deepprove: {Path(path).name} does not begin with {magic.decode()}")
+    if buf[8] != CURVE:
+        raise SystemExit(f"deepprove: {Path(path).name} is for curve {buf[8]}, not BN254")
     return Reader(buf, at).setup_id()
 
 
@@ -575,7 +587,7 @@ def commit(job: dict[str, Any]) -> dict[str, Any]:
     if missing := [f for f in MODEL_FILES if not host(f"{model}/{f}").is_file()]:
         raise SystemExit(f"deepprove: the model directory has no {missing}")
     host(STATE + "/tmp").mkdir(parents=True, exist_ok=True)
-    # TMPDIR places zkml's file-backed polynomial store (zkml/src/mapped.rs L149-L207) on /io
+    # TMPDIR places zkml's file-backed polynomial store (zkml/src/mapped.rs L158-L216) on /io
     # rather than the container's small /tmp
     p = run(setup_argv(model), cwd=STATE, env={"TMPDIR": STATE + "/tmp"})
     t1 = time.monotonic()
@@ -662,9 +674,9 @@ def prove_problems(proof: ProofFile, pk_setup: SetupId, digest: str) -> list[str
 
 
 # STANDARD.md §4.3: the steps of one worker call, cut at the lines upstream logs at their bounds
-# (U/zkml/src/model/llm.rs): the reply's tokens begin with "LLM: running model" (L527) and are
-# all collected before "Running last iteration (heavy)" (L615-L637), the whole sequence run once
-# more for the trace the proof is of; "Proving the trace" and "Proof generated" (L832, L842)
+# (U/zkml/src/model/llm.rs): the reply's tokens begin with "LLM: running model" (L502-L505) and
+# are all collected before "Running last iteration (heavy)" (L596-L618), the whole sequence run
+# once more for the trace the proof is of; "Proving the trace" and "Proof generated" (L813, L823)
 # bound the proof. Before the first: the model's load and quantization and the pk's load; after
 # the last: the proof file's writing.
 STEP_LINES = ("LLM: running model with initial shape", "Running last iteration (heavy)",
@@ -714,7 +726,7 @@ def prove(job: dict[str, Any]) -> dict[str, Any]:
     check_shape(job)
     if job["batch_size"] != 1:
         raise SystemExit("deepprove: the one-shot worker proves one prompt a call "
-                         "(immediate.rs L281-L419); batch_size must be 1")  # fmt: skip
+                         "(immediate.rs L306-L450); batch_size must be 1")  # fmt: skip
     if job["prover_files"] != PROVER_FILES:
         raise SystemExit(f"deepprove: prover files {job['prover_files']} are not commit's")
     count = job["batch_size"] * job["batches"]
@@ -744,7 +756,7 @@ def prove(job: dict[str, Any]) -> dict[str, Any]:
         host(tmp).mkdir()
         t, wall = time.monotonic(), time.time()
         # the worker writes llm-proof-<random>.bin into its working directory (immediate.rs
-        # L398-L406). The working directory is /io/state, as for setup, so CubeCL's autotune
+        # L429-L437). The working directory is /io/state, as for setup, so CubeCL's autotune
         # cache (<cwd>/target with no Cargo.toml above) is one cache for setup and every call
         # (README.md §7). TMPDIR places the temporary tensor store and zkml's polynomial store
         # on /io
@@ -794,7 +806,7 @@ def prove(job: dict[str, Any]) -> dict[str, Any]:
 INVALID = ("failed to read proof file", "unknown proof file extension",
            "proof file has no extension")  # fmt: skip
 UNDECODABLE = ("too short to be a one-shot proof file", "not a one-shot proof file written by",
-               "decoding proof")  # fmt: skip
+               "decoding proof", "unknown curve tag")  # fmt: skip
 REJECTED = ("does not belong to the setup this proof was produced under", "proof claims ",
             "user input not the same", "next input token is not the one generated",
             "Expected 1 output tensor",
@@ -822,7 +834,7 @@ def error_verdict(message: str, out: str, err: str) -> str | None:
     if any(s in message for s in REJECTED):
         return "reject"
     # after the `SRS:` line the key has loaded and matched the proof's setup (verify.rs
-    # L132-L172): a failure there is zkml's own verification, but for the capacity check, which
+    # L154-L195): a failure there is zkml's own verification, but for the capacity check, which
     # tests the key against the window this adapter states
     srs_seen = any(ln.lstrip().startswith("SRS: ") or " SRS: " in ln for ln in out.splitlines())
     known = srs_seen and not message.startswith(("this run needs", "loading `"))

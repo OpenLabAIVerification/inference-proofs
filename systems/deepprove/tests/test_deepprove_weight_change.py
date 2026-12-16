@@ -1,17 +1,14 @@
-"""weight_change.py against a hand-computed case (STANDARD.md §6.2): a 4 x 4 F32
-`h.0.attn.c_proj.weight` with n_embd 4, abs max a = 1.0.
+"""weight_change.py against hand-computed cases (STANDARD.md §6.2), on a GPT-2-shaped tensor
+small enough to follow: n_embd 12, so the rotation's blocks are b = 12 - 8 = 4, three of them.
 
-By hand: s = fl32(2 / 4095) = 2^-11 (1 + 1/4095), and 1/4095 = 2^-12 + 2^-24 + 2^-36 + ...; the
-23-bit mantissa keeps 2^-12 (0x800) and the rest, 2^-24 + 2^-36 + ..., is above half a unit, so
-it rounds up to 0x801: s = 0x3A000801. A weight w has fl32(w / s) = 2048 w (1 - 2.44e-4) near:
-- -1.0: -2047.4999 -> -2047, and 1.0 -> 2047. -1.0 comes first, is the abs max: skipped.
-- fl32(2046 s) (0x3F7FCFFE): 2046.0 -> 2046, within two codes of the clamp: skipped.
-- 0x3B500D02: w / s is 6.50000018 in f64, which rounds to 7, but fl32 of it is 6.5, a tie that
-  rounds to even: 6. It is chosen: code 6 to 5, w' = fl32(5 s) = 0x3B200A01 (5 x 0x800801 =
-  0x2802805, shifted right 2 drops 01, below half). Bytes 02 0d 50 3b become 01 0a 20 3b: the
-  top byte is the same, so 3 bytes of the file differ, all inside the element.
-- 0.5 -> 1023.75 -> 1024, 0.25 -> 511.87 -> 512, 0.125 -> 255.94 -> 256, 0.75 -> 1536,
-  2^-12 -> 0.4999 -> 0, 0.0625 -> 128, 0.375 -> 768, and their negatives."""
+By hand, for n = 12:
+- R e_0: the first Hadamard blocks give [1, 1, 1, 1, 0, ...]; the permutation puts y[k + 3 i] at
+  4 k + i, so the ones at 0..3 land at 0, 1 (k 0, i 0 and 1), 4 (k 1, i 0) and 8 (k 2, i 0);
+  the second Hadamard blocks give [2, 0, 2, 0], [1, 1, 1, 1], [1, 1, 1, 1]; times 1/4.
+- R 1 (all ones): the first blocks give 4 at 0, 4 and 8; the permutation moves them to 0, 5
+  and 10; the second blocks give rows 0, 1 and 2 of H4 times 4; times 1/4: H4's rows 0 to 2.
+- The 16-bit scale for an abs max of 1: fl32(2 / 65535) = 2^-15 (1 + 2^-16 + 2^-32 + ...);
+  the mantissa keeps 2^-16 (0x80) and drops the rest, below half a unit: 0x38000080."""
 
 import hashlib
 import importlib.machinery
@@ -29,20 +26,19 @@ from iproofs.schema import SchemaRegistry
 
 SYSTEM = Path(__file__).resolve().parents[1]
 ROOT = SYSTEM.parents[1]
-TENSOR = "h.0.attn.c_proj.weight"
+TENSOR = "h.0.mlp.c_proj.weight"
+N, M = 12, 4  # n_embd, n_inner
+BIAS = 4 * N  # the bias tensor's bytes come first in the data
+H4 = [[1, 1, 1, 1], [1, -1, 1, -1], [1, 1, -1, -1], [1, -1, -1, 1]]
 
 
-def bits(b: int) -> float:
-    return float(struct.unpack("<f", struct.pack("<I", b))[0])
+def f32(x: float) -> float:
+    return float(struct.unpack("<f", struct.pack("<f", x))[0])
 
 
-W6, NEAR_CLAMP = bits(0x3B500D02), bits(0x3F7FCFFE)
-VALUES = [-1.0, NEAR_CLAMP, W6, 0.5,
-          0.0, -0.25, 1.0, 0.125,
-          -W6, 2.0**-12, -0.5, 0.75,
-          0.0625, -0.0625, 0.375, -0.375]  # fmt: skip
-CODES = [-2047, 2046, 6, 1024, 0, -512, 2047, 256, -6, 0, -1024, 1536, 128, -128, 768, -768]
-BIAS = 16  # the bias tensor's 16 bytes come first in the data
+# row 0 holds the abs max; the other rows are generic values
+VALUES = [f32(((7 * i + 3 * j) % 11) / 20 - 0.25 + (0.9 if (i, j) == (0, 5) else 0.0)
+               + 0.001 * j * j) for i in range(M) for j in range(N)]  # fmt: skip
 
 
 @pytest.fixture
@@ -63,32 +59,55 @@ def change() -> str:
     return load_level(ROOT, "L1").systems["deepprove"].model_change
 
 
-def write_model(
-    d: Path, values: list[float], dtype: str = "F32", shape: tuple[int, int] = (4, 4)
-) -> int:
+def write_model(d: Path, values: list[float], dtype: str = "F32",
+                shape: tuple[int, int] = (M, N), n_embd: int = N) -> int:  # fmt: skip
     """A model directory as /models holds it; returns the file offset of the weight's data."""
     d.mkdir()
     header = json.dumps({
-        "h.0.attn.c_proj.bias": {"dtype": "F32", "shape": [4], "data_offsets": [0, BIAS]},
+        "h.0.mlp.c_proj.bias": {"dtype": "F32", "shape": [N], "data_offsets": [0, BIAS]},
         TENSOR: {"dtype": dtype, "shape": list(shape),
                  "data_offsets": [BIAS, BIAS + 4 * len(values)]},
     }).encode()  # fmt: skip
-    data = struct.pack("<4f", 0.1, 0.2, 0.3, 0.4) + struct.pack(f"<{len(values)}f", *values)
+    data = struct.pack(f"<{N}f", *[0.01] * N) + struct.pack(f"<{len(values)}f", *values)
     (d / "model.safetensors").write_bytes(len(header).to_bytes(8, "little") + header + data)
-    (d / "config.json").write_text(json.dumps({"n_embd": 4, "n_head": 2, "n_layer": 1}))
+    (d / "config.json").write_text(json.dumps({"n_embd": n_embd, "n_inner": M, "n_layer": 1}))
     (d / "tokenizer.json").write_text("{}")
     return 8 + len(header) + BIAS
 
 
-def test_scale_and_codes(tool: ModuleType) -> None:
-    s = tool.scale_of(1.0)
-    assert tool.f32_bits(s) == 0x3A000801
-    assert [tool.code(w, s) for w in VALUES] == CODES
+def dense_rewrite(row: list[float]) -> list[float]:
+    """The same rewrite as matrices, independently of the tool: center, then x H P H / 4 with H
+    block-diagonal H4 and P the permutation (x P)[4 k + i] = x[k + 3 i]."""
+    mean = sum(row) / len(row)
+    x = [v - mean for v in row]
+
+    def blocks(v: list[float]) -> list[float]:
+        return [sum(v[4 * k + r] * H4[r][c] for r in range(4)) for k in range(3) for c in range(4)]
+
+    y = blocks(x)
+    return [v / 4 for v in blocks([y[k + 3 * i] for k in range(3) for i in range(4)])]
 
 
-def test_ties_to_even_and_clamp(tool: ModuleType) -> None:
-    assert [tool.code(w, 1.0) for w in (2.5, 3.5, -2.5, 0.5)] == [2, 4, -2, 0]
-    assert [tool.code(w, 1.0) for w in (2047.5, -2047.5, -2048.5)] == [2047, -2048, -2048]
+def test_rotation_by_hand(tool: ModuleType) -> None:
+    e0 = [1.0] + [0.0] * (N - 1)
+    assert tool.rotate(e0) == [0.5, 0, 0.5, 0, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
+    assert tool.rotate([1.0] * N) == [1, 1, 1, 1, 1, -1, 1, -1, 1, 1, -1, -1]
+    v = [0.1 * j - 0.3 for j in range(N)]
+    assert tool.rotate(tool.rotate(v), inverse=True) == pytest.approx(v, abs=1e-15)
+    assert tool.rewritten(v) == pytest.approx(dense_rewrite(v), abs=1e-15)
+
+
+def test_scale_by_hand(tool: ModuleType) -> None:
+    assert struct.pack("<f", tool.scale_of(1.0)) == struct.pack("<I", 0x38000080)
+    assert [tool.code(x, 1.0) for x in (2.5, 3.5, -2.5, 40000.0, -40000.0)] == [
+        2, 4, -2, 32767, -32768]  # fmt: skip
+
+
+def test_block_size(tool: ModuleType) -> None:
+    assert (tool.block_size(768), tool.block_size(12)) == (256, 4)
+    for n in (8, 7, 1024):  # no blocks, or blocks of 3
+        with pytest.raises(SystemExit):
+            tool.block_size(n)
 
 
 def test_perturbation(tool: ModuleType, change: str, tmp_path: Path) -> None:
@@ -96,18 +115,33 @@ def test_perturbation(tool: ModuleType, change: str, tmp_path: Path) -> None:
     data = write_model(src, VALUES)
     record = tool.perturbation(src, out, change)
 
-    assert (record["tensor"], record["index"]) == (TENSOR, 2)
-    assert (record["old"], record["new"]) == ("020d503b", "010a203b")
     w, w_prime = (src / "model.safetensors").read_bytes(), (out / "model.safetensors").read_bytes()
-    at = data + 4 * 2
-    assert [k for k in range(len(w)) if w[k] != w_prime[k]] == [at, at + 1, at + 2]
     assert len(w_prime) == len(w)
-    assert w_prime[at : at + 4] == struct.pack("<I", 0x3B200A01)
+    _, before = tool.read_tensor(src / "model.safetensors", M, N)
+    _, after = tool.read_tensor(out / "model.safetensors", M, N)
+    rows = [i for i in range(M) if before[i * N : (i + 1) * N] != after[i * N : (i + 1) * N]]
+    assert len(rows) == 1
+    assert rows[0] != 0  # not the row holding the abs max
+    i = rows[0]
+    changed = [k for k in range(len(w)) if w[k] != w_prime[k]]
+    assert data + 4 * i * N <= changed[0]
+    assert changed[-1] < data + 4 * (i + 1) * N
 
-    offset, changed = tool.read_tensor(out / "model.safetensors", 4)
-    assert offset == data
-    s = tool.scale_of(1.0)
-    assert [tool.code(v, s) for v in changed] == [*CODES[:2], 5, *CODES[3:]]
+    # the rewritten tensor, computed as matrices: one code moved, one step toward zero
+    rewrite = [dense_rewrite(list(before[r * N : (r + 1) * N])) for r in range(M)]
+    rewrite_p = [dense_rewrite(list(after[r * N : (r + 1) * N])) for r in range(M)]
+    a = max(abs(x) for r in rewrite for x in r)
+    assert max(abs(x) for r in rewrite_p for x in r) == a
+    s = tool.scale_of(a)
+    moved = [(r, k) for r in range(M) for k in range(N)
+             if round(rewrite[r][k] / s) != round(rewrite_p[r][k] / s)]  # fmt: skip
+    assert moved == [(i, record["index"] - i * N)]
+    r, k = moved[0]
+    old, new = round(rewrite[r][k] / s), round(rewrite_p[r][k] / s)
+    assert (record["old"], record["new"]) == (old, new)
+    assert abs(new - old) == 1
+    assert abs(new) < abs(old)
+    assert record["tensor"] == TENSOR
 
     assert sorted(p.name for p in out.iterdir()) == sorted(p.name for p in src.iterdir())
     for name in ("config.json", "tokenizer.json"):
@@ -140,51 +174,47 @@ def test_perturbation_from_read_only_models(tool: ModuleType, change: str, tmp_p
     assert sorted(p.name for p in moved.iterdir()) == sorted(p.name for p in src.iterdir())
 
 
-@pytest.mark.parametrize(
-    ("at", "value"),
-    [
-        (2, bits(0x3B200A01) * 2),  # the chosen code moves by more than one
-        (0, -1.5),  # a new abs max, so a new scale
-        (BIAS // -4, 0.9),  # a byte outside the tensor
-    ],
-)
-def test_check_refuses_another_change(
-    tool: ModuleType, tmp_path: Path, at: int, value: float
-) -> None:
+@pytest.mark.parametrize("damage", ["twice", "abs max", "other row", "outside"])
+def test_check_refuses_another_change(tool: ModuleType, tmp_path: Path, damage: str) -> None:
     """The self-check after writing W', given a W' that is not the chosen change alone."""
     data = write_model(tmp_path / "models", VALUES)
     src = tmp_path / "models" / "model.safetensors"
-    dst = tmp_path / "w-prime.safetensors"
+    _, values = tool.read_tensor(src, M, N)
+    made, a, rot = tool.search(values, M, N)
     good = bytearray(src.read_bytes())
-    good[data + 8 : data + 12] = struct.pack("<I", 0x3B200A01)
-    s, made = tool.scale_of(1.0), tool.Change(2, W6, bits(0x3B200A01), 6, 5)
+    at = data + 4 * made.row * N
+    good[at : at + 4 * N] = struct.pack(f"<{N}f", *made.new)
+    dst = tmp_path / "w-prime.safetensors"
     dst.write_bytes(good)
-    tool.check(src, dst, 4, 1.0, s, CODES, made)  # the chosen change alone passes
+    tool.check(src, dst, M, N, a, rot, made)  # the chosen change alone passes
     bad = bytearray(good)
-    bad[data + 4 * at : data + 4 * at + 4] = struct.pack("<f", value)
+    if damage == "twice":  # the step taken twice: the code moves by two
+        twice = [2 * y - x for x, y in zip(made.old, made.new, strict=True)]
+        bad[at : at + 4 * N] = struct.pack(f"<{N}f", *twice)
+    elif damage == "abs max":
+        bad[at : at + 4] = struct.pack("<f", 5.0)
+    elif damage == "other row":
+        other = data + 4 * ((made.row + 1) % M) * N
+        bad[other : other + 4] = struct.pack("<f", 0.123)
+    else:  # a byte of the bias, outside the tensor
+        bad[data - 4 : data] = struct.pack("<f", 0.9)
     dst.write_bytes(bad)
     with pytest.raises(SystemExit):
-        tool.check(src, dst, 4, 1.0, s, CODES, made)
+        tool.check(src, dst, M, N, a, rot, made)
 
 
 @pytest.mark.parametrize(
-    ("values", "dtype", "shape"),
+    ("values", "dtype", "shape", "n_embd"),
     [
-        (VALUES, "F16", (4, 4)),  # not F32
-        (VALUES, "F32", (2, 8)),  # not [n_embd, n_embd]
-        ([1.0, -1.0] * 8, "F32", (4, 4)),  # every element is at the abs max
-        ([0.0] * 16, "F32", (4, 4)),  # no scale
+        (VALUES, "F16", (M, N), N),  # not F32
+        (VALUES, "F32", (N, M), N),  # not [n_inner, n_embd]
+        (VALUES, "F32", (6, 8), 8),  # n_embd a power of two: no blocks
+        ([0.0] * (M * N), "F32", (M, N), N),  # no scale
     ],
 )
-def test_refused_tensor(
-    tool: ModuleType,
-    change: str,
-    tmp_path: Path,
-    values: list[float],
-    dtype: str,
-    shape: tuple[int, int],
-) -> None:
-    write_model(tmp_path / "models", values, dtype, shape)
+def test_refused_tensor(tool: ModuleType, change: str, tmp_path: Path, values: list[float],
+                        dtype: str, shape: tuple[int, int], n_embd: int) -> None:  # fmt: skip
+    write_model(tmp_path / "models", values, dtype, shape, n_embd)
     with pytest.raises(SystemExit):
         tool.perturbation(tmp_path / "models", tmp_path / "perturbed", change)
     assert not (tmp_path / "perturbed").exists()

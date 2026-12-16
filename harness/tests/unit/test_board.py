@@ -214,6 +214,27 @@ def test_a_complete_passing_row_is_ranked(tree: Tree, monkeypatch: pytest.Monkey
     assert b["date"] == "2026-12-04"
 
 
+def no_job_verdicts(run: dict[str, Any]) -> None:
+    """A counted session made under STANDARD.md: its job verifies nothing (§6.4), so its own
+    proofs carry no verdict; its re-verify holds them."""
+    for proof in run["proofs"]:
+        proof["verdict"] = None
+
+
+def test_the_fidelity_petal_reads_the_reverified_replies(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The replies the Fidelity petal scores are those whose verdict counts (§6.4, §7.2): a
+    session whose own job verified nothing is scored from its re-verify's accepts, as the
+    FIDELITY check and the top-token column are."""
+    complete(tree, monkeypatch, run_edit=no_job_verdicts)
+    r = row_of(board(tree))
+    assert r["fidelity"] == {"n": 15, "p_above_bar": 1 / 2**15, "p_below_bar": 1.0}
+    (petal,) = [p for p in r["glyph"] if p["id"] == "faithful_model"]
+    assert petal["reason"] != "no top-token scores for the row"
+    assert petal["cause"] != "not_decided"
+
+
 def test_a_row_missing_a_figure_is_not_ranked(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:
     """§4.1: a passing row whose verifier ran on 8 of its profile's 16 CPUs lacks #13 and takes
     no position; with no top-token scoring stored it lacks #16 as well, and its FIDELITY check

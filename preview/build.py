@@ -11,11 +11,13 @@ filled, STANDARD.md §5.1).
 
 `preview/zkvm-inference/` holds zkvm-inference's three sessions on the GPT-2 rung (slot-1 to
 slot-3, the 2026-12-04 jobs: slot-1 carries the merged control suite, every slot its CPU
-re-verify), `preview/deepprove/` DeepProve's three sessions on that rung (the 2026-12-08 jobs at
-upstream 0997976: slot-1 ran the control suite in its session, every slot its CPU re-verify)
-and the setup record they loaded, and `preview/ref-serve/` the rung's serving ladder run. Each
-is a run directory as its job wrote it, without the proof bytes. `preview/fidelity/gpt-2/`
-holds the rung's fidelity run (the reference's replies, the controls' and the KL logs, §7).
+re-verify), `preview/deepprove/2026-12-15/` DeepProve's three sessions on that rung (the
+2026-12-15 jobs at upstream f79de43: slot-1 carries the merged control suite, every slot its CPU
+re-verify) and the setup record they loaded (the 2026-12-08 sessions at the previous pin stay
+archived in `preview/deepprove/` and are not imported), and `preview/ref-serve/` the rung's
+serving ladder run. Each is a run directory as its job wrote it, without the proof bytes.
+`preview/fidelity/gpt-2/` holds the rung's fidelity run (the reference's replies, the controls'
+and the KL logs, §7).
 `preview/top-token/<rung>/` holds the rung's top-token scores (`iproofs top-token run`, GPT-2's
 on the CPU reference image, the 8B's and Maverick's in their rung jobs: the reference's top
 token at each position of each control's and row's own replies, §7.4).
@@ -30,10 +32,10 @@ build), read by nothing here.
    `<stem>-<slot>` (its directory, and `run_id` in run.json, manifest.json and each
    reverify*/reverify.json; nothing else in a record changes). The setup record goes to
    results/v1.0/sash/_setups/<setup id>/setup.json, byte for byte, so the digest the sessions
-   recorded still matches. The runs of `preview/ref-serve` and `preview/zkvm-inference` go in by
-   `iproofs results import`, in the order of their directory names. `preview/deepprove` is not
-   imported: DeepProve is off the site at Lagrange's request while they fix the worker's
-   quantization (2026-12-10). Each rung directory of
+   recorded still matches. The runs of `preview/ref-serve`, `preview/zkvm-inference` and
+   `preview/deepprove` at the upstream commit their system pins today go in by
+   `iproofs results import`, in the order of their paths, and the setup record each loaded beside
+   them the same way. Each rung directory of
    `preview/fidelity` is copied to results/v1.0/fidelity/; the board scores the sessions now in
    the copy against it when it is built (§7.2, §7.3). Each rung directory of
    `preview/top-token` goes to results/v1.0/top-token/, where the board and
@@ -57,6 +59,8 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 HERE = Path(__file__).resolve().parent
 SKIP = (".git", ".venv", "node_modules", "__pycache__", ".mypy_cache", ".pytest_cache",
@@ -121,27 +125,45 @@ def place_sessions(tree: Path) -> list[str]:
     return ids
 
 
-IMPORTED = ("ref-serve", "zkvm-inference")
+IMPORTED = ("ref-serve", "zkvm-inference", "deepprove")
+
+
+def pin(system: str) -> object:
+    """The upstream commit systems/<system>/system.yaml pins, None for a system without one."""
+    upstream = yaml.safe_load((HERE.parent / "systems" / system / "system.yaml").read_text())
+    return (upstream.get("upstream") or {}).get("commit")
 
 
 def import_runs(tree: Path, iproofs: Any) -> list[str]:
-    """Each run directory of preview/ref-serve and preview/zkvm-inference,
-    into the copy's results/v1.0 under the next free run id (`iproofs results import`: slot-1 to
-    slot-3 take -1 to -3). A system's setup/setup.json, the record its sessions loaded, goes to
+    """Each run directory under preview/ref-serve, preview/zkvm-inference and preview/deepprove
+    whose manifest names the upstream commit the system pins today, into the copy's
+    results/v1.0 under the next free run id (`iproofs results import`, in the order of their
+    paths: slot-1 to slot-3 take -1 to -3). A run at an earlier pin stays archived where it is
+    and counts nowhere (STANDARD.md §11.3). The setup record each imported run loaded (a
+    setup/setup.json beside the system's runs) goes to
     results/v1.0/<system>/_setups/<setup id>/setup.json byte for byte, so the digest the
     sessions recorded still matches."""
     done = []
     for system in IMPORTED:
-        for src in sorted(p for p in (HERE / system).iterdir() if (p / "run.json").is_file()):
+        here = HERE / system
+        setups = {json.loads(p.read_text())["setup_id"]: p for p in here.rglob("setup/setup.json")}
+        loaded: set[str] = set()
+        for src in sorted(p.parent for p in here.rglob("run.json")):
+            manifest = json.loads((src / "manifest.json").read_text())
+            if (manifest["system"].get("upstream") or {}).get("commit") != pin(system):
+                continue
             iproofs("results", "import", str(src), "--results", str(tree / "results"))
-            done.append(f"{system}/{src.name}")
-        setup = HERE / system / "setup" / "setup.json"
-        if setup.is_file():
-            setup_id = json.loads(setup.read_text())["setup_id"]
+            done.append(f"{system}/{src.relative_to(here)}")
+            setup = json.loads((src / "run.json").read_text()).get("setup")
+            if setup is not None:
+                loaded.add(setup["setup_id"])
+        for setup_id in sorted(loaded):
+            if setup_id not in setups:
+                sys.exit(f"{here}: no setup/setup.json for {setup_id}")
             record = tree / "results" / "v1.0" / system / "_setups" / setup_id / "setup.json"
             record.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(setup, record)
-            done.append(f"{system}/setup")
+            shutil.copyfile(setups[setup_id], record)
+            done.append(f"{system}/{setups[setup_id].parent.relative_to(here)}")
     return done
 
 
