@@ -20,7 +20,7 @@
   ],
   "engine": {
     "commit": "cd959bae99ff4bed22bef2604f45241c09bbb8c8",
-    "image": "ghcr.io/ai-verification-observatory/ref-fidelity@sha256:abababababababababababababababababababababababababababababababab",
+    "image": "ghcr.io/openlabaiverification/ref-fidelity@sha256:abababababababababababababababababababababababababababababababab",
     "repo": "ggml-org/llama.cpp",
     "tool": "llama.cpp"
   },

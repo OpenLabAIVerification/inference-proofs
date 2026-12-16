@@ -92,7 +92,7 @@ Every pull request that changes the public API, a schema, or the methodology add
 - RFC-0015: pinned vLLM v0.32.0 for reference rows (Q1) and implemented teacher-forced argmax via `prompt_logprobs` (Q3). Restricted references to load only pinned workload files (PM-0) while permitting the same bit widths in another number format (PM-4), allowing SASH reference rows to run FP8 W8A8 as a declared substitution (#257).
 - RFC-0009 Q1: decided that archived proofs are hosted in a public Hugging Face Hub dataset repository using URIs pinned to dataset commits.
 - RFC-0006 Q1: set the v0.1 GPU-hour price to the median of Lambda, RunPod, and CoreWeave on-demand H100 SXM list prices collected on 2026-11-04 and archived in `reference/v0.1.yaml`.
-- RFC-0014 Q2: established `ghcr.io/ai-verification-observatory/` as the permanent registry for release images.
+- RFC-0014 Q2: established `ghcr.io/openlabaiverification/` as the permanent registry for release images.
 - Added RFC-0001 through RFC-0015 covering governance, claim cards, workloads, metrics and grades, the adapter contract, reference hardware and cost, evidence tiers, negative controls, publication, the runner, measurement, schemas, validation and CI, provenance, and reference rows.
 
 ### Added
@@ -124,10 +124,10 @@ Every pull request that changes the public API, a schema, or the methodology add
 - Added workloads `fp-maverick-w1024-b1` and `fp-maverick-w1024-b24` pinning the public 4-bit Llama 4 Maverick files used by FlashProve, including file hashes, model digest, and a separately pinned tokenizer (RFC-0003).
 - Added workloads `sash-l31-8b-c4096` and `sash-l31-8b-c1024` pinning Llama-3.1-8B at the revision used by SASH's runs, including file hashes and model digest (RFC-0003).
 - Added an initial Next.js static-export dashboard preview in `web/` covering the RFC-0009 pages with labelled mock data and build-time repository reads; updated RFC-0013 so G3 skipped tool-written JSON and G8 covered dashboard sources (later replaced below).
-- Pinned pushed manifest digests for `ghcr.io/ai-verification-observatory/ref-serve` and `.../ref-recompute` in `ref-serve` and `ref-recompute` (RFC-0014 B7).
+- Pinned pushed manifest digests for `ghcr.io/openlabaiverification/ref-serve` and `.../ref-recompute` in `ref-serve` and `ref-recompute` (RFC-0014 B7).
 - Added the `systems/sash` adapter image (`Dockerfile`, `inputs.lock`) built per RFC-0014 from upstream at `eb95bfa` with `info` and `setup`, plus `write_inputs.py` to record adapter toolchain versions (B5).
 - Added the `systems/flashprove` adapter image (`Dockerfile`, `inputs.lock`, hash-locked CUDA 13.2.2 packages) built per RFC-0014 from upstream at `9e2bdd8` with `info` and `setup`.
-- Added the `images` GitHub Actions workflow to build adapter images from clean `main` checkouts, push them to `ghcr.io/ai-verification-observatory/<system>`, and print manifest digests (RFC-0014 B6, B7).
+- Added the `images` GitHub Actions workflow to build adapter images from clean `main` checkouts, push them to `ghcr.io/openlabaiverification/<system>`, and print manifest digests (RFC-0014 B6, B7).
 - Added the `iproofs` harness package (`harness/`) with `validate`, `derive`, `run`, and `controls` subcommands.
 - Added JSON Schemas under `schema/` with valid and invalid example sets.
 - Added test systems `fake` and `fake-broken`, workload `fake-tiny-ci`, and profile `ci-cpu`.
@@ -147,7 +147,7 @@ Every pull request that changes the public API, a schema, or the methodology add
 
 - Added optional `request_index`, `claimed_output`, and `agreement` (for `ref-recompute`) to `run/1` `proofs[]`, plus optional `claims_file` on `prove` in `adapter-job/1`. The runner now supplies source-run claims to `ref-recompute` jobs and records agreement counts as run metrics (RFC-0015 RC-1, RC-5).
 - Allowed reference systems to pin adapter images in `system/1` (`image`), and extended release freeze's project-registry requirement to reference runs (RFC-0014 B7, RFC-0015).
-- Updated release freeze to reject prover runs whose images are not hosted in `ghcr.io/ai-verification-observatory/` (`image_not_in_project_registry`, RFC-0014 Q2 and B7; #255).
+- Updated release freeze to reject prover runs whose images are not hosted in `ghcr.io/openlabaiverification/` (`image_not_in_project_registry`, RFC-0014 Q2 and B7; #255).
 - Updated CI to split unit tests into three shards per Python version and merge coverage in the `tests` jobs without changing check names (`docs/spec/07` §Sharding).
 - Added optional `cost.readings` (provider, URL, offer, list price, GPU count) to `reference/1` so validation recomputes prices automatically (COST-1, RFC-0006 C3).
 - Updated `iproofs release freeze` to reject reference files missing a price or date (RFC-0006 C6).

@@ -32,11 +32,11 @@ engine:
 # 48304426469, adapter_dirty false), with the top-token call (§7.4) that writes each request as
 # it finishes (§10.5).
 image:
-  repository: "ghcr.io/ai-verification-observatory/ref-fidelity"
+  repository: "ghcr.io/openlabaiverification/ref-fidelity"
   digest: "sha256:88d07753f23d8b4ef9c9cf68dfc583ce259df48ca07e711d9948e1bbdc67237b"
 # §11.1: the image Dockerfile.adapter builds over (the pinned build the 8B passes ran).
 base:
-  repository: "ghcr.io/ai-verification-observatory/ref-fidelity"
+  repository: "ghcr.io/openlabaiverification/ref-fidelity"
   digest: "sha256:b91682f5807e1765ad58d6cbe7ed517cf2c9b243be1daef5fc866aae1b889113"
 workloads:
 - id: l1-maverick-p512-o512

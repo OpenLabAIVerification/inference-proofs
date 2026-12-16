@@ -29,7 +29,7 @@ VERIFIER_PROFILE = "verifier-cpu-hosted"  # §6.4: where every verify of a store
 IMAGE_PULL_S = 600  # the job's billed time before hf-job.sh starts (the image pull)
 SECTION = "STANDARD.md §10.2"
 FLAVORS = "docs/runbooks/hf-jobs.md"  # §10.2: the platform's list rate of each flavor
-REPOSITORY = "https://github.com/ai-verification-observatory/inference-proofs"
+REPOSITORY = "https://github.com/OpenLabAIVerification/inference-proofs"
 # The job's command: clone this repository at IPROOFS_COMMIT and run hf-job.sh from it. The
 # work directory is /work as root, else /tmp/iproofs (the images' user 10001 has no home).
 BOOT = (

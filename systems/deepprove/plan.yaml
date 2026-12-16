@@ -8,7 +8,7 @@ kind: "prover"
 standard: "305f0ffee21f74a8b15a02ff3bd403b97b61e0ca"
 identity:
   upstream: {repository: "https://github.com/Lagrange-Labs/deep-prove", commit: "f79de4324971855517f98f1bad96be33ed87d058"}
-  image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+  image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
   model: "gpt-2"
   shape: "l1-gpt2-p512-o512"
 # two setups of one build wrote different vks and pks (README.md §Open items, 1)
@@ -94,7 +94,7 @@ jobs:
     args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=1:probe:perturbed:controls:keep-proofs"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 9000
     estimate_s: 2700  # 900 s besides, 2 commits of 202 s, one prove of 1,059 s, P1's 3 refusals at the pk load
     saves_partial: true
@@ -108,7 +108,7 @@ jobs:
     args: ["deepprove", "runs/20261215T102852Z-deepprove-probe-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 3600
     estimate_s: 900
     saves_partial: true
@@ -122,7 +122,7 @@ jobs:
     args: ["deepprove", "l1-gpt2-p512-o512:level=L1"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 86400
     estimate_s: 1300  # 900 s besides, commit 318.9 s in the probe
     saves_partial: false
@@ -136,7 +136,7 @@ jobs:
     args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=1:perturbed:controls:keep-proofs:setup=runs/20261215T111230Z-deepprove-setup-1/dev-results/v1.0/deepprove/_setups/2026-12-15-setup-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 21600
     estimate_s: 7000  # 900 s besides, the setup's copy from the bucket, W' commit 319 s, prove 5 x 1,057.5 s, P1 107 s
     saves_partial: true
@@ -150,7 +150,7 @@ jobs:
     args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=2:perturbed:keep-proofs:setup=runs/20261215T111230Z-deepprove-setup-1/dev-results/v1.0/deepprove/_setups/2026-12-15-setup-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 21600
     estimate_s: 6900  # 900 s besides, W' commit 319 s, prove 5 x 1,057.5 s
     saves_partial: true
@@ -164,7 +164,7 @@ jobs:
     args: ["deepprove", "l1-gpt2-p512-o512:1:level=L1:session=3:perturbed:keep-proofs:setup=runs/20261215T111230Z-deepprove-setup-1/dev-results/v1.0/deepprove/_setups/2026-12-15-setup-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 21600
     estimate_s: 6900  # 900 s besides, W' commit 319 s, prove 5 x 1,057.5 s
     saves_partial: true
@@ -178,7 +178,7 @@ jobs:
     args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 3600
     estimate_s: 900
     saves_partial: true
@@ -192,7 +192,7 @@ jobs:
     args: ["deepprove", "runs/20261215T111846Z-deepprove-session-2/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 3600
     estimate_s: 900
     saves_partial: true
@@ -206,7 +206,7 @@ jobs:
     args: ["deepprove", "runs/20261215T125340Z-deepprove-session-3/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 3600
     estimate_s: 900
     saves_partial: true
@@ -220,7 +220,7 @@ jobs:
     args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 86400
     estimate_s: 300
     saves_partial: false
@@ -234,7 +234,7 @@ jobs:
     args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1", "C1,C2,C3"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 7200
     estimate_s: 1800
     saves_partial: true
@@ -248,7 +248,7 @@ jobs:
     args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1", "P1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 3600
     estimate_s: 900
     saves_partial: true
@@ -262,7 +262,7 @@ jobs:
     args: ["deepprove", "runs/20261215T111811Z-deepprove-session-1/dev-results/v1.0/deepprove/2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    image: "ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
     timeout_s: 86400
     estimate_s: 300
     saves_partial: false

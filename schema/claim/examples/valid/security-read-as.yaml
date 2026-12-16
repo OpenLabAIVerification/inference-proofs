@@ -2,7 +2,7 @@ schema: "claim/1"
 system: "fake"
 configuration: "default"
 card_version: 1
-upstream: {repo: "ai-verification-observatory/inference-proofs", commit: "0123456789abcdef0123456789abcdef01234567"}
+upstream: {repo: "OpenLabAIVerification/inference-proofs", commit: "0123456789abcdef0123456789abcdef01234567"}
 claim_class: "other/other/other"
 relation: "not stated"
 security:
@@ -12,7 +12,7 @@ security:
     what: "for each segment proof"
     quotes:
       - text: "runs on every chunk"
-        source: "https://github.com/ai-verification-observatory/inference-proofs/blob/0123456789abcdef0123456789abcdef01234567/README.md#L1"
+        source: "https://github.com/OpenLabAIVerification/inference-proofs/blob/0123456789abcdef0123456789abcdef01234567/README.md#L1"
   model: {assumption: "not stated", adversary: "not_stated"}
   setup: "not_stated"
 zero_knowledge: {claimed: "not stated", hidden: "not stated", not_hidden: "not stated", status: "not_stated"}

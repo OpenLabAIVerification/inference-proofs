@@ -45,7 +45,7 @@ The hosted runner strips every variable containing `TOKEN` from the adapter's en
 **Public images.** Jobs pulls only public images ([jobs-images](https://huggingface.co/docs/hub/jobs-images)). Every base and adapter image a plan names is public on `ghcr.io/ai-verification-observatory/` before its first job (§10.5). Check a package from any machine:
 
 ```sh
-curl -s "https://ghcr.io/token?scope=repository:ai-verification-observatory/<name>:pull" | head -c 60; echo
+curl -s "https://ghcr.io/token?scope=repository:openlabaiverification/<name>:pull" | head -c 60; echo
 # {"token":... means public; {"errors":... means private or missing
 ```
 

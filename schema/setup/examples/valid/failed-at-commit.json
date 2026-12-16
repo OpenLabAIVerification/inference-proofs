@@ -207,7 +207,7 @@
     "system_manifest_digest": "sha256:f19dab12d4a2b8ada4328542246237ee29c5738c6c7142cc577fb03f58e7923d",
     "upstream": {
       "commit": "64168df9fd0706dfd955b6795fa6f535872dff78",
-      "repo": "ai-verification-observatory/inference-proofs"
+      "repo": "OpenLabAIVerification/inference-proofs"
     }
   },
   "total_seconds": {

@@ -7,7 +7,7 @@ standard error (`<case>.stderr`) and exit code (`<case>.exit`), kept as it print
 - **Upstream:** Lagrange-Labs/deep-prove at `f79de4324971855517f98f1bad96be33ed87d058`, dp-crypto at `56d8fe9`.
 - **Binary:** `/usr/local/bin/deep-prove-cli` (the CPU build, default features, SHA-256
   `73a429225ee7e2708c3b9a08022924d11c37224d01f7e9d52d5d72ae0929bb20`) in the adapter's image
-  `ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303`,
+  `ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303`,
   run in that image on verifier-cpu-hosted (no GPU), in a folder holding `proof.bin` and `gpt2.vk`.
 - **Captured:** 15 Dec 2026.
 - **The proof:** req-0 of the first of the 2026-12-15 sessions on the GPT-2 rung (`preview/deepprove/2026-12-15/slot-1`), 13,477,185

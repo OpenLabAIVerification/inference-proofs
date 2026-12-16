@@ -3,8 +3,8 @@ name: "fake-broken"
 kind: "test"
 contract: "adapter/1"
 upstream:
-  repo: "ai-verification-observatory/inference-proofs"
-  url: "https://github.com/ai-verification-observatory/inference-proofs"
+  repo: "OpenLabAIVerification/inference-proofs"
+  url: "https://github.com/OpenLabAIVerification/inference-proofs"
   commit: "f7cf1d696bd15cf1601f48ea4c51ae20e57c9d82"
 workloads: ["fake-tiny-ci"]
 profile: "ci-cpu"

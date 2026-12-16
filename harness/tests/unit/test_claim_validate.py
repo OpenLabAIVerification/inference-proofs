@@ -10,12 +10,12 @@ from iproofs.validate import check_claim, check_run_claim
 
 ROOT = Path(__file__).resolve().parents[3]
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
-DOC = f"https://github.com/ai-verification-observatory/inference-proofs/blob/{COMMIT}/README.md"
+DOC = f"https://github.com/OpenLabAIVerification/inference-proofs/blob/{COMMIT}/README.md"
 CARD = f'''schema: "claim/1"
 system: "fake"
 configuration: "default"
 card_version: 2
-upstream: {{repo: "ai-verification-observatory/inference-proofs", commit: "{COMMIT}"}}
+upstream: {{repo: "OpenLabAIVerification/inference-proofs", commit: "{COMMIT}"}}
 claim_class: "next-token/exact-match/committed-weights"
 relation: "The tag binds the request, the output and the committed toy weights."
 security:

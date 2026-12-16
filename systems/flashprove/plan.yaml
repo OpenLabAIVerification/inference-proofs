@@ -8,7 +8,7 @@ kind: "prover"
 standard: null
 identity:
   upstream: {repository: "https://github.com/anthropics/FlashProve", commit: "9e2bdd8ff5bf9c62f18263d7dac189b0400b260c"}
-  image: "ghcr.io/ai-verification-observatory/flashprove@sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1"
+  image: "ghcr.io/openlabaiverification/flashprove@sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1"
   model: "llama-4-maverick"
   shape: "l1-maverick-p512-o512"  # batch 24, five batches, N = 120
 setup_deterministic: null
@@ -65,7 +65,7 @@ jobs:
     args: ["flashprove", "l1-maverick-p512-o512:1:level=L1:session=1:keep-proofs:perturbed"]
     flavor: "h200x2"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/ai-verification-observatory/flashprove@sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1"
     timeout_s: null
     estimate_s: null
     saves_partial: true

@@ -9,7 +9,7 @@ This guide explains how an outside reader can check the published board from the
 Clone the full git history rather than a shallow copy: the release is checked at the commit that built it, and the level's beacon round follows the commit that fixed its constants (STANDARD.md §3.2).
 
 ```bash
-git clone https://github.com/ai-verification-observatory/inference-proofs
+git clone https://github.com/OpenLabAIVerification/inference-proofs
 cd inference-proofs
 uv sync --frozen
 ```
@@ -86,7 +86,7 @@ Hardware for each row, from [`reference/v1.0.yaml`](../reference/v1.0.yaml) (§4
 To run one session, start a container from the image in `systems/<name>/system.yaml` (`<repository>@<digest>`, matching `system.image.ref` in the run's `manifest.json`) with at least 500 GiB of disk. Gated models need `HF_TOKEN` from your own account in the environment.
 
 ```bash
-git clone https://github.com/ai-verification-observatory/inference-proofs && cd inference-proofs
+git clone https://github.com/OpenLabAIVerification/inference-proofs && cd inference-proofs
 git checkout <harness.git_commit in the run's manifest.json>
 uv sync --frozen --extra gpu --extra fetch --extra prompts
 export IPROOFS_CACHE=<a directory on the container disk>
