@@ -238,9 +238,9 @@ def test_failed_control_prove_counts_as_prover_failed() -> None:
 # ---------------------------------------------------------------- level runs of the fakes
 
 
-def fake_strace(directory: Path) -> Path:
+def fake_strace(directory: Path, delay_s: float = 0) -> Path:
     """A `strace` on PATH that writes a captured-style trace naming one model file, then runs
-    the traced command."""
+    the traced command, `delay_s` seconds later (a tracer's slowdown)."""
     directory.mkdir(parents=True, exist_ok=True)
     script = directory / "strace"
     script.write_text(
@@ -253,7 +253,9 @@ pid = os.getpid()
 with open(out, "w") as f:
     f.write(f'{pid}  openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3\\n')
     f.write(f'{pid}  openat(AT_FDCWD, "/models/weights.bin", O_RDONLY) = -1 ENOENT (x)\\n')
-os.execv(command[0], command)
+"""
+        + f"import time\ntime.sleep({delay_s})\n"
+        + """os.execv(command[0], command)
 """
     )
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
@@ -807,6 +809,51 @@ def test_reverify_of_a_kept_session_on_a_verifier_host(tmp_path: Path) -> None:
     assert not (run_dir / "verify-trace").exists()  # the session verified nothing itself
     with pytest.raises(IProofsError, match="re-verified once"):
         reverify_run(verifier_host, run_dir)
+
+
+def test_reverify_times_the_untraced_call_and_traces_another(tmp_path: Path) -> None:
+    """§6.4: the tracer slows a threaded verifier (DeepProve: 5 s untraced, 27 s traced on 16
+    CPUs), so a re-verify's seconds come from an untraced call and the trace from a second call
+    of the same proof."""
+    delay = 3.0
+    path = f"{fake_strace(tmp_path / 'bin', delay)}{os.pathsep}{os.environ['PATH']}"
+    run_dir = level_runner(path).run(spec(tmp_path / "r"))
+    record = read(run_dir, str(reverify_run(on_verifier_host(level_runner(path)), run_dir)
+                                .relative_to(run_dir)))  # fmt: skip
+    assert {p["verdict"] for p in record["proofs"]} == {"accept"}
+    assert all(p["seconds"] < delay for p in record["proofs"]), record["proofs"]
+    for p in record["proofs"]:
+        assert read(run_dir, p["trace"])["tool"] == "strace"
+
+
+def test_the_traced_verify_runs_on_fewer_cpus(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """§6.4: the timed call keeps every verifier CPU; the traced call, whose time is no figure,
+    runs on the first TRACE_CPUS of them (SASH on 16 CPUs: 1,741 s untraced, 5,210 s traced)."""
+    import iproofs.runner as runner_module  # noqa: PLC0415
+
+    path = f"{fake_strace(tmp_path / 'bin')}{os.pathsep}{os.environ['PATH']}"
+    run_dir = level_runner(path).run(spec(tmp_path / "r"))
+    verifier_host = on_verifier_host(level_runner(path))
+    monkeypatch.setattr(runner_module, "TRACE_CPUS", 1)
+    calls: list[tuple[str, str]] = []
+    run_container = Runner._run_container
+
+    def spy(self: Runner, job: object, sub: str, io: Path, cpuset: str, *rest: object) -> object:
+        calls.append((io.name, cpuset))
+        return run_container(self, job, sub, io, cpuset, *rest)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Runner, "_run_container", spy)
+    reverify_run(verifier_host, run_dir)
+    every = verifier_host.env.cpus("verifier")[0]
+    assert len(every.split(",")) == 3
+    timed = [c for name, c in calls if not name.endswith("-traced")]
+    traced = [c for name, c in calls if name.endswith("-traced")]
+    assert timed
+    assert len(traced) == len(timed)
+    assert set(timed) == {every}
+    assert set(traced) == {every.split(",")[0]}
 
 
 def test_a_later_reverify_counts_and_keeps_the_earlier(tmp_path: Path) -> None:
