@@ -1,6 +1,6 @@
 {
   "harness": {
-    "git_commit": "ec84838d30d4388a14ca511fdc02586438c47501",
+    "git_commit": "99fde2b67bc4d3e4b91cc53316d3b24e08ab29fd",
     "git_dirty": false
   },
   "host": {
@@ -19,15 +19,10 @@
           4,
           5,
           6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12,
-          13,
-          14,
-          15
+          7
+        ],
+        "bound_verifier_single": [
+          0
         ],
         "cgroup_quota_cpus": 16.0,
         "logical_cpus": 64,
@@ -37,13 +32,13 @@
         "sockets": 1
       },
       "disk": {
-        "free_bytes_at_start": 434539368448
+        "free_bytes_at_start": 288504713216
       },
       "kernel": {
-        "release": "6.12.116-143.222.amzn2023.x86_64"
+        "release": "6.12.115-140.210.amzn2023.x86_64"
       },
       "memory": {
-        "available_bytes_at_start": 448010006528,
+        "available_bytes_at_start": 483891888128,
         "cgroup_limit_bytes": 133999996928,
         "total_bytes": 529681702912
       },
@@ -59,15 +54,10 @@
     },
     "nonconforming": []
   },
-  "identity": {
-    "session": "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d",
-    "verifier": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
-  },
   "image": {
     "digest_kind": "manifest",
-    "ref": "ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+    "ref": "ghcr.io/ai-verification-observatory/deepprove@sha256:837aa45b63ed6f784046859d02e2c65d3b5f8438faec34dd3888cbaa1f88130d"
   },
-  "profile": "verifier-cpu-hosted",
   "proofs": [
     {
       "host": {
@@ -86,15 +76,10 @@
               4,
               5,
               6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
+              7
+            ],
+            "bound_verifier_single": [
+              0
             ],
             "cgroup_quota_cpus": 16.0,
             "logical_cpus": 64,
@@ -104,13 +89,13 @@
             "sockets": 1
           },
           "disk": {
-            "free_bytes_at_start": 434539368448
+            "free_bytes_at_start": 288504713216
           },
           "kernel": {
-            "release": "6.12.116-143.222.amzn2023.x86_64"
+            "release": "6.12.115-140.210.amzn2023.x86_64"
           },
           "memory": {
-            "available_bytes_at_start": 448010006528,
+            "available_bytes_at_start": 483891888128,
             "cgroup_limit_bytes": 133999996928,
             "total_bytes": 529681702912
           },
@@ -126,9 +111,9 @@
         },
         "nonconforming": []
       },
-      "proof_digest": "sha256:c03652266f0d27329a047fd9887cb43bd2cf3deb9f77dcec632f37814b5f2593",
+      "proof_digest": "sha256:21d3a22611d743dc6b7398e6539f183f6301648eabd76a4a4eeff307d9e62ddc",
       "proof_id": "req-0",
-      "seconds": 6.346849625,
+      "seconds": 36.528597683,
       "trace": "reverify/verify-trace/req-0.json",
       "verdict": "accept"
     },
@@ -149,15 +134,10 @@
               4,
               5,
               6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
+              7
+            ],
+            "bound_verifier_single": [
+              0
             ],
             "cgroup_quota_cpus": 16.0,
             "logical_cpus": 64,
@@ -167,13 +147,13 @@
             "sockets": 1
           },
           "disk": {
-            "free_bytes_at_start": 434539368448
+            "free_bytes_at_start": 288504713216
           },
           "kernel": {
-            "release": "6.12.116-143.222.amzn2023.x86_64"
+            "release": "6.12.115-140.210.amzn2023.x86_64"
           },
           "memory": {
-            "available_bytes_at_start": 448010006528,
+            "available_bytes_at_start": 483891888128,
             "cgroup_limit_bytes": 133999996928,
             "total_bytes": 529681702912
           },
@@ -189,9 +169,9 @@
         },
         "nonconforming": []
       },
-      "proof_digest": "sha256:4821152e9923b439067300650680b4c76852a58ab587251cd23c3e2418719e15",
+      "proof_digest": "sha256:b6f089763fa07dd5caf3f629acd35d5747ef2b2fb1cfadf74c106ce14f4a88ac",
       "proof_id": "req-1",
-      "seconds": 6.111754954,
+      "seconds": 35.178072375,
       "trace": "reverify/verify-trace/req-1.json",
       "verdict": "accept"
     },
@@ -212,15 +192,10 @@
               4,
               5,
               6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
+              7
+            ],
+            "bound_verifier_single": [
+              0
             ],
             "cgroup_quota_cpus": 16.0,
             "logical_cpus": 64,
@@ -230,13 +205,13 @@
             "sockets": 1
           },
           "disk": {
-            "free_bytes_at_start": 434539368448
+            "free_bytes_at_start": 288504713216
           },
           "kernel": {
-            "release": "6.12.116-143.222.amzn2023.x86_64"
+            "release": "6.12.115-140.210.amzn2023.x86_64"
           },
           "memory": {
-            "available_bytes_at_start": 448010006528,
+            "available_bytes_at_start": 483891888128,
             "cgroup_limit_bytes": 133999996928,
             "total_bytes": 529681702912
           },
@@ -252,9 +227,9 @@
         },
         "nonconforming": []
       },
-      "proof_digest": "sha256:ff71afe3dc91aff44be6e14a9b44a1e1095b9f82aa93945047be38629da80056",
+      "proof_digest": "sha256:302247a6b2264efdcf32f7fdd3741cf016e2bae5fcf6f8c0bc5eb58ac47b95c8",
       "proof_id": "req-2",
-      "seconds": 5.943321604,
+      "seconds": 40.136640935,
       "trace": "reverify/verify-trace/req-2.json",
       "verdict": "accept"
     },
@@ -275,15 +250,10 @@
               4,
               5,
               6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
+              7
+            ],
+            "bound_verifier_single": [
+              0
             ],
             "cgroup_quota_cpus": 16.0,
             "logical_cpus": 64,
@@ -293,13 +263,13 @@
             "sockets": 1
           },
           "disk": {
-            "free_bytes_at_start": 434539368448
+            "free_bytes_at_start": 288504713216
           },
           "kernel": {
-            "release": "6.12.116-143.222.amzn2023.x86_64"
+            "release": "6.12.115-140.210.amzn2023.x86_64"
           },
           "memory": {
-            "available_bytes_at_start": 448010006528,
+            "available_bytes_at_start": 483891888128,
             "cgroup_limit_bytes": 133999996928,
             "total_bytes": 529681702912
           },
@@ -315,9 +285,9 @@
         },
         "nonconforming": []
       },
-      "proof_digest": "sha256:758bc9aa9ce741d20b1344cbbfaa596f9c665333ba21d144dab1c24f21e7362b",
+      "proof_digest": "sha256:6d572b4a9c6a120e0a6dc878c6cbf6b53836e63338324dcde62f07b611d87b02",
       "proof_id": "req-3",
-      "seconds": 6.089877665,
+      "seconds": 33.972833394,
       "trace": "reverify/verify-trace/req-3.json",
       "verdict": "accept"
     },
@@ -338,15 +308,10 @@
               4,
               5,
               6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
+              7
+            ],
+            "bound_verifier_single": [
+              0
             ],
             "cgroup_quota_cpus": 16.0,
             "logical_cpus": 64,
@@ -356,13 +321,13 @@
             "sockets": 1
           },
           "disk": {
-            "free_bytes_at_start": 434539368448
+            "free_bytes_at_start": 288504713216
           },
           "kernel": {
-            "release": "6.12.116-143.222.amzn2023.x86_64"
+            "release": "6.12.115-140.210.amzn2023.x86_64"
           },
           "memory": {
-            "available_bytes_at_start": 448010006528,
+            "available_bytes_at_start": 483891888128,
             "cgroup_limit_bytes": 133999996928,
             "total_bytes": 529681702912
           },
@@ -378,156 +343,14 @@
         },
         "nonconforming": []
       },
-      "proof_digest": "sha256:98e72324d6c129e15f465300bad502886128f83d45fef6f9df14c834d1207031",
+      "proof_digest": "sha256:13518177fc91c10b6780af521307bbe6fd40efbba9e6e2eef696c8ce57be163f",
       "proof_id": "req-4",
-      "seconds": 5.947337164,
+      "seconds": 39.235580302,
       "trace": "reverify/verify-trace/req-4.json",
       "verdict": "accept"
     }
   ],
-  "raw": [
-    {
-      "bytes": 0,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "raw/verify/req-0/verify-000-deep-prove-cli.err",
-      "stream": "stderr"
-    },
-    {
-      "bytes": 4291,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:f3b3f7930bf42229dce1421fe0b61727a521af862b59297758b23644a57227e5",
-      "path": "raw/verify/req-0/verify-000-deep-prove-cli.out",
-      "stream": "stdout"
-    },
-    {
-      "bytes": 0,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "raw/verify/req-0-traced/verify-000-deep-prove-cli.err",
-      "stream": "stderr"
-    },
-    {
-      "bytes": 4333,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:04a958f000fd46f476ae0e531bb49de99ef5a532d2e7644a611068c9478da3b1",
-      "path": "raw/verify/req-0-traced/verify-000-deep-prove-cli.out",
-      "stream": "stdout"
-    },
-    {
-      "bytes": 0,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "raw/verify/req-1/verify-000-deep-prove-cli.err",
-      "stream": "stderr"
-    },
-    {
-      "bytes": 4411,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:6ce3bbf1f808c567046051e702b44985bfe4db64f6e6fce41c42c27c82e181fb",
-      "path": "raw/verify/req-1/verify-000-deep-prove-cli.out",
-      "stream": "stdout"
-    },
-    {
-      "bytes": 0,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "raw/verify/req-1-traced/verify-000-deep-prove-cli.err",
-      "stream": "stderr"
-    },
-    {
-      "bytes": 4453,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:063e17dc802df3ea010325c3483ac1a07005f0ef1fb2ab8fdaa1184b941c27dd",
-      "path": "raw/verify/req-1-traced/verify-000-deep-prove-cli.out",
-      "stream": "stdout"
-    },
-    {
-      "bytes": 0,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "raw/verify/req-2/verify-000-deep-prove-cli.err",
-      "stream": "stderr"
-    },
-    {
-      "bytes": 4281,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:ef8713965db8fffea7322d575678d92ee4d8d6aa643460e6f9815f851060e874",
-      "path": "raw/verify/req-2/verify-000-deep-prove-cli.out",
-      "stream": "stdout"
-    },
-    {
-      "bytes": 0,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "raw/verify/req-2-traced/verify-000-deep-prove-cli.err",
-      "stream": "stderr"
-    },
-    {
-      "bytes": 4323,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:2b1b152d6461c3338a70fe104e3cc17f5244d770aee84e2f87ad88335fa61d68",
-      "path": "raw/verify/req-2-traced/verify-000-deep-prove-cli.out",
-      "stream": "stdout"
-    },
-    {
-      "bytes": 0,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "raw/verify/req-3/verify-000-deep-prove-cli.err",
-      "stream": "stderr"
-    },
-    {
-      "bytes": 4190,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:64dfc4d33b1fa4a6421026859df9efa64ca07a0a42763ca98357433526538f30",
-      "path": "raw/verify/req-3/verify-000-deep-prove-cli.out",
-      "stream": "stdout"
-    },
-    {
-      "bytes": 0,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "raw/verify/req-3-traced/verify-000-deep-prove-cli.err",
-      "stream": "stderr"
-    },
-    {
-      "bytes": 4232,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:018265fa13e44f208fd3248e5ad9ac6b1173529bbddfc980fee99e010bb4d087",
-      "path": "raw/verify/req-3-traced/verify-000-deep-prove-cli.out",
-      "stream": "stdout"
-    },
-    {
-      "bytes": 0,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "raw/verify/req-4/verify-000-deep-prove-cli.err",
-      "stream": "stderr"
-    },
-    {
-      "bytes": 4183,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:94e8294d643e5b215bb6066604afff8f3cf94663786deb13d7649bd9df3dbdcc",
-      "path": "raw/verify/req-4/verify-000-deep-prove-cli.out",
-      "stream": "stdout"
-    },
-    {
-      "bytes": 0,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "raw/verify/req-4-traced/verify-000-deep-prove-cli.err",
-      "stream": "stderr"
-    },
-    {
-      "bytes": 4225,
-      "call": "verify-000-deep-prove-cli",
-      "digest": "sha256:842802c577b1c6838c393be28658cc74a0cb7609b5612fc8c0cea1c3482069a7",
-      "path": "raw/verify/req-4-traced/verify-000-deep-prove-cli.out",
-      "stream": "stdout"
-    }
-  ],
-  "run_id": "2026-12-15-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
-  "run_manifest_digest": "sha256:98c84c1d9bcf9de42328e01491514cf59f6a9badad653d6caae002d456e9bba8",
+  "run_id": "2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "run_manifest_digest": "sha256:f0632846d2dc7bc5b22b0ea6cab4f639c69bcfd219f95363d7760dcfa1654322",
   "schema": "reverify/1"
 }

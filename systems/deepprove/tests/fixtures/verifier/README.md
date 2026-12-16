@@ -10,7 +10,7 @@ standard error (`<case>.stderr`) and exit code (`<case>.exit`), kept as it print
   `ghcr.io/ai-verification-observatory/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303`,
   run in that image on verifier-cpu-hosted (no GPU), in a folder holding `proof.bin` and `gpt2.vk`.
 - **Captured:** 15 Dec 2026.
-- **The proof:** req-0 of the first of the 2026-12-15 sessions on the GPT-2 rung (`preview/deepprove/slot-1`), 13,477,185
+- **The proof:** req-0 of the first of the 2026-12-15 sessions on the GPT-2 rung (`preview/deepprove/2026-12-15/slot-1`), 13,477,185
   bytes, SHA-256 `275c6b752a71704dffeb4678e5f5ac9c01d2b338ec74adb057793baa9a3f4dbd` (its manifest's `proof.bin` part); its
   key is that session's `gpt2.vk` (SHA-256 `39512db7…187f`), the key of W′ its `_controls` commit's (`2a703ba0…6248`).
   Neither is stored here.

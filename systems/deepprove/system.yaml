@@ -18,7 +18,8 @@ base:
   repository: "ghcr.io/ai-verification-observatory/deepprove"
   digest: "sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
 # the row's prover identity, `iproofs identity` of its 2026-12-15 sessions at this pin
-# (preview/deepprove/slot-1 to slot-3, all three alike); the previous pin's do not count (§11.3)
+# (preview/deepprove/2026-12-15/slot-1 to slot-3, all three alike); the previous pin's, archived
+# in preview/deepprove/slot-1 to slot-3, do not count (§11.3)
 identity:
   session: "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d"
 # the W' model digest `perturb` reaches with the level's model change (§6.2): the harness's model

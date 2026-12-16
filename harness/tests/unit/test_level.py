@@ -125,7 +125,7 @@ def test_a_record_before_constants_counts_through_the_archive() -> None:
     level = load_level(ROOT)
     blocks = stored_level_blocks()
     before = [path for path, _, block in blocks if "constants" not in block]
-    assert len(before) == 44  # 33 under results/, 11 under preview/
+    assert len(before) == 48  # 33 under results/, 15 under preview/
     for path, rung, block in blocks:
         assert constants_match(ROOT, level, rung, block, CONSTANT_GROUPS) == [], path
 
