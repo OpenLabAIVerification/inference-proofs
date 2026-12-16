@@ -210,8 +210,6 @@ The new run's replies decide the row's Fidelity.
 
 ## Open items
 
-- **No benchmark session of build B has run.** Upstream ran one session of this entrypoint through the harness on
-  an H200, as a test (above); the benchmark's sessions decide the row.
 - **The CPU target** (see [Deviations](#deviations-from-upstreams-measuring-setup)).
 
 ## Tests

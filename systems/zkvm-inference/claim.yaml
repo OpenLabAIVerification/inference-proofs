@@ -23,16 +23,11 @@ security:
     kind: "soundness"
     verifier: "tensor-model-verify (crates/tensor-model-verifier), which accepts SP1's compressed proof of the recorded guest program whose public values are the claim, C and the SHA-256 of the expected description"
   level: >-
-    For the program recorded at milestone M33 (not M30's, whose proofs milestone M32 made) and one proof of one
-    request of 512 + 512 tokens of GPT-2 124M, Gemma 3 270M or Llama 3.2 1B, a classical prover that makes at most Q
-    calls to the hash functions is accepted while the statement's relations or lookups do not hold for the claim, `R`
-    and `C` with probability at most Q x 2^-100.25 + Q^2 x 2^-247.9 + e_SP1, where e_SP1 is SP1's part as SP1 6.10.0's
-    code states it, Q x 2^-100 for its queries (with it, Q x 2^-99.12) and no figure for its other rounds: conjectured,
-    on the two hash functions taken as ideal and the proximity of Reed-Solomon codes, above, and on build B's
-    protocol, as composed, having these terms and no others, which is not established in writing; assuming the
-    statement's design, a valid weights file and the reader's comparisons, above [...]. A quantum prover is not
-    treated. Build B's stated soundness level is this conjectured bound: its basis is heuristic, and no written
-    argument yet covers its protocol as composed (D-029).
+    "a classical prover that makes at most Q calls to the hash functions is accepted while the statement's relations
+    or lookups do not hold [...] with probability at most Q x 2^-100.25 + Q^2 x 2^-247.9 + e_SP1, where e_SP1 is SP1's
+    part [...], Q x 2^-100 for its queries (with it, Q x 2^-99.12) and no figure for its other rounds"; "Build B's
+    stated soundness level is this conjectured bound: its basis is heuristic, and no written argument yet covers its
+    protocol as composed"
   model:
     assumption: "Two hash functions, taken as ideal: SHA-256 as a random oracle, and the permutation of Poseidon2 over KoalaBear, as SP1 6.10.0 computes it, as a random permutation. Reed-Solomon codes: the proximity properties of Reed-Solomon codes in the unique-decoding regime. The bound is conjectured on these and on build B's protocol, as composed, having these terms and no others, which is not established in writing"
     adversary: "classical"
