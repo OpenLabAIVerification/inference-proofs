@@ -13,11 +13,12 @@ function Lead({ lead }: { lead: ServingLead }) {
   if (lead.at === 'nil')
     return (
       <>
-        <span className="ipc-lab">{lead.label}</span>
-        <span className={cx('ipc-lead is-nil', vars({ '--ls': lead.size }))} data-k="lead">
+        <span className={cx('ipc-lab ipc-fitted', vars({ '--cs': lead.fit }))}>
+          {lead.cause ? `${lead.label}: ${lead.cause}` : lead.label}
+        </span>
+        <span className={cx('ipc-lead is-nil is-last', vars({ '--ls': lead.size }))} data-k="lead">
           {lead.words}
         </span>
-        <span className="ipc-lab is-wrap">{lead.cause}</span>
       </>
     );
   return (

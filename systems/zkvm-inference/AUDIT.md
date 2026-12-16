@@ -117,3 +117,89 @@ file, which is upstream's documented route (`programs/README.md`).
   differs from upstream's.
 - The verifier fixtures of `tests/fixtures/verifier` equal the output of the verifier built in the image.
 - `/dev/shm` use (3.34 GiB at peak, reported) and the bound GPU being index 0 on a one-GPU job.
+
+## What changed since the audit (2026-12-14)
+
+The audit above stays as written: it is of the adapter for v0.1.0, at pin `b428baf`. On 2026-12-14 the adapter
+was moved to build B, upstream's `v0.2.0` design, by zkvm-inference's owner, for the maintainers' review. No
+image was built, no GPU was used and no session ran through the harness.
+
+- **The pin.** `b428baf` is now `a9c634a314c826981f11b99a77555dcd75c5550e`, the commit upstream's `v0.2.0` is to be
+  tagged at. `git archive --format=tar` at the pin hashes to `3079360a…f3f703`, which `inputs.lock` records. The
+  same method gives `d136ed0c…`, the digest of the old pin.
+- **Upstream calls.** The first design's `intgpt2 commit`, `make-request`, `witness`, `intgpt2-sp1 prove` and
+  `intgpt2-verify` are now `tensor model-root`, `tensor model-request`, `tensor card-prove … 28`,
+  `tensor card-sp1-prove … cuda` and `tensor-model-verify` (`INTEGRATION.md` L54-L89, `crates/README.md` L980-L986
+  and L1165). The converter call is unchanged.
+- **The commitment.** It is `R`, the root `tensor model-root` prints, not the file's SHA-256 `H`. `commit` requires
+  GPT-2 124M's description and `H` equal to the file's own SHA-256. `commitment.txt` holds `R`, `H`, the semantics
+  and the description's SHA-256. The prover files add `R`'s saved tree (`W.r`, about 1 GiB).
+- **The proof.** One part, `full.sp1`. The tensor proof and the claim are deleted before the release; they stay
+  with the prover (`INTEGRATION.md` L74).
+- **SP1 settings.** The three `SP1_WORKER_*` variables of the first design's recorded configuration are gone. Build
+  B's per-request commands set none (`INTEGRATION.md` L69-L72), and M34's proof was made with none.
+- **Verdict words.** These are build B's (`crates/tensor-model-verifier/src/lib.rs` L136-L160). `REFUSED request`,
+  which the first design's verifier printed and the adapter read as `invalid_call`, no longer exists: `H` is
+  printed and not compared (`main.rs` L10-L14).
+- **The image.**
+  - One input is new: SP1's toolchain `succinct-1.96.0-64bit-v3`, SHA-256 `23905647…68ce07`, equal to the
+    digest its release gives for the asset (read 2026-12-14).
+  - The toolchain builds the two smaller guests, which `tensor-host` embeds and `programs/` does not track.
+  - The guest a proof is about, `tensor-model-guest`, is the tracked file, checked by
+    `scripts/place-programs.sh --check`.
+  - `tensor` is built with the features `card,cuda` for `sm_90`, for `x86-64-v3` (README, Deviations).
+  - The build checks that `tensor model-program` prints `program.txt`'s bytes, SHA-256 and key hash, and that
+    `tensor-model-verify program` prints `program.txt` itself.
+  - The build steps run with no network.
+- **The guest program, built again.** On the laptop (macOS 15, arm64), SP1's build of the three guests from the
+  pin gave `tensor-model-guest` of 1,609,104 bytes, SHA-256 `cfcd7e44…706052`: the tracked file. A Linux build was
+  not tried. As at the audit, the image uses the tracked file.
+- **Fixtures.** `tests/fixtures/verifier` was captured again on 2026-12-14 with `tensor-model-verify` built at the
+  pin, on M34's proof (`INTEGRATION.md` L106). `other-commitment` and `request-mismatch` are gone, and
+  `other-root` and `other-h` are new (their README).
+- **`claim.yaml`, `properties.yaml`.**
+  - Both were read again at the pin.
+  - Integrity rests on the bound of D-026, which upstream's maintainer took on 14 Dec 2026, quoted from
+    `SECURITY.md` L36-L45.
+  - Trust rests on `SECURITY.md` L10-L11.
+  - Every quote of `properties.yaml` was checked by a script to be a substring of the lines its link names.
+  - `iproofs.glyph` gives Integrity Partly met, Confidentiality Not met, Formally verified Not met and Trust Met.
+- **`plan.yaml`.**
+  - The standard is `d5027ef6`, and the configuration is build B's.
+  - Every figure and check has evidence.
+  - The jobs are three counted sessions of build B. The re-verify jobs of v0.1.0's sessions were dropped.
+  - `iproofs plan check --job session-N` passes for each.
+- **`system.yaml`, `Dockerfile.adapter`.** The image, its base and the identity are the maintainers' to fill in,
+  and are marked so.
+
+### 2026-12-15: the pin at the tag `v0.2.0`, sessions, two builds
+
+- **The pin.** `a9c634a` is now `cc176ff8f9d024508f1849c0fd0a8cddcad2a100`, the commit upstream's tag `v0.2.0`
+  names. `git archive --format=tar` at the pin hashes to `c40ea7a7…6e29c4a`, which `inputs.lock` records; the same
+  method gives `3079360a…f3f703` at `a9c634a`. Every link moved to the line range where the same lines stand at the
+  pin, found by their content. Three quoted passages changed upstream and were read again: `SECURITY.md` L47-L48 and
+  `README.md` L26-L27 now give the level in D-029's sentence, which `claim.yaml`'s `security.level` quotes.
+- **`prove`.** The replies are written in parallel, one `tensor model-request` process each, up to the host's CPUs
+  (`INTEGRATION.md` L91-L96). The requests are proved in one `tensor card-session` (L74-L89), which sets up the
+  weights, `R` and SP1's key once and writes each proof as soon as it is made; the adapter streams the session's
+  lines and releases each proof by an atomic rename. The tensor proofs are those of `card-prove`, byte for byte.
+- **Two builds.** The image holds `tensor` for x86-64-v3 and `tensor-v4` for x86-64-v4, built with `--target` so the
+  v4 flags never reach a build script. `prove` runs `tensor-v4` when `/proc/cpuinfo` has `avx512f`, `avx512bw`,
+  `avx512cd`, `avx512dq` and `avx512vl`; the build's own checks use `tensor`. The tests point `IPROOFS_CPUINFO` at a
+  file of their own, so the runner's CPU never chooses.
+- **One session on an H200, as a test, not a benchmark session** (upstream's record `research/runs/M35-h200.md`).
+  The image built on the machine; the job ran a session of five requests and exited 0; the phases summed to the
+  prove call within 0.1 %; five proofs verified in the image with no GPU and no network; C1, C2 and C3 were refused,
+  and P1's three proofs were refused on a CPU host. Of the items below: `R` and `H` were `96361072…5e687777` and
+  `9143b1e2…d93500a`; `R_from=saved`; the verifier's output in the image equalled the fixtures; request 0's tensor
+  proof took 31.480 s with the x86-64-v3 build and 27.850 s with the x86-64-v4 build, the same proof.
+- **The image on a hosted runner.** `images.yml`'s build steps built the image at the fork's commit `d5d8de30`; no
+  image was pushed.
+
+### To confirm on build B's first run
+
+- `R` and `H` from `commit` in the image equal `96361072…5e687777` and `9143b1e2…d93500a`. The converter uses
+  floating point.
+- `prove` reads `R` back (`R_from=saved`); the adapter warns otherwise.
+- The verifier fixtures equal the output of the verifier built in the image.
+- What `x86-64-v3` costs against a build for the machine's own CPU.

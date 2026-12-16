@@ -1,6 +1,8 @@
 /* The back of a prover's card: the same sheet, the other figure (generating and proving a reply, against serving it,
    STANDARD.md §4.2 #4, the figure the order ranks by), the replies a proof covers and the one-time work in held GPU-seconds, our six
-   checks, the line on a changed pin, the imprint. */
+   checks, the imprint. A changed pin is named on the standing's line, so the sheet is laid out the same on every back. */
+import { cx } from '../../lib/cx';
+import { vars } from '../../lib/vars';
 import { check, type Sys } from '../model';
 import { type ProverBackView, proverBack } from '../model/prover';
 import { Chip } from './Chip';
@@ -34,8 +36,13 @@ export function ProverBack({ p, s }: { p: Print; s: Sys }) {
     <>
       <span className="ipc-bh ipc-id">
         <Name p={p} name={b.name} />
-        <span className="ipc-on ipc-prover-detail">
-          <Part p={p} name="standing" k="st">
+        <span className="ipc-on">
+          {b.pin ? (
+            <Part p={p} name="pin" className={cx('ipc-pin', vars({ '--cs': b.pin.size }))}>
+              {b.pin.text}
+            </Part>
+          ) : null}
+          <Part p={p} name="standing" className="ipc-stc" k="st">
             <Chip passed={st.passed} word={st.word} />
           </Part>
         </span>
@@ -43,11 +50,6 @@ export function ProverBack({ p, s }: { p: Print; s: Sys }) {
       <Field p={p} part="total" k="total" back passed={st.passed} sentence={b.total} model={b.on} />
       <Figs p={p} row={b.figs} two />
       <Checks p={p} list={b.checks} />
-      {b.pin ? (
-        <Part p={p} name="pin" className="ipc-pin">
-          {b.pin}
-        </Part>
-      ) : null}
       <Foot
         p={p}
         date={false}

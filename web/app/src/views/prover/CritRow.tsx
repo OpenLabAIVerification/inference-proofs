@@ -7,7 +7,7 @@ import { reveal } from '../../app/motion';
 import { ask } from '../../card';
 import { Html } from '../../frame/Html';
 import { A } from '../../frame/link';
-import { Grade } from '../../frame/pieces';
+import { Grade, gradeInk } from '../../frame/pieces';
 import { cx } from '../../lib/cx';
 import { AgreementBars } from './AgreementBars';
 import { html, ReadFrom, T, X } from './bits';
@@ -18,7 +18,7 @@ import { useLit } from './Sec';
 
 function Track({ v }: { v: CritView }) {
   return (
-    <div className="prover-track" role="img" aria-label={v.track}>
+    <div className={cx('prover-track', gradeInk(v.c))} role="img" aria-label={v.track}>
       {v.steps.map((st) => (
         <span key={st.key} className={cx('prover-tk', st.reached && 'is-has')}>
           <span className="label">{st.label}</span>
@@ -76,7 +76,7 @@ function Body({ c, v }: { c: Ctx; v: CritView }) {
           ))}
         </dl>
       ) : null}
-      <div className="prover-steps">
+      <div className={cx('prover-steps', gradeInk(v.c))}>
         {v.steps.map((st) => (
           <StepList key={st.key} st={st} id={s.id} />
         ))}

@@ -9,9 +9,11 @@ the merged control suite, every slot its CPU re-verify) and that setup's record.
 results: no release counts them, and nothing here is copied into `results/` (v1.0's slots are
 filled, STANDARD.md §5.1).
 
-`preview/zkvm-inference/` holds zkvm-inference's three sessions on the GPT-2 rung (slot-1 to
-slot-3, the 2026-12-04 jobs: slot-1 carries the merged control suite, every slot its CPU
-re-verify), `preview/deepprove/2026-12-15/` DeepProve's three sessions on that rung (the
+`preview/zkvm-inference/2026-12-16/` holds zkvm-inference's three sessions on the GPT-2 rung (the
+jobs at upstream cc176ff: slot-1 carries the merged control suite, every slot its CPU re-verify;
+the 2026-12-04 sessions at the previous pin stay archived in `preview/zkvm-inference/` and are not
+imported; `preview/probes/` holds probe records, which nothing here imports),
+`preview/deepprove/2026-12-15/` DeepProve's three sessions on that rung (the
 2026-12-15 jobs at upstream f79de43: slot-1 carries the merged control suite, every slot its CPU
 re-verify) and the setup record they loaded (the 2026-12-08 sessions at the previous pin stay
 archived in `preview/deepprove/` and are not imported), and `preview/ref-serve/` the rung's

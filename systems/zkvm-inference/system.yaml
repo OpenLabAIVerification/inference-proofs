@@ -6,33 +6,38 @@ contract: "adapter/1"
 upstream:
   repo: "darshankabariya/zkvm-inference"
   url: "https://github.com/darshankabariya/zkvm-inference"
-  commit: "b428baf966918c88d967ab99ba1d1b359343deef"
-# STANDARD.md §11.1: built by the images workflow (run 47231696372) from adapter commit 8877ec00..., a clean
-# tree; public, so a hosted job pulls it by this digest.
+  commit: "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"
+# Built by the images workflow from the Dockerfile at cc176ff (run 49791147991, adapter commit 902af6ef), a clean
+# tree; public. The sessions at this pin run it, so it is also the base (STANDARD.md §11.1). v0.1.0's sessions ran
+# 6e3f0581 (pin b428baf).
 image:
   repository: "ghcr.io/openlabaiverification/zkvm-inference"
-  digest: "sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
-# STANDARD.md §11.1: the prover base, the image its stored records ran, so they keep
-# counting together (§11.4)
+  digest: "sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
 base:
   repository: "ghcr.io/openlabaiverification/zkvm-inference"
-  digest: "sha256:6e3f0581c86f3e68dce63c030550eb7a13406ece8633b34ac635980809cc8c3c"
-# the row's prover identity, `iproofs identity` of its sessions (preview/zkvm-inference/slot-1)
+  digest: "sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
+# the row's prover identity, `iproofs identity` of its three sessions of 2026-12-16; v0.1.0's sessions do not count
+# for this row (§11.3)
 identity:
-  session: "legacy:sha256:6010bc9d129a10cf088756d85980752b6ddd721dadb009bef60056608f769071"
-# the W' model digest `perturb` reaches with the level's model change (§6.2)
+  session: "sha256:4acb37f4eab3063d267628d156422af85c2c91323c231cb8be91787fecd40b48"
+# the W' model digest `perturb` reaches with the level's model change (§6.2): the safetensors files
+# of W', which depend on the workload's model and on perturb, neither changed by build B (upstream's
+# GPT-2 converter, convert/intgpt2/convert.py, is the same file at b428baf, a9c634a, 9cde090 and cc176ff)
 w_prime: "sha256:6def79d975344c11029d428a4a8587acd320815b1581db8889f27b3ac5e3554f"
-# l1-gpt2-p512-o512 (STANDARD.md §3.1): one proof per request (README.md §One proof per request)
+# l1-gpt2-p512-o512 (STANDARD.md §3.1): one proof per request; build B's guest takes a batch of one
+# (INTEGRATION.md L112 at the pin)
 workloads: ["l1-gpt2-p512-o512"]
 profile: "prover-h200-hosted"
 deterministic_proofs: false  # not stated upstream
-# a job proves its requests one after another and releases each proof as its prove call ends
+# a job proves its requests one after another in one `tensor card-session`, and releases each proof
+# as the session's line for it arrives
 incremental_proofs: true
 proofs:
   granularity: "request"
   tokens_covered: "prompt_plus_output"
-  # the verifier reads the one part, reply.proof, whole
+  # the verifier reads the one part, full.sp1 (SP1's compressed proof), whole
   verify_reads: "all"
-# options that exist only for the verifier's own tests (crates/README.md L392-L394 at the pin); the
-# adapter refuses a call that carries one
+# the first design's options that exist only for the verifier's own tests (crates/README.md L414-L416
+# at the pin). Build B's commands, as the adapter calls them, have none; the adapter still refuses a
+# call that carries one
 forbidden_flags: ["--any-program", "--unchecked"]

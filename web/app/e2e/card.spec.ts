@@ -218,9 +218,10 @@ const SIDES: Spec['side'][] = ['front', 'back'];
 /* faces drawn anew on purpose, so no longer held to the old card's picture: the unprinted side of a card (a system not
    run, the top card of a pile) is the back of a playing card since 2026-12-02, at the full sizes (a small card is as
    it was); a prover's two sides print fewer words since 2026-12-10 (no standing on a passed front, no head or question
-   over the criteria, the model without "on", the place "of 3"), at the full sizes (RFC-0018 Q57) */
+   over the criteria, the model without "on", the place "of 3"), at the full sizes (RFC-0018 Q57); a model's two sides
+   stand at one height whatever they print since 2026-12-16 (web/DEPTH.md), and the mark is a foil */
 const redrawn = (s: Pick<Spec, 'kind' | 'side' | 'size'>): boolean =>
-  (s.kind === 'pile' || s.kind === 'prover' || (s.kind === 'notrun' && s.side === 'front')) &&
+  (s.kind === 'pile' || s.kind === 'prover' || s.kind === 'model' || (s.kind === 'notrun' && s.side === 'front')) &&
   (s.size === 'hand' || s.size === 'table');
 
 test.use({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1 });
@@ -295,8 +296,7 @@ test('the model and cost label fit the band on both faces at the narrowest table
 
 /* A figure missing from a row (no board holds one today, and the old card printed no cause): the new card alone, at
    every size, on the data with FlashProve's proof size and one-time work missing for a reason. "Not measured" stays in
-   its column and every word of the row clear of the next column; the cause stands under the row on one line, inside the print; the
-   list under it keeps every row's words inside the row; the imprint stays on the sheet. A small card prints no row.
+   its column and every word of the row clear of the next column; the list under it keeps every row's words inside the row; the imprint stays on the sheet. A small card prints no row.
    Its pictures are written to the run's output (e2e/.out), to be looked at. */
 const CAUSE = 'a number it is calculated from is missing';
 const NONE = { v: null, unit: 'B', n: null, min: null, max: null, reason: 'missing_input', why: CAUSE };
@@ -308,7 +308,7 @@ function missingOn(x: unknown): unknown {
   const once = o['once'];
   return { ...o, proof_bytes: NONE, once: once && typeof once === 'object' ? { ...once, seconds: NONE } : once };
 }
-type RowLook = { cause: { text: string; lines: number; spill: number } | null; cells: number; out: string[] };
+type RowLook = { cells: number; out: string[] };
 for (const z of SIZES)
   for (const side of SIDES) {
     if ((z.size === 'mini' || z.size === 'plate') && side === 'back') continue;
@@ -321,7 +321,7 @@ for (const z of SIZES)
       expect(drawn.errors).toEqual([]);
       const look = await b.evaluate((side): RowLook => {
         const face = document.querySelector(`#host .ipc-${side === 'back' ? 'back' : 'front'}`);
-        if (!face) return { cause: null, cells: 0, out: ['no face'] };
+        if (!face) return { cells: 0, out: ['no face'] };
         const out: string[] = [];
         /* where an element prints: across, its words as laid out; down, its own box (a line of the card is a box of
            line-height .8 that hugs its capitals) */
@@ -354,26 +354,12 @@ for (const z of SIZES)
         const sheet = face.getBoundingClientRect();
         const foot = face.querySelector('.ipc-foot');
         if (foot) inside('the imprint', foot.getBoundingClientRect(), sheet);
-        const c = face.querySelector('.ipc-cause');
-        const figs = face.querySelector('.ipc-figs');
-        if (!c || !figs) return { cause: null, cells: cells.length, out };
-        const r = document.createRange();
-        r.selectNodeContents(c);
-        const lines = new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
-        const spill = Math.max(0, r.getBoundingClientRect().right - figs.getBoundingClientRect().right);
-        return {
-          cause: { text: c.textContent, lines, spill },
-          cells: cells.length,
-          out,
-        };
+        return { cells: cells.length, out };
       }, side);
       await b.evaluate(() => document.fonts.ready);
       await b.locator('#host').screenshot({ path: info.outputPath(`missing-${at}.png`) });
-      if (z.size === 'mini' || z.size === 'plate') expect(look).toEqual({ cause: null, cells: 0, out: [] });
-      else {
-        expect(look.cause).toEqual({ text: CAUSE, lines: 1, spill: 0 });
-        expect(look.out).toEqual([]);
-      }
+      const full = side === 'back' ? 2 : 3;
+      expect(look).toEqual({ cells: z.size === 'mini' || z.size === 'plate' ? 0 : full, out: [] });
       expect(errors).toEqual([]);
       await b.close();
     });

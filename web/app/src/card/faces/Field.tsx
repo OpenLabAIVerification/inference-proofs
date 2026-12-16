@@ -18,7 +18,7 @@ function Words({ p, k, sentence: s }: Pick<Props, 'p' | 'k' | 'sentence'>) {
         <span className={cx('ipc-lead is-nil', vars({ '--ls': s.size }))} data-k={k}>
           {s.words}
         </span>
-        <span className="ipc-lab is-wrap">{s.cause}</span>
+        <span className={cx('ipc-lab ipc-fitted', vars({ '--cs': s.fit }))}>{s.cause}</span>
       </>
     );
   return (
@@ -42,7 +42,7 @@ function Words({ p, k, sentence: s }: Pick<Props, 'p' | 'k' | 'sentence'>) {
 export function Field({ p, part, k, back, passed, sentence, model }: Props) {
   return (
     <Part p={p} name={part} className={cx('ipc-field', back && 'is-b', !passed && 'is-open')}>
-      <span className="ipc-lab ipc-field-title is-wrap">
+      <span className="ipc-lab ipc-field-title">
         <span className="ipc-field-operation">{sentence.at === 'figure' ? sentence.before : sentence.noun}</span>{' '}
         <Part p={p} name="model" className="ipc-field-model" k="on">
           <span className="ipc-field-separator">·&nbsp;</span>

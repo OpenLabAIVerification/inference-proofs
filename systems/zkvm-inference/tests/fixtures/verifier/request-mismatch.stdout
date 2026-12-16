@@ -1,4 +1,0 @@
-expected program: verifying key hash 0x00367bc866312a25d0d138a577695815130880f4ba811b03f1c12ae7b6dada82, guest file of 206464 bytes with sha256 7a0edb4884947c4f130abf306d0d6824838587b7113274ca730d7afe5b2b08ae, SP1 6.10.0
-expected claim: mode checked commitment 0000000000000000000000000000000000000000000000000000000000000001 semantics intgpt2-v1 prompt 512 tokens reply 512 tokens
-proof file: 1276763 bytes, sha256 9b636aebcd9208aa7aec76850eccae609689b89a5ed6b8aad7bf29b92b2e7e85
-REFUSED request: the request file names another model commitment than --commitment

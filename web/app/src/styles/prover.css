@@ -126,7 +126,7 @@
 }
 
 /* a block of the page that is a part of the card (a section is not: the page travels to it): pointing at the part on
-   the card lays the card's foil over it (card.css .ipc-key.is-holo), and a click on the part leads to it and lays the
+   the card lays the card's foil over it (card.css .ipc-foil), and a click on the part leads to it and lays the
    foil once there. On the night ground the foil lightens (screen): white type stays white. Laid, its band of light
    crosses it once; let go, it fades out. It stands a little out from the block's print, square. */
 .prover [data-part]:not(.prover-sec) {
@@ -1109,8 +1109,8 @@
 }
 .prover-tk:where(.is-has) > .prover-tk-b,
 .prover-step:where(.is-has) > .prover-tk-b {
-  background: var(--color-amber);
-  border-color: var(--color-amber);
+  background: var(--c);
+  border-color: var(--c);
 }
 .prover-counts {
   grid-area: 2 / 6 / 3 / -1;

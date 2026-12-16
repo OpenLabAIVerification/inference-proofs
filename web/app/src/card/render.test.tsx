@@ -59,14 +59,14 @@ describe('a card drawn on the server', () => {
     const html = draw({ kind: 'prover', data: fp, size: 'hand', side: 'front', show: ['proving'], mark: 'proving' });
     expect(html).toMatch(/class="ipc-field[^"]* is-marked" data-part="proving"/);
     expect(html).toMatch(/class="ipc-foot is-unprinted" data-part="imprint"/);
-    expect(html).toMatch(/class="ipc-key" aria-hidden="true"/);
+    expect(html).toMatch(/class="ipc-foil" aria-hidden="true"/);
     expect(html).toMatch(/class="ipc ipc-prover v\w+ has-mark"/);
   });
   it('marks no part on the side turned away', () => {
     const fp = B.systems[0];
     if (!fp) throw new Error('no prover');
     const html = draw({ kind: 'prover', data: fp, size: 'hand', side: 'front', mark: 'one-time' });
-    expect(html).not.toMatch(/is-marked|ipc-key|has-mark/);
+    expect(html).not.toMatch(/is-marked|ipc-foil|has-mark/);
   });
   it('names its control by the name it prints, and describes it by what the side up says', () => {
     const fp = B.systems[0];
@@ -80,7 +80,7 @@ describe('a card drawn on the server', () => {
     /* the print is seen, not read: the sentence says it */
     expect(html).toMatch(/^<span class="ipc [^>]*><span class="ipc-tilt" aria-hidden="true">/);
   });
-  it('prints no standing on a passed front, and the chip and what is missing on one not passed', () => {
+  it('prints no standing on a passed front, and what is missing on one not passed', () => {
     const fp = B.systems[0];
     if (!fp) throw new Error('no prover');
     /* the front alone: the markup holds both faces */
@@ -91,7 +91,6 @@ describe('a card drawn on the server', () => {
     const held = fp.checks.map((c, i) => (i === 1 ? { ...c, state: 'undecided' as const, cause: 'not run' } : c));
     const open = { ...fp, passed: false, position: null, standing: 'Not passed yet', checks: held };
     const notPassed = front(draw({ kind: 'prover', data: open, size: 'hand' }));
-    expect(notPassed).toMatch(/data-part="standing"[^>]*><span[^>]*>Not passed yet<\/span>/);
-    expect(notPassed).toContain(`>${standing(W, open).forms[0]}<`);
+    expect(notPassed).toContain(`>${standing(W, open).long}<`);
   });
 });

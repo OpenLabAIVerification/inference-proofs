@@ -9,7 +9,7 @@
    Both faces have a cap height of .8 em, so a line set at line-height .8 is a box that hugs its capitals.
    Every single-line piece of print is such a box, and every gap below is a real distance between capitals.
 
-   Ink: black at full strength, or not printed. Nothing on a card is washed out: the part pointed at is bracketed (.ipc-key). */
+   Ink: black at full strength, or not printed. Nothing on a card is washed out: the part marked lies under a foil (.ipc-foil). */
 
 /* A value of the data is a custom property a class of lib/vars.ts sets: --m on the card, --ns --ls --fs on the print,
    --z on a slab, --ux --uy --ua on a card under a pile, --nf (a small card's name, in px) and --mw (a small
@@ -95,9 +95,6 @@
   .ipc {
     --hair: max(1px, round(calc(var(--u) * 0.24), 1px));
     --bar: max(2px, round(calc(var(--u) * 0.52), 1px));
-  }
-  .ipc-key {
-    --kt: max(2px, round(calc(var(--u) * 0.42), 1px));
   }
 }
 .ipc *,
@@ -381,8 +378,8 @@
   justify-content: space-between;
   gap: calc(var(--u) * 2.4);
   margin-top: calc(var(--u) * 2.5);
-  /* the chip's height: a passed card prints no chip and keeps the row (its filled field says it) */
-  min-height: calc(var(--fd) * 1.36);
+  /* the chip's height, with or without one */
+  height: calc(var(--fd) * 1.36);
 }
 .ipc-stc {
   flex: none;
@@ -417,6 +414,9 @@
 .ipc-pub-h {
   min-width: 0;
   overflow: hidden;
+  /* room for the tails of its letters */
+  padding: 0.2em 0;
+  margin: -0.2em 0;
   text-overflow: ellipsis;
   white-space: nowrap;
   font: 500 calc(var(--fd) * 0.86) / 1 var(--font-mono);
@@ -448,9 +448,6 @@
   text-overflow: ellipsis;
   padding: 0.2em 0;
   margin: -0.2em 0;
-}
-.ipc-prover-detail {
-  justify-content: flex-end;
 }
 /* a place among the provers that passed on this model: the place in a black box, then of how many */
 .ipc-rank {
@@ -487,7 +484,10 @@
 .ipc-field-title {
   position: relative;
   z-index: 1;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0.2em 0;
+  margin: -0.2em 0;
 }
 /* The back's longer operation needs a smaller label on narrow cards. */
 .ipc-field.is-b .ipc-field-title {
@@ -498,8 +498,7 @@
   display: inline;
 }
 .ipc-field-model {
-  display: inline-block;
-  max-width: 100%;
+  display: inline;
 }
 .ipc-lead {
   display: flex;
@@ -507,8 +506,14 @@
   font: 900 calc(var(--u) * var(--ls, 28)) / 0.8 var(--font-disp);
   letter-spacing: -0.012em;
   white-space: nowrap;
-  height: 0.8em;
-  margin: calc(var(--u) * 2.2) 0 max(calc(var(--u) * 3.5), 0.14em) calc(var(--u) * -0.5);
+  /* the box of the largest numeral of the side (--lh), a smaller one at its foot: the band is as tall whatever it prints */
+  --lh: 21.2;
+  height: calc(var(--u) * var(--lh));
+  padding-top: calc(var(--u) * var(--lh) - 0.8em);
+  margin: calc(var(--u) * 2.2) 0 calc(var(--u) * 3.7) calc(var(--u) * -0.5);
+}
+.ipc-model .ipc-front .ipc-lead {
+  --lh: 22.4;
 }
 .ipc-lead.is-last {
   margin-bottom: calc(var(--u) * 1.1);
@@ -529,15 +534,13 @@
   margin-left: calc(var(--u) * -0.2);
   text-transform: uppercase;
   align-items: center;
-  height: calc(var(--u) * 21.2);
+  padding-top: 0;
   letter-spacing: 0;
 }
 .ipc-field.is-b .ipc-lead {
+  --lh: 13.6;
   margin-top: calc(var(--u) * 2.9);
   margin-bottom: calc(var(--u) * 3.4);
-}
-.ipc-field.is-b .ipc-lead.is-nil {
-  height: calc(var(--u) * 13);
 }
 .ipc-roll {
   display: block;
@@ -631,13 +634,11 @@
   white-space: nowrap;
   margin-top: calc(var(--u) * 1.9);
 }
-/* why the figures missing are: one line under the whole row, set as the field's cause, at the small size or at its own
-   (--cs) where the small size would not hold it on the sheet (the narrower cards on the table). It never wraps: the
-   sheet keeps the height of the list under it */
-.ipc-figs > .ipc-cause {
-  grid-column: 1 / -1;
+/* the small line of a lead (why it is missing, or what it counts): one line, at the small size or at its own (--cs) where the small size would not hold it
+   on the sheet */
+.ipc-fitted {
+  height: calc(var(--fd) * 0.8);
   font-size: min(var(--fd), calc(var(--u) * var(--cs)));
-  margin-top: calc(var(--u) * 2.4);
 }
 /* the narrowest card on the table: a column is as wide as its words need, so a label never ends on the next rule */
 @container (max-width: 279.9px) {
@@ -793,14 +794,10 @@
 }
 .ipc-pin {
   display: none;
-  margin: 0 var(--px);
-  padding: calc(var(--u) * 1.9) 0 calc(var(--u) * 1.7);
-  border-top: var(--hair) solid var(--ink);
-  font: 800 var(--fq) / 1 var(--font-disp);
+  min-width: 0;
+  font: 800 min(var(--fq), calc(var(--u) * var(--cs))) / 1 var(--font-disp);
   letter-spacing: 0.02em;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 @container (min-width: 400px) {
   .ipc-pin {
@@ -904,11 +901,6 @@
 .ipc-notrun .ipc-list {
   border-top: 0;
 }
-/* the rows of a model's card stand on the imprint; the bare ink is above them */
-.ipc-model .ipc-rows,
-.ipc-model .ipc-list {
-  justify-content: flex-end;
-}
 .ipc-model .ipc-field + .ipc-list,
 .ipc-model .ipc-field + .ipc-rows {
   border-top: 0;
@@ -978,7 +970,7 @@
   padding-top: calc(var(--u) * 4.6);
 }
 .ipc-notrun .ipc-front .ipc-name {
-  height: auto;
+  height: calc(var(--u) * 24.2); /* two lines at the largest size, whatever the name */
   line-height: 0.93;
   white-space: normal;
   margin-bottom: calc(var(--u) * -0.6);
@@ -1215,57 +1207,28 @@
 .ipc[data-side="back"]:not(.is-turning) .ipc-front {
   visibility: hidden;
 }
-/* pointing at a part (the card's mark): four corner brackets around it. The print
-   around it keeps its full black. The brackets are laid around the part by the layout itself (anchor positioning): a
-   page drawn on the server shows them in place, and they follow the part as the card is laid out again (their slide
-   to another part is card/motion/key.ts's). Out into the margin by 2.2u, never nearer than 1.2u to the sheet's edge, the
-   same on both sides; 0.9u above and below (--ky), none for a row of the criteria; a part that runs edge to edge (the
-   band) is bracketed 1.5u inside its edges. */
+/* the part marked: a foil over it, the one mark of a card. A pale spectrum, laid softly: the stock takes its tints, the
+   inks only lean towards them (the band, with more of it), black type stays black; and a band of light crosses it. Both
+   slide with the pointer (--gx, --gy, written while the card answers it: motion/pose.ts). It is laid around the part by
+   the layout itself (anchor positioning): a page drawn on the server shows it in place, and it follows the part as the
+   card is laid out again. It lies 1.6u out from the part, inside the sheet, square; a row of the criteria and the band
+   are covered edge to edge. */
 .ipc .is-marked {
   anchor-name: --ipc-marked;
 }
-.ipc-key {
+.ipc-foil {
   position: absolute;
   position-anchor: --ipc-marked;
-  --ky: calc(var(--u) * 0.9);
-  left: max(calc(var(--u) * 1.2), calc(anchor(left) - var(--u) * 2.2));
-  right: calc(anchor(right) - min(calc(var(--u) * 2.2), calc(var(--u) * 98.8 - anchor(left))));
-  top: calc(anchor(top) - var(--ky));
-  bottom: calc(anchor(bottom) - var(--ky));
-  z-index: 2;
-  pointer-events: none;
-  --kc: var(--ink);
-  --kl: max(7px, calc(var(--u) * 2.4));
-  --kt: max(2px, calc(var(--u) * 0.42));
-  background:
-    linear-gradient(var(--kc), var(--kc)) 100% 0 / var(--kl) var(--kt) no-repeat,
-    linear-gradient(var(--kc), var(--kc)) 100% 0 / var(--kt) var(--kl) no-repeat,
-    linear-gradient(var(--kc), var(--kc)) 100% 100% / var(--kl) var(--kt) no-repeat,
-    linear-gradient(var(--kc), var(--kc)) 100% 100% / var(--kt) var(--kl) no-repeat,
-    linear-gradient(var(--kc), var(--kc)) 0 0 / var(--kl) var(--kt) no-repeat,
-    linear-gradient(var(--kc), var(--kc)) 0 0 / var(--kt) var(--kl) no-repeat,
-    linear-gradient(var(--kc), var(--kc)) 0 100% / var(--kl) var(--kt) no-repeat,
-    linear-gradient(var(--kc), var(--kc)) 0 100% / var(--kt) var(--kl) no-repeat;
-}
-.ipc-print:has(.ipc-cr.is-marked) > .ipc-key {
-  --ky: 0px;
-}
-.ipc-print:has(.ipc-field.is-marked) > .ipc-key {
-  --ky: calc(var(--u) * -1.5);
-  left: calc(anchor(left) + var(--u) * 1.5);
-  right: calc(anchor(right) + var(--u) * 1.5);
-}
-/* the part under the pointer (look holo): a foil over it, no brackets. A pale spectrum, laid softly: the stock takes
-   its tints, the inks only lean towards them (the band, with more of it), black type stays black; and a band of light crosses
-   it. Both slide with the pointer (--gx, --gy, written while the card answers it: motion/pose.ts). It lies 1.6u out
-   from the part, inside the sheet, square; a row of the criteria and the band are covered edge to edge. */
-.ipc-key.is-holo {
   --ky: calc(var(--u) * 0.9);
   --ha: 0.42;
   --hx: calc(50% + var(--gx, 0) * 45%);
   --hy: calc(50% + var(--gy, 0) * 45%);
   left: max(calc(var(--u) * 1.2), calc(anchor(left) - var(--u) * 1.6));
   right: max(calc(var(--u) * 1.2), calc(anchor(right) - var(--u) * 1.6));
+  top: calc(anchor(top) - var(--ky));
+  bottom: calc(anchor(bottom) - var(--ky));
+  z-index: 2;
+  pointer-events: none;
   mix-blend-mode: soft-light;
   background:
     linear-gradient(
@@ -1279,7 +1242,7 @@
     )
     var(--hx) var(--hy) / 260% 260%;
 }
-.ipc-key.is-holo:before {
+.ipc-foil:before {
   content: "";
   position: absolute;
   inset: 0;
@@ -1287,7 +1250,10 @@
     linear-gradient(105deg, rgb(255 255 255 / 0) 40%, rgb(255 255 255 / 0.7) 50%, rgb(255 255 255 / 0) 60%) var(--hx) 0
     / 300% 100%;
 }
-.ipc-print:has(.ipc-field.is-marked) > .ipc-key.is-holo {
+.ipc-print:has(.ipc-cr.is-marked) > .ipc-foil {
+  --ky: 0px;
+}
+.ipc-print:has(.ipc-field.is-marked) > .ipc-foil {
   --ky: 0px;
   --ha: 0.85;
   left: 0;

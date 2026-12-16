@@ -1,0 +1,14 @@
+expected program: build B's guest of a whole request, verifying key hash 0x0010a84d68c8c0610a48cdcc2e4c2a20bf4a1e4bfde1d0303bca4450fbeef3d3, guest file of 1609104 bytes with sha256 cfcd7e44bc340490cee9daffe626df9312637825541123dbccf5200355706052, SP1 6.10.0
+expected claim: version 3 mode 2 root R 96361072cd714a5d92d06515d21a634db86b13127fc73b3372464f015e687777 semantics intgpt2-v1 prompt 512 tokens reply 512 tokens; 4162 bytes, sha256 fd35b3ba686a1928c8b0ade4099db565e4dfbdb5649b5d118b93f498172eef0d
+expected description: GPT-2 124M's, descriptions/gpt2-124m.txt (built in), sha256 0f71adab7929bf10a3f51a5effdf0f4f54e27629003f5946b3007a0203a0e426
+not compared: the request file names the commitment H 9143b1e2bce40eb7f9b9b18b75967a080bd59d6e7ee972e6bbb3901a8d93500a (SHA-256 of the weights file), which build B's claim does not hold; that R and H are of one file is checked outside the proof
+proof file: 1276795 bytes, sha256 fdd076093a5475ff42f2de6d3ec9e0afde9b79caa3f5f0c09a270dd911e3e492
+check: a compressed proof for SP1 circuit version v6.1.0
+check: the hash of the verifying key is the one of the expected program
+check: the exit code of the run is 0
+check: the public values in the file, 4226 bytes, have the SHA-256 that the proof commits to
+check: SP1's verifier for compressed proofs accepts the proof, for that key and those values
+check: the public values begin with the expected claim, 4162 bytes
+check: then 32 bytes, the request's root C; reported, not required: C 7ccd06205e612774ff8575688e8b484fdfedfc57218f6656d286077786ee9931
+check: then 32 bytes, the SHA-256 of the expected description, 0f71adab7929bf10a3f51a5effdf0f4f54e27629003f5946b3007a0203a0e426, and nothing else
+VERIFIED

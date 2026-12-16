@@ -10,6 +10,11 @@ import type { Size } from './types';
 export const line = (t: string, weight: number, track: number): number =>
   em(t.toUpperCase(), weight) + t.length * track;
 
+/* a line of small type (card.css .ipc-lab) set on `room`: the size at which it fills it, taken down to a hundredth */
+export const fill = (t: string, room: number): number => Math.floor((room / line(t, 800, 0.035)) * 100) / 100;
+/* the print's width, less a margin for another engine's widths */
+export const SHEET = 87;
+
 /* a name on one line at `max` if it fits the room, a little smaller if it nearly does, else on two lines at `two` */
 export type NameFit = { ns: number; long: boolean };
 export function nameSize(name: string, max: number, room: number, two: number): NameFit {

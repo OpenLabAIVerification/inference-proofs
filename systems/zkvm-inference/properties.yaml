@@ -1,53 +1,102 @@
 # Statement facts of zkvm-inference's glyph (STANDARD.md §8.1), copied from darshankabariya/zkvm-inference at the
-# pin for the configuration the row runs (claim.yaml, `intgpt2-verify`). No state is typed. Every quote
-# was checked against the pin by program on 2026-12-03 (AUDIT.md).
+# pin for the configuration the row runs (claim.yaml: build B, `tensor-model-verify`). No state is typed. Every
+# quote was checked against the pin by program on 2026-12-15: each is a substring of the lines its link names,
+# joined with spaces (AUDIT.md, "What changed since the audit").
 schema: "properties/2"
 system: "zkvm-inference"
 configuration: "gpt2-greedy"
-upstream: {repo: "darshankabariya/zkvm-inference", commit: "b428baf966918c88d967ab99ba1d1b359343deef"}
-read: "2026-12-02"
+upstream: {repo: "darshankabariya/zkvm-inference", commit: "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"}
+read: "2026-12-15"
 # STANDARD.md §1.4 reason 2: one sentence states both the committed model's computation and greedy decoding.
 level_statement:
-  sources_read: ["INTEGRATION.md", "specs/SPEC-0001-claim.md"]
+  sources_read: ["README.md", "specs/SPEC-0001-claim.md"]
   accept_is_model_reply:
     value: true
     quotes:
-      - text: "A verified proof says: **the integer model whose weights file has this SHA-256, run on this prompt, gives this reply under greedy decoding**, each reply token being the top token of the logits before it"
-        url: "https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L14-L15"
+      - text: "A proof states that the integer model whose weights file has the root `R`, given this prompt, gives this greedy reply, computed as the model's description says."
+        url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L18-L19"
       - text: "Every reply token is checked. An end-of-sequence token does not shorten the statement"
-        url: "https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/specs/SPEC-0001-claim.md#L34"
+        url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/specs/SPEC-0001-claim.md#L36"
 verifiers:
   run:
-    value: "intgpt2-verify"
-    described: "the publisher's verifier command"
-    quotes: [{text: "crates/verifier/target/release/intgpt2-verify --proof FILE --request FILE --commitment HEX", url: "https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/crates/README.md#L401"}]
-  stated: {value: null, quotes: []}
+    value: "tensor-model-verify"
+    described: "the publisher's verifier command of build B"
+    quotes: [{text: "crates/tensor-model-verifier/target/release/tensor-model-verify --proof full.sp1 --request request.txt --root <the published R>", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/INTEGRATION.md#L107"}]
+  stated:
+    value: "crates/tensor-model-verifier"
+    described: "build B's verifier, as SECURITY.md names it in the section that states the bound"
+    quotes: [{text: "The verifier is `crates/tensor-model-verifier`, which embeds SP1 6.10.0's verifier; it needs no weights and no GPU.", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L11-L12"}]
 number_format:
   weights:
     value: "integer"
-    quotes: [{text: "Each row of a float matrix is divided by its own scale, the largest magnitude of the row over 127, and rounded to int8.", url: "https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/specs/SPEC-0003-integer-gpt2.md#L389-L390"}]
+    quotes: [{text: "Each row of a float matrix is divided by its own scale, the largest magnitude of the row over 127, and rounded to int8.", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/specs/SPEC-0003-integer-gpt2.md#L389-L390"}]
   activations:
     value: "integer"
-    quotes: [{text: "`no_std`, no floating point;", url: "https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/specs/SPEC-0003-integer-gpt2.md#L38"}]
+    quotes: [{text: "`no_std`, no floating point;", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/specs/SPEC-0003-integer-gpt2.md#L38"}]
     note: "the integer forward pass (crates/model) has no floating point; activations are integers with shifts (SPEC-0003 §4)"
 petals:
   unforgeable:
-    sources_read: ["README.md", "INTEGRATION.md", "specs/SPEC-0001-claim.md", "specs/SPEC-0002-checked-matmul.md"]
+    sources_read: ["README.md", "SECURITY.md", "INTEGRATION.md", "plan/DECISIONS.md", "crates/tensor-model-verifier/program.txt", "research/soundness-terms-build-b.md"]
+    # D-026, taken by the maintainer on 14 Dec 2026 (plan/DECISIONS.md L509-L511), quoted in SECURITY.md
+    # L36-L45. Each value below is in its words.
     bound:
       stated:
+        value: true
+        quotes:
+          - text: "a classical prover that makes at most Q calls to the hash functions is accepted while the statement's relations or lookups do not hold for the claim, `R` and `C` with probability at most Q x 2^-100.25 + Q^2 x 2^-247.9 + e_SP1, where e_SP1 is SP1's part as SP1 6.10.0's code states it, Q x 2^-100 for its queries (with it, Q x 2^-99.12) and no figure for its other rounds"
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L38-L41"
+          - text: "Taken by the maintainer on 14 Dec 2026, as drafted on 13 Dec 2026 (P-12)."
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/plan/DECISIONS.md#L511"
+      expression:
+        value: "Q x 2^-100.25 + Q^2 x 2^-247.9 + e_SP1"
+        quotes: [{text: "Q x 2^-100.25 + Q^2 x 2^-247.9 + e_SP1, where e_SP1 is SP1's part as SP1 6.10.0's code states it, Q x 2^-100 for its queries (with it, Q x 2^-99.12) and no figure for its other rounds", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L40-L41"}]
+        note: "terms are the stated exponents, each rounded down to an integer: Q x 2^-100.25 is 100, Q^2 x 2^-247.9 is 247, and e_SP1's one stated figure, Q x 2^-100 for SP1's queries, is 100. SP1's other rounds have no figure, so no term stands for them. The publisher's own sum of the two Q-linear terms, Q x 2^-99.12, is a sum of terms, not a term of the expression."
+      terms: [100, 247, 100]
+      after:
+        value: "at most Q calls to the hash functions"
+        quotes: [{text: "a classical prover that makes at most Q calls to the hash functions", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L38"}]
+      basis:
+        value: "conjectured"
+        quotes:
+          - text: "conjectured, on the two hash functions taken as ideal and the proximity of Reed-Solomon codes, above, and on build B's protocol, as composed, having these terms and no others, which is not established in writing"
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L41-L43"
+      unit:
+        value: "proof"
+        quotes: [{text: "one proof of one request of 512 + 512 tokens of GPT-2 124M, Gemma 3 270M or Llama 3.2 1B", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L37-L38"}]
+      batch:
+        value: "not_said"
+        quotes: [{text: "It checks one request: build B's guest takes a batch of one.", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/INTEGRATION.md#L112-L113"}]
+        note: "no bound is stated for members of a batch, and build B proves none: one request a proof, as the row runs it (batch size 1)"
+      adversary:
+        value: "any_prover"
+        quotes:
+          - text: "by any classical prover that makes at most Q calls to the hash functions"
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/plan/DECISIONS.md#L516"
+          - text: "A quantum prover is not treated."
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L45"
+        note: "the bound is stated against any classical prover, limited only by its calls to the hash functions, with no hardware or third-party condition; a quantum prover is not treated (SECURITY.md L45)"
+      parameters:
+        value: "row"
+        quotes:
+          - text: "For the program recorded at milestone M33 (not M30's, whose proofs milestone M32 made) and one proof of one request of 512 + 512 tokens of GPT-2 124M"
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L36-L37"
+          - text: "since milestone M33 (13 Dec 2026) with the whole request's"
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/crates/tensor-model-verifier/program.txt#L4"
+        note: "the row proves GPT-2 124M's requests of 512 + 512 tokens with the program program.txt records at the pin, M33's, in SP1 6.10.0, the version the bound's SP1 part is stated for"
+      conditions_shown:
         value: false
-        quotes: [{text: "**Research code: two models proved end to end; no security claim yet.**", url: "https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/README.md#L8"}]
-      expression: {value: null, quotes: []}
-      terms: []
-      basis: {value: "not_said", quotes: []}
-      unit: {value: "not_said", quotes: []}
-      batch: {value: "not_said", quotes: []}
-      adversary: {value: "not_said", quotes: []}
-      parameters: {value: "not_said", quotes: []}
-      conditions_shown: {value: false, quotes: []}
-      program: {value: "not_stated", quotes: []}
+        quotes: [{text: "assuming the statement's design, a valid weights file and the reader's comparisons, above", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L43-L44"}]
+        plain: "The bound assumes the statement's design (that its relations and lookups hold only for the integer model's computation), a valid weights file behind R, and the reader's comparisons. No record shows the first for the row's files; `tensor model-root` checks the weights file against the description, and the verifier compares R, the prompt, the reply and the description."
+      program:
+        value: "stated"
+        quotes:
+          - text: "The verifier is `crates/tensor-model-verifier`, which embeds SP1 6.10.0's verifier"
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L11"
+          - text: "the verifier accepts while the statement's relations or lookups do not hold for the claim, `R` and `C`"
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/plan/DECISIONS.md#L516-L517"
+        note: "read as: the bound is stated for proofs that build B's verifier accepts, and SECURITY.md names that verifier `crates/tensor-model-verifier`, whose command `tensor-model-verify` the row runs (INTEGRATION.md L106-L107); no one sentence says the bound is for `tensor-model-verify`"
   machine_checked:
-    sources_read: ["README.md", "INTEGRATION.md", "specs/SPEC-0001-claim.md", "specs/SPEC-0002-checked-matmul.md"]
+    sources_read: ["README.md", "SECURITY.md", "INTEGRATION.md", "specs/SPEC-0001-claim.md"]
     formal:
       reach: {value: "not_stated", quotes: []}
       tool: {value: null, quotes: []}
@@ -77,25 +126,33 @@ petals:
     hiding:
       stated:
         value: false
-        quotes: [{text: "anything hidden: there is no zero knowledge. The verifier never sees the weights, but the proof was not built to hide them", url: "https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L24"}]
+        quotes: [{text: "**Anything hidden.** The verifier never sees the weights, but the proof is not built to hide them.", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L35"}]
       verifier_gets_weights:
         value: false
-        quotes: [{text: "The verifier never sees the weights", url: "https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/INTEGRATION.md#L24"}]
+        quotes: [{text: "The verifier never sees the weights", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/README.md#L35"}]
       proof: {value: "none", quotes: []}
       programs: {value: "not_stated", quotes: []}
       visible_listed: {value: false, quotes: []}
       visible: []
   no_trusted_party:
-    sources_read: ["README.md", "INTEGRATION.md", "specs/SPEC-0001-claim.md", "specs/SPEC-0002-checked-matmul.md"]
+    sources_read: ["README.md", "SECURITY.md", "INTEGRATION.md"]
     trust:
-      rests_on: {value: "not_stated", quotes: []}
+      rests_on:
+        value: "transparent"
+        quotes:
+          - text: "**Build B is transparent: no setup produced a secret, and anyone with a proof file and the verifier can check a proof.**"
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L10-L11"
+          - text: "Besides the code being correct, a proof rests on cryptography alone:"
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L14"
+          - text: "**No trusted setup.** No key or parameter was made by anyone in secret."
+            url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L21"
       publicly_checkable:
         value: true
-        quotes: [{text: "Anyone can check it in under a second, without the weights or a GPU, once the verifier is built.", url: "https://github.com/darshankabariya/zkvm-inference/blob/b428baf966918c88d967ab99ba1d1b359343deef/README.md#L42"}]
-# STANDARD.md §4.4: the system page's Statement block. intgpt2-verify takes the claimed reply in a request file the
-# adapter writes from the harness record; the commitment is the harness's record of `commit`.
+        quotes: [{text: "anyone with a proof file and the verifier can check a proof.", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L10-L11"}]
+# STANDARD.md §4.4: the system page's Statement block. tensor-model-verify takes the claimed reply in a request file
+# the adapter writes from the harness record; R is the harness's record of `commit`.
 verifier_inputs:
-  program: "intgpt2-verify"
+  program: "tensor-model-verify"
   reply: "record"
   commit_record: ["assumptions.2"]
   request: ["coverage.tokens_covered"]

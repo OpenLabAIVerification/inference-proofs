@@ -127,14 +127,8 @@ body {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.shr-id {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 14px;
-}
 .shr-st {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 22px;
@@ -169,7 +163,6 @@ body {
   display: flex;
   align-items: center;
   gap: 0.36em;
-  margin: -0.28em 0;
 }
 .shr-rank b {
   display: grid;
@@ -207,13 +200,13 @@ body {
   box-shadow:
     inset 0 8px 0 var(--m),
     inset 0 -8px 0 var(--m);
-  padding-top: 34px;
-  padding-bottom: 36px;
 }
 .shr-lead {
   display: flex;
   align-items: baseline;
-  height: 0.8em;
+  /* the largest numeral's box, a smaller one at its foot */
+  height: calc(var(--lead) * 0.8);
+  padding-top: calc(var(--lead) * 0.8 - 0.8em);
   margin-left: -0.04em;
   font: 900 var(--ls) / 0.8 var(--disp);
   letter-spacing: -0.012em;
@@ -281,15 +274,6 @@ body {
 .shr-fig .shr-lab {
   margin-top: 11px;
 }
-/* why the figures missing are: under the row, on one line where the small size holds it */
-.shr-cause {
-  grid-column: 1 / -1;
-  margin-top: 12px;
-  font-size: var(--cs);
-  line-height: 1.02;
-  white-space: normal;
-}
-
 /* ---- the criteria: a name, its grade, a cell of the colour bar ---- */
 .shr-crit {
   flex: 1;

@@ -16,7 +16,7 @@ function Told({ told }: { told: NotRunBackView['told'] }) {
     return (
       <>
         <span className={c.density === 'plain' ? 'ipc-fact' : `ipc-fact is-${c.density}`}>{c.words}</span>
-        {c.at ? <span className="ipc-src">{`Source: ${c.at}`}</span> : null}
+        <span className="ipc-src">{c.at ? `Source: ${c.at}` : '\u00a0'}</span>
       </>
     );
   }
