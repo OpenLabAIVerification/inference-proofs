@@ -54,16 +54,16 @@ petals:
     bound:
       stated:
         value: true
-        quotes: [{text: "stwo's own conjectured-soundness accounting is security_bits = pow_bits + log_blowup_factor * n_queries so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly 100 FRI queries and no grinding.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"}]
+        quotes: [{text: "stwo's own conjectured-soundness accounting is // security_bits = pow_bits + log_blowup_factor * n_queries // so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly // 100 FRI queries and no grinding.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"}]
       expression:
         value: "100 conjectured bits"
-        quotes: [{text: "stwo's own conjectured-soundness accounting is security_bits = pow_bits + log_blowup_factor * n_queries so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly 100 FRI queries and no grinding.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"}]
+        quotes: [{text: "stwo's own conjectured-soundness accounting is // security_bits = pow_bits + log_blowup_factor * n_queries // so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly // 100 FRI queries and no grinding.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"}]
       terms: [100]
       basis:
         value: "conjectured"
         named: "stwo"
         described: "a proof library"
-        quotes: [{text: "stwo's own conjectured-soundness accounting is security_bits = pow_bits + log_blowup_factor * n_queries so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly 100 FRI queries and no grinding.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"}]
+        quotes: [{text: "stwo's own conjectured-soundness accounting is // security_bits = pow_bits + log_blowup_factor * n_queries // so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly // 100 FRI queries and no grinding.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"}]
       unit:
         value: "part"
         named: "segment"
@@ -100,7 +100,7 @@ petals:
           prover_run: {value: "not_stated", quotes: []}
           bound:
             value: "100 conjectured bits"
-            quotes: [{text: "stwo's own conjectured-soundness accounting is security_bits = pow_bits + log_blowup_factor * n_queries so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly 100 FRI queries and no grinding.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"}]
+            quotes: [{text: "stwo's own conjectured-soundness accounting is // security_bits = pow_bits + log_blowup_factor * n_queries // so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly // 100 FRI queries and no grinding.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"}]
         zero_knowledge:
           protocol: {value: "not_stated", quotes: []}
           verifier_run: {value: "not_stated", quotes: []}
@@ -126,11 +126,11 @@ petals:
       rests_on:
         value: "transparent"
         quotes:
-          - {text: "stwo's own conjectured-soundness accounting is security_bits = pow_bits + log_blowup_factor * n_queries so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly 100 FRI queries and no grinding.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"}
+          - {text: "stwo's own conjectured-soundness accounting is // security_bits = pow_bits + log_blowup_factor * n_queries // so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly // 100 FRI queries and no grinding.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"}
           - {text: "The preprocessed trace is two committed trees (a shape tree whose root the verifier derives from the public parameters, and a model tree whose root is compared with the published model commitment).", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/README.md#L117-L119"}
           - {text: "They are committed as a tree of their own, and what says they are the columns the public parameters give is that the verifier **builds that tree itself** and compares its root with the root the statement declares.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/docs/statement.md#L127-L129"}
           - {text: "`security` (the FRI parameters and the hash)", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/README.md#L324"}
-          - {text: "`Fixed` — produced at setup, trusted by the verifier: the shape and gadget parameters that determine every column size and selector, the security config, the tree column sizes, and the **pinned preprocessed root** (every table, selector, weight and scale column lives in tree 0, and B4 §3 / B5 / B6 all showed a corrupted table is invisible to everything else).", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/compose.rs#L7-L11"}
+          - {text: "`Fixed` — produced at setup, trusted by the verifier: the shape and gadget //! parameters that determine every column size and selector, the security //! config, the tree column sizes, and the **pinned preprocessed root** (every //! table, selector, weight and scale column lives in tree 0, and B4 §3 / B5 / //! B6 all showed a corrupted table is invisible to everything else).", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/compose.rs#L7-L11"}
         note: "Applying the same rule used for FlashProve, we read a petal as transparent when the quoted passages specify what soundness rests on and none of it involves a secret setup (§4.4, amended 2026-11-15). SASH bases soundness on stwo's conjectured FRI accounting (util.rs L9-L12) and two setup trees: a public shape tree the verifier rebuilds itself and a model tree checked against the published commitment (prover/README.md L117-L119, docs/statement.md L127-L129). The Fixed values described as trusted by the verifier are those public parameters and roots (compose.rs L7-L11). Because no sentence explicitly states that no setup secret exists, we grade this petal as Mostly met at most, just like FlashProve."
         plain: "SASH bases soundness on stwo's conjectured FRI estimate (see Integrity). Setup commits two trees: a shape tree whose root the verifier recomputes from public parameters, and a model tree whose root is checked against the published model commitment. The code labels certain setup values `Fixed` (\"produced at setup, trusted by the verifier\"), listing the model shape, circuit settings, security config, tree column sizes, and the pinned root of the table/weight/scale tree. We read \"trusted\" here as meaning the verifier takes those public inputs as given; they are parameters and roots rather than secrets."
       publicly_checkable:
