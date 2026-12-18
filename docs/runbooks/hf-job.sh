@@ -30,6 +30,10 @@
 #   hf-job.sh controls SYSTEM RUN_PATH ID[,ID...]
 #                                            probe and install, then one part of that suite
 #   hf-job.sh merge SYSTEM RUN_PATH          the harness only, then controls.json from the parts
+#   hf-job.sh publish SYSTEM RUN_PATH        the harness only, then the stored run's proofs and
+#                                            verifier files into the public dataset
+#                                            IPROOFS_PUBLISH_REPO, and its published.json
+#                                            beside its manifest (STANDARD.md §5.1), once
 #   hf-job.sh fidelity RUNG                  Level 1: the rung's reference, controls and KL in the
 #                                            ref-fidelity image (STANDARD.md §7.1, docs/runbooks/level-1.md)
 #
@@ -683,6 +687,34 @@ case "$MODE" in
       exit 2
     fi
     ;;
+  publish)  # STANDARD.md §5.1: a stored run's bytes, found by content, into the public dataset
+    if [ $# -ne 2 ]; then
+      log "usage: hf-job.sh publish SYSTEM RUN_PATH"
+      exit 2
+    fi
+    CSYSTEM=$1 RUN_PATH=${2%/}
+    case "$RUN_PATH" in
+      runs/*/dev-results/*/"$CSYSTEM"/*) ;;
+      *) log "RUN_PATH must be runs/<folder>/dev-results/<release>/$CSYSTEM/<run id>"; exit 2 ;;
+    esac
+    STORED="$IPROOFS_UPLOAD_DIR/$RUN_PATH"
+    if [ ! -f "$IPROOFS_UPLOAD_DIR/${RUN_PATH%%/dev-results/*}/upload.done" ]; then
+      log "the upload of ${RUN_PATH%%/dev-results/*} did not finish (no upload.done)"
+      exit 2
+    fi
+    if [ ! -f "$STORED/run.json" ] || [ ! -f "$STORED/manifest.json" ]; then
+      log "no stored run at $RUN_PATH (run.json and manifest.json)"
+      exit 2
+    fi
+    if [ -e "$STORED/published.json" ]; then
+      log "$RUN_PATH already has published.json: a run is published once"
+      exit 2
+    fi
+    if [ -z "${IPROOFS_PUBLISH_REPO:-}" ] || [ -z "${HF_TOKEN:-}" ]; then
+      log "publish needs IPROOFS_PUBLISH_REPO (ORG/NAME) and HF_TOKEN, allowed to write to it"
+      exit 2
+    fi
+    ;;
   reverify)  # STANDARD.md §6.4: every proof of a kept run verified again on a host with no GPU
     if [ $# -ne 2 ] && [ $# -ne 3 ]; then
       log "usage: hf-job.sh reverify SYSTEM RUN_PATH [PROOF_ID]"
@@ -766,6 +798,41 @@ if ! command -v uv >/dev/null; then
     exit 3
   fi
   export PATH="$UV_DIR:$PATH"
+fi
+
+if [ "$MODE" = publish ]; then
+  # no probe, GPU or self-test: the bytes are read from the bucket and sent to the dataset
+  log "install the harness"
+  if ! uv sync --frozen --no-dev --extra fetch; then
+    log "uv sync failed; stopping"
+    exit 3
+  fi
+  LOCAL="$WORK/stored/$(basename "$RUN_PATH")"
+  mkdir -p "$LOCAL" "$OUT/published"
+  cp "$STORED/run.json" "$STORED/manifest.json" "$LOCAL/"
+  folder="${RUN_PATH%%/dev-results/*}"
+  # where a job leaves proof bytes: io/ and the commitment store of a kept run, the archives of
+  # the rest, and the verifier files each verify call was given (verify/<proof id>/verifier/);
+  # the publisher takes only what the manifest records, by content
+  sources=()
+  for src in "$STORED/io/proofs" "$STORED/commitment/verifier" "$STORED/verify" \
+    "$IPROOFS_UPLOAD_DIR/$folder/dev-results/.archive"; do
+    [ -d "$src" ] && sources+=("$src")
+  done
+  if [ "${#sources[@]}" -eq 0 ]; then  # the record then lists every proof as not kept
+    log "no proof bytes kept for $RUN_PATH"
+    sources=("$LOCAL")
+  fi
+  log "publish $RUN_PATH to $IPROOFS_PUBLISH_REPO from ${sources[*]}"
+  "$PY" docs/runbooks/publish-proofs.py "$LOCAL" --repo "$IPROOFS_PUBLISH_REPO" \
+    --path "$folder/$CSYSTEM/$(basename "$RUN_PATH")" --from "${sources[@]}"
+  rc=$?
+  log "publish exit $rc"
+  [ "$rc" -eq 0 ] || exit "$rc"
+  cp "$LOCAL/published.json" "$OUT/published/"
+  cp "$LOCAL/published.json" "$STORED/published.json"
+  log "published.json written to $RUN_PATH (iproofs results import --add-to takes it)"
+  exit 0
 fi
 
 if [ "$MODE" = seed ] || [ "$MODE" = merge ]; then

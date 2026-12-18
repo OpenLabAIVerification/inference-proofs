@@ -1,0 +1,37 @@
+{
+  "not_kept": [],
+  "path": "runs/20261204T004924Z-zkvm-l1-s1/zkvm-inference/2026-12-04-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "proofs": [
+    {
+      "digest": "sha256:70deb5af95191034567e21d7d1fe0188176820083c1cf014a8b7c85c083e7b0e",
+      "proof_id": "req-0"
+    },
+    {
+      "digest": "sha256:2d2cf799c18c70e46b1bff6772c375fcc1c56ded26a76e061d1a304ce8563dcb",
+      "proof_id": "req-1"
+    },
+    {
+      "digest": "sha256:f13ecf277b2a9dfc322beb0bc019a04b0cbfd15981a7f2206a83c5ebeb51b298",
+      "proof_id": "req-2"
+    },
+    {
+      "digest": "sha256:4890ca12c4b7e3808dfefcf5049adb1e3de9a0e57a215ae65fc941e3114ddc27",
+      "proof_id": "req-3"
+    },
+    {
+      "digest": "sha256:ab0480c3645784e071ad6bed752dba4de787056a4dfb8fabdcea9a9f513b5626",
+      "proof_id": "req-4"
+    }
+  ],
+  "repository": "https://huggingface.co/datasets/ai-verification-observatory/proofs",
+  "revision": "2d018d957b747733e34e4011d3d5474fb3b11e15",
+  "run_id": "2026-12-04-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "run_manifest_digest": "sha256:52cc4faccaed28ed6c56660b86f07df9ade8d27a6a82282fcf26ed44a3c44054",
+  "schema": "published/1",
+  "verifier_files": [
+    {
+      "digest": "sha256:c4e908050f0138d2a05e55b84103cf7a748cff17eb154fe6bb9c9ef6488e0940",
+      "name": "commitment.txt"
+    }
+  ]
+}

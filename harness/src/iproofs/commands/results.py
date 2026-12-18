@@ -16,12 +16,19 @@ it, and:
 - then rewrites the digests the controls and reverify records hold of the files that changed
   (`run_manifest_digest` of manifest.json, `seed_record_digest` of controls-seed.json), so a
   record made against the job's manifest names the imported one;
+- writes the new id in the publication record's `run_id` field only: its `path` is a folder of
+  the public dataset, named when it was published, and stays as it is (STANDARD.md §5.1);
 - moves run.json's metric and adapter-phase citations (`source.ref`, `source.inputs`) from the
   job's results root (`/tmp/iproofs/out/dev-results/`) to `results/`. Values are unchanged; gate
   G4 recomputes each derived one from them. Command lines and verify traces keep the job's paths.
 
 digests.txt is copied as written: it names no run id, and its log digests are of the streams
 before redaction, not of the files.
+
+A prover's level session that holds proofs enters results/ with its publication record
+(`published.json`, STANDARD.md §5.1), which lists any proof whose bytes were not kept: the
+import takes it with the run, or `--add-to` once it is written, and `iproofs validate` (G2
+PUBLISHED) refuses a session in results/ without one.
 """
 
 import argparse
@@ -40,6 +47,7 @@ RAW_DIRS = ("raw", "controls-raw")  # upstream's raw output (STANDARD.md §4.3)
 RAW_IN_GIT_BYTES = 1 << 20  # §12: a larger raw file stays outside git, by its digest
 JOB_ROOT = "/tmp/iproofs/out/dev-results/"
 TEXT = (".json", ".jsonl", ".txt", ".log", ".stderr", ".stdout")
+PUBLISHED = "published.json"  # iproofs.published.PUBLISHED, without importing the harness here
 
 
 def register(sub: "argparse._SubParsersAction[argparse.ArgumentParser]", command: Command) -> None:
@@ -174,7 +182,7 @@ def import_run(source: Path, results: Path, release: str) -> Path:
     shutil.copytree(source, target, ignore=lambda d, names: [
         n for n in names if left_out(source, Path(d) / n)])  # fmt: skip
     files = sorted(p for p in target.rglob("*") if p.is_file())
-    rewrite_id(files, old, new)
+    retarget(files, old, new)
     resync_digests(source, target, files)
     from iproofs.serialize import write_json  # noqa: PLC0415
 
@@ -186,7 +194,7 @@ def import_run(source: Path, results: Path, release: str) -> Path:
 
 
 ADDED_LATER = ("controls.json", "controls-seed.json", "controls-parts", "controls-raw",
-               CONTROLS_P1, "reverify")  # fmt: skip
+               CONTROLS_P1, "reverify", PUBLISHED)  # fmt: skip
 
 
 def add_records(source: Path, target: Path) -> list[Path]:
@@ -212,9 +220,23 @@ def add_records(source: Path, target: Path) -> list[Path]:
             shutil.copyfile(src, dst)
         added.append(dst)
     files = [p for dst in added for p in ([dst] if dst.is_file() else sorted(dst.rglob("*")))]
-    rewrite_id(files, old, new)
+    retarget(files, old, new)
     resync_digests(source, target, files)
     return added
+
+
+def retarget(files: list[Path], old: str, new: str) -> None:
+    """The id rewrite of an import: every text file but the publication record, whose
+    `run_id` field alone names the imported run (its dataset `path` keeps the job's id)."""
+    rewrite_id([p for p in files if p.name != PUBLISHED], old, new)
+    from iproofs.serialize import write_json  # noqa: PLC0415
+
+    for path in files:
+        if path.name == PUBLISHED and path.is_file():
+            doc = json.loads(path.read_text())
+            if doc.get("run_id") == old:
+                doc["run_id"] = new
+                write_json(path, doc)
 
 
 def results_import(args: argparse.Namespace) -> int:

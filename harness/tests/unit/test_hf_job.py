@@ -427,6 +427,9 @@ def stored(bucket: Path, *, done: bool = True, kept: bool = True, seed: bool = T
         ("seed", ["sash"], {}, "usage: hf-job.sh seed SYSTEM RUN_PATH"),
         ("seed", ["sash", RUN_PATH], {}, "already has controls-seed.json"),
         ("merge", ["sash", RUN_PATH], {"seed": False}, "no part can have run"),
+        ("publish", ["sash"], {}, "usage: hf-job.sh publish SYSTEM RUN_PATH"),
+        ("publish", ["sash", RUN_PATH], {"done": False}, "did not finish (no upload.done)"),
+        ("publish", ["sash", RUN_PATH], {}, "publish needs IPROOFS_PUBLISH_REPO"),
     ],
 )
 def test_stored_run_modes_refuse_before_the_probe(
@@ -457,6 +460,19 @@ def test_a_controlled_run_is_never_controlled_again(tmp_path: Path) -> None:
                    IPROOFS_UPLOAD_DIR=str(bucket))  # fmt: skip
         assert done.returncode == 2
         assert "already has controls.json" in log_of(repo, "upload:")
+
+
+def test_a_published_run_is_never_published_again(tmp_path: Path) -> None:
+    repo, head = checkout(tmp_path)
+    bucket = tmp_path / "bucket"
+    (stored(bucket) / "published.json").write_text("{}")
+    done = job(repo, "publish", "sash", RUN_PATH, IPROOFS_COMMIT=head,
+               IPROOFS_UPLOAD_DIR=str(bucket), IPROOFS_PUBLISH_REPO="o/p",
+               HF_TOKEN="hf_secret_x")  # fmt: skip
+    assert done.returncode == 2
+    log = log_of(repo, "upload:")
+    assert "already has published.json" in log
+    assert "install the harness" not in log
 
 
 def test_controls_part_and_logs_are_uploaded(tmp_path: Path) -> None:

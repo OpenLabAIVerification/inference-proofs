@@ -1,0 +1,41 @@
+{
+  "not_kept": [],
+  "path": "runs/20261112T174156Z-l1-sash-s3/sash/2026-11-12-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1",
+  "proofs": [
+    {
+      "digest": "sha256:0080cd69d1929bfd3042532aa13c829fc5ec66fad101cc1d3e475878059ae31f",
+      "proof_id": "req-0"
+    },
+    {
+      "digest": "sha256:60619100e813fd5eb3f7e7493a2c26b5828fb6e1abaa8ec0297d808706fa2d56",
+      "proof_id": "req-1"
+    },
+    {
+      "digest": "sha256:cbee0da8016bf0c06ceb6b7b5d7e9dbb5746a650342520c42af2f10b3d11defc",
+      "proof_id": "req-2"
+    },
+    {
+      "digest": "sha256:0f1bae9db8838ea7f3cdecb22582a832735bd05899aab0e5db45fbf7b7a09920",
+      "proof_id": "req-3"
+    },
+    {
+      "digest": "sha256:806102912789a4174f96a14723c725d559027387faabc1370513aa6243e75361",
+      "proof_id": "req-4"
+    }
+  ],
+  "repository": "https://huggingface.co/datasets/ai-verification-observatory/proofs",
+  "revision": "4a3d5704154cc0e77d923ee67bc00c462c56efec",
+  "run_id": "2026-11-12-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3",
+  "run_manifest_digest": "sha256:ac55eb0d8b32f6c5ec4b934de46858e605f8bcc26111c34abf6609171350a3fd",
+  "schema": "published/1",
+  "verifier_files": [
+    {
+      "digest": "sha256:46cb0705dde8f6f25112620d6cfa7113fc5682a154ca1a23c7d588339c64294d",
+      "name": "model-roots.json"
+    },
+    {
+      "digest": "sha256:3fba8d2401ba43705c8989865ebcb21a70b4a5c25ee92cdc42c31cdd79f8de14",
+      "name": "grid.json"
+    }
+  ]
+}

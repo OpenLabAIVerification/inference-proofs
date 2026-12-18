@@ -97,8 +97,16 @@ uv run iproofs results import <later job's run> --release <release> --add-to res
 
 A run enters `results/` only by a results pull request. `--add-to` adds a stored run's later records (`controls.json`, `reverify/`) to the run already imported, once each.
 
+## Publishing a run's proofs (STANDARD.md §5.1)
+
+Every level session's proofs and its commitment's verifier files go to the project's public dataset, and its `published.json` comes back beside its manifest; `iproofs validate` (G2 `PUBLISHED`) refuses a level session in `results/` with proofs and no `published.json`. The dataset lives under the project's own organization, the one namespace a record may name: never a personal account (AGENTS.md rule 7).
+
+- **Once:** a token that can write to the public dataset, in the secrets file (`HF_TOKEN`), and the dataset's id, `ORG/NAME`, for `IPROOFS_PUBLISH_REPO`. The first publish creates the dataset, public, with [`proofs-dataset.md`](proofs-dataset.md) as its card.
+- **Per stored run, on a CPU flavor:** `hf-job.sh publish SYSTEM RUN_PATH`, with the bucket mounted (`IPROOFS_UPLOAD_DIR`) and `-e IPROOFS_PUBLISH_REPO=ORG/NAME`. It reads the run's `io/proofs`, `commitment/verifier` and `verify/` and its job's `.archive/`, sends what the manifest records (found by content, never a prover file) to `runs/<job folder>/<system>/<run id>`, checks every file at the new revision against the manifest's sha256, and writes `published.json` beside the stored run. Then `iproofs results import JOB_RUN --add-to results/<release>/<system>/<run id>` takes it into an imported run, or the import takes it with the run.
+- **From this machine:** `uv run --extra fetch python docs/runbooks/publish-proofs.py RUN_DIR --repo ORG/NAME --path FOLDER --from SOURCE...` does the same for a run whose bytes are on this disk (add `--dry-run` to see what it finds first). A proof no source holds is listed in the record's `not_kept`; a run whose bytes were all lost still gets its record.
+
 ## What never to post
 
 - **Tokens:** never in command lines, tracked files, issues or logs. `HF_TOKEN` stays in `~/.config/iproofs/hf-job.secrets` and reaches the job encrypted through `--secrets-file`.
 - **Job ids and account identifiers:** never in the repository (AGENTS.md rule 7), and no link to a job's page, which embeds the namespace and job id. A run's `manifest.json` and public sources alone suffice to reproduce it. The probe and machine record omit host names, addresses and serials, but read them before pasting an excerpt into an issue.
-- **Weights and proofs:** never in the repository (AGENTS.md rule 8).
+- **Weights and proofs:** never in the repository (AGENTS.md rule 8). Proof bytes go to the public dataset only (§Publishing a run's proofs), and a prover's files never leave the bucket.

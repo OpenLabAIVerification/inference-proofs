@@ -177,6 +177,7 @@ Not measured, and not printed: prompt side and reply side, a steady-state multip
 - No run is excluded after the fact for a reason that leaves the proof unchanged (claim card, README, harness commit). A dirty tree or a failed self-test is refused at launch.
 - A deliberate refusal by the system's own code of a request's input (quoted from its logs, with the upstream source line) fails RUN at once: fixed prompts and greedy replies would repeat it. It is recorded in `results/<release>/<system>/refusals/slot-<k>.json` and applies only at its upstream commit.
 - Proofs of every counted session are kept (outside git by digest when large) so any verdict can be repeated (§6.4). Prover state is kept only where it holds no secret.
+- A level session keeps every proof it released and its commitment's verifier files, never the prover's. They are published to the project's public dataset, and `published.json` (`published/1`) beside the run's manifest names the dataset, its revision and folder, and every proof whose bytes were not kept. Why: a digest checks only bytes someone holds.
 
 ### 5.2 Records
 
@@ -456,6 +457,7 @@ Gates that protect a number:
 - prompts from the stored beacon round;
 - serving engine flags and precision rules;
 - records append-only;
+- a prover's level session in `results/` with proofs has its `published.json`, which matches its manifest;
 - site data equals what the harness writes from stored records;
 - the site loads every address with no `undefined` or `NaN`;
 - every adapter's CPU tests on fixtures, and the stub board and job chain of §10.1.

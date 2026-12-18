@@ -38,6 +38,8 @@ Each rung's serving ladder (§4.5), fidelity reference and controls (§7.1), and
 
 ## 8. Import and board
 
+Each session is published before it is imported: `hf-job.sh publish SYSTEM RUN_PATH` sends its proofs and its commitment's verifier files to the public dataset and writes `published.json` beside the stored run (§5.1, [`hf-jobs.md`](hf-jobs.md) §Publishing a run's proofs). `iproofs validate` refuses a level session in `results/` without it.
+
 On a laptop, from the downloaded bucket folders:
 
 ```sh

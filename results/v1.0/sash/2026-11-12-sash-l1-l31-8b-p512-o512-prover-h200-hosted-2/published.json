@@ -1,0 +1,17 @@
+{
+  "not_kept": [
+    "req-0",
+    "req-1",
+    "req-2",
+    "req-3",
+    "req-4"
+  ],
+  "path": "runs/20261112T182750Z-l1-sash-s2/sash/2026-11-12-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1",
+  "proofs": [],
+  "repository": "https://huggingface.co/datasets/ai-verification-observatory/proofs",
+  "revision": "4a33a1fd31ae0fb6cfeec9d1cabdeecd0c0ab6b9",
+  "run_id": "2026-11-12-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2",
+  "run_manifest_digest": "sha256:2037977f6d77ed24bace3fb8fd35aba5aba74e17629213f737c65d86370b283a",
+  "schema": "published/1",
+  "verifier_files": []
+}

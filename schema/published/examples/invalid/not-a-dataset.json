@@ -1,0 +1,27 @@
+{
+  "schema": "published/1",
+  "run_id": "2026-11-12-fake-w-prover-h200-hosted-2",
+  "run_manifest_digest": "sha256:abababababababababababababababababababababababababababababababab",
+  "repository": "https://example.com/proofs",
+  "revision": "0123456789abcdef0123456789abcdef01234567",
+  "path": "runs/20261112T191220Z-l1-fp-s2/fake/2026-11-12-fake-w-prover-h200-hosted-1",
+  "proofs": [
+    {
+      "proof_id": "req-0",
+      "digest": "sha256:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+    },
+    {
+      "proof_id": "req-1",
+      "digest": "sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+    }
+  ],
+  "verifier_files": [
+    {
+      "name": "key.bin",
+      "digest": "sha256:0101010101010101010101010101010101010101010101010101010101010101"
+    }
+  ],
+  "not_kept": [
+    "req-2"
+  ]
+}

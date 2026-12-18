@@ -48,6 +48,8 @@ G2_GLOBS = (
     "results/**/fidelity/*/fidelity-run-*.json",
     "results/**/reverify/reverify.json",
     "results/**/reverify-*/reverify.json",  # a later re-verify (§11.3)
+    "results/**/published.json",
+    "preview/**/published.json",
     "results/**/controls-seed.json",
     "results/**/controls-parts/**/*.json",
     "results/**/teacher-forced/*/teacher-forced.json",
@@ -287,6 +289,37 @@ def g2_level(root: Path, files: list[str]) -> list[Finding]:
     return found
 
 
+def g2_published(root: Path, files: list[str]) -> list[Finding]:
+    """PUBLISHED (STANDARD.md §5.1): a prover's level session in results/ that holds proofs has
+    its publication record, and a record names its run and manifest, and the proofs and
+    verifier files it publishes are the manifest's (iproofs.published.problems). preview/'s
+    development records may have one, and need none."""
+    from iproofs.published import PUBLISHED, problems  # noqa: PLC0415
+
+    found = []
+    for rel in files:
+        run_dir = (root / rel).parent
+        if re.fullmatch(r"results/[^/]+/[^/]+/[^/]+/manifest\.json", rel):
+            if (run_dir / PUBLISHED).is_file() or not (run_dir / "run.json").is_file():
+                continue
+            manifest, run = parse_tree(root / rel), parse_tree(run_dir / "run.json")
+            session = manifest.get("level") and manifest.get("proofs")
+            if run.get("system_kind") == "prover" and session:
+                found.append(Finding("G2", rel, "PUBLISHED", f"a level session with proofs and no "
+                                     f"{PUBLISHED}: publish its proofs (docs/runbooks/"
+                                     "publish-proofs.py)", ErrorKind.CONFIG))  # fmt: skip
+            continue
+        if Path(rel).name != PUBLISHED or not (run_dir / "manifest.json").is_file():
+            continue
+        try:
+            doc = parse_tree(root / rel)
+        except IProofsError:
+            continue  # the schema gate reports a file that does not parse
+        found += [Finding("G2", rel, "PUBLISHED", m, ErrorKind.CONFIG)
+                  for m in problems(run_dir, doc)]  # fmt: skip
+    return found
+
+
 def g2_plan(root: Path, files: list[str], *, registry: SchemaRegistry) -> list[Finding]:
     """PLAN (STANDARD.md §10): what plan/1 and rung-plan/1 cannot check: a system plan in its
     system's directory and of its kind, every limit at least 3 times the slowest stored call of
@@ -501,7 +534,7 @@ def validate_tree(
     if base_ref:
         found += g2_append_only(root, base_ref)
     found += gate(partial(g4_derived, registry=registry)) + gate(g5_labels)
-    found += gate(g2_properties) + gate(partial(g2_plan, registry=registry))
+    found += gate(g2_properties) + gate(partial(g2_plan, registry=registry)) + gate(g2_published)
     found += gate(g6_policy) + gate(g7_pins)
     found += g9_secrets(root, files, wanted, memo)
     found += gate(partial(precision.check, registry=registry))

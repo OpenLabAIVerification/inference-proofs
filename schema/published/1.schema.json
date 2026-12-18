@@ -1,0 +1,86 @@
+{
+  "$id": "https://inference-proofs.org/schema/published/1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Where a run's proofs and verifier files are public (STANDARD.md §5.1)",
+  "$comment": "Each published proof's parts are at <repository>/<path>/proofs/<proof_id>/<part name> at <revision>, each with the sha256 the run's manifest records; each verifier file at <path>/verifier/<name>. not_kept: the proofs whose bytes were not kept.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "run_manifest_digest",
+    "repository",
+    "revision",
+    "path",
+    "proofs",
+    "verifier_files",
+    "not_kept"
+  ],
+  "properties": {
+    "schema": {
+      "const": "published/1"
+    },
+    "run_id": {
+      "$ref": "../quantity/1.schema.json#/$defs/runId"
+    },
+    "run_manifest_digest": {
+      "$ref": "../quantity/1.schema.json#/$defs/digest"
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^https://huggingface\\.co/datasets/[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "revision": {
+      "$ref": "../quantity/1.schema.json#/$defs/commit"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$"
+    },
+    "proofs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "proof_id",
+          "digest"
+        ],
+        "properties": {
+          "proof_id": {
+            "$ref": "../quantity/1.schema.json#/$defs/proofId"
+          },
+          "digest": {
+            "$ref": "../quantity/1.schema.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "verifier_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "digest"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[^/\\s]+$"
+          },
+          "digest": {
+            "$ref": "../quantity/1.schema.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "not_kept": {
+      "type": "array",
+      "items": {
+        "$ref": "../quantity/1.schema.json#/$defs/proofId"
+      }
+    }
+  }
+}

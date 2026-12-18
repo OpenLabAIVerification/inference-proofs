@@ -12,11 +12,13 @@ Every pull request that changes the public API, a schema, or the methodology add
 - Every prover row runs on `prover-h200-hosted` (one H200), whatever its publisher measures on (§4.6). The CPU prover profile, its instance-hour price and the probe on each candidate are gone.
 - Cost is held GPU-seconds (§4.2, §4.6): no figure is in USD and no price is read. The multiples are ratios of held GPU-seconds over the baseline's, counted per GPU of its H200 serving profile; the one-time mark is computed from GPU-seconds. A job's cost estimate before launch is its seconds × its flavor's list rate (`docs/runbooks/hf-jobs.md`), a planning number (§10.2).
 - The FIDELITY check and the Fidelity criterion both read top-token agreement over fresh positions (§7.3, §7.4, §8.4): the check against the best damaged copy, the criterion's thresholds at the honest copies' midpoints. Matched leading tokens are a detail (§7.2).
+- A level session keeps every proof it released and its commitment's verifier files (never the prover's), and they are published to the project's public dataset, recorded in `published.json` (§5.1). Release v1.0 kept 15 of SASH's 15 counted proofs and 2 of FlashProve's 360; its board and figures are unchanged.
 
 ### Changed
 
 - Shared repeated JSON Schema definitions for claim scope, source records, controls and release figures. Existing documents use the same fields and validation rules.
 - `board/2` and the site's data drop every USD field and the price blocks; `plan/1` drops `hardware`; `reference/1` no longer requires `cost` (v0.1 and v1.0 keep theirs). Runs no longer record `cost_per_1k_tokens_*` or `cost_per_request_*`; stored ones still recompute. Gates COST-1 and COST-2 are removed.
+- Added `published/1` and the publication of a run's proofs (STANDARD.md §5.1): `docs/runbooks/publish-proofs.py` (and `hf-job.sh publish SYSTEM RUN_PATH` on a stored run) finds the run's proofs and verifier files by content among the given directories and tars, never a prover file, commits them to a public Hugging Face dataset, checks every file at that revision against the manifest's sha256 and writes `published.json` beside the manifest, listing the proofs whose bytes were not kept. `iproofs results import` keeps the record's dataset path as published and writes the imported run id in its `run_id`; `iproofs validate` (G2 `PUBLISHED`) refuses a prover's level session in `results/` with proofs and no `published.json`, and checks each record against its manifest.
 
 ## [1.0.0] - 2026-12-02
 
