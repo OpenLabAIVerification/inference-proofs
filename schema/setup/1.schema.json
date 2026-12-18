@@ -71,7 +71,7 @@
       }
     },
     {
-      "$comment": "a completed setup names what made it, its commitment and its archive",
+      "$comment": "a completed setup names what made it and its commitment",
       "if": {
         "properties": {
           "status": {
@@ -81,9 +81,6 @@
       },
       "then": {
         "properties": {
-          "archive": {
-            "type": "object"
-          },
           "commitment": {
             "type": "object"
           },
@@ -105,6 +102,42 @@
           },
           "workload": {
             "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "$comment": "a completed setup keeps its state as an archive, or in place (`in_place`) with no archive",
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "else": {
+          "properties": {
+            "archive": {
+              "type": "object"
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "in_place": {
+              "const": true
+            }
+          },
+          "required": [
+            "in_place"
+          ]
+        },
+        "then": {
+          "properties": {
+            "archive": {
+              "type": "null"
+            }
           }
         }
       }
@@ -209,6 +242,10 @@
     "identity": {
       "$comment": "the setup's prover identity key, over its setup and commit calls (STANDARD.md §11.1)",
       "$ref": "../manifest/1.schema.json#/$defs/identity"
+    },
+    "in_place": {
+      "$comment": "STANDARD.md §10.5: true when the state stayed in place on the machine that made it (upstream forbids moving it), for the sessions of the same job; such a setup has no archive",
+      "type": "boolean"
     },
     "jobs": {
       "$comment": "the exact adapter-job/1 document of each adapter call; adapter-job/1 refuses a prompts file on info, setup and commit",

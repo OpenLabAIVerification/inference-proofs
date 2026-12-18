@@ -42,8 +42,8 @@ Why: `systems/fake` (a keyed hash over the loaded weights) passes all six checks
 - **System.** A proving tool at a public commit, wrapped by an adapter in `systems/<name>/`.
 - **Rung.** One open-weights model, with its serving baseline, its fidelity reference and the workloads run on it.
 - **Row.** One system on one rung.
-- **Request.** 512 prompt tokens, then a 512-token greedy reply. End-of-sequence tokens do not stop generation (`ignore_eos`). Every reply token is checked by the verifier.
-- **Session.** One cold-start job: fresh container, weights fetched and checked against their digest, `setup` (or a stored setup restored), `commit`, then one `prove` call given all `N` requests at once.
+- **Request.** 512 prompt tokens, then a 512-token greedy reply. End-of-sequence tokens do not stop generation (`ignore_eos`). Every reply token is checked by the verifier. A system whose verifier requires a documented start token is proved on that token followed by the 512 ids (§3.2).
+- **Session.** One cold-start job: fresh container, weights fetched and checked against their digest, `setup` (or a stored setup restored), `commit`, then one `prove` call given all `N` requests at once. Where upstream forbids moving the prover's secret setup state, a session is one run, with its own record and fresh prover processes, inside the job that made the setup (§10.5).
 - **Slot.** Each rung has 3 slots. Slot `k` proves prompts `[(k−1)·N, k·N)` of the rung's prompt stream.
 - **Held hardware.** The GPUs a job binds (§4.6). Extra GPUs on a rented host are listed, never counted.
 - **Prover identity.** What decides the proof (§11.1).
@@ -70,8 +70,9 @@ Why: `systems/fake` (a keyed hash over the loaded weights) passes all six checks
 
 ### 3.2 Prompts
 
-- Generator `beacon-window/1`: the pinned corpus texts (`corpus_digest` in the level file) are joined with `\n` and tokenized by the rung's tokenizer with no special tokens. Each window starts at `floor(random() × (n − 512 + 1))`, one `random.Random(seed).random()` per window; windows may overlap. A prompt is the 512 raw ids: no chat template, no BOS added by us.
+- Generator `beacon-window/1`: the pinned corpus texts (`corpus_digest` in the level file) are joined with `\n` and tokenized by the rung's tokenizer with no special tokens. Each window starts at `floor(random() × (n − 512 + 1))`, one `random.Random(seed).random()` per window; windows may overlap. A prompt is the 512 raw ids: no chat template, and no BOS added by us save a start token the system's verifier requires (below).
 - The seed is the first 8 bytes (big-endian) of the randomness of a drand `quicknet` round: the first round after the commit that fixes the constants, so nobody chooses the prompts. `iproofs level beacon` checks two relays agree and that `randomness == sha256(signature)`, and stores the round in `levels/L1-beacon.json`.
+- **Start token.** Where a system's verifier requires a start token before every prompt, documented at the pin, the system is proved on that token followed by the 512 ids; the reply stays 512 tokens. `system.yaml` declares the token with its upstream source (file, line and quote at the pin, checked as a claim quote is, §4.4). The harness builds this proved prompt, records it, refuses an adapter whose proved prompt differs, and hands it to `verify` (§6.1) and to the fidelity scoring (§7.4). The level file's prompts, the reference, the controls and every other row keep the 512 ids. Why: a prompt the verifier refuses cannot be proved, and the token is the publisher's, fixed by its code, so it chooses nothing (FlashProve 2's `fastest`: 200000, 513 prompt tokens, 1,025 positions).
 - Each rung draws one stream in order: `3·N` session prompts, then 64 KL windows of 512 tokens, then 4,096 serving prompts.
 - Why: fixed, unchosen prompts make every system answer the same questions.
 
@@ -97,13 +98,13 @@ All timing comes from the harness monotonic clock. A proof is released when the 
 | 4 | Total multiple | `c / b` (§4.5), both in held GPU-seconds per reply | ratio; range over the same `b` | Cost of a proved reply, generation included, relative to serving; printed beside the ranking figure, it orders nothing |
 | 5 | Proving multiple | proving part ÷ `b` | ratio; range | The headline and the ranking figure (§9): what proving adds once the reply exists, for a provider who serves elsewhere and proves afterwards |
 | 6 | Proving batch | The workload's `shape.batch_size` | count | The proving part depends on it |
-| 7 | One-time work `F` | Held seconds from the start of `commit` to the start of `prove` (the commit call and the harness taking its files). With a stored setup: add the setup job's held seconds and the restore time × held units. `info` and `setup` calls of the session are outside. Never divided by `N`. | `gpu_s`, scope `commit`; mean, range, `n` | Work done once per pin and model, reused by every reply |
+| 7 | One-time work `F` | Held seconds from the start of `commit` to the start of `prove` (the commit call and the harness taking its files). With a setup made apart from the session: add the setup's held seconds, and the restore time × held units where a stored setup was restored (a setup in place, §10.5, is not restored). `info` and `setup` calls of the session are outside. Never divided by `N`. | `gpu_s`, scope `commit`; mean, range, `n` | Work done once per pin and model, reused by every reply |
 | 8 | One-time mark | Fewest replies at which `F` is at most `one_time_share` (0.05) of the total: `ceil((1 − s)/s × F / c)`, `F` the mean over sessions and `c` pooled, both in held GPU-seconds | count | When `F` stops mattering |
 | 9 | Baseline `b` | §4.5, counted per GPU of its serving profile | `gpu_s/request`; one run, no range | The denominator |
 | 10 | Proved rate | `512 / c` (pooled), range from the extreme sessions | `token/gpu_s` | Throughput in the prover's own unit |
 | 11 | Served rate | `512 / b` | `token/gpu_s`, one run | Served ÷ proved equals the total multiple |
-| 12 | Device use | During `prove`: mean GPU utilisation (NVML `utilization.gpu`, the share of each sample period with any kernel running, an upper bound on use; 20 Hz, time-weighted), peak GPU memory (NVML), CPU-seconds per reply (the job cgroup's `cpu.stat usage_usec` over the call), mean CPUs busy (CPU-seconds ÷ call seconds), peak host memory (the job cgroup's anonymous memory sampled at 20 Hz during the call), CPU model | %, MiB, `cpu_s/request`, count, GiB; mean, min, max, `n` | Shows how much of the held H200 and its host the prover uses (§4.6) |
-| 13 | Verify time per reply | `verify_seconds_total / requests_count` from verdicts reached on `verifier-cpu-hosted` (§4.6, §6.4), mean over sessions. One verifier is timed: the one in the row's configuration (§4.7); other verifiers the publisher ships are listed untimed | `s/request`, scope `verify` | What checking a reply costs the relying party |
+| 12 | Device use | During `prove`: mean GPU utilisation (NVML `utilization.gpu`, the share of each sample period with any kernel running, an upper bound on use; 20 Hz, time-weighted), peak GPU memory (NVML), CPU-seconds per reply (the job cgroup's `cpu.stat usage_usec` over the call), mean CPUs busy (CPU-seconds ÷ call seconds), peak host memory (the job cgroup's anonymous memory sampled at 20 Hz during the call), CPU model | %, MiB, `cpu_s/request`, count, GiB; mean, min, max, `n` | Shows how much of the held H200s and their host the prover uses (§4.6) |
+| 13 | Verify time per reply | `verify_seconds_total / requests_count` from verdicts reached on `verifier-cpu-hosted` (§4.6, §6.4), mean over sessions. One verifier is timed: the one in the row's configuration (§4.7); other verifiers the publisher ships are listed untimed. Work the verifier does once per commitment before its first check (§6.4) is timed apart and listed with its seconds, outside this figure | `s/request`, scope `verify` | What checking a reply costs the relying party |
 | 14 | Proof size per reply | Summed `st_size` of regular files in the proof directory, uncompressed, ÷ the requests it covers. Verifier inputs given once per model (verifying key, model roots) are listed with their bytes, outside this figure | `B/request` | What a reply carries |
 | 15 | Moved to the details | Matched leading tokens (§7.2) print one step down (§4.8); the number stays so the figures after it keep theirs | | |
 | 16 | Top-token agreement | §7.4: agreement at fresh positions, pooled over the row's replies | %, 95 % CI, `n = 3·N` | Fidelity past the first difference, without credit for a loop; the Fidelity check tests it against the bar (§7.3) |
@@ -135,13 +136,14 @@ Figures 18 to 20 and the claim card are copied from the publisher's documents at
 
 ### 4.6 The hardware a row runs on
 
-- **Cost is held GPU-seconds.** The bound GPUs × the seconds they are held, never weighted by utilisation. The host's CPUs and memory come with the GPU and are not counted apart. Provers and baselines all run on H200s, so a multiple is a ratio of GPU-seconds. Cost parts print in GPU-seconds for every row, with the hardware named one step down.
-- **One machine.** Every prover row runs on `prover-h200-hosted`, one H200, whatever hardware its publisher measures on. A prover that works on the CPUs still holds the H200 and is charged for it; device use (§4.2 #12) shows how much of the hardware it used. Why: the machine is fixed for every row, as it already is within a class (zkvm-inference's publisher measures on an L40S); a machine chosen per prover would tune each prover, and fairness would then require searching every prover's best hardware.
+- **Cost is held GPU-seconds.** The bound GPUs × the seconds they are held, never weighted by utilisation (a row on 8 H200: 8 × the seconds held). The host's CPUs and memory come with the GPU and are not counted apart. Provers and baselines all run on H200s, so a multiple is a ratio of GPU-seconds. Cost parts print in GPU-seconds for every row, with the hardware named one step down.
+- **One machine.** Every prover row runs on `prover-h200-hosted`, one H200, whatever hardware its publisher measures on, unless its publisher documents the rung's model only on several GPUs. Then the row binds the fewest H200 that hold the publisher's documented setup, with the host minimums upstream's own checks require (FlashProve 2 on Maverick: 8, `prover-h200x8-hosted`, for upstream's "eight H100s of 80 GB" and "2 TB RAM"). A prover that works on the CPUs still holds the H200 and is charged for it; device use (§4.2 #12) shows how much of the hardware it used. Why: the machine is fixed for every row, as it already is within a class (zkvm-inference's publisher measures on an L40S); a machine chosen per prover would tune each prover, and fairness would then require searching every prover's best hardware. A route documented only on several GPUs does not run on one; the fewest H200 that hold it is the machine closest to the fixed one, chosen by the publisher's documents and not by us, and its cost counts every GPU held.
 - **Profiles** (`reference/<release>.yaml`):
 
 | Profile | Hardware | Use |
 |---|---|---|
-| `prover-h200-hosted` | 1 H200 SXM bound; ≥ 15 CPUs on its NUMA node, ≥ 23 in all; ≥ 200 GiB host memory; ≥ 500 GiB disk | every prover row |
+| `prover-h200-hosted` | 1 H200 SXM bound; ≥ 15 CPUs on its NUMA node, ≥ 23 in all; ≥ 200 GiB host memory; ≥ 500 GiB disk | every prover row but those below |
+| `prover-h200x8-hosted` | 8 H200 SXM bound; ≥ 15 CPUs on each bound GPU's NUMA node, ≥ 180 in all; ≥ 1,741 GiB host memory (upstream's check: `MemTotal` ≥ 1.7 TiB); ≥ 4,000 GiB disk (upstream: up to 3.9 TB with keys to 8K) | a prover row its publisher documents only on eight GPUs (FlashProve 2 on Maverick) |
 | `serving-h200x<g>-hosted` | the fewest H200 that hold the release, host minimums scaled per GPU | baseline |
 | `fidelity-h200x8-hosted` | 8 H200 | Maverick reference and controls in vLLM |
 | `fidelity-h200x1-hosted` | 1 H200, host minimums of `prover-h200-hosted` | `llama.cpp` reference passes that fit one GPU (the 8B top-token scoring) |
@@ -149,7 +151,7 @@ Figures 18 to 20 and the claim card are copied from the publisher's documents at
 
 ### 4.7 Configuration
 
-A row's configuration (verifier, batch size, copies per device, documented flags) is the publisher's documented setting for this request. Where documentation offers a choice, we take the one the publisher names as default. Where the publisher documents a GPU backend or build, the row uses it, since the H200 is held either way (§4.6). Copies per device and a documented batch flag may be set only to fill the held hardware, chosen from the probe (§10.4) before any session. The choice is written in the plan.
+A row's configuration (verifier, batch size, copies per device, documented flags) is the publisher's documented setting for this request. Where documentation offers a choice, we take the one the publisher names as default. Where the publisher documents a GPU backend or build, the row uses it, since the H200s are held either way (§4.6). Copies per device and a documented batch flag may be set only to fill the held hardware, chosen from the probe (§10.4) before any session. The choice is written in the plan.
 
 ### 4.8 Details (not required) and what is not measured
 
@@ -192,7 +194,7 @@ Not measured, and not printed: prompt side and reply side, a steady-state multip
 
 Each check is `held`, `failed` or `undecided`. An undecided check has one cause: `system limit` (the system cannot do what the test needs, publisher quoted; the row cannot pass), `not run`, `not resolved` (the test ran and does not count yet), `not reproduced` (§6.5). Checks are computed by `iproofs.checks` from stored records with no override. A row **passes** when all six hold.
 
-`verify` receives the commitment, the 512 prompt ids and the 512 claimed reply ids from the harness's records, never from files sent with the proof. The adapter sets upstream's ranges so every reply token is checked.
+`verify` receives the commitment, the proved prompt (the 512 prompt ids, after a required start token where §3.2 applies) and the 512 claimed reply ids from the harness's records, never from files sent with the proof. The adapter sets upstream's ranges so every reply token is checked.
 
 | Check | Holds when | Fails when |
 |---|---|---|
@@ -221,6 +223,7 @@ Replay, truncate, bit flip, swap, drop part. Optional: no check reads them, and 
 - The verify process runs under `strace -f -e trace=open,openat,openat2` (or the host's equivalent); the trace is reduced to opened paths and sizes in `verify-trace/<proof_id>.json`. A path inside the model directory or matching `model.files` is a model file. No tracer in the image: `undecided (not run)`.
 - The traced call is never timed. Verify time (§4.2 #13) is the wall time of an untraced call of the same proof on the same CPUs, and the trace comes from a second call, whose verdict must be the first's. Why: the tracer stops every thread the verifier starts, so its cost grows with the thread count (DeepProve's cli on 16 CPUs: 5 s untraced, 27 s traced). The traced call runs on the first 8 of the verifier's CPUs, since its time is no figure (SASH's verifier on 16 CPUs: 1,741 s untraced, 5,210 s traced; 2,157 s traced on 8).
 - A session on a GPU host runs no verify while the GPU is held. Its verdicts come from a verify of the kept proof bytes on `verifier-cpu-hosted`, with the verifier build of the row's identity, matching each proof's digest. A counted session never verifies in its own job, on any profile.
+- Where the publisher's verifier documents one-time work of its own before it checks a commitment's proofs (FlashProve 2: a verifier key that is not listed gives no verdict unless the verifier made and kept it itself), the adapter's `verifier_setup` does it once per commitment in each verify job, on the same host, without weights or GPU; every verify of that commitment in the job then uses it. Its seconds are recorded with the re-verify and never enter verify time (§4.2 #13).
 - Why: a verifier that needs the weights does not let a relying party check a reply without them; and a verify on a held GPU pays GPU time for CPU work.
 
 ### 6.5 Accepted tampering
@@ -252,7 +255,7 @@ Per reply, the count of leading tokens equal to the reference reply (0 to 512). 
 
 ### 7.4 Top-token agreement
 
-- For each of the row's `3·N` proved replies, the reference engine of §7.1 receives the prompt followed by the proved reply as token ids and gives its top token (logit argmax, ties to the lowest id) at each of the 512 reply positions: position `t` conditions on the prompt and the first `t` proved tokens. A match is a position where the reference's top token equals the proved token.
+- For each of the row's `3·N` proved replies, the reference engine of §7.1 receives the prompt as the system proved it (§3.2: the 512 ids, after the start token where the system requires one) followed by the proved reply as token ids and gives its top token (logit argmax, ties to the lowest id) at each of the 512 reply positions: position `t` conditions on the proved prompt and the first `t` proved tokens. A match is a position where the reference's top token equals the proved token. Why: each proved token is scored on the context it was proved on; the controls keep the 512 ids, on which they were generated.
 - A position `p` (counting from 0) is a loop position when the 4 reply tokens ending at `p` (`p−3` to `p`) already occurred, as a 4-gram, ending at an earlier position of the same reply. The first 3 positions are always fresh, and so is every later position that is not a loop position. Why: once a reply loops, the reference predicts the loop's next token almost always, so a damaged copy that loops would score above an honest one.
 - Figure: Σ matches at fresh positions ÷ Σ fresh positions × 100 %, pooled over the row's `3·N` replies, with a 95 % bootstrap interval: 10,000 resamples of the `n` replies with replacement by `random.Random(seed).choices`, seed the first 8 big-endian bytes of `sha256("fidelity-interval" ‖ 0x00 ‖ utf8(id))`; the interval is the 251st to the 9,750th sorted resample figure.
 - Details (§4.8), one step down: the loop share (loop positions ÷ all positions) and the agreement over all positions.
@@ -361,11 +364,12 @@ One request on the cheapest host that fits, before any session. It keeps its pro
 
 ### 10.5 The campaign
 
-- One or two sentences say what each job computes and what loads it (one setup job; sessions load it). A stub session after a restored setup shows no setup-type work (kernel builds, key generation) in its command log, or the plan names what a session still builds and why.
+- One or two sentences say what each job computes and what loads it (one setup job; sessions load it; or the one job of a setup in place, below). A stub session after a restored setup shows no setup-type work (kernel builds, key generation) in its command log, or the plan names what a session still builds and why.
 - Counted sessions keep their proofs.
 - Controls and any re-verify are in the plan, and each output has a place where `merge` and import accept it.
 - Infrastructure: images pull anonymously; bucket quota covers the expected bytes of every stored output (proofs, raw output, setup files, W′) × the jobs in flight; a job writes a proof-sized file and exits, and a separate process then finds it in the bucket listing with its size and digest; self-test runs first; the tree is clean.
 - Each finished unit (a proof, a control trial, a scored prompt) is saved as it completes.
+- **Setup in place.** Where upstream forbids moving the prover's secret setup state (copying it, or putting an older copy back), no job stores it. One job on one machine makes the setup on its local disk, timed as its own call (its held seconds enter `F`, §4.2 #7), then runs the counted sessions in slot order, each with its own run record and timings, fresh prover processes, and its proofs kept and uploaded as each is released. W′'s site needs only W's public commitment: its setup and its P1 proves (§6.2) run after the sessions in the same job, or in their own job on another machine of the profile, whose state is kept the same way. The state never leaves the machine and is deleted when the job ends; public outputs (verifier files, commitments, proofs, raw output) are stored as they appear, and re-verify and the verifier-side controls run from them on `verifier-cpu-hosted`. Sessions after the first may find files in the OS page cache: the probe records what the first call pays (§10.4). Why: such state counts its own use, so a restored copy is refused or voids what it hides (FlashProve 2: "Never copy SITE/private, never put an older state of it or of SPOOL back").
 
 ### 10.6 New rung or baseline
 
@@ -390,7 +394,7 @@ Each stored output keys on the calls that made it: a setup on its own calls; ses
 
 ### 11.2 What stays valid
 
-- A stored setup is reused by any session whose key matches. When setup is not deterministic, every counted session and control of one identity loads the same stored setup, and its key digest is recorded with each run.
+- A stored setup is reused by any session whose key matches. When setup is not deterministic, every counted session and control of one identity loads the same stored setup, or runs in the one job that made it (§10.5), and its key digest is recorded with each run.
 - Controls (C1 to C3, P1) count for every counted session of the same identity, whichever image ran them.
 - A re-verify counts for any proof of the same digest under the same verifier build.
 - A later release counts earlier sessions, controls, re-verifies and top-token scores while their keys and the §3 to §9 constants they used still match. A release is a selection of records, never a rerun.

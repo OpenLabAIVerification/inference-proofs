@@ -20,6 +20,7 @@ from iproofs.errors import ErrorKind, IProofsError
 from iproofs.fidelity import row_fidelity, rung_bar
 from iproofs.identity import base_of, of_run
 from iproofs.level import constants_match
+from iproofs.proved_prompt import row_start
 from iproofs.runview import REVERIFY_DIR, RunView, ineligible
 from iproofs.schema import SchemaRegistry
 from iproofs.serialize import load_yaml
@@ -290,7 +291,8 @@ def row_sessions(root: Path, release: str, level: object, rung: str, system: str
     """The row's sessions among the release's runs: the system's runs of the rung's workload
     whose manifest's level used the level's request and prompts (§3.1), ordered by start time.
     A run ineligible for the release is kept apart with its reasons; a session at another prover
-    identity than `system.yaml` names is archived (§5.1). Neither is ever counted or an
+    identity than `system.yaml` names, or of another workload the system ran on the rung before
+    the level file named this one, is archived (§5.1). Neither is ever counted or an
     attempt."""
     workload = rung_workload(level, rung, system)
     n = int_of(rung_of(level, rung), "requests_per_session", 0)
@@ -301,8 +303,9 @@ def row_sessions(root: Path, release: str, level: object, rung: str, system: str
     kept_out: list[tuple[Session, tuple[str, ...]]] = []
     for path in release_run_dirs(root, release):
         run = RunView.read(path)
+        current = run.get("manifest", "workload", "id") == workload
         if (run.run.get("system") != system
-                or run.get("manifest", "workload", "id") != workload
+                or not (current or run.get("manifest", "session", "rung") == rung)
                 or constants_match(root, level, rung, run.get("manifest", "level"),
                                    SESSION_CONSTANTS)):  # fmt: skip
             continue
@@ -319,7 +322,7 @@ def row_sessions(root: Path, release: str, level: object, rung: str, system: str
         if slot is None:
             cause = cause or f"the manifest names no session slot from 1 to {slots}"
         session = Session(run, rel(root, path), slot, started_at(run), cause is None, cause)
-        (found if of_run(run.manifest) == identity else archived).append(session)
+        (found if current and of_run(run.manifest) == identity else archived).append(session)
     for group in (found, archived):
         group.sort(key=lambda s: (s.started, s.run_id))
     kept_out.sort(key=lambda x: (x[0].started, x[0].run_id))
@@ -837,7 +840,8 @@ def fidelity_state(
     if stored.fidelity is None:
         return _undecided(NOT_RUN, stored.evidence, stored.cause)
     counted = {k: s.run.verified_run() for k, s in sessions.counted.items()}
-    found = row_fidelity(stored, system, counted)
+    start = row_start(s.run.manifest for s in sessions.counted.values())  # §3.2, §7.4
+    found = row_fidelity(stored, system, counted, start)
     if found.state in (HELD, FAILED):
         return CheckState(found.state, None, stored.evidence)
     return _undecided(found.cause or NOT_RESOLVED, stored.evidence, found.note)

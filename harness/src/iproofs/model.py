@@ -7,6 +7,7 @@ StrEnum. `from_tree` runs only on trees that `load` has validated.
 """
 
 import dataclasses
+import re
 import types
 import typing
 from collections.abc import Mapping
@@ -476,6 +477,7 @@ class ProofEntry(Document):
     parts: tuple[str, ...]
     claimed_output: tuple[int, ...]
     tokens_covered: int | None = None
+    proved_prompt: tuple[int, ...] | None = None  # §3.2: the prompt the proof's statement holds
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -532,6 +534,23 @@ class P1Refusals(Document):
     stops: tuple[str, ...]
     source: str
     failed_answer: FailedAnswer | None = None
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class StartTokenSource(Document):
+    """§3.2: the line of the upstream repository at the pin that fixes a start token."""
+
+    file: str
+    line: int
+    quote: str
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class StartToken(Document):
+    """§3.2: a start token the system's verifier requires, with its upstream source."""
+
+    id: int
+    source: StartTokenSource
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -632,6 +651,7 @@ class System(Document):
     identity: SystemIdentity | None = None
     w_prime: str | None = None  # the W' model digest `perturb` must reach (§6.2)
     generation_phase: str | None = None  # the prove phase that generates the reply (§4.3)
+    start_token: StartToken | None = None  # the documented start token of its prompts (§3.2)
 
     @property
     def base_ref(self) -> str | None:
@@ -1141,7 +1161,28 @@ def load_reference(release: str, root: Path, registry: SchemaRegistry) -> Refere
     ref = load(path, registry)
     if not isinstance(ref, ReferenceFile) or ref.release != release:
         raise IProofsError(ErrorKind.CONFIG, f"{path}: not the reference file of {release!r}")
+    wrong = [p for name, profile in sorted(ref.profiles.items())
+             if (p := prover_count_problem(name, profile)) is not None]  # fmt: skip
+    if wrong:
+        raise IProofsError(ErrorKind.CONFIG, f"{path}: {wrong[0]}")
     return ref
+
+
+PROVER_COUNT_ID = re.compile(r"^prover-[a-z0-9]+x([0-9]+)(-|$)")
+
+
+def prover_count_problem(name: str, profile: object) -> str | None:
+    """§4.6: a prover profile binds one GPU unless its publisher documents the rung's model only
+    on several; a count above 1 is then in its id, `prover-<gpu>x<count>-...`, which
+    docs/runbooks/hf-job.sh binds from the id alone. None when the id and the count agree."""
+    if not isinstance(profile, ProverProfile) or profile.kind != "prover" or profile.gpu is None:
+        return None
+    found = PROVER_COUNT_ID.match(name)
+    named = int(found.group(1)) if found else 1
+    if named != profile.gpu.count or (found is not None and named == 1):
+        return (f"prover profile {name} binds {profile.gpu.count} GPU(s); a count above 1 is "
+                f"in its id as x<count>, one GPU none (§4.6)")  # fmt: skip
+    return None
 
 
 def card_path(root: Path, system: str, configuration: str) -> Path | None:

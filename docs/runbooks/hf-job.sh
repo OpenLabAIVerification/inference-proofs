@@ -22,6 +22,18 @@
 #                                            --make-setup): info, setup and commit with no
 #                                            prompt, the state commit left kept as state.tar
 #                                            beside its setup record, uploaded with its archive
+#   hf-job.sh campaign SYSTEM WORKLOAD:level=ID[:sessions=K,K...][:probe][:perturbed]
+#                                            the same, then one in-place campaign on this host's
+#                                            disk (STANDARD.md §10.5): a setup run whose state
+#                                            stays in $WORK/in-place (iproofs run --make-setup
+#                                            --in-place), each session K (default 1,2,3) on that
+#                                            state with its proofs kept, then with `perturbed`
+#                                            W' set up in place and P1's prove trials on it; the
+#                                            in-place state is deleted before the upload
+#   hf-job.sh lean-build SYSTEM              no probe and no GPU: systems/SYSTEM/lean-build.sh
+#                                            builds the programs that system's adapter reads
+#                                            (FlashProve 2's Lean programs), stored by digest under
+#                                            out/inputs/lean/<hex>/ (iproofs inputs pack)
 #   hf-job.sh seed SYSTEM RUN_PATH           the harness only, then the seed record of a stored
 #                                            run's split control suite, written once
 #   hf-job.sh reverify SYSTEM RUN_PATH [PROOF_ID]
@@ -108,10 +120,15 @@
 #   IPROOFS_LABEL         a short label for the upload folder (default: the mode)
 #   IPROOFS_GPU           the bound GPU index (default: the probe's suggestion, else 0)
 #   IPROOFS_PROFILE       the profile (default prover-h200-hosted); a serving profile
-#                         (serving-h200x1-hosted, serving-h200x4-hosted, STANDARD.md §4.6) binds
-#                         IPROOFS_GPUS
-#   IPROOFS_GPUS          a serving profile's bound GPUs, comma-separated (default: 0 to its
+#                         (serving-h200x1-hosted, serving-h200x4-hosted, STANDARD.md §4.6) or a
+#                         prover profile of several GPUs (prover-h200x8-hosted) binds IPROOFS_GPUS
+#   IPROOFS_GPUS          such a profile's bound GPUs, comma-separated (default: 0 to its
 #                         gpu.count - 1); the runner refuses another count than gpu.count
+#   IPROOFS_LEAN          run, setup, campaign, controls and reverify: a stored input that a
+#                         lean-build job uploaded, runs/<folder>/inputs/lean/<hex> in the mounted
+#                         bucket; loaded before any weights, every file checked against its
+#                         MANIFEST (iproofs inputs load), and given to every adapter call at
+#                         /io/inputs/lean (--inputs)
 #   IPROOFS_DEV_IMAGE     a development run from the public engine image the job was started
 #                         from, <repository>@sha256:<digest>: systems/SYSTEM/dev_install.py puts
 #                         the adapter files from this checkout where the Dockerfile puts them and
@@ -249,8 +266,23 @@ budgeted() {
   timeout --kill-after=60 "$s" "$@"
 }
 
+# A workload's weights, under the job's budget. HF_TOKEN goes to fetch-model only when the
+# workload's licence is gated (a repository that grants access on request answers no anonymous
+# call); it never reaches an adapter, since `iproofs run` is started without it.
+fetch_weights() {  # WORKLOAD
+  if "$PY" -c 'import sys, yaml
+sys.exit(0 if yaml.safe_load(open(sys.argv[1]))["model"]["licence"].get("gated") else 1)' \
+    "$REPO/workloads/$1.yaml" 2>/dev/null; then
+    log "fetch-model $1: a gated licence, fetched with HF_TOKEN"
+    budgeted "$IP" fetch-model "$1"
+  else
+    budgeted env -u HF_TOKEN "$IP" fetch-model "$1"
+  fi
+}
+
 prune() {  # what a run stopped at the deadline leaves in its staging directory (runner._write)
   local dir part
+  drop_in_place
   for dir in "$DEV"/*/*/_setups/.staging-*; do  # a setup run stopped before its record
     [ -d "$dir" ] || continue
     for part in io prover-ro state.tar; do
@@ -280,6 +312,18 @@ prune() {  # what a run stopped at the deadline leaves in its staging directory 
       rm -rf "${dir:?}/$part"
     done
   done
+}
+
+INPLACE="$WORK/in-place"             # campaign: the prover's state, on this disk only (§10.5)
+drop_in_place() {  # the in-place state never leaves the job: deleted, with every link to it
+  local link
+  [ -e "$INPLACE" ] || return 0
+  log "in-place: $(du -sh "$INPLACE" | cut -f1) of prover state deleted, never uploaded"
+  rm -rf "$INPLACE"
+  for link in "$DEV"/*/*/*/io/state "$DEV"/*/*/*/io/inputs "$DEV"/*/*/_setups/*/io/state; do
+    [ -L "$link" ] && rm -f "$link"
+  done
+  return 0
 }
 
 keep_proofs_only() {  # keep-proofs: each kept run's io/ and commitment store, down to what
@@ -460,6 +504,7 @@ upload() {
     # the small files first, so a slow copy of the runs still leaves the log and the probe
     cp "$OUT"/*.json "$OUT/job.log" "$dest/" 2>/dev/null || true
     [ -d "$OUT/controls" ] && cp -R "$OUT/controls" "$dest/"
+    [ -d "$OUT/inputs" ] && cp -R "$OUT/inputs" "$dest/"
     if copy_dev "$dest/dev-results"; then
       if [ "$unchecked" = 1 ]; then
         # after a failed API upload: no upload.done, so no later job takes this folder as whole
@@ -601,6 +646,77 @@ if [ "$MODE" = run ] && [ $# -ge 2 ]; then  # setup=PATH: a stored setup, checke
       fi
     done
   done
+fi
+if [ "$MODE" = campaign ]; then  # STANDARD.md §10.5: refused before the probe
+  if [ $# -ne 2 ]; then
+    log "usage: hf-job.sh campaign SYSTEM WORKLOAD:level=ID[:sessions=K,K...][:probe][:perturbed]"
+    exit 2
+  fi
+  IFS=: read -r CAMPAIGN_WORKLOAD campaign_opts <<< "$2"
+  IFS=: read -r -a campaign_flags <<< "${campaign_opts:-}"
+  CAMPAIGN_LEVEL="" SESSIONS=1,2,3 CAMPAIGN_PROBE=0 CAMPAIGN_PERTURBED=0
+  for flag in ${campaign_flags[@]+"${campaign_flags[@]}"}; do
+    case "$flag" in
+      level=?*) CAMPAIGN_LEVEL=${flag#level=} ;;
+      sessions=?*) SESSIONS=${flag#sessions=} ;;
+      probe) CAMPAIGN_PROBE=1 ;;
+      perturbed) CAMPAIGN_PERTURBED=1 ;;
+      *) log "a campaign takes level=ID, sessions=K,K..., probe and perturbed, not $flag"; exit 2 ;;
+    esac
+  done
+  if [ -z "$CAMPAIGN_LEVEL" ]; then
+    log "a campaign is a level's sessions: add level=ID"
+    exit 2
+  fi
+  if ! printf '%s' "$SESSIONS" | grep -Eqx '[1-9](,[1-9])*' \
+    || [ "$(printf '%s' "$SESSIONS" | tr , '\n' | sort | uniq -d)" != "" ]; then
+    log "sessions= lists slots once each, comma-separated: $SESSIONS"
+    exit 2
+  fi
+  if [ -z "${HF_TOKEN:-}" ] || [ -z "${IPROOFS_UPLOAD_BUCKET:-}" ]; then
+    log "a campaign sends each proof as it is released and its records after each part: set HF_TOKEN and IPROOFS_UPLOAD_BUCKET"
+    exit 2
+  fi
+  RELEASE=v1.0
+  # its sessions keep their proofs as keep-proofs does; nothing of the prover's state goes up
+  RESERVE=3600
+  KEEP_IO=1
+  UPLOAD_FOLDER="runs/$(date -u +%Y%m%dT%H%M%SZ)-${IPROOFS_LABEL:-$MODE}"
+fi
+if [ "$MODE" = lean-build ]; then
+  if [ $# -ne 1 ]; then
+    log "usage: hf-job.sh lean-build SYSTEM"
+    exit 2
+  fi
+  if [ ! -f "systems/$1/lean-build.sh" ]; then
+    log "systems/$1 has no lean-build.sh: nothing to build"
+    exit 2
+  fi
+  export IPROOFS_UPLOAD_ARCHIVES=1  # the stored input is uploaded whole, any file name
+fi
+LEAN_PATH=""
+if [ -n "${IPROOFS_LEAN:-}" ]; then  # a stored input, checked before any install
+  case "$MODE" in
+    run|setup|campaign|controls|reverify) ;;
+    *) log "IPROOFS_LEAN is for the modes that run the adapter, not $MODE"; exit 2 ;;
+  esac
+  LEAN_PATH=${IPROOFS_LEAN%/}
+  case "$LEAN_PATH" in
+    runs/*/inputs/lean/*) ;;
+    *) log "IPROOFS_LEAN must be runs/<folder>/inputs/lean/<hex>"; exit 2 ;;
+  esac
+  if [ -z "${IPROOFS_UPLOAD_DIR:-}" ]; then
+    log "IPROOFS_LEAN is read from the mounted bucket: set IPROOFS_UPLOAD_DIR"
+    exit 2
+  fi
+  if [ ! -f "$IPROOFS_UPLOAD_DIR/${LEAN_PATH%%/inputs/*}/upload.done" ]; then
+    log "the upload of ${LEAN_PATH%%/inputs/*} did not finish (no upload.done): its input may be partial"
+    exit 2
+  fi
+  if [ ! -f "$IPROOFS_UPLOAD_DIR/$LEAN_PATH/MANIFEST" ]; then
+    log "no stored input at $LEAN_PATH (MANIFEST)"
+    exit 2
+  fi
 fi
 stored_checks() {  # SYSTEM RUN_PATH: a stored run that seed, controls and merge can use
   CSYSTEM=$1 RUN_PATH=${2%/}
@@ -835,6 +951,31 @@ if [ "$MODE" = publish ]; then
   exit 0
 fi
 
+if [ "$MODE" = lean-build ]; then
+  # no probe, GPU or self-test: a CPU build in the system's image, its programs stored by digest
+  SYSTEM=$1
+  log "install the harness"
+  if ! uv sync --frozen --no-dev; then
+    log "uv sync failed; stopping"
+    exit 3
+  fi
+  built="$WORK/lean-build"
+  rm -rf "$built" && mkdir -p "$built"
+  log "lean-build: systems/$SYSTEM/lean-build.sh into $built, at most $(left) s (out/lean-build.log)"
+  budgeted bash "systems/$SYSTEM/lean-build.sh" "$built" > "$OUT/lean-build.log" 2>&1
+  rc=$?
+  log "lean-build exit $rc"
+  tail -n 20 "$OUT/lean-build.log"
+  [ "$rc" -eq 0 ] || exit "$rc"
+  mkdir -p "$OUT/inputs/lean"
+  if ! digest=$("$IP" inputs pack "$built/programs" "$OUT/inputs/lean"); then
+    log "the programs could not be stored (iproofs inputs pack); stopping"
+    exit 3
+  fi
+  log "lean-build: stored as inputs/lean/${digest#sha256:} ($(du -sh "$OUT/inputs/lean/${digest#sha256:}" | cut -f1)); later jobs name it with IPROOFS_LEAN=<this upload folder>/inputs/lean/${digest#sha256:}"
+  exit 0
+fi
+
 if [ "$MODE" = seed ] || [ "$MODE" = merge ]; then
   # no probe, GPU or self-test: these read and write a few small files
   log "install the harness"
@@ -897,7 +1038,9 @@ print(found[0] if found and found[0] is not None else 0)' "$OUT/probe.json" 2>/d
 GPU=${GPU:-0}
 GPUS=""
 case "$PROFILE" in
-  serving-*|fidelity-*)  # STANDARD.md §4.6: every GPU of the profile is bound and counted
+  # STANDARD.md §4.6: every GPU of the profile is bound and counted; a prover profile binds
+  # several only when its id names them, prover-<gpu>x<count>-... (iproofs.model.load_reference)
+  serving-*|fidelity-*|prover-[a-z0-9]*x[0-9]-*|prover-[a-z0-9]*x[0-9][0-9]-*)
     # the count is in the name, <kind>-<gpu>x<count>[-hosted] (R6); the runner checks it
     count=$(printf '%s' "$PROFILE" | sed -E 's/^[a-z]+-[a-z0-9]+x([0-9]+).*$/\1/')
     all=0
@@ -940,6 +1083,17 @@ if ! "$PY" -c 'import huggingface_hub, pynvml, tokenizers'; then
   log "an extra of the harness is missing (gpu, fetch or prompts); stopping"
   exit 3
 fi
+INPUT_ARGS=()
+if [ -n "$LEAN_PATH" ]; then  # STANDARD.md §11.1: keyed by digest, checked file by file
+  rm -rf "$WORK/inputs"
+  mkdir -p "$WORK/inputs" && chmod 0755 "$WORK/inputs"
+  log "load $LEAN_PATH from the bucket ($(du -sh "$IPROOFS_UPLOAD_DIR/$LEAN_PATH" | cut -f1)), at most $(left) s"
+  if ! budgeted "$IP" inputs load "$IPROOFS_UPLOAD_DIR/$LEAN_PATH" "$WORK/inputs/lean"; then
+    log "the stored input $LEAN_PATH failed its check or its copy; stopping before any weights"
+    exit 3
+  fi
+  INPUT_ARGS=(--inputs "$WORK/inputs")  # /io/inputs/lean in every adapter call
+fi
 NGPU=$("$PY" -c 'import pynvml; pynvml.nvmlInit(); print(pynvml.nvmlDeviceGetCount())' 2>/dev/null)
 NGPU=${NGPU:-0}
 log "GPUs visible: $NGPU"
@@ -965,8 +1119,8 @@ gpus, profile, release = [int(g) for g in sys.argv[1].split(",")], sys.argv[2], 
 root = Path.cwd()
 found = load_reference(release, root, SchemaRegistry.from_tree(root / "schema")).profiles[profile]
 n, host = found.cpu.logical_cpus_on_gpu_numa_node, Host(hosted=True)
-serving = found.kind == "serving"
-env = ServingEnvironment(gpus, host, n) if serving else GpuEnvironment(gpus[0], host, n)
+several = found.kind == "serving" or len(gpus) > 1  # as `iproofs run --gpus` binds them
+env = ServingEnvironment(gpus, host, n) if several else GpuEnvironment(gpus[0], host, n)
 binding = env.binding
 print(f"binding: GPUs {gpus}, {len(binding.prover)} prover CPUs on NUMA node "
       f"{binding.mems[0]}; no verifier CPUs: a GPU host verifies nothing (§6.4)")
@@ -1022,11 +1176,11 @@ if [ "$MODE" = controls ]; then
   if [ "$NGPU" -gt 0 ]; then  # the binding check passed (above)
     workload=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["workload"]["id"])' "$RUN/run.json")
     log "fetch-model $workload, at most $(left) s"
-    if ! budgeted env -u HF_TOKEN "$IP" fetch-model "$workload"; then
+    if ! fetch_weights "$workload"; then
       log "fetch-model $workload failed or reached the deadline; stopping"
       exit 3
     fi
-    extra=(--gpu "$GPU" --prove)
+    extra=("${GPU_ARGS[@]}" --prove)
     case ",$IDS," in
       *,P1,*)  # P1 proves with W', which must be in this host's cache: the adapter's perturb
         # makes it again (prepare-perturbed into a scratch root, its record not used); P1 is
@@ -1034,8 +1188,8 @@ if [ "$MODE" = controls ]; then
         level_id=$(python3 -c 'import json, sys; print((json.load(open(sys.argv[1])).get("level") or {}).get("id", ""))' "$RUN/manifest.json")
         log "W' for P1: prepare-perturbed $workload into a scratch results root, at most $(left) s"
         budgeted env -u HF_TOKEN "$IP" controls --prepare-perturbed "$workload" \
-          --system "$CSYSTEM" --profile "$PROFILE" --hosted --gpu "$GPU" ${level_id:+--level "$level_id"} \
-          --results "$WORK/w-prime" || log "prepare-perturbed failed; P1 is refused below"
+          --system "$CSYSTEM" --profile "$PROFILE" --hosted "${GPU_ARGS[@]}" ${level_id:+--level "$level_id"} \
+          --results "$WORK/w-prime" ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"} || log "prepare-perturbed failed; P1 is refused below"
         ;;
     esac
   fi
@@ -1045,7 +1199,7 @@ if [ "$MODE" = controls ]; then
   # a progress line per control call that returns (control.call): what a rerun's timeout is
   # sized from if this job stops at its deadline (§10.5)
   budgeted env -u HF_TOKEN "$IP" controls "$RUN" --hosted ${extra[@]+"${extra[@]}"} \
-    --provider "$PROVIDER" --only "$IDS" ${seed_args[@]+"${seed_args[@]}"}
+    --provider "$PROVIDER" --only "$IDS" ${seed_args[@]+"${seed_args[@]}"} ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}
   rc=$?
   # 0 the part (or P1's trials) is written; 2 refused (P1's trials not proved yet, a GPU other
   # than the run's, a part that exists); 124 or 137 stopped at the deadline: nothing (§10.5).
@@ -1087,7 +1241,8 @@ if [ "$MODE" = reverify ] && [ -n "$PROOF" ]; then
   log "copied $(du -sb "$RUN" | cut -f1) bytes"
   restore_exec "$RUN"
   log "reverify $RUN_PATH proof $PROOF on this host (no GPU), at most $(left) s"
-  budgeted env -u HF_TOKEN "$IP" reverify "$RUN" --hosted --provider "$PROVIDER" --only "$PROOF"
+  budgeted env -u HF_TOKEN "$IP" reverify "$RUN" --hosted --provider "$PROVIDER" --only "$PROOF" \
+    ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}
   rc=$?
   log "reverify exit $rc"
   mkdir -p "$OUT/reverify-parts"
@@ -1098,7 +1253,7 @@ if [ "$MODE" = reverify ]; then  # STANDARD.md §6.4, on a copy of the stored ru
   copy_stored || exit 3
   log "reverify $RUN_PATH on this host (no GPU), at most $(left) s"
   budgeted env -u HF_TOKEN "$IP" reverify "$RUN" --hosted --provider "$PROVIDER" \
-    ${AGAIN[@]+"${AGAIN[@]}"}
+    ${AGAIN[@]+"${AGAIN[@]}"} ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}
   rc=$?
   log "reverify exit $rc"
   if [ "$rc" -ne 0 ]; then  # what was done, for the next attempt's timeout
@@ -1232,9 +1387,10 @@ print(next(r for r in load_level(Path.cwd()).rungs if r.id == sys.argv[1]).servi
   log "fidelity run exit $rc"
   exit "$rc"
 fi
-if { [ "$MODE" != run ] && [ "$MODE" != setup ]; } || [ $# -lt 2 ]; then
+if { [ "$MODE" != run ] && [ "$MODE" != setup ] && [ "$MODE" != campaign ]; } || [ $# -lt 2 ]; then
   log "usage: hf-job.sh probe | hf-job.sh run SYSTEM WORKLOAD:REPETITIONS[:controls][:keep-io|:keep-proofs][:high][:from=DIR][:level=L1][:session=K][:ladder][:perturbed][:setup=PATH]..."
   log "       hf-job.sh setup SYSTEM WORKLOAD[:level=ID]"
+  log "       hf-job.sh campaign SYSTEM WORKLOAD:level=ID[:sessions=K,K...][:probe][:perturbed] | hf-job.sh lean-build SYSTEM"
   log "       hf-job.sh seed|merge SYSTEM RUN_PATH | hf-job.sh controls SYSTEM RUN_PATH ID[,ID...]"
   exit 2
 fi
@@ -1282,7 +1438,7 @@ elif [ -n "${IPROOFS_IMAGE:-}" ]; then
 fi
 case " $* " in
   *level=*)  # a level's prompts are drawn from the corpus: have it, checked, before any weights
-    if [ "$MODE" = run ] && ! "$PY" -c 'from pathlib import Path
+    if [ "$MODE" != setup ] && ! "$PY" -c 'from pathlib import Path
 from iproofs.workloads import fetch_corpus
 print("corpus:", len(fetch_corpus(Path.cwd())), "texts in the cache, each with its sha256")'; then
       log "the prompt corpus is not in the cache and could not be fetched; stopping before any weights"
@@ -1290,6 +1446,98 @@ print("corpus:", len(fetch_corpus(Path.cwd())), "texts in the cache, each with i
     fi
     ;;
 esac
+if [ "$MODE" = campaign ]; then  # STANDARD.md §10.5: one job, one host, the state in place
+  workload=$CAMPAIGN_WORKLOAD
+  common=(--system "$SYSTEM" --workload "$workload" --profile "$PROFILE" --hosted "${GPU_ARGS[@]}"
+          --provider "$PROVIDER" --allow-nonconforming --results "$DEV" --level "$CAMPAIGN_LEVEL"
+          --in-place "$INPLACE" ${image_args[@]+"${image_args[@]:0:2}"}
+          ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"})
+  sync_records() {  # WHAT: the records so far, never io/ or the prover's side, to the bucket
+    if hfcli buckets sync "$OUT" "hf://buckets/$IPROOFS_UPLOAD_BUCKET/$UPLOAD_FOLDER" --quiet \
+      --exclude '*.tar' --exclude '*/io/*' --exclude '*/commitment/prover/*' \
+      --exclude '*/prover-ro/*' --exclude '*/.staging-*' --exclude '*/.controls-p1-staging/*'; then
+      log "upload: records after $1 sent"
+    else
+      log "upload: records after $1 FAILED; the end of the job sends them again"
+    fi
+  }
+  log "fetch-model $workload, at most $(left) s"
+  if ! fetch_weights "$workload"; then
+    log "fetch-model $workload failed or reached the deadline; stopping"
+    exit 3
+  fi
+  rm -rf "$INPLACE"
+  mkdir -p "$INPLACE" && chmod 0755 "$INPLACE"
+  rm -f "$WORK/proof-uploader.stop"
+  proof_uploader &
+  UPLOADER=$!
+  log "campaign: each released proof goes up to $UPLOAD_FOLDER as it is seen"
+  stop_uploader() { touch "$WORK/proof-uploader.stop"; wait "$UPLOADER" 2>/dev/null || true; }
+  log "campaign: setup in place ($INPLACE/setup), at most $(left) s"
+  budgeted env -u HF_TOKEN "$IP" run "${common[@]}" --make-setup
+  rc=$?
+  log "setup $SYSTEM $workload exit $rc"
+  setup_dir=""
+  for made in "$DEV/$RELEASE/$SYSTEM"/_setups/*/setup.json; do
+    [ -f "$made" ] && setup_dir=$(dirname "$made")
+  done
+  sync_records setup
+  if [ "$rc" -ne 0 ] || [ -z "$setup_dir" ]; then
+    log "the setup failed: no session can use it; stopping"
+    stop_uploader
+    exit 4
+  fi
+  failed=0
+  first=""
+  IFS=, read -r -a slots <<< "$SESSIONS"
+  for k in "${slots[@]}"; do
+    probe_args=()
+    [ "$CAMPAIGN_PROBE" = 1 ] && probe_args=(--probe)
+    before=$(ls -d "$DEV/$RELEASE/$SYSTEM"/*/ 2>/dev/null || true)
+    log "campaign: session $k on the setup's state, at most $(left) s"
+    budgeted env -u HF_TOKEN "$IP" run "${common[@]}" --session "$k" --setup "$setup_dir" \
+      --keep-io ${probe_args[@]+"${probe_args[@]}"}
+    rc=$?
+    log "session $k exit $rc"
+    [ "$rc" -eq 0 ] || failed=1
+    for made in "$DEV/$RELEASE/$SYSTEM"/*/; do
+      case "$before" in *"$made"*) continue ;; esac
+      status=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' \
+        "$made/run.json" 2>/dev/null)
+      log "session $k: ${made#"$DEV"/} ${status:-not written}"
+      [ "$status" = completed ] && [ -z "$first" ] && first=${made%/}
+    done
+    sync_records "session $k"
+    if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then break; fi  # the deadline: nothing more starts
+  done
+  if [ "$CAMPAIGN_PERTURBED" = 1 ] && [ "$(left)" -gt 600 ]; then  # §6.2: C3 and P1, in place
+    log "campaign: W' set up in place ($INPLACE/perturbed), at most $(left) s"
+    if ! budgeted env -u HF_TOKEN "$IP" controls --prepare-perturbed "$workload" --system "$SYSTEM" \
+      --profile "$PROFILE" --hosted "${GPU_ARGS[@]}" --level "$CAMPAIGN_LEVEL" --results "$DEV" \
+      --in-place "$INPLACE" ${image_args[@]+"${image_args[@]:0:2}"} ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}; then
+      log "prepare-perturbed failed: the sessions record C3 and P1 not_applicable"
+      failed=1
+    elif [ -z "$first" ]; then
+      log "no session completed: P1 has no run to prove against"
+      failed=1
+    else
+      log "controls ${first#"$DEV"/} --only P1 --prove on W''s state, at most $(left) s"
+      if ! budgeted env -u HF_TOKEN "$IP" controls "$first" --only P1 --prove --hosted \
+        "${GPU_ARGS[@]}" --provider "$PROVIDER" --in-place "$INPLACE" ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}; then
+        log "P1's prove step failed: W''s state is gone with this job, so P1 needs another campaign"
+        failed=1
+      fi
+    fi
+    sync_records perturbed
+  elif [ "$CAMPAIGN_PERTURBED" = 1 ]; then
+    log "$(left) s left before the reserve: W' and P1 not started"
+    failed=1
+  fi
+  stop_uploader
+  keep_proofs_only
+  drop_in_place
+  exit "$failed"
+fi
 failed=0
 FETCHED=" "   # serving records fetched and checked by an earlier step of this job
 for step in "$@"; do
@@ -1371,7 +1619,7 @@ if reference_role(root, sys.argv[1]) == "serve":
     # start (§11.1), so a second check here would read every byte once more
     log "fetch-model $record: done by an earlier step; the run rehashes it"
   else
-    fetch=(budgeted env -u HF_TOKEN "$IP" fetch-model "$workload")
+    fetch=(fetch_weights "$workload")
     [ -n "$record" ] && fetch=(budgeted "$IP" fetch-model --serving "$record")
     log "fetch-model ${record:-$workload}, at most $(left) s"
     if ! "${fetch[@]}"; then
@@ -1392,8 +1640,8 @@ if reference_role(root, sys.argv[1]) == "serve":
     for flag in ${flags[@]+"${flags[@]}"}; do case "$flag" in level=*) level_id=${flag#level=} ;; esac; done
     log "prepare-perturbed $SYSTEM $workload (level $level_id), at most $(left) s"
     if ! budgeted env -u HF_TOKEN "$IP" controls --prepare-perturbed "$workload" \
-      --system "$SYSTEM" --profile "$PROFILE" --hosted --gpu "$GPU" --level "$level_id" \
-      --results "$DEV" ${image_args[@]+"${image_args[@]:0:2}"}; then
+      --system "$SYSTEM" --profile "$PROFILE" --hosted "${GPU_ARGS[@]}" --level "$level_id" \
+      --results "$DEV" ${image_args[@]+"${image_args[@]:0:2}"} ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}; then
       log "prepare-perturbed failed; the run goes on and records C3 and P1 not_applicable"
     fi
     remaining=$(left)  # the commitment of W' took its time out of the run's
@@ -1409,7 +1657,7 @@ if reference_role(root, sys.argv[1]) == "serve":
     env -u HF_TOKEN timeout --kill-after=60 "$remaining" "$IP" run --system "$SYSTEM" \
       --workload "$workload" --profile "$PROFILE" --hosted "${GPU_ARGS[@]}" --provider "$PROVIDER" \
       --allow-nonconforming --results "$DEV" --make-setup ${extra[@]+"${extra[@]}"} \
-      ${image_args[@]+"${image_args[@]:0:2}"}
+      ${image_args[@]+"${image_args[@]:0:2}"} ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}
     rc=$?
     # 0 the setup is written; 4 it was recorded as failed (setup.json, no archive); 124 or 137
     # stopped at the deadline: its staging directory goes up without its state (prune)
@@ -1437,7 +1685,7 @@ if reference_role(root, sys.argv[1]) == "serve":
   env -u HF_TOKEN timeout --kill-after=60 "$remaining" "$IP" run --system "$SYSTEM" \
     --workload "$workload" --profile "$PROFILE" --hosted "${GPU_ARGS[@]}" --provider "$PROVIDER" \
     ${reps_args[@]+"${reps_args[@]}"} --allow-nonconforming --results "$DEV" \
-    ${extra[@]+"${extra[@]}"} ${image_args[@]+"${image_args[@]}"}  # empty arrays under bash 3.2 too
+    ${extra[@]+"${extra[@]}"} ${image_args[@]+"${image_args[@]}"} ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}  # empty arrays under bash 3.2 too
   rc=$?
   # 0 all repetitions completed; 4 a repetition was recorded as failed; 124 or 137 stopped at
   # the job's deadline: its staging directory is uploaded without io/, the scratch directories
@@ -1454,9 +1702,9 @@ if reference_role(root, sys.argv[1]) == "serve":
       status=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' \
         "$made/run.json" 2>/dev/null)
       [ "$status" = completed ] || continue
-      log "controls ${made#"$DEV"/} --only P1 --prove on GPU $GPU, at most $(left) s"
-      if ! budgeted env -u HF_TOKEN "$IP" controls "$made" --only P1 --prove --hosted --gpu "$GPU" \
-        --provider "$PROVIDER"; then
+      log "controls ${made#"$DEV"/} --only P1 --prove on ${GPU_ARGS[*]}, at most $(left) s"
+      if ! budgeted env -u HF_TOKEN "$IP" controls "$made" --only P1 --prove --hosted "${GPU_ARGS[@]}" \
+        --provider "$PROVIDER" ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}; then
         log "P1's prove step failed: hf-job.sh controls $SYSTEM RUN_PATH P1 on a GPU host runs it again"
         failed=1
       fi

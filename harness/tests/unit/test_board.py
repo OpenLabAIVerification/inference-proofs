@@ -26,6 +26,7 @@ from fixtures.board import (
     top_token,
 )
 from fixtures.serving_baseline import full_load_of, serving_baseline_run
+from fixtures.stored import v1_level
 from iproofs.board import (
     NOT_ON_VERIFIER_HOST,
     NOT_READ_AT_PIN,
@@ -556,9 +557,9 @@ def test_board_is_deterministic(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_stored_records_served_over_proved_is_the_total_multiple() -> None:
-    """On the stored v1.0 records: for every row, the served rate over the proved one is the
-    row's total multiple, and each cost's parts add up."""
-    b = build_board(ROOT, "v1.0", "L1", standard=STANDARD)
+    """On the stored v1.0 records, under the level file they ran at: for every row, the served
+    rate over the proved one is the row's total multiple, and each cost's parts add up."""
+    b = build_board(ROOT, "v1.0", v1_level(ROOT), standard=STANDARD)
     assert SchemaRegistry.from_tree(ROOT / "schema").errors("board/2", b) == []
     seen = 0
     for rung in b["rungs"]:  # type: ignore[attr-defined]

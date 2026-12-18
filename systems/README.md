@@ -13,7 +13,7 @@ Open an issue that names the upstream repository, the full commit hash, and the 
 Merging an adapter does not create a row on the ladder. The rules are in [STANDARD.md](../STANDARD.md) and their machine copy in [`levels/L1.yaml`](../levels/L1.yaml):
 
 - **Rungs.** We choose each rung's model and release, never an entrant ([§3.1](../STANDARD.md#31-request-and-rungs)). A system commits to the copy its publisher documents for that model; we never quantize, convert or tune a copy for it.
-- **The request.** Every rung uses the same request: 512 prompt tokens, then a 512-token greedy reply, every reply token checked ([§2](../STANDARD.md#2-terms)). Each rung sets how many requests a session proves (`N`).
+- **The request.** Every rung uses the same request: 512 prompt tokens, then a 512-token greedy reply, every reply token checked ([§2](../STANDARD.md#2-terms)). A system whose verifier requires a documented start token is proved on that token followed by the 512 ids ([§3.2](../STANDARD.md#32-prompts)). Each rung sets how many requests a session proves (`N`).
 - **Who runs.** Only we run counted sessions. A run of your own, shared in an issue, is evidence for the plan, not a session.
 - **Required files for a row:**
   - `systems/<name>/claim.yaml`, the claim card: what the proof states, quoted at the pin ([§4.4](../STANDARD.md#44-statements)).
@@ -42,6 +42,7 @@ The interface is two schemas: [`adapter-job/1`](../schema/adapter-job/1.schema.j
 | `verify` | checks one proof against the commitment, prompt and reply from the harness's record |
 | `perturb` (optional, CPU) | writes W′ and logs tensor, index, old and new values ([§6.2](../STANDARD.md#62-controls-model-prompt-reply)) |
 | `mutate_reply` (optional) | changes one reply token inside a proof, where the verifier reads the reply from the proof; the change lives in `mutate_reply.py`, whose sha256 `info` reports as `mutate_reply_digest` (C1 keys on it, [§11.1](../STANDARD.md#111-prover-identity)) |
+| `verifier_setup` (optional, CPU) | the verifier's one-time work for one commitment, without weights: it gets the verifier files and `/io/verifier-home`, a folder every `verify` of that commitment in the job then gets too; called once per commitment in a verify job and timed apart ([§6.4](../STANDARD.md#64-verify-without-weights)) |
 
 Always exit 0 when the subcommand completed normally, whatever the verdict: a rejected proof exits 0 with `verdict: "reject"`. An optional subcommand that `info` does not list is never called.
 
@@ -74,6 +75,7 @@ Validated by [`schema/system/1.schema.json`](../schema/system/1.schema.json). Th
 - `proofs.granularity`, `proofs.tokens_covered`: what each proof directory holds and how its tokens are counted.
 - `forbidden_flags`: flag prefixes that weaken the system's statement. No job passes one: the harness sends no flag, and a measured run whose command log holds one fails (AGENTS.md rule 4).
 - `p1_refusals`: upstream's documented stops that count as a refused P1 trial ([§6.2](../STANDARD.md#62-controls-model-prompt-reply)).
+- `start_token`: a start token the system's verifier requires, with the upstream file, line and quote at the pin that fix it; the harness puts it before the level's ids in every request it sends the adapter, and the adapter reports each proof's `proved_prompt` from upstream's own record ([§3.2](../STANDARD.md#32-prompts)).
 
 Run `uv run iproofs validate systems/<name>` to check the file.
 

@@ -459,27 +459,30 @@ def statistic(inputs: Sequence[Input], failed: Sequence[str], version: str) -> Q
 
 
 def tokens_per_proof(
-    kind: str, shape: Shape, declared: int | None, proof_id: str
+    kind: str, shape: Shape, declared: int | None, proof_id: str, start: int = 0
 ) -> tuple[int, int]:
     """(prompt, output) positions one proof binds (§6.1, INV-TOK-1).
 
     `kind` is `system.yaml` `proofs.tokens_covered`; `declared` is the adapter's per-proof
-    count from out.json, if it sent one. A count that disagrees with the harness count, or
-    that the shape cannot hold, is an `adapter` error at step `prove` (INV-ADAPTER-7).
+    count from out.json, if it sent one. `start`: the positions of a start token the system is
+    proved on before the level's ids (§3.2: 1 for FlashProve 2's `fastest`, whose proof holds
+    513 + 512 positions), counted with the prompt. A count that disagrees with the harness
+    count, or that the shape cannot hold, is an `adapter` error at step `prove` (INV-ADAPTER-7).
     """
+    prompt_tokens = shape.prompt_tokens + start
     if kind == "window":
-        counted = (shape.prompt_tokens, 0)
+        counted = (prompt_tokens, 0)
     elif kind == "prompt_plus_output":
-        counted = (shape.prompt_tokens, shape.output_tokens)
+        counted = (prompt_tokens, shape.output_tokens)
     elif kind == "declared_per_proof":
-        limit = shape.prompt_tokens + shape.output_tokens
+        limit = prompt_tokens + shape.output_tokens
         if declared is None or not 1 <= declared <= limit:
             raise IProofsError(
                 ErrorKind.ADAPTER,
                 f"proof {proof_id}: declared tokens_covered {declared} outside 1..{limit}",
                 step="prove",
             )
-        prompt = min(declared, shape.prompt_tokens)
+        prompt = min(declared, prompt_tokens)
         return prompt, declared - prompt
     else:
         raise IProofsError(ErrorKind.CONFIG, f"unknown proofs.tokens_covered {kind!r}")

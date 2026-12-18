@@ -106,8 +106,20 @@ def test_the_flashprove_record_draws_the_stated_step(tmp_path: Path) -> None:
     """End to end on the real properties file: a matching built record shows amber in part."""
     props = yaml.safe_load((ROOT / "systems/flashprove/properties.yaml").read_text())
     formal = props["petals"]["machine_checked"]["formal"]
-    rec = build_record(folder(tmp_path, 0), "flashprove", formal)
-    petal = machine_checked(props, {}, PIN, rec)
+    pin, chain = props["upstream"]["commit"], formal["toolchain"]["value"]
+    version = chain["version"].removeprefix("v")
+    built = folder(
+        tmp_path,
+        0,
+        f"info: x.lean:1:0: '{formal['theorem']}' depends on axioms: "
+        "[propext, Classical.choice, Quot.sound]\nBuild completed successfully.\n",
+    )
+    meta = [json.loads(line) for line in (built / "meta.jsonl").read_text().splitlines()]
+    meta[0].update(commit=pin, toolchain_file=f"{chain['name']}:{chain['version']}")
+    (built / "meta.jsonl").write_text("".join(json.dumps(r) + "\n" for r in meta))
+    (built / "lean-version.txt").write_text(LEAN.replace("4.29.1", version))
+    rec = build_record(built, "flashprove", formal)
+    petal = machine_checked(props, {}, pin, rec)
     assert (petal.step, petal.cause) == ("amber_upper", None)
 
 

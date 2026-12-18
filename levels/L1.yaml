@@ -50,7 +50,7 @@ rungs:
     parameters_total: 400000000000
     parameters_active: 17000000000
     requests_per_session: 120
-    workloads: {flashprove: "l1-maverick-p512-o512"}
+    workloads: {flashprove: "l1-maverick-p512-o512-b120"}  # FlashProve 2: one batch of 120 (§3.1); l1-maverick-p512-o512 stays for ref-serve and the v1.0 records
     serving: "llama-4-maverick-17b-128e-instruct-fp8"
     reference:
       # §7.1: the publisher's 16-bit release (the serving record is FP8). Meta's repository is
@@ -123,7 +123,7 @@ rungs:
 # Per system: the MODEL check's weight change (§6.2).
 systems:
   flashprove:
-    model_change: "one Q4_K block scale of one dense attention tensor of block 0, raised by one step, in the committed GGUF file"
+    model_change: "not settled for FlashProve 2: one weight of block 0 changed by one step in fastest's own integer form (the `ten` conversion), perturb not built yet (systems/flashprove/README.md); 0.16.0's v1.0 sessions changed one Q4_K block scale of one dense attention tensor of block 0 by one step, in the committed GGUF file"
   sash:
     model_change: "the smallest change to one BF16 weight of a block-0 projection other than q_proj (q_proj is rescaled before quantization) that moves its int8 code and not its channel's scale, from systems/sash/weight_change.py"
   deepprove:

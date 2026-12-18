@@ -35,17 +35,22 @@ def _adapter_error(message: str, step: str) -> IProofsError:
 
 @dataclass(frozen=True, slots=True)
 class IoDirs:
-    """Host directories mounted at `/io` and, except for verify, `/models`."""
+    """Host directories mounted at `/io` and, except for verify, `/models`. `state`: the
+    in-place state folder the harness linked at /io/state (STANDARD.md §10.5), whose paths map
+    into it; None where /io/state is part of io."""
 
     io: Path
     models: Path | None = None
+    state: Path | None = None
 
     def host(self, container_path: str, step: str) -> Path:
         """Map an absolute container path to the host, refusing anything that escapes."""
         pure = PurePosixPath(container_path)
         if not pure.is_absolute() or ".." in pure.parts:
             raise _adapter_error(f"path {container_path!r} is not an absolute /io path", step)
-        if pure.parts[1:2] == ("io",):
+        if pure.parts[1:3] == ("io", "state") and self.state is not None:
+            root, pure = self.state, PurePosixPath("/", *pure.parts[2:])
+        elif pure.parts[1:2] == ("io",):
             root = self.io
         elif pure.parts[1:2] == ("models",) and self.models is not None:
             root = self.models
@@ -96,6 +101,14 @@ def read_untrusted(path: Path, inside: Path, what: str, step: str, cap: int) -> 
     if info.st_size > cap or len(data) > cap:
         raise _adapter_error(f"{what} is larger than {cap} bytes", step)
     return data
+
+
+def answer_dirs(io: Path) -> IoDirs:
+    """io as a container runner reads an answer's paths: an io/state link counts as the state
+    it names. The runner reads each file it takes through its own IoDirs, which takes such a
+    link only where it linked an in-place state itself (Runner._io_dirs, §10.5)."""
+    link = io / "state"
+    return IoDirs(io, state=link.resolve() if link.is_symlink() else None)
 
 
 def read_out(dirs: IoDirs, registry: SchemaRegistry, step: str) -> AdapterOut:
@@ -212,7 +225,9 @@ GPU_STEPS = frozenset({"info", "setup", "commit", "prove"})
 STDERR_TAIL = 50
 # §6.2: subcommands an adapter may implement; `info` lists those it does
 # (`optional_subcommands`), and one it does not list is unsupported and never called.
-OPTIONAL_SUBCOMMANDS = ("perturb", "mutate_reply")
+OPTIONAL_SUBCOMMANDS = ("perturb", "mutate_reply", "verifier_setup")
+# §6.4: the calls a verifier host makes, which never see the weights
+NO_MODEL_CALLS = ("verify", "verifier_setup")
 # §6.4: the trace around a level run's verify process, written to TRACE_FILE in the
 # call's trace directory (mounted at /trace in a container).
 # -y prints the path behind each descriptor, so a relative open resolves (§6.4).
@@ -319,9 +334,9 @@ def docker_create_argv(  # noqa: PLR0913 (mirrors ContainerRunner.run)
         if ":" in f"{host.resolve()}{target}":  # `-v` splits on it: the mount would be another
             raise _adapter_error(f"{target}: a commitment file path holds ':'", subcommand)
         argv += ["-v", f"{host.resolve()}:{target}:ro"]
-    if subcommand == "verify":
+    if subcommand in NO_MODEL_CALLS:
         argv += ["--memory", VERIFY_MEMORY]  # never a GPU, never the weights
-        if trace_dir is not None:
+        if trace_dir is not None and subcommand == "verify":
             if not entrypoint:
                 raise IProofsError(ErrorKind.CONFIG, f"{image}: no ENTRYPOINT to trace")
             argv += ["-v", f"{trace_dir.resolve()}:{TRACE_MOUNT}:rw", "--entrypoint", "/bin/sh"]
@@ -448,7 +463,8 @@ class DockerRunner:
             raise
         if on_exit is not None:
             on_exit()
-        out = read_out(IoDirs(io_dir), self.registry, subcommand) if call.exit_code == 0 else None
+        ok = call.exit_code == 0
+        out = read_out(answer_dirs(io_dir), self.registry, subcommand) if ok else None
         return StepResult(
             subcommand,
             call.start_ns,
@@ -524,7 +540,8 @@ class InProcessRunner:
         end = self.clock()
         if on_exit is not None:
             on_exit()
-        out = read_out(IoDirs(io_dir), self.registry, subcommand) if proc.returncode == 0 else None
+        ok = proc.returncode == 0
+        out = read_out(answer_dirs(io_dir), self.registry, subcommand) if ok else None
         return StepResult(subcommand, start, end, proc.returncode, out, _tail(err.text()), recorded)
 
     def _command(
@@ -538,7 +555,7 @@ class InProcessRunner:
     ) -> tuple[list[str], dict[str, str]]:
         argv = [sys.executable, str(self.entrypoint), subcommand, "/io/job.json", "/io/out.json"]
         env = {**os.environ, **self.env, "IPROOFS_IO": str(io_dir)}
-        if models_dir is not None and subcommand != "verify":
+        if models_dir is not None and subcommand not in NO_MODEL_CALLS:
             env["IPROOFS_MODELS"] = str(models_dir)
         return argv, env
 
@@ -560,7 +577,7 @@ PROVIDER_ENV = re.compile(r"^(VAST_|CONTAINER_|PUBLIC_|SSH_|JUPYTER|OPEN_BUTTON|
                           r"|HF_NETWORK_GROUP_)"
                           r"|^(HOSTNAME|GPU_COUNT|NV_GPU|JOB_ID|ACCELERATOR|CPU_CORES|MEMORY)$"
                           r"|^IPROOFS_(COMMIT|UPLOAD|UPLOAD_DIR|LABEL|JOB_BUDGET_S|GPU|GPUS|PROFILE"
-                          r"|DEV_IMAGE|IMAGE)$"
+                          r"|DEV_IMAGE|IMAGE|LEAN)$"
                           r"|(?i:KEY|TOKEN|SECRET|PASSW|CREDENTIAL|AUTH|COOKIE|BEARER)"
                           )  # fmt: skip
 
@@ -690,7 +707,7 @@ class HostedRunner(InProcessRunner):
         env = {**self.env, "IPROOFS_IO": str(io_dir.resolve()), "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
                "CUDA_VISIBLE_DEVICES": "" if gpu is None or subcommand not in GPU_STEPS
                else str(gpu)}  # fmt: skip
-        if models_dir is not None and subcommand != "verify":
+        if models_dir is not None and subcommand not in NO_MODEL_CALLS:
             env["IPROOFS_MODELS"] = str(models_dir.resolve())
         drop = [*DROP_TO_ADAPTER] if root else []
         if root:  # docker --user sets HOME from the image's passwd entry, or / without one

@@ -16,7 +16,7 @@ import pytest
 from fixtures.board import RELEASE, RUNG, Tree, fidelity, three_sessions
 from iproofs.commands import fidelity as fid
 from iproofs.commands import top_token as cmd
-from iproofs.errors import IProofsError
+from iproofs.errors import ErrorKind, IProofsError
 from iproofs.serialize import write_jsonl
 from iproofs.top_token import read_scores, top_token_dir
 
@@ -296,3 +296,57 @@ def test_stored_runs_of_one_identity_must_agree_on_the_conversion() -> None:
     runs.append(("run-c.json", {"identity_digest": ident, "reference_gguf": "sha256:" + "8" * 64}))
     with pytest.raises(IProofsError, match="converted different files"):
         cmd._expected_gguf(runs, ident)
+
+
+def start_sessions(tree: Tree, starts: tuple[int, int, int]) -> None:
+    """§3.2: SASH's three sessions as if its system proved each prompt after a start token."""
+    paths = sorted((tree.root / "results" / RELEASE).glob("sash/*/manifest.json"))
+    assert len(paths) == len(starts)
+    for path, start in zip(paths, starts, strict=True):
+        doc = json.loads(path.read_text())
+        doc["proved_prompt"] = {"start_token": start, "prompt_set_digest": "sha256:" + "c" * 64,
+                                "source": {"file": "f", "line": 1, "quote": str(start),
+                                           "url": "https://example.invalid/f#L1"}}  # fmt: skip
+        path.write_text(json.dumps(doc))
+
+
+def test_a_row_proved_after_a_start_token_is_sent_that_prompt(
+    rung: tuple[Tree, FakeImage, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """§7.4: the reference receives the prompt as the row proved it, the start token first;
+    the row's keys hold the token, so they are no longer the reference's own."""
+    tree, fake, prompts = rung
+    start_sessions(tree, (99, 99, 99))
+    sent: list[dict[str, Any]] = []
+
+    def call(containers: object, image: str, io: Path, job: Mapping[str, Any],
+             *rest: Any) -> tuple[dict[str, object], dict[str, object]]:  # fmt: skip
+        if job["subcommand"] != "info":
+            sent.extend(json.loads(x) for x in (io / cmd.REQUESTS).read_text().splitlines())
+        return fake(containers, image, io, job, *rest)
+
+    monkeypatch.setattr(fid, "_call", call)
+    assert cmd.run(args(tree, prompts, sets="reference,sash")) == 0
+    first = stored(tree, "llama.cpp-cpu-1")
+    assert first["starts"] == {"sash": 99}
+    assert not set(first["sets"]["sash"]) & set(first["sets"]["reference"])
+    level = [json.loads(x) for x in (prompts / "prompts.jsonl").read_text().splitlines()][:15]
+    by_key = {r["key"]: r["prompt"] for r in sent}
+    assert [by_key[k] for k in first["sets"]["sash"]] == [[99, *p] for p in level]
+    assert [by_key[k] for k in first["sets"]["reference"]] == level
+    capsys.readouterr()
+    assert cmd.report(args(tree, prompts)) == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert (doc["rows"]["sash"]["fresh_positions"], doc["rows"]["sash"]["percent"]) == (60, 100.0)
+
+
+def test_counted_sessions_with_other_start_tokens_stop_the_run(
+    rung: tuple[Tree, FakeImage, Path],
+) -> None:
+    tree, _, prompts = rung
+    start_sessions(tree, (99, 99, 98))
+    with pytest.raises(IProofsError) as e:
+        cmd.run(args(tree, prompts, sets="sash"))
+    assert e.value.kind is ErrorKind.INTEGRITY

@@ -173,6 +173,13 @@ parts:
         id: corrections
         list:
           - >-
+            2026-12-18: A prover row whose publisher documents the model only on several GPUs
+            now runs on the fewest H200 that hold that setup, and its cost counts each GPU held. A
+            system whose verifier requires a start token before every prompt is proved on that
+            token followed by the shared prompt, and the reference scores its replies after the
+            same prompt. Where a prover forbids copying its secret setup, its setup and three
+            sessions run in one job. No published figure changed.
+          - >-
             2026-12-09: One text, STANDARD.md, now holds the rules in place of the RFCs. Every
             prover row runs on one H200, whatever hardware its publisher measures on, and cost is
             counted in held GPU-seconds: Cost vs serving is a further reply's GPU-seconds over

@@ -127,10 +127,17 @@
           "type": "boolean"
         },
         "env": {
-          "$comment": "more variables of hf-job.sh the job sets (IPROOFS_DEV_IMAGE, IPROOFS_TOP_TOKEN and the like); launch sets the commit, budget, label, profile, release and upload ones",
+          "$comment": "more variables of hf-job.sh the job sets (IPROOFS_DEV_IMAGE, IPROOFS_TOP_TOKEN, IPROOFS_LEAN and the like); launch sets the commit, budget, label, profile, release and upload ones. null: not known yet (a stored input's path before the job that stores it)",
           "additionalProperties": {
-            "minLength": 1,
-            "type": "string"
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "propertyNames": {
             "pattern": "^IPROOFS_[A-Z0-9_]+$"
@@ -195,6 +202,8 @@
             "probe",
             "run",
             "setup",
+            "campaign",
+            "lean-build",
             "seed",
             "controls",
             "merge",
@@ -757,6 +766,17 @@
             ]
           },
           "setup": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verifier_setup": {
             "anyOf": [
               {
                 "exclusiveMinimum": 0,

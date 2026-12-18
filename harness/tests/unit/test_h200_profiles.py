@@ -240,3 +240,45 @@ def test_serving_profile_reads() -> None:
     serving = REF.profiles["serving-h200x4-hosted"]
     assert isinstance(serving, ServingProfile)
     assert (serving.gpu.count, serving.shm_gib_min) == (4, 8)
+
+
+# Hugging Face Jobs `h200x8` as its flavor table states it (8x H200, 184 vCPU, 2,048 GB RAM,
+# 24 TB disk): every GPU bound, GPUs 0 to 3 on NUMA node 0 and 4 to 7 on node 1.
+HF_H200X8: dict[str, Any] = copy.deepcopy(HF_H200)
+HF_H200X8["gpu"] = {"model": "NVIDIA H200", "count_visible": 8, "memory_total_mib": 143771,
+                    "bound_indices": list(range(8)), "numa_nodes": [0, 1],
+                    "driver_version": DRIVER}  # fmt: skip
+HF_H200X8["cpu"] = {"logical_cpus": 184, "cgroup_quota_cpus": 184.0}
+HF_H200X8["memory"] = {"available_bytes_at_start": 2000 * GIB, "cgroup_limit_bytes": 2048 * GB}
+HF_H200X8["disk"]["free_bytes_at_start"] = 24000 * GB
+
+
+def h200x8() -> ProverProfile:
+    found = load_reference("v1.0", ROOT, REGISTRY).profiles["prover-h200x8-hosted"]
+    assert isinstance(found, ProverProfile)
+    return dataclasses.replace(found, driver=DRIVER)
+
+
+def test_the_eight_gpu_prover_profile_binds_all_eight() -> None:
+    """§4.6: prover-h200x8-hosted conforms with its 8 GPUs bound; one bound GPU, as `--gpu`
+    binds, is PC-GPU-COUNT; a bound GPU's node below 15 usable CPUs is PC-CPU-NUMA."""
+    assert checks(HF_H200X8, h200x8(), numa_cpus=92) == []
+    one = copy.deepcopy(HF_H200X8)
+    one["gpu"] = {k: v for k, v in one["gpu"].items() if k not in ("bound_indices", "numa_nodes")}
+    one["gpu"] |= {"bound_index": 0, "numa_node": 0}
+    assert checks(one, h200x8(), numa_cpus=92) == ["PC-GPU-COUNT"]
+    assert checks(HF_H200X8, h200x8(), numa_cpus=14) == ["PC-CPU-NUMA"]
+    assert checks(with_(HF_H200X8, "cpu.logical_cpus", 179), h200x8(), 92) == ["PC-CPU-TOTAL"]
+    assert checks(with_(HF_H200X8, "memory.available_bytes_at_start", 1740 * GIB), h200x8(),
+                  92) == ["PC-MEM"]  # fmt: skip
+
+
+def test_the_fewest_cpus_on_any_bound_gpus_node_count() -> None:
+    """PC-CPU-NUMA reads the bound GPUs' node with the fewest usable CPUs: 3 on node 1 here, the
+    first GPU's node 0 having 5; sysfs's -1 holds none; a GPU with no node read gives None."""
+    nodes = [0, 0, 0, 0, 0, 1, 1, 1, 2]
+    assert provenance.fewest_on_gpu_nodes({"gpu": {"numa_nodes": [0, 1]}}, nodes) == 3
+    assert provenance.fewest_on_gpu_nodes({"gpu": {"numa_node": 0}}, nodes) == 5
+    assert provenance.fewest_on_gpu_nodes({"gpu": {"numa_nodes": [0, -1]}}, nodes) == 0
+    assert provenance.fewest_on_gpu_nodes({"gpu": {"numa_nodes": [0, None]}}, nodes) is None
+    assert provenance.fewest_on_gpu_nodes({}, nodes) is None

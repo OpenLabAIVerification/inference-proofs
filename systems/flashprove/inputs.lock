@@ -1,16 +1,25 @@
 # B2 (STANDARD.md §11.1): every external input the fetch stage downloads, one per line:
 # <name>	<url>	sha256:<hex>
-# The upstream source at the pin (v0.16.0): the digest is of `git archive --format=tar HEAD`,
-# which the fetch stage recomputes after checking `git rev-parse HEAD` (INV-ADAPTER-2). The CUDA
-# 13.2 Update 2 packages come through cuda-requirements.txt, which carries their hashes. The
-# integer model's environment (Level 1 replies) comes through upstream's own hash-locked files at
-# the pin: integrations/vllm/requirements.txt (vLLM 0.29.0 and its 193 dependencies) and
-# integrations/vllm/integer_model/tests/requirements.txt; strace comes from the Ubuntu archive at
-# an exact version.
-FlashProve	https://github.com/anthropics/FlashProve.git#9e2bdd8ff5bf9c62f18263d7dac189b0400b260c	sha256:b4af4c3070fece9b5264fd02cae3a9a1c27f215c052c783bc949ce7dbab56c48
-# The fit's calibration set (scales/README.md "The calibration set"): the three files upstream
-# names, by its own sha256. Meta's two tokenizer repositories are gated; these are ungated copies
-# whose bytes have the same sha256 (the same git blob as Meta's file).
-wikitext-2-raw-v1-train	https://huggingface.co/datasets/Salesforce/wikitext/resolve/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-2-raw-v1/train-00000-of-00001.parquet	sha256:e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7
-llama2-tokenizer	https://huggingface.co/TheBloke/Llama-2-7B-Chat-fp16/resolve/4594bf11fd5c66a9021d20f5ae5f3a246ce388a1/tokenizer.json	sha256:bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e
-llama4-tokenizer	https://huggingface.co/unsloth/Llama-4-Maverick-17B-128E-Instruct/resolve/86c5ecb6f2fbddf604c60120125fb202e09f2556/tokenizer.json	sha256:172c9eb4beafc72601690da3ccfcede5c2e6806a8d5ec1fca33e22acea8023a4
+# FlashProve 2 (0.20.0) at the pin: the digest is of `git archive --format=tar HEAD`, which the
+# fetch stage recomputes after checking `git rev-parse HEAD` (INV-ADAPTER-2). flashinfer-python's
+# wheel is the one upstream's run/writer.txt:43 pins by this hash; README.md:79-81 takes CUTLASS
+# 4.5.0 out of it. Rust nightly-2026-02-27 (rust-toolchain.toml) is the channel manifest, its
+# .sha256 file and the components `./build.sh fetch` installs (the minimal profile, the targets
+# x86_64 and aarch64 musl and wasm32-wasip1-threads, and rust-src), each with the sha256 the
+# manifest lists for it; rustup installs them from this folder and checks them against the
+# manifest. The Python packages come through requirements.txt beside this file, which carries
+# their hashes: upstream's requirements.txt at the pin with one line changed, certifi
+# 2026.10.19.post1 (no file on PyPI has its hash) to 2026.10.19 by PyPI's hash
+# (UPSTREAM-ISSUE-certifi.md). The crates under Rust's library, which `proved/build.sh fetch`
+# vendors for the browser build, come through that library's own Cargo.lock (cargo --locked).
+FlashProve	https://github.com/anthropics/FlashProve.git#c0b901329435f3060a9b98720529ef1d5575ae69	sha256:9894b6ad9fa2f422e4932bb94747172bc2b2521d4f0ee6fe22e302328cca970b
+flashinfer-python-0.7.0.post1	https://files.pythonhosted.org/packages/00/7d/16237087a2af99086ef4ae9808dff9b24f0a4db4cfd673233836821a32e0/flashinfer_python-0.7.0.post1-py3-none-any.whl	sha256:c7adf826568d61fc1b7d3aadd4cae387a35a138bfc08e2deca2f34ecfa280716
+rust-nightly-2026-02-27-manifest	https://static.rust-lang.org/dist/2026-02-27/channel-rust-nightly.toml	sha256:e6dc08f50b2b3e5d2bc8e6783ce198022bd2788d3c8e09969efd3056fcdb8dc1
+rust-nightly-2026-02-27-manifest-sha256	https://static.rust-lang.org/dist/2026-02-27/channel-rust-nightly.toml.sha256	sha256:43112525a70ac18e2764bcf1a3c99dda0f4cbaf55a9afc0591653ee8dca8db78
+rustc-nightly-2026-02-27	https://static.rust-lang.org/dist/2026-02-27/rustc-nightly-x86_64-unknown-linux-gnu.tar.xz	sha256:ae478fd86186d496a5108b93e486e52717e5a4f4ccf3673de725a0e008d24172
+cargo-nightly-2026-02-27	https://static.rust-lang.org/dist/2026-02-27/cargo-nightly-x86_64-unknown-linux-gnu.tar.xz	sha256:3a6877e0ed21dc898e5bbeaca39b14d9b2e59494d1ee159ec40e91e934647081
+rust-std-nightly-2026-02-27-x86_64-gnu	https://static.rust-lang.org/dist/2026-02-27/rust-std-nightly-x86_64-unknown-linux-gnu.tar.xz	sha256:380289c807d22c1c8259d6ce6506e3ce854a8593a85e408ca96d0117d619f340
+rust-std-nightly-2026-02-27-x86_64-musl	https://static.rust-lang.org/dist/2026-02-27/rust-std-nightly-x86_64-unknown-linux-musl.tar.xz	sha256:5588135148ec0b79b21a11927fe62a65b3b2fc295d4fc4e14b7b1d050d4f6381
+rust-std-nightly-2026-02-27-aarch64-musl	https://static.rust-lang.org/dist/2026-02-27/rust-std-nightly-aarch64-unknown-linux-musl.tar.xz	sha256:019e6ffaebf1eb1b63f5d9404720a05b3824169691e0eedde497e7f30ef355c3
+rust-std-nightly-2026-02-27-wasm32-wasip1-threads	https://static.rust-lang.org/dist/2026-02-27/rust-std-nightly-wasm32-wasip1-threads.tar.xz	sha256:f81fab390ccbfd0f756186dcc20d7a29a52f0d656408a74d586a26084c2afda4
+rust-src-nightly-2026-02-27	https://static.rust-lang.org/dist/2026-02-27/rust-src-nightly.tar.xz	sha256:a9edaecdb62629377ae64912e11acda132020899cfef2de4a2fa5306f1dd2448

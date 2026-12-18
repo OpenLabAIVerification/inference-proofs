@@ -55,6 +55,15 @@
         "proof_id": {
           "$ref": "../quantity/1.schema.json#/$defs/proofId"
         },
+        "proved_prompt": {
+          "$comment": "STANDARD.md §3.2: the prompt ids the proof's statement holds, read from upstream's own record of the request; required by the harness when system.yaml declares a start_token, and equal to the proved prompt it sent",
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
         "request_index": {
           "minimum": 0,
           "type": "integer"
@@ -119,6 +128,45 @@
         "properties": {
           "subcommand": {
             "const": "setup"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "binding_report": false,
+          "commitment_id": false,
+          "contract_versions": false,
+          "image_inputs": false,
+          "kernels": false,
+          "mutate_reply_digest": false,
+          "mutated": false,
+          "optional_subcommands": false,
+          "perturbation": false,
+          "policy": false,
+          "profile": false,
+          "proofs": false,
+          "prover_files": false,
+          "raw_exit_code": false,
+          "raw_last_line": false,
+          "seconds": false,
+          "sizes": false,
+          "system": false,
+          "upstream_commit": false,
+          "verdict": false,
+          "verifier_files": false,
+          "workloads": false
+        },
+        "required": [
+          "ready",
+          "log_files"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "subcommand": {
+            "const": "verifier_setup"
           }
         }
       },
@@ -566,7 +614,8 @@
       "items": {
         "enum": [
           "perturb",
-          "mutate_reply"
+          "mutate_reply",
+          "verifier_setup"
         ]
       },
       "type": "array",
@@ -701,7 +750,8 @@
         "prove",
         "verify",
         "perturb",
-        "mutate_reply"
+        "mutate_reply",
+        "verifier_setup"
       ]
     },
     "system": {

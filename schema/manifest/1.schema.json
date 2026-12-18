@@ -523,6 +523,7 @@
               "verify",
               "perturb",
               "mutate_reply",
+              "verifier_setup",
               "control"
             ]
           }
@@ -767,6 +768,53 @@
         "type": "object"
       },
       "type": "array"
+    },
+    "proved_prompt": {
+      "$comment": "STANDARD.md §3.2: present when the system declares a start token: the token, its upstream source with the link at the pin, and the digest of the proved prompts (io/proved-prompts.jsonl) the adapter was given",
+      "additionalProperties": false,
+      "properties": {
+        "prompt_set_digest": {
+          "$ref": "../quantity/1.schema.json#/$defs/digest"
+        },
+        "source": {
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "line": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "quote": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "url": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          "required": [
+            "file",
+            "line",
+            "quote",
+            "url"
+          ],
+          "type": "object"
+        },
+        "start_token": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_token",
+        "source",
+        "prompt_set_digest"
+      ],
+      "type": "object"
     },
     "provider": {
       "minLength": 1,
@@ -1044,6 +1092,7 @@
             "enum": [
               "perturb",
               "mutate_reply",
+              "verifier_setup",
               "score"
             ]
           },

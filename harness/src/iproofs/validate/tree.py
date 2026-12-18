@@ -15,8 +15,9 @@ from pathlib import Path
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.glyph import PROPERTIES_SCHEMA, properties_problems
 from iproofs.log.patterns import IPV4_ALLOWED, PATTERNS, is_ipv6
-from iproofs.model import ClaimRef
+from iproofs.model import ClaimRef, System, load
 from iproofs.plan import load_plan_file, measured_calls, plan_problems
+from iproofs.proved_prompt import start_token_problems
 from iproofs.schema import SchemaRegistry, check_examples, load_document, parse_tree
 from iproofs.trials import TRIAL_GLOB
 from iproofs.trials import problems as trial_problems
@@ -362,6 +363,20 @@ def g2_properties(root: Path, files: list[str]) -> list[Finding]:
     return found
 
 
+def g2_start_token(root: Path, files: list[str], *, registry: SchemaRegistry) -> list[Finding]:
+    """START-TOKEN (STANDARD.md §3.2): what system/1 cannot check of a declared start token:
+    its id is a number of its quote, and an upstream pin holds the line it quotes."""
+    found: list[Finding] = []
+    for rel in files:
+        if not re.fullmatch(r"systems/[^/]+/system\.yaml", rel):
+            continue
+        system = load(root / rel, registry)
+        if isinstance(system, System):
+            found += [Finding("G2", rel, "START-TOKEN", m, ErrorKind.CONFIG, "/start_token")
+                      for m in start_token_problems(system)]  # fmt: skip
+    return found
+
+
 # Stored records (§12): a file present at the base is never modified, renamed or deleted; any
 # new file is accepted. preview/'s own top-level files (build.py) are code, not records.
 RECORDS = ("results/", "releases/", "preview/")
@@ -535,6 +550,7 @@ def validate_tree(
         found += g2_append_only(root, base_ref)
     found += gate(partial(g4_derived, registry=registry)) + gate(g5_labels)
     found += gate(g2_properties) + gate(partial(g2_plan, registry=registry)) + gate(g2_published)
+    found += gate(partial(g2_start_token, registry=registry))
     found += gate(g6_policy) + gate(g7_pins)
     found += g9_secrets(root, files, wanted, memo)
     found += gate(partial(precision.check, registry=registry))

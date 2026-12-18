@@ -379,6 +379,45 @@
     "schema": {
       "const": "system/1"
     },
+    "start_token": {
+      "$comment": "STANDARD.md §3.2: a start token the system's verifier requires, as its publisher documents it at the pin; the harness puts it before the level's prompt ids in every request it sends the adapter (the proved prompt) and gives the reference the same prompt (§7.4)",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source": {
+          "$comment": "the line of the upstream repository at upstream.commit that fixes the token: `quote` is a substring of line `line` of `file` once whitespace runs are collapsed, and holds `id` as a whole number (gate G2 START-TOKEN); the harness builds the link from upstream.repo and upstream.commit",
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$))[^\\t\\n#]+$",
+              "type": "string"
+            },
+            "line": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "quote": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "file",
+            "line",
+            "quote"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "source"
+      ],
+      "type": "object"
+    },
     "upstream": {
       "additionalProperties": false,
       "properties": {

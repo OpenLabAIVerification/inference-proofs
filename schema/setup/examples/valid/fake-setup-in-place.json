@@ -1,0 +1,315 @@
+{
+  "archive": null,
+  "archive_seconds": {
+    "grade": "measured",
+    "null_reason": "not_applicable",
+    "scope": "primitive",
+    "source": {
+      "kind": "harness",
+      "ref": "results/v0.1/fake/_setups/2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1/setup.json#/archive"
+    },
+    "unit": "s",
+    "value": null
+  },
+  "commands": [
+    {
+      "argv": [
+        "in-process",
+        "~/dev/work/inference-proofs/systems/fake/entrypoint",
+        "info",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "0",
+      "exit_code": 0,
+      "gpus": null,
+      "mems": "0",
+      "network": "none",
+      "started_at": "2026-12-18T17:42:06Z",
+      "step": "info"
+    },
+    {
+      "argv": [
+        "in-process",
+        "~/dev/work/inference-proofs/systems/fake/entrypoint",
+        "setup",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "0",
+      "exit_code": 0,
+      "gpus": null,
+      "mems": "0",
+      "network": "none",
+      "started_at": "2026-12-18T17:42:06Z",
+      "step": "setup"
+    },
+    {
+      "argv": [
+        "in-process",
+        "~/dev/work/inference-proofs/systems/fake/entrypoint",
+        "commit",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "0",
+      "exit_code": 0,
+      "gpus": null,
+      "mems": "0",
+      "network": "none",
+      "started_at": "2026-12-18T17:42:06Z",
+      "step": "commit"
+    }
+  ],
+  "commitment": {
+    "commitment_id": "0d951ffa6aedb3da5b14eabb8676ed363e472b62b8649fb6de8d6e3b6a6613f5",
+    "prover_files": [],
+    "verifier_files": []
+  },
+  "ended_at": "2026-12-18T17:42:06Z",
+  "failure": null,
+  "gpu_count": {
+    "grade": "asserted",
+    "null_reason": "not_applicable",
+    "scope": null,
+    "source": {
+      "kind": "reference_file",
+      "ref": "reference/ci.yaml#/profiles/ci-cpu"
+    },
+    "unit": "count",
+    "value": null
+  },
+  "gpu_seconds": {
+    "grade": "derived",
+    "null_reason": "not_applicable",
+    "scope": "whole_wall",
+    "source": {
+      "inputs": [
+        "results/v0.1/fake/_setups/2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1/setup.json#/gpu_count",
+        "results/v0.1/fake/_setups/2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1/setup.json#/total_seconds"
+      ],
+      "kind": "derivation",
+      "ref": "iproofs.setups.gpu_seconds@1"
+    },
+    "unit": "gpu_s",
+    "value": null
+  },
+  "harness": {
+    "git_commit": "195e53901c5a4967284a401d26d66d1c1aec3e12",
+    "git_dirty": true,
+    "lock_digest": "sha256:65a347f185a7de70e162c0d4184fb6aa1a52e560ba34a75ecb1d4ce8838c4c30",
+    "nonconforming": true,
+    "version": "1.0.0"
+  },
+  "identity": {
+    "base": "local/in-process@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "calls": {
+      "commit": [],
+      "setup": []
+    },
+    "digest": "sha256:6b8da8b9f0013e93ff5ee169cbc411d2ad0c8da897e9289a38ae5f1382c43980",
+    "model_digest": "sha256:08dc5d4095f1a2479a8247c6e7a2b9ada23a0c4697ac65d8503d67f80b19faf8",
+    "shape": {
+      "batch_size": 2,
+      "batches_per_session": 3,
+      "context_window": 8,
+      "output_tokens": 1,
+      "prompt_tokens": 8
+    },
+    "upstream_commit": "64168df9fd0706dfd955b6795fa6f535872dff78"
+  },
+  "in_place": true,
+  "jobs": {
+    "commit": {
+      "contract": "adapter/1",
+      "control": false,
+      "model_dir": "/models",
+      "run_id": "2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1",
+      "schema": "adapter-job/1",
+      "shape": {
+        "batch_size": 2,
+        "batches_per_session": 3,
+        "context_window": 8,
+        "output_tokens": 1,
+        "prompt_tokens": 8
+      },
+      "subcommand": "commit",
+      "workload": {
+        "id": "fake-tiny-ci",
+        "version": 1
+      }
+    },
+    "info": {
+      "contract": "adapter/1",
+      "control": false,
+      "run_id": "2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1",
+      "schema": "adapter-job/1",
+      "shape": {
+        "batch_size": 2,
+        "batches_per_session": 3,
+        "context_window": 8,
+        "output_tokens": 1,
+        "prompt_tokens": 8
+      },
+      "subcommand": "info",
+      "workload": {
+        "id": "fake-tiny-ci",
+        "version": 1
+      }
+    },
+    "setup": {
+      "contract": "adapter/1",
+      "control": false,
+      "run_id": "2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1",
+      "schema": "adapter-job/1",
+      "shape": {
+        "batch_size": 2,
+        "batches_per_session": 3,
+        "context_window": 8,
+        "output_tokens": 1,
+        "prompt_tokens": 8
+      },
+      "subcommand": "setup",
+      "workload": {
+        "id": "fake-tiny-ci",
+        "version": 1
+      }
+    }
+  },
+  "kernels": null,
+  "logs": [],
+  "machine": {
+    "container": {
+      "cgroup_driver": "cgroupfs",
+      "cgroup_version": "2",
+      "docker_engine": "29.8.2"
+    },
+    "cpu": {
+      "bound_prover": [
+        0
+      ],
+      "bound_verifier": [
+        1
+      ]
+    },
+    "disk": {
+      "free_bytes_at_start": 39082803200
+    },
+    "kernel": {
+      "release": "24.6.0"
+    },
+    "memory": {},
+    "numa": {
+      "bound_mems": [
+        0
+      ]
+    },
+    "os": {},
+    "provider": "undeclared",
+    "verifier_host": "same_as_prover"
+  },
+  "phases": {},
+  "profile": {
+    "prover": "ci-cpu",
+    "reference_digest": "sha256:466eb8da4d0e07210fbf6e4dfdb8909377eda910e829bc6fb05f687dbcde3a0a",
+    "reference_file": "reference/ci.yaml"
+  },
+  "prompts_file": null,
+  "provider": "undeclared",
+  "raw": [],
+  "release": "v0.1",
+  "runner": {
+    "affiliated_systems": [],
+    "handle": "undeclared",
+    "organisation": "undeclared"
+  },
+  "schema": "setup/1",
+  "setup_id": "2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1",
+  "started_at": "2026-12-18T17:42:05Z",
+  "status": "completed",
+  "steps": {
+    "commit": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "commit",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/_setups/2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1/setup.json#/steps/commit"
+      },
+      "unit": "s",
+      "value": 0.039139042
+    },
+    "info": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "setup",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/_setups/2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1/setup.json#/steps/info"
+      },
+      "unit": "s",
+      "value": 0.039348417
+    },
+    "setup": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "setup",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/_setups/2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1/setup.json#/steps/setup"
+      },
+      "unit": "s",
+      "value": 0.037643
+    }
+  },
+  "system": {
+    "adapter_commit": "195e53901c5a4967284a401d26d66d1c1aec3e12",
+    "adapter_dirty": false,
+    "claim_digest": null,
+    "image": {
+      "digest_kind": "config",
+      "ref": "local/in-process@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "image_inputs": [],
+    "name": "fake",
+    "system_manifest_digest": "sha256:dd6bc6cb9659555dc0968a7ce6b6fc37f70e115cebdb32d73e38a37c585bbf94",
+    "upstream": {
+      "commit": "64168df9fd0706dfd955b6795fa6f535872dff78",
+      "repo": "OpenLabAIVerification/inference-proofs"
+    }
+  },
+  "total_seconds": {
+    "grade": "measured",
+    "null_reason": null,
+    "scope": "whole_wall",
+    "source": {
+      "kind": "harness",
+      "ref": "results/v0.1/fake/_setups/2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1/setup.json#/started_at"
+    },
+    "unit": "s",
+    "value": 0.415959042
+  },
+  "warnings": [
+    "conformance: PC-CPU-TOTAL: None logical CPUs < 2",
+    "conformance: PC-MEM: 0 B available or allowed < 4 GiB",
+    "conformance: PC-OS: None None, the profile needs ubuntu 24.04",
+    "conformance: PC-CGROUP: cgroup v2 with 'cgroupfs'; the profile needs v2 with 'systemd'"
+  ],
+  "workload": {
+    "file_digest": "sha256:5664792f9bfd43a9cdc13890924346cf2499b68143a7df51310e21df45a256c2",
+    "id": "fake-tiny-ci",
+    "model": {
+      "digest": "sha256:08dc5d4095f1a2479a8247c6e7a2b9ada23a0c4697ac65d8503d67f80b19faf8",
+      "revision": "64168df9fd0706dfd955b6795fa6f535872dff78",
+      "source": "repository:systems/fake/model"
+    },
+    "shape": {
+      "batch_size": 2,
+      "batches_per_session": 3,
+      "context_window": 8,
+      "output_tokens": 1,
+      "prompt_tokens": 8
+    },
+    "version": 1
+  }
+}

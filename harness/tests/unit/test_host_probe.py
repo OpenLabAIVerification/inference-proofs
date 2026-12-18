@@ -1,13 +1,13 @@
 """docs/runbooks/host-probe.py, the standard-library probe of a GPU host
 (docs/runbooks/hf-jobs.md): its sections on a fixture host tree
-with fake nvidia-smi, docker and network, its verdicts against prover-h200 (bare metal) and
-prover-h200-hosted (a container with no docker engine), its profile constants against
-reference/v0.1.yaml, and the scrub of identifiers (AGENTS.md rule 7)."""
+with fake nvidia-smi, docker and network, its verdicts against prover-h200 (bare metal),
+prover-h200-hosted (a container with no docker engine) and prover-h200x8-hosted (FlashProve 2's
+eight GPUs and start.py's host checks), its profile constants against reference/, and the scrub
+of identifiers (AGENTS.md rule 7)."""
 
 import importlib.util
 import json
 import shutil
-import sys
 import urllib.error
 from pathlib import Path
 from types import ModuleType
@@ -47,7 +47,7 @@ OUTPUTS: dict[tuple[str, ...], str] = {
     ),
     ("nvidia-smi", "--query-compute-apps=gpu_bus_id", "--format=csv,noheader"):
         "00000000:17:00.0\n",
-    ("nvidia-smi",): "| NVIDIA-SMI 580.95.05   Driver Version: 580.95.05   CUDA Version: 13.2 |\n",
+    ("nvidia-smi",): "| NVIDIA-SMI 580.95.05   Driver Version: 580.95.05   CUDA Version: 13.4 |\n",
     ("nvidia-smi", "conf-compute", "-f"): "CC status: OFF\n",
     ("nvidia-smi", "conf-compute", "-grs"): "Confidential Compute GPUs Ready state: not-ready\n",
     ("docker", "version", "--format", "{{.Server.Version}}"): "27.3.1\n",
@@ -84,13 +84,13 @@ def opener(url: str, timeout: float) -> _Response:
     raise OSError("no route")
 
 
-def host(tmp_path: Path, *, sha: bool = True) -> Path:
+def host(tmp_path: Path, *, flags: bool = True) -> Path:
     root = tmp_path / "root"
     shutil.copytree(FIXTURE, root)
-    if sha:
+    if flags:
         info = (root / "proc/cpuinfo").read_text()
         (root / "proc/cpuinfo").write_text(
-            info.replace("model name", "flags\t\t: fpu sse sha_ni avx\nmodel name", 1)
+            info.replace("model name", "flags\t\t: fpu sse pclmulqdq avx avx2\nmodel name", 1)
         )
     (root / "sys/fs/cgroup").mkdir(parents=True)
     (root / "sys/fs/cgroup/cgroup.controllers").write_text("cpu memory\n")
@@ -123,10 +123,13 @@ def verdicts(r: dict[str, Any]) -> dict[str, str]:
     return {row["id"]: row["status"] for row in r["requirements"]}
 
 
-@pytest.mark.parametrize("pid", ["prover-h200", "prover-h200-hosted"])
-def test_profile_constants_follow_the_reference_file(pid: str) -> None:
-    """The probe carries both H200 profiles' numbers; a change to reference/v0.1.yaml fails here."""
-    ref = load_reference("v0.1", ROOT, SchemaRegistry.from_tree(ROOT / "schema"))
+@pytest.mark.parametrize(("release", "pid"), [("v0.1", "prover-h200"),
+                                              ("v0.1", "prover-h200-hosted"),
+                                              ("v1.0", "prover-h200x8-hosted"),
+                                              ("v1.1", "prover-h200x8-hosted")])  # fmt: skip
+def test_profile_constants_follow_the_reference_file(release: str, pid: str) -> None:
+    """The probe carries the H200 prover profiles' numbers; a change to reference/ fails here."""
+    ref = load_reference(release, ROOT, SchemaRegistry.from_tree(ROOT / "schema"))
     found = ref.profiles[pid]
     assert isinstance(found, ProverProfile)
     assert found.gpu is not None
@@ -159,13 +162,14 @@ def test_sections_on_a_fixture_host(tmp_path: Path) -> None:
     assert gpus["devices"][0] == {
         "index": 0, "name": "NVIDIA H200", "memory_total_mib": 143771,
         "driver_version": "580.95.05", "compute_mode": "Default", "numa_node": 0,
-        "compute_processes": 1,
+        "compute_processes": 1, "ecc_mode": None,
     }  # fmt: skip
     assert gpus["devices"][1]["numa_node"] is None  # no sysfs entry for it in the fixture
     assert gpus["devices"][1]["compute_processes"] == 0
-    assert gpus["cuda_driver_api"] == "13.2"
+    assert gpus["cuda_driver_api"] == "13.4"
     assert r["confidential_computing"]["status"] == "off"
-    assert r["cpu"]["sha_ni"] is True
+    assert (r["cpu"]["avx2"], r["cpu"]["pclmulqdq"]) == (True, True)
+    assert r["memory"]["swap_devices"] is None  # the fixture has no /proc/swaps
     assert r["cpu"]["model"] == "AMD EPYC 9654 96-Core Processor"
     assert (r["cpu"]["logical_cpus"], r["cpu"]["sockets"], r["cpu"]["physical_cores"]) == (4, 2, 4)
     assert r["numa"] == {"nodes": 2, "logical_cpus_per_node": {"0": 2, "1": 2},
@@ -194,8 +198,8 @@ def test_verdicts_against_prover_h200(tmp_path: Path, monkeypatch: pytest.Monkey
     r = report(host(tmp_path))
     v = verdicts(r)
     for rid in ("gpu_model", "gpu_count", "gpu_memory_mib", "gpu_idle", "cuda_driver_api",
-                "cuda_driver_api_flashprove", "cc_mode_off", "sha_ni", "host_memory_gib",
-                "flashprove_commit_floor_gb", "work_disk_nvme", "work_disk_writable", "os",
+                "cuda_driver_api_flashprove", "cc_mode_off", "avx2_pclmulqdq", "host_memory_gib",
+                "work_disk_nvme", "work_disk_writable", "os",
                 "cgroup_v2", "systemd", "cpu_quota", "docker_engine", "docker_cgroup_driver",
                 "nvidia_container_toolkit", "reach_ghcr.io", "reach_huggingface.co"):  # fmt: skip
         assert v[rid] == "pass", rid
@@ -210,7 +214,8 @@ def test_verdicts_against_prover_h200(tmp_path: Path, monkeypatch: pytest.Monkey
     assert suggested["found"] == 1
     assert "cpus_total" in r["failed"]
     assert "driver" not in r["failed"]
-    assert set(r["failed_flashprove"]) <= {"madvise_wipeonfork"}  # refused off Linux
+    assert r["failed_flashprove"] == ["flashprove_memtotal_tib"]  # 1.476 TiB < 1.7
+    assert (v["no_swap"], v["gpu_ecc"]) == ("unknown", "unknown")  # neither read here
     assert {row["scope"] for row in r["requirements"]} == {"profile", "flashprove"}
 
 
@@ -224,10 +229,10 @@ def test_cc_on_busy_gpu_and_old_software_fail(tmp_path: Path) -> None:
     info = next(k for k in outputs if k[:2] == ("docker", "info"))
     outputs[info] = 'cgroupfs 1 {"runc":{"path":"runc"}}\n'
     outputs[("nvidia-ctk", "--version")] = "NVIDIA Container Toolkit CLI version 1.14.6\n"
-    v = verdicts(report(host(tmp_path, sha=False), outputs))
+    v = verdicts(report(host(tmp_path, flags=False), outputs))
     for rid in ("cc_mode_off", "gpu_idle", "cuda_driver_api", "cuda_driver_api_flashprove",
                 "docker_engine", "docker_cgroup_driver", "nvidia_container_toolkit",
-                "sha_ni"):  # fmt: skip
+                "avx2_pclmulqdq"):  # fmt: skip
         assert v[rid] == "fail", rid
     assert v["cpus_on_gpu_numa_node"] == "fail"  # node 0 has 2 CPUs
 
@@ -261,15 +266,6 @@ def test_versions_and_ranges() -> None:
     assert PROBE.ranges("0-3,8") == [0, 1, 2, 3, 8]
     assert PROBE._device_kind(FIXTURE, "/dev/sda1") is None  # no sysfs entry for sda
     assert PROBE._device_kind(FIXTURE, "overlay") is None
-
-
-def test_madvise_wipeonfork() -> None:
-    result = PROBE.madvise_wipeonfork()
-    assert set(result) == {"ok", "errno", "reason"}
-    if sys.platform.startswith("linux"):
-        assert result["ok"] or result["errno"]  # refused calls say why (gVisor refused it, #68)
-    else:
-        assert result == {"ok": False, "errno": None, "reason": "not linux"}
 
 
 def test_scrub_drops_identifiers() -> None:
@@ -329,8 +325,8 @@ def test_hosted_container_against_prover_h200_hosted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Docker, systemd, the OS and the disk kind are n/a; the quota and limit are read; 256 GB
-    passes the profile's 200 GiB and fails FlashProve's 330 GB floor, which does not fail the
-    probe; image pulls are not checked by a hosted job but reported."""
+    passes the profile's 200 GiB; a MemTotal below FlashProve 2's 1.7 TiB fails its row, which
+    does not fail the probe; image pulls are not checked by a hosted job but reported."""
     monkeypatch.setattr(PROBE.shutil, "which", lambda name: None)
     r = report(hosted_root(tmp_path), HOSTED_OUTPUTS, "prover-h200-hosted", [0, 1, 2, 3])
     assert r["profile"] == "prover-h200-hosted"
@@ -351,10 +347,10 @@ def test_hosted_container_against_prover_h200_hosted(
                 "cpu_quota", "host_memory_gib", "cgroup_v2", "proc1_environ"):  # fmt: skip
         assert v[rid] == "pass" or rid == "proc1_environ", rid  # /proc/1 is the test machine's
     assert v["cc_mode_off"] == "unknown"
-    assert v["flashprove_commit_floor_gb"] == "fail"
+    assert v["flashprove_memtotal_tib"] == "fail"
     assert v["runs_as_root"] == "info"
-    assert "flashprove_commit_floor_gb" in r["failed_flashprove"]
-    assert "flashprove_commit_floor_gb" not in r["failed"]
+    assert "flashprove_memtotal_tib" in r["failed_flashprove"]
+    assert "flashprove_memtotal_tib" not in r["failed"]
     assert v["cpus_on_gpu_numa_node"] == "fail"  # 2 usable CPUs on node 0 < 15
     assert v["cpus_usable"] == "fail"  # 4 < 15 + 8
 
@@ -367,7 +363,7 @@ def test_hosted_affinity_and_low_quota(tmp_path: Path) -> None:
     assert r["cpu"]["allowed_cpus"] == 2
     v = verdicts(r)
     assert v["cpu_quota"] == "fail"
-    assert v["flashprove_commit_floor_gb"] == "pass"  # an h200x2-like 512 GB limit
+    assert v["flashprove_memtotal_tib"] == "fail"  # MemTotal, as start.py reads it, not the limit
     assert "cpu_quota" in r["failed"]
 
 
@@ -454,3 +450,74 @@ def test_home_writable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert PROBE._home_writable() is False
     monkeypatch.delenv("HOME")
     assert PROBE._home_writable() is False
+
+
+def h200x8_root(tmp_path: Path, *, swap: str = "") -> Path:
+    """An h200x8-like container: 2 TiB of MemTotal, 1,900 GiB available, a /proc/swaps with
+    `swap` below its header."""
+    root = hosted_root(tmp_path, quota="18400000 100000", limit=2048 * GIB)
+    meminfo = (root / "proc/meminfo").read_text()
+    meminfo = meminfo.replace("1584538180", str(2 * 2**30), 1)  # MemTotal: 2 TiB
+    (root / "proc/meminfo").write_text(meminfo.replace("1550793824", str(1900 * 2**20), 1))
+    (root / "proc/swaps").write_text("Filename\tType\tSize\tUsed\tPriority\n" + swap)
+    return root
+
+
+def h200x8_outputs(ecc: list[str]) -> dict[tuple[str, ...], str]:
+    outputs = dict(HOSTED_OUTPUTS)
+    outputs[next(k for k in outputs if k[1].startswith("--query-gpu"))] = "".join(
+        f"{i}, NVIDIA H200, 143771, 580.95.05, 00000000:17:00.0, Default\n" for i in range(8)
+    )
+    outputs[("nvidia-smi", "--query-gpu=index,ecc.mode.current", "--format=csv,noheader")] = (
+        "".join(f"{i}, {mode}\n" for i, mode in enumerate(ecc))
+    )
+    return outputs
+
+
+def test_eight_gpus_against_prover_h200x8_hosted(tmp_path: Path) -> None:
+    """prover-h200x8-hosted binds GPUs 0 to 7; FlashProve 2's start.py checks pass on a host with
+    ECC on all eight, no swap and 2 TiB of MemTotal (2 x 2^30 kB, start.py's kB over 2^30)."""
+    r = report(h200x8_root(tmp_path), h200x8_outputs(["Enabled"] * 8), "prover-h200x8-hosted",
+               [0, 1, 2, 3])  # fmt: skip
+    v = verdicts(r)
+    for rid in ("gpu_model", "gpu_count", "gpu_memory_mib", "host_memory_gib", "gpu_ecc",
+                "no_swap", "flashprove_memtotal_tib", "cuda_driver_api_flashprove"):  # fmt: skip
+        assert v[rid] == "pass", rid
+    ecc = next(row for row in r["requirements"] if row["id"] == "gpu_ecc")
+    assert ecc["found"] == ["Enabled"] * 8
+    memtotal = next(row for row in r["requirements"] if row["id"] == "flashprove_memtotal_tib")
+    assert memtotal["found"] == 2.0
+    assert v["cpus_total"] == "fail"  # the fixture's 4 CPUs < 180
+    assert r["failed_flashprove"] == []
+
+
+def test_ecc_off_on_one_gpu_or_a_swap_device_fails_flashprove(tmp_path: Path) -> None:
+    ecc = ["Enabled"] * 7 + ["Disabled"]
+    r = report(h200x8_root(tmp_path, swap="/swap.img\tfile\t8388604\t0\t-2\n"),
+               h200x8_outputs(ecc), "prover-h200x8-hosted", [0, 1, 2, 3])  # fmt: skip
+    v = verdicts(r)
+    assert (v["gpu_ecc"], v["no_swap"]) == ("fail", "fail")
+    assert set(r["failed_flashprove"]) == {"gpu_ecc", "no_swap"}
+    assert not {"gpu_ecc", "no_swap"} & set(r["failed"])  # FlashProve's, not the profile's
+
+
+def test_eight_gpus_on_two_nodes_take_the_fewer_cpus(tmp_path: Path) -> None:
+    """§4.6 asks for its CPUs on each bound GPU's NUMA node: with GPUs 4 to 7 on node 1, where the
+    job may use one CPU, the row finds 1, not node 0's 2 (provenance.fewest_on_gpu_nodes)."""
+    root = h200x8_root(tmp_path)
+    device = root / "sys/bus/pci/devices/0000:97:00.0"
+    device.mkdir(parents=True)
+    (device / "numa_node").write_text("1\n")
+    outputs = h200x8_outputs(["Enabled"] * 8)
+    query = next(k for k in outputs if k[1].startswith("--query-gpu"))
+    outputs[query] = "".join(
+        f"{i}, NVIDIA H200, 143771, 580.95.05, 00000000:{17 if i < 4 else 97}:00.0, Default\n"
+        for i in range(8)
+    )
+    r = report(root, outputs, "prover-h200x8-hosted", [0, 1, 2])
+    row = next(row for row in r["requirements"] if row["id"] == "cpus_on_gpu_numa_node")
+    assert (row["found"], row["status"]) == (1, "fail")
+    one_node = report(h200x8_root(tmp_path / "one"), h200x8_outputs(["Enabled"] * 8),
+                      "prover-h200x8-hosted", [0, 1, 2])  # fmt: skip
+    assert next(r["found"] for r in one_node["requirements"]
+                if r["id"] == "cpus_on_gpu_numa_node") == 2  # fmt: skip

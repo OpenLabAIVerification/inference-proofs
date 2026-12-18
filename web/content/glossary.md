@@ -64,11 +64,11 @@ A control is a deliberately modified input (a negative control) that a working v
 
 ### Cost vs serving
 
-Cost vs serving is the ratio between what one more proved reply costs, generation included, and what serving the same reply without a proof costs at full load. Both sides are in held GPU-seconds per reply on H200s: a [[further reply]] on the [[held hardware|held]] H200 on the proving side, the [[serving baseline]] counted per GPU of its serving profile on the other. See [the cost rule](/checks#multiple) for details.
+Cost vs serving is the ratio between what one more proved reply costs, generation included, and what serving the same reply without a proof costs at full load. Both sides are in held GPU-seconds per reply on H200s: a [[further reply]] on the [[held hardware|held]] H200s on the proving side, the [[serving baseline]] counted per GPU of its serving profile on the other. See [the cost rule](/checks#multiple) for details.
 
 ### Device use
 
-What the hardware does during the `prove` call: mean GPU utilisation and peak GPU memory, CPU-seconds per reply, mean CPUs busy, peak host memory, and the CPU model. It shows how much of the held H200 and its host the prover uses ([required figures](repo:STANDARD.md#42-table-of-required-figures)). It sits one step down, under Cost on a system page.
+What the hardware does during the `prove` call: mean GPU utilisation and peak GPU memory, CPU-seconds per reply, mean CPUs busy, peak host memory, and the CPU model. It shows how much of the held H200s and their host the prover uses ([required figures](repo:STANDARD.md#42-table-of-required-figures)). It sits one step down, under Cost on a system page.
 
 ### Exact match
 
@@ -148,7 +148,7 @@ The benchmark software (the Python package `iproofs`), which launches each syste
 
 ### Held hardware
 
-The hardware a job binds, and what its cost counts: its GPUs. Every prover row holds one H200, whatever its publisher measures on. Held seconds count every second the hardware is held, busy or not, so two GPUs held for one second are two held GPU-seconds. Extra GPUs on a rented host are listed, never counted ([hardware](repo:STANDARD.md#46-the-hardware-a-row-runs-on)).
+The hardware a job binds, and what its cost counts: its GPUs. Every prover row holds one H200, whatever its publisher measures on, unless its publisher documents the model only on several GPUs: then it holds the fewest H200 that run that setup, and its cost counts each of them. Held seconds count every second the hardware is held, busy or not, so two GPUs held for one second are two held GPU-seconds. Extra GPUs on a rented host are listed, never counted ([hardware](repo:STANDARD.md#46-the-hardware-a-row-runs-on)).
 
 ### Incomplete
 
@@ -340,7 +340,7 @@ One of the six entry checks: every proof must cover all reply tokens in the requ
 
 ### Request
 
-One prompt paired with its expected reply. At Level 1, every request is 512 prompt tokens followed by a [512-token greedy reply](/checks#passed).
+One prompt paired with its expected reply. At Level 1, every request is 512 prompt tokens followed by a [512-token greedy reply](/checks#passed). A system whose verifier requires its own start token before every prompt is given that token first, and its replies are scored for fidelity after the same prompt ([prompts](repo:STANDARD.md#32-prompts)).
 
 ### Residual
 
@@ -364,7 +364,7 @@ What serving the benchmark request costs without a proof, in GPU-seconds per rep
 
 ### Session
 
-One cold-start run of a proof system over a single [[slot]]'s prompts: loading the model, committing to the weights, and proving every reply (120 replies on Llama 4 Maverick, 5 on Llama 3.1 8B and on GPT-2). Three complete sessions [count toward a row](/checks#run), one per slot.
+One cold-start run of a proof system over a single [[slot]]'s prompts: loading the model, committing to the weights, and proving every reply (120 replies on Llama 4 Maverick, 5 on Llama 3.1 8B and on GPT-2). Three complete sessions [count toward a row](/checks#run), one per slot. Where a prover forbids copying its secret setup, its three sessions run one after another in the job that made the setup, each with fresh prover processes and its own record ([the campaign](repo:STANDARD.md#105-the-campaign)).
 
 ### Slot
 

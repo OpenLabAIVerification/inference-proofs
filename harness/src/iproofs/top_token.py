@@ -13,6 +13,9 @@ tops under `results/<release>/top-token/<rung>/`; this module reads them.
   positions, pooled over the set's replies, as a percentage, with a 95 % bootstrap interval over
   the replies (`percent_interval`); the loop share and the agreement over all positions are its
   details (§4.8).
+- A row whose system proves its prompts after a documented start token (§3.2,
+  `iproofs.proved_prompt`) is scored on the prompt as it proved it: the reference receives the
+  start token, the prompt, then the reply, and the key holds the token too.
 - A score keys on the reference identity, the prompt and the reply ids (`score_key`). The
   identity is the engine, its commit, the build (the digest of the image that holds the engine
   build), the dtype, the digest of the release files and of the mask-buffer copy (§7.1); its
@@ -59,14 +62,17 @@ def identity_digest(identity: Mapping[str, object]) -> str:
     return "sha256:" + hashlib.sha256(dumps(identity)).hexdigest()
 
 
-def score_key(identity: str, prompts_digest: str, index: int, reply: Sequence[int]) -> str:
+def score_key(
+    identity: str, prompts_digest: str, index: int, reply: Sequence[int], start: int | None = None
+) -> str:
     """§7.4: the key of one score, sha256 over the identity digest, the prompt set's digest,
-    the prompt's index in that set and the reply ids, each part ended by a zero byte."""
-    data = b"\x00".join(
-        (identity.encode(), prompts_digest.encode(), str(index).encode(),
-         json.dumps(list(reply), separators=(",", ":")).encode())
-    )  # fmt: skip
-    return "sha256:" + hashlib.sha256(data).hexdigest()
+    the prompt's index in that set and the reply ids, joined by zero bytes; with a start token
+    (§3.2: the prompt was proved after it), one more part `start:<id>`."""
+    parts = [identity.encode(), prompts_digest.encode(), str(index).encode(),
+             json.dumps(list(reply), separators=(",", ":")).encode()]  # fmt: skip
+    if start is not None:
+        parts.append(f"start:{start}".encode())
+    return "sha256:" + hashlib.sha256(b"\x00".join(parts)).hexdigest()
 
 
 def loop_positions(reply: Sequence[int]) -> list[bool]:
@@ -217,12 +223,14 @@ def set_figure(
     scores: Mapping[str, Sequence[int]],
     identity: str,
     prompts_digest: str,
+    start: int | None = None,
 ) -> SetFigure:
-    """§7.4 for the replies of one set in prompt order, from the stored scores of `identity`.
-    A reply with no stored score leaves the set without a figure, with the cause."""
+    """§7.4 for the replies of one set in prompt order, from the stored scores of `identity`;
+    `start` the start token the set's prompts were proved after (§3.2). A reply with no stored
+    score leaves the set without a figure, with the cause."""
     found: list[ReplyScore] = []
     for i, reply in enumerate(replies):
-        top = scores.get(score_key(identity, prompts_digest, i, reply))
+        top = scores.get(score_key(identity, prompts_digest, i, reply, start))
         if top is not None:
             found.append(score(top, reply))
     if len(found) != len(replies):
@@ -243,9 +251,13 @@ class RungScores:
     positions: int
     scores: Mapping[str, Sequence[int]]
 
-    def figure(self, ident: str, replies: Sequence[Sequence[int]]) -> SetFigure:
-        """§7.4 for one set of replies in prompt order, at the rung's identity."""
-        return set_figure(ident, replies, self.scores, self.identity_digest, self.prompts_digest)
+    def figure(
+        self, ident: str, replies: Sequence[Sequence[int]], start: int | None = None
+    ) -> SetFigure:
+        """§7.4 for one set of replies in prompt order, at the rung's identity; `start` the
+        start token its prompts were proved after (§3.2)."""
+        return set_figure(ident, replies, self.scores, self.identity_digest, self.prompts_digest,
+                          start)  # fmt: skip
 
 
 def rung_scores(folder: Path, positions: int, prompts_digest: str) -> RungScores | None:
@@ -271,16 +283,17 @@ def rung_block(
     sets: Mapping[str, Sequence[Sequence[int]]],
     causes: Mapping[str, str],
     kinds: Mapping[str, str],
+    starts: Mapping[str, int] | None = None,
 ) -> dict[str, object]:
     """§4.2 #16 of a rung as the board prints it, from its stored scores: each row's figure, and
     each control's (`kinds`: id to honest or damaged, in level-file order) and the reference's
     own as the rung's scale, a figure or why it has none. `sets` holds the replies, `causes` why a
-    set has none."""
+    set has none, `starts` the start token of each row that proved its prompts after one (§3.2)."""
 
     def figure(i: str) -> dict[str, object]:
         if i in causes:
             return {"cause": causes[i]}
-        return scored.figure(i, sets[i]).record()
+        return scored.figure(i, sets[i], (starts or {}).get(i)).record()
 
     rows = sorted(i for i in (*sets, *causes) if i != "reference" and i not in kinds)
     return {

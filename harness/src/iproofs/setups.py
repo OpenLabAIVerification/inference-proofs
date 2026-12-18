@@ -9,6 +9,14 @@ STANDARD.md §11.1), restores the state under /io/state, and calls commit with `
 adapter checks the restored state and makes nothing again. An image rebuilt over the same base,
 or a new adapter or harness commit, reuses the setup (§11.2). The commitment the verifier checks
 is the record's (AGENTS.md hard rule 6).
+
+Where upstream forbids moving or restoring the prover's state (FlashProve 2's SITE/private, whose
+key marks record their inode), the setup stays in place (`--in-place ROOT`, STANDARD.md §10.5):
+its /io/state is a link to `ROOT/setup/state` on the machine's own disk, its record has
+`in_place: true` and no archive, and every session of the same job links its /io/state to the
+same folder, after checking `ROOT/setup/made.json` names that record. The perturbed commitment of
+the same job (§6.2) keeps its state at `ROOT/perturbed/state`, which P1's prove trials link. The
+state never leaves the machine; the job deletes ROOT at its end.
 """
 
 import json
@@ -31,6 +39,65 @@ ARCHIVE = "state.tar"
 ARCHIVE_ROOT = "state"  # the archive's one top-level entry: /io/state as commit left it
 SETUPS = "_setups"  # <results>/<release>/<system>/_setups/<setup id>/
 GPU_SECONDS_REF = "iproofs.setups.gpu_seconds@1"
+IN_PLACE_SETUP = "setup"  # ROOT/setup/state: an in-place setup's state
+IN_PLACE_PERTURBED = "perturbed"  # ROOT/perturbed/state: the in-place perturbed commitment's
+MADE = "made.json"  # ROOT/<part>/made.json: what the harness made there, once it is recorded
+
+
+def in_place_state(root: Path, part: str) -> Path:
+    """The state folder of an in-place part (`IN_PLACE_SETUP` or `IN_PLACE_PERTURBED`)."""
+    return root / part / ARCHIVE_ROOT
+
+
+def new_in_place(root: Path, part: str) -> Path:
+    """An empty state folder for an in-place part, which no earlier part of the job made."""
+    state = in_place_state(root, part)
+    if os.path.lexists(state.parent):
+        raise IProofsError(ErrorKind.CONFIG, f"{state.parent} exists: an in-place {part} is "
+                           "made once per job")  # fmt: skip
+    state.mkdir(parents=True)
+    return state
+
+
+def link_state(io: Path, state: Path) -> None:
+    """io/state as a link to an in-place state folder, before the call that uses it: io/state
+    may be absent or an empty folder, nothing else (a session's own files are never hidden)."""
+    target = io / ARCHIVE_ROOT
+    if target.is_symlink() or (target.exists() and any(target.iterdir())):
+        raise IProofsError(ErrorKind.CONFIG, "io/state holds files before the in-place state "
+                           "is linked")  # fmt: skip
+    if target.is_dir():
+        target.rmdir()
+    target.symlink_to(state.resolve(), target_is_directory=True)
+
+
+def is_in_place(io: Path) -> bool:
+    """io/state is a link to an in-place state (`link_state`)."""
+    return (io / ARCHIVE_ROOT).is_symlink()
+
+
+def write_made(root: Path, part: str, doc: Mapping[str, object]) -> None:
+    """ROOT/<part>/made.json: the record an in-place part's state belongs to."""
+    path = root / part / MADE
+    if os.path.lexists(path):
+        raise IProofsError(ErrorKind.CONFIG, f"{path} exists; an in-place {part} is made once")
+    path.write_text(json.dumps(dict(doc), sort_keys=True) + "\n")
+
+
+def check_made(root: Path, part: str, want: Mapping[str, object]) -> Path:
+    """The state folder of an in-place part made for `want` (its made.json says so); refused
+    otherwise: another job's or another record's state is never used."""
+    path = root / part / MADE
+    state = in_place_state(root, part)
+    if not path.is_file() or not state.is_dir() or state.is_symlink():
+        raise IProofsError(ErrorKind.CONFIG, f"no in-place {part} under {root}: it is made in "
+                           "the same job, on this machine (§10.5)")  # fmt: skip
+    found = json.loads(path.read_text())
+    wrong = sorted(k for k in want if found.get(k) != want[k])
+    if wrong:
+        raise IProofsError(ErrorKind.CONFIG, f"the in-place {part} under {root} was made for "
+                           f"another {', '.join(wrong)}")  # fmt: skip
+    return state
 
 
 def archive_state(state: Path, archive: Path) -> None:
@@ -132,8 +199,18 @@ class Setup:
         return str(self.record["commitment"]["commitment_id"])
 
     @property
-    def archive_digest(self) -> str:
-        return str(self.record["archive"]["digest"])
+    def archive_digest(self) -> str | None:
+        """The archive's digest; None for an in-place setup, which has none."""
+        return None if self.in_place else str(self.record["archive"]["digest"])
+
+    @property
+    def in_place(self) -> bool:
+        """The state stayed on the machine that made it (`in_place: true`, §10.5)."""
+        return self.record.get("in_place") is True
+
+    def made(self) -> dict[str, object]:
+        """What ROOT/setup/made.json names: this record, by id and digest."""
+        return {"setup_id": self.setup_id, "record_digest": self.digest}
 
     @property
     def build_key(self) -> str | None:
@@ -166,8 +243,21 @@ class Setup:
                 out.append(f"{kind} {got} are not the setup's {want}")
         return out
 
-    def restore(self, io: Path) -> None:
-        restore_state(self.path / ARCHIVE, self.archive_digest, io)
+    def restore(self, io: Path, in_place: Path | None = None) -> None:
+        """The setup's state under io/state: its archive extracted, or for an in-place setup a
+        link to the state under `in_place` (ROOT) that this record's run made."""
+        if self.in_place:
+            if in_place is None:
+                message = f"setup {self.setup_id} stayed in place: give --in-place ROOT"
+                raise IProofsError(ErrorKind.CONFIG, f"{message} in the job that made it")
+            link_state(io, check_made(in_place, IN_PLACE_SETUP, self.made()))
+            return
+        if in_place is not None:
+            raise IProofsError(ErrorKind.CONFIG, f"setup {self.setup_id} is an archive: it is "
+                               "restored, not linked in place")  # fmt: skip
+        digest = self.archive_digest
+        assert digest is not None
+        restore_state(self.path / ARCHIVE, digest, io)
 
 
 def load_setup(path: Path, registry: SchemaRegistry) -> Setup:
@@ -186,6 +276,6 @@ def load_setup(path: Path, registry: SchemaRegistry) -> Setup:
     problems = record_problems(doc)
     if problems:
         raise IProofsError(ErrorKind.INTEGRITY, f"{record}: {problems[0]}")
-    if not (path / ARCHIVE).is_file():
+    if doc.get("in_place") is not True and not (path / ARCHIVE).is_file():
         raise IProofsError(ErrorKind.CONFIG, f"{path} holds no {ARCHIVE}")
     return Setup(path, doc, file_digest(record))

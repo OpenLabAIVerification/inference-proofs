@@ -174,6 +174,11 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
         help="a setup directory made by --make-setup: its archive is checked and restored, and "
         "commit checks it and makes nothing again; the commitment verified is the setup's",
     )
+    _place_args(
+        p,
+        "with --make-setup, the setup's state stays in ROOT/setup/state; with "
+        "--setup of such a setup, the session links that state (STANDARD.md §10.5)",
+    )
     p.set_defaults(handler=run)
 
     p = command("reverify", "verify a kept run again on a verifier host with no GPU (§6.4)")
@@ -199,6 +204,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
     )
     p.add_argument("--hosted", action="store_true", help="this container is the run's image")
     p.add_argument("--provider", metavar="NAME", help="the hosting provider, as declared")
+    _place_args(p, None)
 
     p = command("controls", "run the negative-control suite against a run (§6.2)")
     p.set_defaults(handler=controls)
@@ -257,7 +263,19 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
         "with --hosted on verifier-cpu-hosted (§6.2, §6.4)",
     )
     p.add_argument("--gpu", type=int, metavar="INDEX", help="with --prove: the bound GPU")
+    p.add_argument(
+        "--gpus",
+        type=gpu_list,
+        metavar="LIST",
+        help="with --prove or --prepare-perturbed: every bound GPU of a profile of several "
+        "(§4.6), comma-separated NVML indices",
+    )
     p.add_argument("--provider", metavar="NAME", help="the hosting provider, as declared")
+    _place_args(
+        p,
+        "with --prepare-perturbed, W''s state stays in ROOT/perturbed/state; with "
+        "--prove, P1's trials link it (STANDARD.md §6.2, §10.5)",
+    )
 
     p = command("identity", "print the prover identity digest of a stored session or setup (§11.1)")
     p.add_argument("run_dir", type=Path, help="a run or setup directory")
@@ -299,6 +317,24 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
         " by range reads at the pinned revision (§4.2 #20), and print it as JSON",
     )
     p.set_defaults(handler=fetch_model)
+
+    inputs = sub.add_parser("inputs", help="keyed inputs a job hands the adapter (§11.1)")
+    inputs_sub = inputs.add_subparsers(dest="inputs_command", required=True, metavar="ACTION")
+    p = command("pack", "store a folder of files under INTO/<hex>, the digest of its manifest; "
+                "prints sha256:<hex>", inputs_sub, "inputs pack")  # fmt: skip
+    p.add_argument("files", type=Path, help="the folder of regular files to store")
+    p.add_argument("into", type=Path, help="the folder the stored input goes in")
+    p.set_defaults(handler=inputs_pack)
+    p = command(
+        "load",
+        "copy a stored input (<hex>/) into DEST, every file checked against "
+        "its manifest, its mode set; prints sha256:<hex>",
+        inputs_sub,
+        "inputs load",
+    )
+    p.add_argument("stored", type=Path, help="a folder that `inputs pack` wrote")
+    p.add_argument("dest", type=Path, help="a new folder")
+    p.set_defaults(handler=inputs_load)
 
     prompts = sub.add_parser("prompts", help="prompt sets (§3)")
     prompts_sub = prompts.add_subparsers(dest="prompts_command", required=True, metavar="ACTION")
@@ -447,6 +483,32 @@ def fmt(args: argparse.Namespace) -> int:
     return 0
 
 
+def _place_args(p: argparse.ArgumentParser, in_place: str | None) -> None:
+    """`--inputs DIR`, and `--in-place ROOT` where the command keeps or loads state in place."""
+    p.add_argument(
+        "--inputs",
+        type=Path,
+        metavar="DIR",
+        help="the job's loaded inputs (iproofs inputs load), linked at /io/inputs for every "
+        "adapter call; with --hosted or --in-process (STANDARD.md §11.1)",
+    )
+    if in_place is not None:
+        p.add_argument("--in-place", type=Path, metavar="ROOT", help=f"{in_place}; with "
+                       "--hosted or --in-process, on this machine's own disk")  # fmt: skip
+
+
+def _placed(args: argparse.Namespace, *, docker: bool) -> tuple[Path | None, Path | None]:
+    """(`--in-place`, `--inputs`), each refused when the calls run in `docker`: the adapter
+    reads them through links on this machine, which no container mount follows."""
+    in_place, inputs = getattr(args, "in_place", None), args.inputs
+    if docker and (in_place is not None or inputs is not None):
+        raise IProofsError(ErrorKind.CONFIG, "--in-place and --inputs need --hosted or "
+                           "--in-process: a container does not follow their links")  # fmt: skip
+    if inputs is not None and not inputs.is_dir():
+        raise IProofsError(ErrorKind.CONFIG, f"--inputs {inputs} is not a folder")
+    return in_place, inputs
+
+
 def run(args: argparse.Namespace) -> int:
     """`iproofs run`: N repetitions; exit 4 when any job was recorded as failed."""
     from iproofs.runner import (  # noqa: PLC0415
@@ -496,6 +558,10 @@ def run(args: argparse.Namespace) -> int:
         else None
     )
     setup = _session_setup(args, role, registry)
+    in_place, inputs = _placed(args, docker=not (args.hosted or args.in_process))
+    if in_place is not None and setup is None:
+        raise IProofsError(ErrorKind.CONFIG, "--in-place goes with --make-setup, or with --setup "
+                           "of a setup kept in place (§10.5)")  # fmt: skip
     runner = Runner(
         containers,
         root=root,
@@ -522,6 +588,8 @@ def run(args: argparse.Namespace) -> int:
         source_prompt_digest=_prompt_digest(args.prompts_from) if args.prompts_from else None,
         level=level,
         setup=setup,
+        in_place=in_place,
+        inputs=inputs,
     )
     spec = JobSpec(
         args.system,
@@ -588,6 +656,7 @@ def _make_setup(root: Path, args: argparse.Namespace) -> int:
         if args.level is not None
         else None
     )
+    in_place, inputs = _placed(args, docker=not (args.hosted or args.in_process))
     runner = Runner(
         containers,
         root=root,
@@ -607,6 +676,8 @@ def _make_setup(root: Path, args: argparse.Namespace) -> int:
         ),
         hosted=args.hosted,
         level=level,
+        in_place=in_place,
+        inputs=inputs,
     )
     release = _release(root, args.level)
     spec = JobSpec(args.system, args.workload, wl.version, args.profile, 1, False,
@@ -785,7 +856,7 @@ def controls(args: argparse.Namespace) -> int:
     if args.run_dir is None:
         raise IProofsError(ErrorKind.CONFIG, "give a RUN_DIR")
     root = repo_root(Path.cwd())
-    alone = args.only or args.seed or args.hosted or args.gpu is not None or args.prove
+    alone = args.only or args.seed or args.hosted or _bound(args) or args.prove
     if args.merge or args.draw_seed:
         flag = "--merge" if args.merge else "--draw-seed"
         if alone or (args.merge and args.draw_seed):
@@ -807,12 +878,16 @@ def controls(args: argparse.Namespace) -> int:
     containers, _, registry = _containers(system_file, in_process, hosted=args.hosted)
     if args.hosted:
         _check_hosted_image(system_file, registry, manifest)
-    env: Environment | None = None  # without --gpu or --hosted: the CPU-only host
-    if args.gpu is not None:
+    env: Environment | None = None  # without --gpu(s) or --hosted: the CPU-only host
+    if _bound(args):
         n_prover = _prover_cpus(root, run["profile"], registry, run["release"])
-        env = _environment(args.gpu, args.hosted, n_prover)
+        env = _environment(args.gpu, args.hosted, n_prover, args.gpus)
     elif args.hosted and not args.prove:
         env = _verifier_host(root, run["release"], registry)
+    in_place, inputs = _placed(args, docker=not (args.hosted or in_process))
+    if in_place is not None and not args.prove:
+        raise IProofsError(ErrorKind.CONFIG, "--in-place goes with --prepare-perturbed or with "
+                           "--only P1 --prove (§10.5)")  # fmt: skip
     runner = Runner(
         containers,
         root=root,
@@ -821,6 +896,8 @@ def controls(args: argparse.Namespace) -> int:
         hosted=args.hosted,
         provider=args.provider or "undeclared",
         progress=None if args.quiet else sys.stderr,
+        in_place=in_place,
+        inputs=inputs,
     )
     if args.prove:
         print(p1_prove_for_run(runner, args.run_dir))
@@ -836,9 +913,16 @@ def _check_controls_flags(args: argparse.Namespace) -> None:
         raise IProofsError(ErrorKind.CONFIG, "--seed goes with --only; a whole suite draws one")
     if args.prove and args.only != ["P1"]:
         raise IProofsError(ErrorKind.CONFIG, "--prove proves P1's trials: give --only P1")
-    if args.gpu is not None and not args.prove:
-        raise IProofsError(ErrorKind.CONFIG, "--gpu goes with --prove: every other control runs "
-                           "on verifier-cpu-hosted (§6.4)")  # fmt: skip
+    if _bound(args) and not args.prove:
+        raise IProofsError(ErrorKind.CONFIG, "--gpu or --gpus goes with --prove: every other "
+                           "control runs on verifier-cpu-hosted (§6.4)")  # fmt: skip
+
+
+def _bound(args: argparse.Namespace) -> bool:
+    """`--gpu` or `--gpus` given; both is refused (§4.6: one binding per job)."""
+    if args.gpu is not None and args.gpus:
+        raise IProofsError(ErrorKind.CONFIG, "give --gpu or --gpus, not both")
+    return args.gpu is not None or bool(args.gpus)
 
 
 def reverify(args: argparse.Namespace) -> int:
@@ -862,6 +946,7 @@ def reverify(args: argparse.Namespace) -> int:
     system_file = root / "systems" / run["system"] / "system.yaml"
     containers, _, registry = _containers(system_file, False, hosted=True)
     _check_hosted_image(system_file, registry, manifest)
+    _, inputs = _placed(args, docker=False)
     runner = Runner(
         containers,
         root=root,
@@ -870,6 +955,7 @@ def reverify(args: argparse.Namespace) -> int:
         hosted=True,
         provider=args.provider or "undeclared",
         progress=None if args.quiet else sys.stderr,
+        inputs=inputs,
     )
     only = [i for i in (args.only or "").split(",") if i] or None
     print(reverify_run(runner, args.run_dir, only, again=args.again))
@@ -936,11 +1022,14 @@ def _prepare_perturbed(args: argparse.Namespace) -> int:
     wl = load_workload(args.prepare_perturbed, root=root, registry=registry)
     release = _release(root, args.level)
     env = None
-    if args.gpu is not None:
+    if _bound(args):
         env = _environment(args.gpu, args.hosted,
-                           _prover_cpus(root, args.profile, registry, release))  # fmt: skip
+                           _prover_cpus(root, args.profile, registry, release),
+                           args.gpus)  # fmt: skip
+    in_place, inputs = _placed(args, docker=not (args.hosted or args.in_process))
     runner = Runner(containers, root=root, registry=registry, image=image, hosted=args.hosted,
-                    progress=None if args.quiet else sys.stderr, env=env)  # fmt: skip
+                    progress=None if args.quiet else sys.stderr, env=env, in_place=in_place,
+                    inputs=inputs)  # fmt: skip
     spec = JobSpec(args.system, wl.id, wl.version, args.profile, 1, False, str(args.results),
                    release)  # fmt: skip
     from iproofs.level import load_level  # noqa: PLC0415
@@ -950,6 +1039,22 @@ def _prepare_perturbed(args: argparse.Namespace) -> int:
         raise IProofsError(ErrorKind.CONFIG, f"{args.level} names no model change for "
                            f"{args.system} (§6.2)")  # fmt: skip
     print(prepare_perturbed(runner, spec, default_cache(), found.model_change))
+    return 0
+
+
+def inputs_pack(args: argparse.Namespace) -> int:
+    """`iproofs inputs pack FILES INTO` (iproofs.inputs)."""
+    from iproofs.inputs import pack  # noqa: PLC0415
+
+    print(pack(args.files, args.into))
+    return 0
+
+
+def inputs_load(args: argparse.Namespace) -> int:
+    """`iproofs inputs load STORED DEST` (iproofs.inputs)."""
+    from iproofs.inputs import load  # noqa: PLC0415
+
+    print(load(args.stored, args.dest))
     return 0
 
 

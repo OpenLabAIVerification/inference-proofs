@@ -2,6 +2,7 @@
 that is not the asked commit, stops when the harness install fails, and always writes its log
 and tries the upload on exit, without a token in the log (AGENTS.md rule 7)."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -174,6 +175,7 @@ if [ "${1:-}" = - ] && [ $# -gt 1 ]; then cat > /dev/null; exit 0; fi  # the bin
 case "${2:-}" in
   *shm_gib_min*) echo "${STUB_SHM_NEED:-0}"; exit 0 ;;  # the profile's PC-SHM minimum
   *record_for*) echo "${STUB_RECORD:-}"; exit 0 ;;  # the serving record of a serve-role step
+  *fetch_corpus*) echo "corpus: stub"; exit 0 ;;  # a level step's corpus check
 esac
 exec "$STUB_REAL_PYTHON" "$@"  # the extras' import and the dataset upload, on stub modules
 """
@@ -551,8 +553,8 @@ def test_the_controls_step_runs_one_part_in_this_container() -> None:
     assert '--provider "$PROVIDER" --only "$IDS" ${seed_args[@]+"${seed_args[@]}"}' in text
     assert 'SEED=$(record_seed "$READ_FROM/controls-seed.json")' in text  # never typed
     # a GPU host proves P1's trials only; without one, verifier-cpu-hosted runs every id (§6.4)
-    assert 'extra=(--gpu "$GPU" --prove)' in text
-    assert '--only P1 --prove --hosted --gpu "$GPU"' in text  # a session step's `controls`
+    assert 'extra=("${GPU_ARGS[@]}" --prove)' in text  # --gpu, or --gpus for several
+    assert '--only P1 --prove --hosted "${GPU_ARGS[@]}"' in text  # a session step's `controls`
     assert "keep-io|keep-proofs) extra+=(--keep-io) ;;" in text
     assert "--control-suite" not in text  # a GPU job verifies nothing
     assert '"$IP" controls "$LOCAL" --draw-seed' in text
@@ -764,3 +766,262 @@ def test_upload_prunes_a_stopped_setup_run(tmp_path: Path) -> None:
     assert (copied / "logs/harness.jsonl").is_file()
     assert not (copied / "io").exists()
     assert not (copied / "state.tar").exists()
+
+
+def test_prover_profile_of_eight_gpus_binds_every_gpu(tmp_path: Path) -> None:
+    """§4.6: IPROOFS_PROFILE=prover-h200x8-hosted binds GPUs 0 to 7 (the count its id names)
+    for the binding check, the self-test, the run and the commit of W' (`--gpus`)."""
+    repo, head, env = stubbed(tmp_path)
+    done = job(repo, "run", "ref-serve", "fp-maverick-w1024-b24:1:perturbed", IPROOFS_COMMIT=head,
+               IPROOFS_JOB_BUDGET_S="5000", IPROOFS_PROFILE="prover-h200x8-hosted",
+               **env)  # fmt: skip
+    log = log_of(repo, "upload: skipped")
+    assert done.returncode == 0, log
+    seen, gpus = calls(tmp_path), ",".join(str(i) for i in range(8))
+    assert f"python - {gpus} prover-h200x8-hosted v0.1" in seen
+    (record,) = [c for c in seen if c.startswith("iproofs machine-record")]
+    assert f"--hosted --gpus {gpus} " in record
+    (perturbed,) = [c for c in seen if c.startswith("iproofs controls --prepare-perturbed")]
+    assert f"--hosted --gpus {gpus} " in perturbed
+    (run,) = [c for c in seen if c.startswith("iproofs run ")]
+    assert f"--profile prover-h200x8-hosted --hosted --gpus {gpus} " in run
+    assert " --gpu " not in " ".join(seen)
+    assert f"profile prover-h200x8-hosted; bound GPUs {gpus}" in log
+
+
+# What the campaign, lean-build and IPROOFS_LEAN tests need of `iproofs`: the records a setup
+# run and each session write (a session's io/state a link into the in-place root, as the runner
+# makes it), and the real `iproofs inputs`.
+STUB_IPROOFS_RECORDS = """#!/usr/bin/env bash
+echo "iproofs $*" >> "$STUB_LOG"
+[ "${1:-}" = fetch-model ] && echo "fetch-model HF_TOKEN ${HF_TOKEN:+set}" >> "$STUB_LOG"
+[ "${1:-}" = machine-record ] && { echo '{}'; exit 0; }
+[ "${1:-}" = inputs ] && exec "$STUB_REAL_IPROOFS" "$@"
+results="" in_place="" session="" make_setup=0 args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  case "${args[$i]}" in
+    --results) results=${args[$((i + 1))]} ;;
+    --in-place) in_place=${args[$((i + 1))]} ;;
+    --session) session=${args[$((i + 1))]} ;;
+    --make-setup) make_setup=1 ;;
+  esac
+done
+if [ "${1:-}" = run ] && [ "$make_setup" = 1 ]; then
+  mkdir -p "$results/v1.0/flashprove/_setups/S" "$in_place/setup/state"
+  echo '{}' > "$results/v1.0/flashprove/_setups/S/setup.json"
+  echo key > "$in_place/setup/state/private"
+fi
+if [ "${1:-}" = run ] && [ -n "$session" ]; then
+  run="$results/v1.0/flashprove/r-$session"
+  mkdir -p "$run/io/proofs/req-0" "$run/commitment/prover" "$run/commitment/verifier"
+  echo '{"status": "completed"}' > "$run/run.json"
+  ln -s "$in_place/setup/state" "$run/io/state"
+fi
+exit 0
+"""
+
+
+def recording(
+    tmp_path: Path, files: dict[str, str] | None = None
+) -> tuple[Path, str, dict[str, str]]:
+    """`stubbed`, for a prover image (no development install), with STUB_IPROOFS_RECORDS."""
+    repo, head, env = stubbed(tmp_path)
+    for rel, text in (files or {}).items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text)
+    (repo / ".venv/bin/iproofs").write_text(STUB_IPROOFS_RECORDS)
+    del env["IPROOFS_DEV_IMAGE"]
+    env["STUB_REAL_IPROOFS"] = str(Path(sys.executable).parent / "iproofs")
+    return repo, head, env
+
+
+def test_a_campaign_sets_up_in_place_then_runs_its_sessions_and_p1(tmp_path: Path) -> None:
+    """§10.5: `hf-job.sh campaign SYSTEM WORKLOAD:level=ID:perturbed` on prover-h200x8-hosted: one
+    setup run in place, sessions 1 to 3 on it with their proofs kept and sent as released, W'
+    set up in place, P1's trials proved on the first completed session; the records go up after
+    each part, never io/ or the prover's side; the in-place state and every link to it are gone
+    before the upload."""
+    workload = "workloads/l1-maverick-p512-o512-b120.yaml"
+    repo, head, env = recording(tmp_path, {workload: (ROOT / workload).read_text()})
+    work = repo.parent
+    done = job(repo, "campaign", "flashprove", "l1-maverick-p512-o512-b120:level=L1:perturbed",
+               IPROOFS_COMMIT=head, IPROOFS_JOB_BUDGET_S="5000", IPROOFS_UPLOAD_BUCKET="ns/b",
+               IPROOFS_PROFILE="prover-h200x8-hosted", IPROOFS_UPLOAD_RETRY_S="1",
+               IPROOFS_UPLOAD_RETRY_STOP_S="4999", IPROOFS_LABEL="fp2", **env)  # fmt: skip
+    log = log_of(repo, "upload: FAILED or incomplete")  # the stub bucket lists nothing back
+    assert done.returncode == 0, log
+    seen, gpus = calls(tmp_path), ",".join(str(i) for i in range(8))
+    root, dev = work / "in-place", work / "out/dev-results"
+    adapter_calls = [c for c in seen if c.startswith(("iproofs run ", "iproofs controls "))]
+    assert len(adapter_calls) == 6, adapter_calls
+    setup, *sessions, perturbed, p1 = adapter_calls
+    assert f"--hosted --gpus {gpus} " in setup
+    assert setup.endswith(f"--level L1 --in-place {root} --make-setup")
+    for k, session in enumerate(sessions, 1):
+        assert session.endswith(f"--level L1 --in-place {root} --session {k} --setup "
+                                f"{dev}/v1.0/flashprove/_setups/S --keep-io")  # fmt: skip
+    assert perturbed.startswith("iproofs controls --prepare-perturbed l1-maverick-p512-o512-b120")
+    assert f"--gpus {gpus} --level L1 --results {dev} --in-place {root}" in perturbed
+    assert p1.startswith(f"iproofs controls {dev}/v1.0/flashprove/r-1 --only P1 --prove")
+    assert p1.endswith(f"--in-place {root}")
+    assert seen.index("iproofs fetch-model l1-maverick-p512-o512-b120") < seen.index(setup)
+    # Meta's repository is gated: fetch-model alone gets the token, no adapter run does
+    assert "fetch-model HF_TOKEN set" in seen
+    records = [c for c in seen if " hf buckets sync " in c and "/io/proofs/" not in c]
+    assert len(records) >= 5  # after the setup, each session and W', then the final upload
+    for sync in records[:5]:
+        assert "-fp2 " in sync
+        for part in ("*/io/*", "*/commitment/prover/*", "*/prover-ro/*", "*/.staging-*"):
+            assert f"--exclude {part}" in sync, sync
+    for k in (1, 2, 3):
+        assert f"upload: proof r-{k}/req-0 sent" in log
+    assert not os.path.lexists(root)
+    for k in (1, 2, 3):
+        run = dev / f"v1.0/flashprove/r-{k}"
+        assert not os.path.lexists(run / "io/state")
+        assert (run / "io/proofs/req-0").is_dir()
+        assert not (run / "commitment/prover").exists()  # keep-proofs
+    assert "hf_secret_x" not in log
+
+
+def test_a_stopped_campaign_never_uploads_its_in_place_state(tmp_path: Path) -> None:
+    """The exit trap deletes the in-place root and the links to it before any upload, whatever
+    stopped the job."""
+    repo, _ = checkout(tmp_path)
+    root = repo.parent / "in-place/setup/state"
+    root.mkdir(parents=True)
+    (root / "private").write_text("key")
+    run = repo.parent / "out/dev-results/v1.0/flashprove/r-1/io"
+    run.mkdir(parents=True)
+    (run / "state").symlink_to(root)
+    bucket = tmp_path / "bucket"
+    bucket.mkdir()
+    done = job(repo, "probe", IPROOFS_COMMIT="0" * 40, IPROOFS_UPLOAD_DIR=str(bucket))
+    assert done.returncode == 2
+    log = log_of(repo, "upload: done")
+    assert "in-place: " in log
+    assert not os.path.lexists(repo.parent / "in-place")
+    assert not os.path.lexists(run / "state")
+    (folder,) = (bucket / "runs").iterdir()
+    assert not [p for p in folder.rglob("*") if p.name == "private"]
+
+
+@pytest.mark.parametrize(("args", "message"), [
+    (["flashprove"], "usage: hf-job.sh campaign SYSTEM WORKLOAD"),
+    (["flashprove", "l1-maverick-p512-o512-b120"], "add level=ID"),
+    (["flashprove", "l1-maverick-p512-o512-b120:level=L1:keep-io"], "a campaign takes level=ID"),
+    (["flashprove", "l1-maverick-p512-o512-b120:level=L1:sessions=1,1"], "lists slots once each"),
+    (["flashprove", "l1-maverick-p512-o512-b120:level=L1"], "IPROOFS_UPLOAD_BUCKET"),
+])  # fmt: skip
+def test_a_campaign_refuses_before_the_probe(tmp_path: Path, args: list[str], message: str) -> None:
+    repo, head = checkout(tmp_path)
+    done = job(repo, "campaign", *args, IPROOFS_COMMIT=head)
+    assert done.returncode == 2
+    log = log_of(repo, "upload: skipped")
+    assert message in log
+    assert "probe exit" not in log
+
+
+LEAN_BUILD = """#!/usr/bin/env bash
+set -euo pipefail
+echo "building into $1"
+mkdir -p "$1/programs/tree"
+printf 'klv' > "$1/programs/klv" && chmod 755 "$1/programs/klv"
+printf 'lower' > "$1/programs/tree/lower"
+[ "${STUB_LEAN_RC:-0}" = 0 ] || exit "$STUB_LEAN_RC"
+"""
+
+
+def test_a_lean_build_job_stores_the_programs_by_digest(tmp_path: Path) -> None:
+    """`hf-job.sh lean-build SYSTEM`: no probe, no GPU; the system's lean-build.sh writes
+    OUT/programs, stored under out/inputs/lean/<hex> (MANIFEST's sha256), and uploaded."""
+    repo, head, env = recording(tmp_path, {"systems/flashprove/lean-build.sh": LEAN_BUILD})
+    bucket = tmp_path / "bucket"
+    bucket.mkdir()
+    done = job(repo, "lean-build", "flashprove", IPROOFS_COMMIT=head,
+               IPROOFS_UPLOAD_DIR=str(bucket), **env)  # fmt: skip
+    log = log_of(repo, "upload: done")
+    assert done.returncode == 0, log
+    assert "probe exit" not in log
+    assert not [c for c in calls(tmp_path) if c.startswith(("python -", "iproofs machine-record"))]
+    assert "building into" in (repo.parent / "out/lean-build.log").read_text()
+    (stored,) = (repo.parent / "out/inputs/lean").iterdir()
+    manifest = (stored / "MANIFEST").read_bytes()
+    assert stored.name == hashlib.sha256(manifest).hexdigest()
+    assert [line.split()[1:] for line in manifest.decode().splitlines()] == [
+        ["0755", "klv"], ["0644", "tree/lower"]]  # fmt: skip
+    assert f"lean-build: stored as inputs/lean/{stored.name}" in log
+    (folder,) = (bucket / "runs").iterdir()
+    assert (folder / "inputs/lean" / stored.name / "programs/tree/lower").read_text() == "lower"
+
+
+def test_a_failed_lean_build_stores_nothing(tmp_path: Path) -> None:
+    repo, head, env = recording(tmp_path, {"systems/flashprove/lean-build.sh": LEAN_BUILD})
+    done = job(repo, "lean-build", "flashprove", IPROOFS_COMMIT=head, STUB_LEAN_RC="1", **env)
+    log_of(repo, "upload: skipped")
+    assert done.returncode == 1
+    assert not (repo.parent / "out/inputs").exists()
+
+
+def stored_lean(bucket: Path, *, done: bool = True) -> str:
+    """A lean-build job's upload in the mounted bucket; returns IPROOFS_LEAN."""
+    from iproofs.inputs import pack  # noqa: PLC0415
+
+    programs = bucket.parent / "programs"
+    (programs / "tree").mkdir(parents=True)
+    (programs / "klv").write_text("klv")
+    (programs / "klv").chmod(0o755)
+    (programs / "tree/lower").write_text("lower")
+    into = bucket / "runs/L/inputs/lean"
+    into.mkdir(parents=True)
+    hexdigest = pack(programs, into).removeprefix("sha256:")
+    for path in (into / hexdigest).rglob("*"):  # the bucket keeps no modes
+        path.chmod(0o755 if path.is_dir() else 0o644)
+    if done:
+        (bucket / "runs/L/upload.done").write_text("dev-results bytes 0\n")
+    return f"runs/L/inputs/lean/{hexdigest}"
+
+
+def test_iproofs_lean_is_loaded_and_checked_before_the_weights(tmp_path: Path) -> None:
+    """IPROOFS_LEAN: the stored input is copied from the mounted bucket and checked file by file
+    (its modes back from MANIFEST) before any weights, and every run is given it (--inputs)."""
+    workload = "workloads/sash-l31-8b-c1024.yaml"
+    repo, head, env = recording(tmp_path, {workload: (ROOT / workload).read_text()})
+    bucket = tmp_path / "bucket"
+    bucket.mkdir()
+    lean = stored_lean(bucket)
+    done = job(repo, "run", "sash", "sash-l31-8b-c1024:1", IPROOFS_COMMIT=head,
+               IPROOFS_JOB_BUDGET_S="5000", IPROOFS_UPLOAD_DIR=str(bucket), IPROOFS_LEAN=lean,
+               **env)  # fmt: skip
+    log = log_of(repo, "upload: done")
+    assert done.returncode == 0, log
+    seen, inputs = calls(tmp_path), repo.parent / "inputs"
+    (load,) = [c for c in seen if c.startswith("iproofs inputs load ")]
+    assert load == f"iproofs inputs load {bucket}/{lean} {inputs}/lean"
+    (run,) = [c for c in seen if c.startswith("iproofs run ")]
+    assert seen.index(load) < seen.index("iproofs fetch-model sash-l31-8b-c1024") < seen.index(run)
+    assert "fetch-model HF_TOKEN " in seen  # an ungated licence: fetched without the token
+    assert run.endswith(f"--inputs {inputs}")
+    klv = inputs / "lean/programs/klv"
+    assert (klv.read_text(), klv.stat().st_mode & 0o777) == ("klv", 0o755)
+
+
+@pytest.mark.parametrize(("mode", "lean", "message"), [
+    ("run", "runs/L/lean", "IPROOFS_LEAN must be runs/<folder>/inputs/lean/<hex>"),
+    ("run", None, "did not finish (no upload.done)"),
+    ("probe", None, "IPROOFS_LEAN is for the modes that run the adapter"),
+])  # fmt: skip
+def test_iproofs_lean_refuses_before_the_probe(
+    tmp_path: Path, mode: str, lean: str | None, message: str
+) -> None:
+    repo, head = checkout(tmp_path)
+    bucket = tmp_path / "bucket"
+    bucket.mkdir()
+    stored = stored_lean(bucket, done=False)
+    args = ["sash", "sash-l31-8b-c1024:1"] if mode == "run" else []
+    done = job(repo, mode, *args, IPROOFS_COMMIT=head, IPROOFS_UPLOAD_DIR=str(bucket),
+               IPROOFS_LEAN=lean or stored)  # fmt: skip
+    assert done.returncode == 2
+    log = log_of(repo, "upload: done")
+    assert message in log
+    assert "probe exit" not in log

@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from fixtures.stored import v1_level
 from iproofs.adapter import InProcessRunner
 from iproofs.board import build_board
 from iproofs.measure import Sampler, select_readers
@@ -85,11 +86,12 @@ def test_anonymous_memory_is_read_at_every_sample() -> None:
 
 
 def test_the_device_figures_recompute_from_the_stored_sessions() -> None:
-    """v1.0's stored FlashProve sessions: CPU-seconds per reply is the mean of
+    """v1.0's stored FlashProve sessions, under the level file they ran at: CPU-seconds per
+    reply is the mean of
     `prove_cpu_seconds` over the session's requests, mean CPUs busy the mean of
     `prove_cpu_seconds` over `prove_call_seconds`, host memory the mean anonymous peak in GiB,
     each read from the run.json files the board's figure names."""
-    board: Any = build_board(ROOT, "v1.0", "L1", standard="f" * 40)
+    board: Any = build_board(ROOT, "v1.0", v1_level(ROOT), standard="f" * 40)
     (row,) = [r for rung in board["rungs"] for r in rung["rows"] if r["system"] == "flashprove"]
     device = row["device"]
     runs = [p.partition("#")[0] for p in device["cpu_seconds_per_reply"]["source"]["inputs"]]

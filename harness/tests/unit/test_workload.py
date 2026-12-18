@@ -74,6 +74,22 @@ def test_context_window_check(tree: Path, registry: SchemaRegistry) -> None:
     )
 
 
+def test_a_start_token_takes_one_more_position(tree: Path, registry: SchemaRegistry) -> None:
+    """§3.2: a system with a documented start token proves prompt_tokens + 1 ids, so a reply of
+    output_tokens needs prompt_tokens + output_tokens positions to be fed (8 + 1 + 1 - 1 = 9),
+    on the workloads it runs at its pin; one it no longer lists keeps its shape."""
+    assert load_workload("fake-tiny-ci", root=tree, registry=registry).shape.context_window == 8
+    start = "start_token: {id: 7, source: {file: f, line: 1, quote: '7'}}\n"
+    (tree / "systems/fake/system.yaml").write_text(f"schema: system/1\n{start}workloads: []\n")
+    assert load_workload("fake-tiny-ci", root=tree, registry=registry).shape.context_window == 8
+    (tree / "systems/fake/system.yaml").write_text(
+        f"schema: system/1\n{start}workloads: [fake-tiny-ci]\n"
+    )
+    config_error(tree, registry)
+    edit(tree, "context_window: 8", "context_window: 9")
+    assert load_workload("fake-tiny-ci", root=tree, registry=registry).shape.context_window == 9
+
+
 def test_tokenizer_file_listed(tree: Path, registry: SchemaRegistry) -> None:
     edit(tree, 'tokenizer_file: "tokenizer.json"', 'tokenizer_file: "vocab.txt"')
     assert "model.tokenizer_file 'vocab.txt' is not in model.files" in config_error(tree, registry)

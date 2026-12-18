@@ -71,6 +71,7 @@ from iproofs.glyph import (
 from iproofs.level import constant_digests, constants_match, level_digest, level_file
 from iproofs.model import card_path
 from iproofs.proof_build import record_path
+from iproofs.proved_prompt import row_start
 from iproofs.provenance import file_digest
 from iproofs.quantity import TIME_UNITS, Grade, NullReason, Scope, SourceKind, Unit
 from iproofs.runview import RunView
@@ -527,6 +528,14 @@ def _fidelity(stored: StoredFidelity) -> dict[str, object]:
     }
 
 
+def _row_starts(rows: Sequence["_Row"]) -> dict[str, int]:
+    """§3.2, §7.4: the start token each row's counted sessions proved their prompts after, for
+    the rows that have one."""
+    found = {r.system: row_start(s.run.manifest for s in r.sessions.counted.values())
+             for r in rows}  # fmt: skip
+    return {system: start for system, start in found.items() if start is not None}
+
+
 def _proved_replies(sessions: RowSessions, level: object, n: int) -> list[list[int]] | None:
     """A row's proved replies in prompt order, from its counted sessions; None unless each of
     the level's slots has a session of n accepted replies."""
@@ -544,12 +553,14 @@ def _top_token_block(
     level: object,
     rung: object,
     proved: Mapping[str, list[list[int]] | None],
+    starts: Mapping[str, int] | None = None,
 ) -> dict[str, object] | None:
     """§4.2 #16, §7.4: the rung's top-token block from the stored scores under
     `results/<release>/top-token/<rung>/`, each figure recomputed from the stored top tokens and
     the replies of its set: each row's (`proved`, its claimed replies over its counted sessions,
-    §7.2), and the reference's own and each control's (§7.1) as the rung's scale; None when no
-    run on the rung's prompts is stored. No check reads it."""
+    §7.2, after the start token `starts` names for it, §3.2), and the reference's own and each
+    control's (§7.1) as the rung's scale; None when no run on the rung's prompts is stored. No
+    check reads it."""
     rung_id = str(field_of(rung, "id"))
     controls: Sequence[object] = field_of(rung, "controls") or ()  # type: ignore[assignment]
     stored = control_sets(root, release, rung_id, controls)
@@ -569,7 +580,7 @@ def _top_token_block(
     if scored is None:
         return None
     try:
-        block = rung_block(scored, sets, causes, kinds)
+        block = rung_block(scored, sets, causes, kinds, starts)
     except ValueError as e:
         raise IProofsError(ErrorKind.INTEGRITY, f"{rel(root, folder)}: {e}") from e
     return {"path": rel(root, folder), **block}
@@ -1165,8 +1176,9 @@ def _rows(root: Path, release: str, level: object, rung: object, n: int,
         )  # fmt: skip
         fid = states["fidelity"]
         scored = row_fidelity(
-            stored, system, {k: s.run.verified_run() for k, s in sessions.counted.items()}
-        )
+            stored, system, {k: s.run.verified_run() for k, s in sessions.counted.items()},
+            row_start(s.run.manifest for s in sessions.counted.values()),
+        )  # fmt: skip
         doc = None if stored.fidelity is None else stored.fidelity.document([scored])
         petals["faithful_model"] = faithful_model(
             fid.state, fid.cause, doc, system, _policy(root, system, configuration),
@@ -1221,6 +1233,7 @@ def build_board(root: Path, release: str, level: object, *, standard: str) -> di
             level,
             rung,
             {r.system: _proved_replies(r.sessions, level, n) for r in rows},
+            _row_starts(rows),
         )
         kls = {r.system: _stored_kl(root, release, rung_id, r.system) for r in rows}
 

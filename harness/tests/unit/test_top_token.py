@@ -77,6 +77,25 @@ def test_keys_bind_identity_prompts_index_and_reply() -> None:
                 score_key(ident, PROMPTS, 3, [7, 7, 3, 2])}) == 4  # fmt: skip
 
 
+def test_a_start_token_is_one_more_part_of_the_key() -> None:
+    """§3.2, §7.4: a reply proved after a start token is scored on that prompt, so its key holds
+    the token; a key without one is the key of every other set, unchanged."""
+    ident = identity_digest(IDENTITY)
+    plain = (ident.encode(), PROMPTS.encode(), b"3", b"[7,7,3,1]")
+    data = b"\x00".join((*plain, b"start:200000"))
+    started = score_key(ident, PROMPTS, 3, [7, 7, 3, 1], 200000)
+    assert started == "sha256:" + hashlib.sha256(data).hexdigest()
+    assert score_key(ident, PROMPTS, 3, [7, 7, 3, 1], None) == score_key(
+        ident, PROMPTS, 3, [7, 7, 3, 1]
+    ) == "sha256:" + hashlib.sha256(b"\x00".join(plain)).hexdigest()  # fmt: skip
+    assert score_key(ident, PROMPTS, 3, [7, 7, 3, 1], 1) != started
+    replies = [[7, 7, 3, 1]]
+    tops = {score_key(ident, PROMPTS, 0, replies[0], 200000): [7, 2, 3, 1]}
+    assert set_figure("row", replies, tops, ident, PROMPTS).cause is not None
+    found = set_figure("row", replies, tops, ident, PROMPTS, 200000)
+    assert [s.fresh_matches for s in found.scores] == [3]
+
+
 def test_interval_of_equal_scores_and_of_one_score() -> None:
     half = ReplyScore(fresh_matches=100, fresh=200, matches=256, positions=512)
     assert percent_interval("a", [half] * 15) == [50.0, 50.0]

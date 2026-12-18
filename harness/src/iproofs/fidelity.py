@@ -655,11 +655,16 @@ class RungFidelity:
                    dict(engine), scored)  # fmt: skip
 
     def row(
-        self, system: str, replies: Sequence[Sequence[int]] | None, missing_cause: str = NOT_RUN
+        self,
+        system: str,
+        replies: Sequence[Sequence[int]] | None,
+        missing_cause: str = NOT_RUN,
+        start: int | None = None,
     ) -> RowResult:
         """The row's state from its replies in prompt order (None without its counted sessions:
         `undecided` with `missing_cause`), its matched leading tokens, its replies' top-token
-        agreement and its test over each step threshold."""
+        agreement and its test over each step threshold; `start` the start token its prompts
+        were proved after (§3.2, §7.4)."""
         if replies is None:
             return RowResult(system, "undecided", missing_cause, NO_ROW)
         if len(replies) != len(self.reference):
@@ -667,7 +672,7 @@ class RungFidelity:
         scores = tuple(matched_prefix(r, ref) for r, ref in zip(replies, self.reference,
                                                                  strict=True))  # fmt: skip
         found = RowResult(system, "undecided", NOT_RESOLVED, None, scores)
-        figure = None if self.scored is None else self.scored.figure(system, replies)
+        figure = None if self.scored is None else self.scored.figure(system, replies, start)
         if figure is not None and figure.cause is None:
             mine = tuple(reply_agreement(s) for s in figure.scores)
             tests = step_tests(system, mine, self.steps, self.rule)
@@ -896,11 +901,15 @@ def rung_bar(root: Path, release: str, level: object, rung_id: str) -> StoredFid
 
 
 def row_fidelity(
-    stored: StoredFidelity, system: str, counted: Mapping[int, Mapping[str, object]]
+    stored: StoredFidelity,
+    system: str,
+    counted: Mapping[int, Mapping[str, object]],
+    start: int | None = None,
 ) -> RowResult:
     """§6.1 FIDELITY, §7.3: the row's result from the claimed replies of its counted sessions
-    (`counted`: slot to its `run.json`), `not run` without a fidelity result for the rung or
-    without a session of N accepted replies in every slot."""
+    (`counted`: slot to its `run.json`; `start` the start token their prompts were proved after,
+    §3.2), `not run` without a fidelity result for the rung or without a session of N accepted
+    replies in every slot."""
     if stored.fidelity is None:
         return RowResult(system, "undecided", NOT_RUN)
     by_slot = {}
@@ -908,4 +917,5 @@ def row_fidelity(
         found = session_replies(run)
         if found is not None:
             by_slot[slot] = found
-    return stored.fidelity.row(system, row_replies(by_slot, stored.slots, stored.per_session))
+    replies = row_replies(by_slot, stored.slots, stored.per_session)
+    return stored.fidelity.row(system, replies, start=start)

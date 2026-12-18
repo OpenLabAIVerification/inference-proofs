@@ -1,75 +1,286 @@
-# FlashProve's plan (STANDARD.md §10): where each figure and check comes from, the time limit of
+# FlashProve 2's plan (STANDARD.md §10): where each figure and check comes from, the time limit of
 # every call, and the campaign's jobs. null is an entry not known yet: `iproofs plan check --job
 # ID` refuses a paid job while any entry it rests on is null. Limits are at least 3 times the
 # slowest stored call of their profile, which `iproofs plan check` prints beside each (§10.2).
+# FlashProve 2 (0.20.0, pin c0b9013). The image is not built yet: every image below is the
+# all-zero digest until the images workflow prints the real one (system.yaml). The v1.0 records
+# of 0.16.0 (pin 9e2bdd8, prover-h200-hosted) are another identity, and none of their calls
+# bounds a limit here. `U/` below is https://github.com/anthropics/FlashProve/blob/<pin>/.
 schema: "plan/1"
 system: "flashprove"
 kind: "prover"
-standard: null
+standard: null  # the commit that holds §4.6's several-GPU rule and §10.5's setup in place, once it is on main
 identity:
-  upstream: {repository: "https://github.com/anthropics/FlashProve", commit: "9e2bdd8ff5bf9c62f18263d7dac189b0400b260c"}
-  image: "ghcr.io/openlabaiverification/flashprove@sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1"
+  upstream: {repository: "https://github.com/anthropics/FlashProve", commit: "c0b901329435f3060a9b98720529ef1d5575ae69"}
+  image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
   model: "llama-4-maverick"
-  shape: "l1-maverick-p512-o512"  # batch 24, five batches, N = 120
-setup_deterministic: null
+  shape: "l1-maverick-p512-o512-b120"  # one batch of 120, N = 120
+# setup draws the site's secret keys afresh (SITE/private): "A second machine needs its own
+# commitment" (U/guide/provider.md L12)
+setup_deterministic: false
 voids:
-  image: "a new base digest voids the setup and every session"
-  adapter: "a change to the integer-model fit or the prove arguments voids the setup and the sessions"
+  image: "a new base digest voids the setup and every session; an image rebuilt over the same base keeps both (§11.1)"
+  adapter: "a change to the commit chain's or prove's arguments, or Lean's programs of another digest (IPROOFS_LEAN), voids the setup and the sessions; the setup lives only inside the campaign's job, so either repeats the whole campaign"
   harness: "nothing stored: the harness commit is recorded, never keyed"
-# prover-h200-hosted on the h200x2 flavor, one GPU bound: commit needs more than 256 GB of host
-# memory (systems/flashprove/README.md)
-profiles: {run: "prover-h200-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200-hosted"]}
+# §4.7: each choice the row's configuration makes where upstream's documents offer one
+configuration:
+  - choice: "integer spec"
+    offered: "the specs upstream lists for Maverick, fastest (10-bit integers) among them"
+    taken: "fastest"
+    why: "the spec upstream gives as proving fastest, 3,680 tokens a second and GPU at 1K"
+    source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/README.md#L26"
+  - choice: "length keys"
+    offered: "the keys fastest-8K lists (to1K, to2K, to4K, to8K), planned with `--length-keys`"
+    taken: "`--length-keys all`; the batch books to2K, the least key that holds 513 + 512 positions"
+    why: "a request books the least key whose length holds its prompt, its limit and the safeguard's question; one key of to1K holds at most 1,001 tokens (U/run/README.md L18)"
+    source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/run/ROOMS.md#L129"
+  - choice: "how replies are written and checked"
+    offered: "served replies (vLLM) scored by the verifier, or exact mode: upstream's exact writer and `check.py --exact`"
+    taken: "exact mode: run/reply.py writes every reply, verify passes `--exact`"
+    why: "only a score of 0 says that every token is the committed function's own; under --exact upstream's one command passes --served CHECKPOINT and lays no vLLM (U/run/all.py L176-L181)"
+    source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L9"
+  - choice: "requests in a proof"
+    offered: "one batch of one length key, up to its slots (152 under to2K), the other places filled by run/prove.py"
+    taken: "the session's 120 requests in one batch"
+    why: "the workload's shape.batch_size; all must fit one batch of one length key, and fillers take the other places"
+    source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/run/prove.py#L8"
+  - choice: "prover key"
+    offered: "a listed PK, or one planned here and kept by Lean's programs"
+    taken: "planned here (run/kit.py plan) and kept with `run/lean.py keep PK --own`: fastest lists no PK"
+    why: "in fastest no PK is listed, so make your own ahead; `--unkept` is a forbidden flag"
+    source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/run/ROOMS.md#L82"
+  - choice: "cards"
+    offered: "eight H100s of 80 GB with ECC on and 2 TB of memory, the machine upstream documents"
+    taken: "eight H200 (prover-h200x8-hosted), ECC on"
+    why: "STANDARD.md §4.6: the fewest H200 that hold the publisher's documented setup; setup refuses fewer than eight cards with ECC on"
+    source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/run/long/setup.py#L126-L133"
+profiles: {run: "prover-h200x8-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200x8-hosted"]}
 generation: {how: "marks", phase: null, upstream_line: null}
+# null evidence: the probe's run id, which only the probe can give
 figures:
-  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: {run: "2026-11-12-flashprove-l1-maverick-p512-o512-prover-h200-hosted-2"}}
-  "2": {command: "prove: integer_model generation between /io/marks", field: "run.json marks generation.start, generation.end", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_prove_generates_then_proves_the_whole_reply"}}
-  "3": {command: "none: figure 1 less figure 2", field: "board.json row proving_seconds_per_reply", evidence: null}
-  "4": {command: "none: figure 1 over the baseline, in held GPU-seconds", field: "board.json row total_multiple", evidence: null}
-  "5": {command: "none: figure 3 over the baseline, in held GPU-seconds", field: "board.json row proving_multiple", evidence: null}
-  "6": {command: "none: the workload", field: "workloads/l1-maverick-p512-o512.yaml#/shape/batch_size", evidence: null}
-  "7": {command: "commit", field: "run.json#/events commit.start to prove.start", evidence: {run: "2026-11-12-flashprove-l1-maverick-p512-o512-prover-h200-hosted-2"}}
-  "8": {command: "none: figures 7 and 1", field: "board.json row one_time_mark_replies", evidence: null}
-  "9": {command: "ref-serve ladder (rung job)", field: "the rung's baseline", evidence: null}
-  "10": {command: "none: 512 over figure 1", field: "board.json row proved_tokens_per_second", evidence: null}
-  "11": {command: "ref-serve ladder (rung job)", field: "the rung's served rate", evidence: null}
-  "12": {command: "samplers during prove", field: "run.json#/metrics prove_gpu_util_mean, prove_gpu_memory_peak, prove_cpu_seconds, prove_host_memory_peak_anon; manifest.json#/machine/cpu/model", evidence: {run: "2026-11-12-flashprove-l1-maverick-p512-o512-prover-h200-hosted-2"}}
-  "13": {command: "verify, on verifier-cpu-hosted", field: "reverify/reverify.json#/proofs/*/seconds", evidence: null}
-  "14": {command: "the release watcher", field: "run.json#/metrics/proof_bytes_per_request", evidence: {run: "2026-11-12-flashprove-l1-maverick-p512-o512-prover-h200-hosted-2"}}
-  "16": {command: "none beyond the accepted replies", field: "board row top_token, from the rung's top-token scores (iproofs top-token run, a rung job)", evidence: null}
-  "17": {command: "the six checks", field: "board.json row checks", evidence: null}
-  "18": {command: "none: properties.yaml at the pin", field: "board.json row glyph", evidence: null}
-  "19": {command: "none: claim.yaml at the pin", field: "claim.yaml#/security", evidence: null}
-  "20": {command: "none: the publisher's documents at the pin", field: "board.json row proved_precision", evidence: null}
+  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: null}
+  "2": {command: "prove: run/reply.py between /io/marks", field: "run.json marks generation.start, generation.end", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_the_marks_bracket_the_writer_and_the_proof_follows"}}
+  "3": {command: "none: figure 1 less figure 2", field: "board.json row proving_seconds_per_reply", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "4": {command: "none: figure 1 over the baseline, in held GPU-seconds (8 x the seconds held)", field: "board.json row total_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "5": {command: "none: figure 3 over the baseline, in held GPU-seconds", field: "board.json row proving_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "6": {command: "none: the workload (120 requests; run/prove.py proves 152 places)", field: "workloads/l1-maverick-p512-o512-b120.yaml#/shape/batch_size", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_one_batch_one_proof_per_request"}}
+  "7": {command: "commit of the setup run, in place: convert, kit plan, lean keep, setup, keep, offer", field: "setup.json#/steps", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_commit_runs_the_one_command_in_place"}}
+  "8": {command: "none: figures 7 and 1", field: "board.json row one_time_mark_replies", evidence: {test: "harness/tests/unit/test_further_reply.py::test_the_one_time_mark"}}
+  "9": {command: "ref-serve ladder (rung job)", field: "the rung's baseline", evidence: {run: "2026-11-11-ref-serve-l1-maverick-p512-o512-serving-h200x4-hosted-1"}}
+  "10": {command: "none: 512 over figure 1", field: "board.json row proved_tokens_per_second", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "11": {command: "ref-serve ladder (rung job)", field: "the rung's served rate", evidence: {run: "2026-11-11-ref-serve-l1-maverick-p512-o512-serving-h200x4-hosted-1"}}
+  "12": {command: "samplers during prove, over the eight bound GPUs", field: "run.json#/metrics prove_gpu_util_mean, prove_gpu_memory_peak, prove_cpu_seconds, prove_host_memory_peak_anon; manifest.json#/machine/cpu/model", evidence: null}
+  # the verifier's own key, made once per commitment in each verify job, is timed apart (§6.4)
+  "13": {command: "verify (check.py --exact), on verifier-cpu-hosted, after verifier_setup", field: "reverify/reverify.json#/proofs/*/seconds; #/verifier_setups", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_verify_after_a_bucket_round_trip_without_weights_or_state"}}
+  # each request's directory: the batch's files and its receipt; the commit proofs go once in public.tar
+  "14": {command: "the release watcher", field: "run.json#/metrics/proof_bytes_per_request", evidence: null}
+  "16": {command: "none beyond the accepted replies: the reference scores them on the proved prompt (§7.4)", field: "board row top_token, from the rung's top-token scores (iproofs top-token run, a rung job)", evidence: {test: "harness/tests/unit/test_top_token_command.py::test_a_row_proved_after_a_start_token_is_sent_that_prompt"}}
+  "17": {command: "the six checks", field: "board.json row checks", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "18": {command: "none: properties.yaml at the pin", field: "board.json row glyph", evidence: {test: "harness/tests/unit/test_glyph.py::test_real_properties_files"}}
+  "19": {command: "none: claim.yaml at the pin", field: "claim.yaml#/security", evidence: {test: "harness/tests/unit/test_board.py::test_the_statements_come_from_the_claim_card_at_the_pin"}}
+  "20": {command: "none: the publisher's documents at the pin", field: "board.json row proved_precision", evidence: {test: "harness/tests/unit/test_board.py::test_the_statements_come_from_the_claim_card_at_the_pin"}}
 checks:
-  RUN: {command: "commit, prove", field: "run.json#/status, #/failure", evidence: {run: "2026-11-12-flashprove-l1-maverick-p512-o512-prover-h200-hosted-2"}}
-  MODEL: {command: "perturb, then commit and prove on W'", field: "controls C3, P1", evidence: null}
-  PROMPT: {command: "verify on a changed prompt", field: "controls C2", evidence: null}
-  REPLY: {command: "verify on a changed claimed reply (the reply is a file of its own)", field: "controls C1", evidence: null}
-  VERIFY: {command: "verify with no GPU and no model file", field: "reverify/verify-trace", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_verify_checks_every_reply_token"}}
-  FIDELITY: {command: "none beyond the accepted replies", field: "board row checks.fidelity, from the rung's fidelity run records and top-token scores (§7.3)", evidence: null}
+  RUN: {command: "commit, prove", field: "run.json#/status, #/failure", evidence: null}
+  # null: perturb is not built (README.md, Deviations), nor the job that sets up W''s site apart
+  # from the campaign's (STANDARD.md §10.5), so W' and P1's site on it do not exist yet
+  MODEL: {command: "perturb, then a site set up on W' in its own job and P1's proves on it; C3 and P1 verified against W's commitment", field: "controls C3, P1", evidence: null}
+  PROMPT: {command: "verify on a changed prompt id (one of the 512 level ids, never the start token)", field: "controls C2", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_c2_a_changed_prompt_token_is_refused"}}
+  REPLY: {command: "verify on a changed claimed reply (REQUESTS is written from the harness record)", field: "controls C1", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_c1_a_changed_reply_token_is_refused"}}
+  VERIFY: {command: "verifier_setup, then verify, with no GPU and no model file", field: "reverify/verify-trace", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_verify_after_a_bucket_round_trip_without_weights_or_state"}}
+  FIDELITY: {command: "none beyond the accepted replies", field: "board row checks.fidelity, from the rung's fidelity run records and top-token scores (§7.3)", evidence: {test: "harness/tests/unit/test_checks.py::test_fidelity_from_the_rung_records"}}
+# Nothing of FlashProve 2 is stored yet, so each limit is a hang guard projected from upstream's
+# own figures until the probe times the calls (§10.2):
+# - commit, the setup run's chain: "one call (121, with conversion, plan, keep and emit; replies
+#   at 1K alone)" minutes on H100s (U/RESULTS.md L59); 25,200 s is above 3 x 7,260 s. A
+#   session's commit only finds the site.
+# - prove: the writer's "step took 0.22 to 0.35 s" (U/writer/README.md L39), 512 steps, and
+#   "Loading a length's prover, 75 to 150 s" (U/guide/performance.md L65), for one batch.
+# - verify on verifier-cpu-hosted: "the first check on a copy took 0.5 to 5 minutes ..., and a
+#   whole batch 30 to 230 s" (U/run/README.md L162); each request's directory holds the batch.
+# - verifier_setup on verifier-cpu-hosted, once per commitment in a verify job: planning "with Lean
+#   for an hour or more" (U/run/kit.py L150), make without samples "2.5 hours in 46 GB on a busy
+#   machine" and keep "fastest 7 minutes", the longest call 12 (U/run/README.md L148, L155), on 46
+#   cores: about 4 h, 43,200 s is 3 x that.
+# - perturb: null, not built. mutate_reply: the adapter has none (C1 changes the reply in the
+#   verify call); `iproofs plan check` still asks a limit for it in a job that runs C1.
 time_limits_s:
-  # prove: 3 x 28,890 s is above a 24-hour job; the session saves each proof as released
-  prover-h200-hosted: {info: 600, setup: 2400, commit: 6000, prove: 87000, verify: 600, perturb: null}
-  verifier-cpu-hosted: {verify: null}
+  prover-h200x8-hosted: {info: 600, setup: 600, commit: 25200, prove: 7200, perturb: null}
+  verifier-cpu-hosted: {verifier_setup: 43200, verify: 1800, mutate_reply: 60}
+# bucket_quota_bytes: the private storage a PRO account includes (1 TB; storage-limits, read
+# 2026-12-09), beyond which storage is billed, not refused. platform_max_timeout_s: Jobs documents
+# no maximum (jobs-configuration, read 2026-12-09); one day is taken. in_flight: the campaign is one
+# job, and the CPU jobs after it read its outputs.
 campaign:
-  release: "v1.1"
-  in_flight: null
-  bucket_quota_bytes: null
-  platform_max_timeout_s: null
-  round_trip: null
-  anonymous_pull: null
+  release: "v1.0"  # the level's release (levels/L1.yaml), whose reference file holds the profile
+  in_flight: 1
+  bucket_quota_bytes: 1000000000000
+  platform_max_timeout_s: 86400
+  round_trip: "every prover row's proofs go up through the same bucket API, and separate cpu-xl jobs found and verified each by its digest (preview/deepprove/2026-12-15/slot-*/reverify, preview/zkvm-inference/2026-12-16/slot-*/reverify); FlashProve 2's request directories are regular files of the same kind"
+  anonymous_pull: "not checked: the FlashProve 2 image is not built yet; once the images workflow prints its digest, an anonymous ghcr.io pull token and a manifest GET must answer 200"
+# IPROOFS_LEAN is runs/<folder>/inputs/lean/<hex>, the lean-build job's upload (its log prints
+# it): null until that job has run. Each job besides its calls holds about 900 s (image pull,
+# harness install, self-test, upload); the h200x8 jobs also fetch and check the 748 GiB
+# checkpoint (U/guide/model.md L12).
 jobs:
-  - id: "session-1"
-    computes: "one counted session of slot 1; its proofs are kept (keep-io is refused: io/ holds a weights copy and the prover's key) and W' is committed in the session for P1"
-    mode: "run"
-    args: ["flashprove", "l1-maverick-p512-o512:1:level=L1:session=1:keep-proofs:perturbed"]
-    flavor: "h200x2"
-    profile: "prover-h200-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1"
+  - id: "lean-build"
+    computes: "Lean's programs (upstream's run/lean.py build at the pin, from pinned Lean and Lake inputs) built once on an h200x8's 184 cores, the GPUs idle, and stored by digest; the probe, the campaign and every verify job load them (IPROOFS_LEAN), so it runs first, as part of the probe"
+    mode: "lean-build"
+    args: ["flashprove"]
+    flavor: "h200x8"
+    profile: "prover-h200x8-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    timeout_s: 86400  # it saves no partial result: the platform's maximum
+    estimate_s: 7200  # projected: "three hours on 46 cores" (U/run/README.md L154), here 184; Mathlib's 25 minutes and the steps that do not spread are not shortened
+    saves_partial: false
+    counted: false
+    probe: true
+    expected_bytes: 5000000000  # a bound: klv "0.2 GB" as a copy (U/run/README.md L158), the other programs not measured
+    repeats: "upstream commit or prover build"
+  - id: "probe-1"
+    computes: "the probe (§10.4) in place on one h200x8: one setup, then slots 1 and 2's batches as probe sessions on it (the second shows what the first prove pays), proofs kept; no W', since perturb is not built"
+    mode: "campaign"
+    args: ["flashprove", "l1-maverick-p512-o512-b120:level=L1:sessions=1,2:probe"]
+    env: {IPROOFS_LEAN: null}
+    flavor: "h200x8"
+    profile: "prover-h200x8-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    timeout_s: 48600  # 3 x the estimate
+    estimate_s: 16200  # projected: 900 s besides, the checkpoint's fetch, commit 7,260 s at upstream's 121 minutes, two proves
+    saves_partial: true
+    counted: false
+    probe: true
+    expected_bytes: 100000000000  # a bound: 240 request directories of a batch proof of at most 23.04 MB under to2K (U/RESULTS.md L31) and keep.tar, the verifier files (SITE/public, not measured), logs
+    repeats: "upstream commit or prover build"
+  - id: "probe-reverify"
+    computes: "the verifier's own key made once (verifier_setup) and the probe's first proof verified on verifier-cpu-hosted with no GPU and no model file, timed untraced and traced apart (§6.4)"
+    mode: "reverify"
+    args: ["flashprove", null, "req-0"]  # the probe's stored run path
+    env: {IPROOFS_LEAN: null}
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    timeout_s: 48000  # 3 x the estimate
+    estimate_s: 15960  # projected: 900 s besides, verifier_setup's 14,400 s, a first check of 300 s, its traced twin of 230 s, and a margin
+    saves_partial: true
+    counted: false
+    probe: true
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "campaign"
+    computes: "the row's campaign in place on one h200x8 (§10.5): one setup timed as its own call, counted sessions 1, 2 and 3 on it with their proofs kept and uploaded as each is released; the site's state is deleted when the job ends. W' goes in a job of its own on another h200x8, not built (MODEL), so `iproofs plan check --job campaign` refuses this job until it is"
+    mode: "campaign"
+    args: ["flashprove", "l1-maverick-p512-o512-b120:level=L1"]
+    env: {IPROOFS_LEAN: null}
+    flavor: "h200x8"
+    profile: "prover-h200x8-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
     timeout_s: null
-    estimate_s: null
+    estimate_s: null  # from the probe: one setup and three proves
     saves_partial: true
     counted: true
     probe: false
-    expected_bytes: 2252961600  # 120 proofs of 18,774,680 B
-    repeats: null
+    expected_bytes: null  # from the probe's stored bytes
+    repeats: "upstream commit or prover build"
+  - id: "reverify-1"
+    computes: "every kept proof of session 1 verified on verifier-cpu-hosted with no GPU and no model file"
+    mode: "reverify"
+    args: ["flashprove", null]
+    env: {IPROOFS_LEAN: null}  # verifier_setup plans and keeps the key with Lean's programs
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    timeout_s: null
+    estimate_s: null  # from probe-reverify
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "reverify-2"
+    computes: "every kept proof of session 2 verified on verifier-cpu-hosted with no GPU and no model file"
+    mode: "reverify"
+    args: ["flashprove", null]
+    env: {IPROOFS_LEAN: null}  # verifier_setup plans and keeps the key with Lean's programs
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    timeout_s: null
+    estimate_s: null  # from probe-reverify
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "reverify-3"
+    computes: "every kept proof of session 3 verified on verifier-cpu-hosted with no GPU and no model file"
+    mode: "reverify"
+    args: ["flashprove", null]
+    env: {IPROOFS_LEAN: null}  # verifier_setup plans and keeps the key with Lean's programs
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    timeout_s: null
+    estimate_s: null  # from probe-reverify
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "seed-1"
+    computes: "the control seed of session 1's suite, drawn once"
+    mode: "seed"
+    args: ["flashprove", null]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    timeout_s: 86400
+    estimate_s: 300
+    saves_partial: false
+    counted: false
+    probe: false
+    expected_bytes: 1000000
+    repeats: "upstream commit or prover build"
+  - id: "controls-1"
+    computes: "C1, C2 and C3 against session 1's kept proofs on verifier-cpu-hosted, with the recorded seed: one part of its suite (C3 against the commitment of W' the campaign set up)"
+    mode: "controls"
+    args: ["flashprove", null, "C1,C2,C3"]
+    env: {IPROOFS_LEAN: null}  # verifier_setup plans and keeps the key with Lean's programs
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    timeout_s: null
+    estimate_s: null  # from probe-reverify's verify time
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 50000000
+    repeats: "upstream commit or prover build"
+  - id: "controls-2"
+    computes: "P1's verify on verifier-cpu-hosted: the W' trials the campaign proved under controls-p1/, verified against W's commitment with the recorded seed; one part of its suite"
+    mode: "controls"
+    args: ["flashprove", null, "P1"]
+    env: {IPROOFS_LEAN: null}  # verifier_setup plans and keeps the key with Lean's programs
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    timeout_s: null
+    estimate_s: null  # from probe-reverify's verify time
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "merge-1"
+    computes: "controls.json of session 1 from its parts: C1 to C3 from controls-1, P1 from controls-2 (its trials proved in the campaign's job)"
+    mode: "merge"
+    args: ["flashprove", null]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    timeout_s: 86400
+    estimate_s: 300
+    saves_partial: false
+    counted: false
+    probe: false
+    expected_bytes: 1000000
+    repeats: "upstream commit or prover build"

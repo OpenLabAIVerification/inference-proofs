@@ -50,7 +50,7 @@ LAUNCH_ENV = frozenset(
      "IPROOFS_CALL_LIMIT_S", "IPROOFS_RATE_LOAD_S", "IPROOFS_RATE_UNIT_S"}
 )  # fmt: skip
 RATE_KINDS = ("top-token",)  # §10: the rung jobs whose run holds them to their rate_check
-SYSTEM_MODES = ("run", "setup", "seed", "controls", "merge", "reverify")
+SYSTEM_MODES = ("run", "setup", "campaign", "lean-build", "seed", "controls", "merge", "reverify")
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,25 +267,34 @@ def _empty(value: object, where: str) -> list[str]:
 
 
 def _steps(job: Mapping[str, Any]) -> list[tuple[str, list[str]]]:
-    """(workload, options) of each step of a run or setup job: WORKLOAD[:REPETITIONS][:OPT...]."""
+    """(workload, options) of each step of a run, setup or campaign job:
+    WORKLOAD[:REPETITIONS][:OPT...], with no REPETITIONS in a setup or a campaign."""
     found = []
     for step in list(job["args"])[1:]:
         parts = str(step).split(":")
-        options = parts[1:] if job["mode"] == "setup" else parts[2:]
+        options = parts[1:] if job["mode"] in ("setup", "campaign") else parts[2:]
         found.append((parts[0], options))
     return found
 
 
-def job_calls(job: Mapping[str, Any], kind: str, gpu: bool) -> tuple[str, ...]:
-    """The calls a job of hf-job.sh makes, whose limits the plan must name (§13)."""
+def job_calls(
+    job: Mapping[str, Any], kind: str, gpu: bool, verifier_setup: bool = False
+) -> tuple[str, ...]:
+    """The calls a job of hf-job.sh makes, whose limits the plan must name (§13).
+    `verifier_setup`: the system's verifier does one-time work before its checks (§6.4), which
+    a plan says by naming that call on the verifier profile."""
     mode = job["mode"]
+    once = ("verifier_setup",) if verifier_setup else ()
     if mode == "setup":
         return ("info", "setup", "commit")
+    if mode == "campaign":  # §10.5: setup in place, then its sessions, then W' and P1's proves
+        perturbed = any("perturbed" in opts for _, opts in _steps(job))
+        return ("info", "setup", "commit", "prove", *(["perturb"] if perturbed else []))
     if mode == "reverify":
-        return ("verify",)
+        return (*once, "verify")
     if mode == "controls":
         ids = str(job["args"][2]).split(",") if len(job["args"]) > 2 else []
-        calls = ["commit", "prove", "verify"] if gpu else ["verify"]
+        calls = ["commit", "prove", "verify"] if gpu else [*once, "verify"]
         calls += ["mutate_reply"] if "C1" in ids else []
         calls += ["perturb"] if gpu and {"C3", "P1"} & set(ids) else []
         return tuple(calls)
@@ -387,6 +396,8 @@ def _job_fields(plan: Plan, job: Mapping[str, Any]) -> dict[str, object]:
     keys = ["computes", "args", "flavor", "image", "timeout_s", "estimate_s", "saves_partial",
             "expected_bytes", "repeats"]  # fmt: skip
     fields = {k: job[k] for k in keys}
+    if "env" in job:  # a stored input's path is not known before the job that stores it
+        fields["env"] = job["env"]
     if plan.rung and job["mode"] == "fidelity":
         fields["call_limit_s"] = job["call_limit_s"]
     if plan.rung and job["kind"] in RATE_KINDS:
@@ -474,8 +485,9 @@ def _job_limits(plan: Plan, job: Mapping[str, Any], system: str, ctx: _Context) 
     reference = _reference(ctx, plan.release) if plan.release else None
     profile = reference.profiles.get(job["profile"]) if reference else None
     gpu = getattr(profile, "gpu", None) is not None
+    limits = (owner.tree.get("time_limits_s") or {}).get(VERIFIER_PROFILE) or {}
     found = []
-    for call in job_calls(job, kind, gpu):
+    for call in job_calls(job, kind, gpu, "verifier_setup" in limits):
         try:
             call_limit(owner, job["profile"], call)
         except IProofsError as e:
@@ -508,15 +520,16 @@ def _timeout(plan: Plan, job: Mapping[str, Any]) -> list[str]:
 
 def _counted(job: Mapping[str, Any]) -> list[str]:
     """§10.5: counted sessions keep their proofs (keep-proofs, or keep-io where hf-job.sh allows
-    it) and commit W' in the session (perturbed), for P1 (§6.2)."""
+    it; a campaign always keeps them) and commit W' in the session's job (perturbed), for P1
+    (§6.2)."""
     if not job["counted"]:
         return []
-    steps = _steps(job) if job["mode"] == "run" else []
+    steps = _steps(job) if job["mode"] in ("run", "campaign") else []
     if not steps:
-        return [f"job {job['id']}: a counted session is a run job"]
+        return [f"job {job['id']}: a counted session is a run or campaign job"]
     found = []
     for workload, options in steps:
-        if not {"keep-proofs", "keep-io"} & set(options):
+        if job["mode"] == "run" and not {"keep-proofs", "keep-io"} & set(options):
             found.append(f"job {job['id']}: {workload}: a counted session keeps its proofs "
                          "(keep-proofs) (§10.5)")  # fmt: skip
         if "perturbed" not in options:

@@ -108,6 +108,7 @@ def _set(path: str, value: object) -> Callable[[dict[str, Any]], None]:
     [
         _set("jobs.0.estimate_s", None),  # an entry not known yet
         _set("jobs.0.repeats", None),  # §10.3: the row of §11.3 a repeat rests on
+        _set("jobs.0.env", {"IPROOFS_LEAN": None}),  # a stored input not stored yet
         _set("campaign.bucket_quota_bytes", None),
         _set("time_limits_s.prover-h200-hosted.prove", None),  # §10.2: no default
         _set("time_limits_s.prover-h200-hosted.perturb", None),  # the session commits W'
@@ -192,3 +193,33 @@ def test_a_run_with_no_prove_limit_stops_before_any_container(
     assert (failure["kind"], failure["step"]) == ("config", "resolved")
     assert "names no limit for prove on ci-cpu" in failure["message"]
     assert started == []
+
+
+def campaign(step: str = "fake-tiny-ci:level=L1:perturbed") -> dict[str, Any]:
+    """complete(), its counted job a campaign on the 8-GPU prover profile (§10.5)."""
+    doc = complete()
+    doc["time_limits_s"]["prover-h200x8-hosted"] = doc["time_limits_s"].pop("prover-h200-hosted")
+    doc["jobs"][0] |= {"mode": "campaign", "args": ["fake", step], "flavor": "h200x8",
+                       "profile": "prover-h200x8-hosted"}  # fmt: skip
+    return doc
+
+
+def test_a_counted_campaign_keeps_its_proofs_and_needs_w_prime(tree: Path) -> None:
+    """A campaign keeps every session's proofs (no keep-proofs field); it still commits W' for
+    P1 (perturbed) and names a limit for each call it makes, perturb included."""
+    assert problems(tree, campaign()) == []
+    found = problems(tree, campaign("fake-tiny-ci:level=L1"))
+    assert found
+    assert all("perturbed" in f for f in found), found
+    doc = campaign()
+    doc["time_limits_s"]["prover-h200x8-hosted"]["perturb"] = None
+    assert problems(tree, doc)
+
+
+def test_a_lean_build_job_makes_no_adapter_call(tree: Path) -> None:
+    doc = complete()
+    doc["jobs"].append(doc["jobs"][0] | {"id": "lean", "mode": "lean-build", "args": ["fake"],
+                                         "counted": False, "flavor": "cpu-performance",
+                                         "profile": "verifier-cpu-hosted"})  # fmt: skip
+    doc["time_limits_s"] = {"prover-h200-hosted": doc["time_limits_s"]["prover-h200-hosted"]}
+    assert problems(tree, doc, "lean") == []
