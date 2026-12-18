@@ -124,7 +124,7 @@ The total equals `F + N × c` for one session: its time from the start of `commi
 
 ### 4.4 Statements
 
-Figures 18 to 20 and the claim card are copied from the publisher's documents at the pinned commit, linked and quoted. Silence prints "not stated". We never infer a security property. A value that rests on our reading of the publisher's words, not on a sentence that says it, is marked "read as" with its quotes and graded Mostly met at most (§8.1). The name of a construction is never read as a claim. A quote never sets a check state.
+Figures 18 to 20 and the claim card are copied from the publisher's documents at the pinned commit, linked and quoted. A quote is a substring of the linked file at the pin once each run of whitespace in both is collapsed to one space; markup and comment markers are kept. Silence prints "not stated". We never infer a security property. A value that rests on our reading of the publisher's words, not on a sentence that says it, is marked "read as" with its quotes and graded Mostly met at most (§8.1). The name of a construction is never read as a claim. A quote never sets a check state.
 
 ### 4.5 Baseline
 
