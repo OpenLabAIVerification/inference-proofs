@@ -1,6 +1,7 @@
-"""RFC-0005 §Command log: the runner keeps the adapter's /io/commands.jsonl, redacted, as
-logs/commands.jsonl with its digest, and fails a measured run whose upstream command carries a
-forbidden flag (POL-1 at run time)."""
+"""The command log (STANDARD.md §5.2): the runner keeps the adapter's /io/commands.jsonl,
+redacted, as logs/commands.jsonl with its digest, each line with its call and GPU count
+(§11.1), and fails a measured run whose upstream command carries a forbidden flag (POL-1 at
+run time)."""
 
 import hashlib
 import json
@@ -53,9 +54,11 @@ def test_command_log_is_kept_redacted_with_its_digest(tmp_path: Path) -> None:
     assert TOKEN not in text
     lines = [json.loads(line) for line in text.splitlines()]
     assert lines[0]["argv"][:2] == ["fake-prover", "prove"]  # the fake adapter's own line
+    calls = {(x.pop("sub"), x.pop("devices")) for x in lines}
+    assert calls == {("prove", 0), ("verify", 0)}  # no GPU bound on this host
     ours = [x for x in lines if x["argv"][:2] == ["fake-prover", "--hf-token"]]
     assert [x["argv"][2] for x in ours] == ["<redacted:token>"]
-    # the digest is of the lines as written: each a sort_keys dump, ours with its token
+    # the digest is of the lines the adapter wrote: each a sort_keys dump, ours with its token
     ours[0]["argv"][2] = TOKEN
     raw = "".join(json.dumps(x, sort_keys=True) + "\n" for x in lines)
     digests = dict(x.split("\t") for x in (run_dir / "digests.txt").read_text().splitlines())

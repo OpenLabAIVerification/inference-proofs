@@ -1,0 +1,1274 @@
+{
+  "$defs": {
+    "baseline": {
+      "$comment": "STANDARD.md §4.5, §4.2 #9 and #11: the rung's serving record at full load; null figures with the cause when no baseline run is stored or none reached full load",
+      "additionalProperties": false,
+      "properties": {
+        "cause": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "concurrency": {
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "gpu_model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "gpus": {
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "ladder": {
+          "$ref": "../board/1.schema.json#/$defs/serving_ladder"
+        },
+        "profile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "../quantity/1.schema.json#/$defs/runId"
+            }
+          ]
+        },
+        "seconds_per_reply": {
+          "$ref": "#/$defs/value"
+        },
+        "served_tokens_per_second": {
+          "$ref": "#/$defs/value"
+        },
+        "serving": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "cause",
+        "concurrency",
+        "gpu_model",
+        "gpus",
+        "ladder",
+        "profile",
+        "run_id",
+        "seconds_per_reply",
+        "served_tokens_per_second",
+        "serving"
+      ],
+      "type": "object"
+    },
+    "row": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "$comment": "STANDARD.md §4.1, §9: a position only for a passed row with every figure; a row with a figure missing has none",
+          "else": {
+            "properties": {
+              "position": {
+                "type": "null"
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "position": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "position"
+            ]
+          },
+          "then": {
+            "properties": {
+              "incomplete": {
+                "maxItems": 0
+              },
+              "passed": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "incomplete": {
+                "minItems": 1
+              }
+            },
+            "required": [
+              "incomplete"
+            ]
+          },
+          "then": {
+            "properties": {
+              "position": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "archived_sessions": {
+          "$comment": "STANDARD.md §5.1: sessions at another prover identity, listed, never counted",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "run_id": {
+                "$ref": "../quantity/1.schema.json#/$defs/runId"
+              },
+              "slot": {
+                "minimum": 1,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "run_id",
+              "slot"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "checks": {
+          "$ref": "../board/1.schema.json#/$defs/row/properties/checks"
+        },
+        "commit": {
+          "$ref": "../board/1.schema.json#/$defs/row/properties/commit"
+        },
+        "configuration": {
+          "$ref": "../board/1.schema.json#/$defs/row/properties/configuration"
+        },
+        "device": {
+          "$comment": "STANDARD.md §4.2 #12: device use during prove, mean over the counted sessions",
+          "additionalProperties": false,
+          "properties": {
+            "cpu_model": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "cpu_seconds_per_reply": {
+              "$ref": "#/$defs/value"
+            },
+            "cpus_busy_mean": {
+              "$ref": "#/$defs/value"
+            },
+            "gpu_memory_peak": {
+              "$ref": "#/$defs/value"
+            },
+            "gpu_util_mean": {
+              "$ref": "#/$defs/value"
+            },
+            "host_memory_peak": {
+              "$ref": "#/$defs/value"
+            }
+          },
+          "required": [
+            "cpu_model",
+            "cpu_seconds_per_reply",
+            "cpus_busy_mean",
+            "gpu_memory_peak",
+            "gpu_util_mean",
+            "host_memory_peak"
+          ],
+          "type": "object"
+        },
+        "fidelity": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$comment": "STANDARD.md §7.3: the row's two tests against the bar, on its replies' own top-token agreement paired by prompt with the bar's (n the replies paired); null without a bar or without every reply scored",
+              "additionalProperties": false,
+              "properties": {
+                "n": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "p_above_bar": {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "p_below_bar": {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "n",
+                "p_above_bar",
+                "p_below_bar"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "generation_seconds_per_reply": {
+          "$ref": "#/$defs/value"
+        },
+        "glyph": {
+          "$ref": "../board/1.schema.json#/$defs/row/properties/glyph"
+        },
+        "held_seconds_per_reply": {
+          "$ref": "#/$defs/value"
+        },
+        "identity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "incomplete": {
+          "$comment": "STANDARD.md §4.1: each figure of §4.2 the row lacks, with the reason",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "figure": {
+                "maximum": 20,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "reason": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "figure",
+              "name",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "incomplete_sessions": {
+          "$ref": "../board/1.schema.json#/$defs/row/properties/incomplete_sessions"
+        },
+        "one_time_mark_replies": {
+          "$ref": "#/$defs/value"
+        },
+        "one_time_seconds": {
+          "$ref": "#/$defs/value"
+        },
+        "one_time_setups": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "../quantity/1.schema.json#/$defs/runId"
+              },
+              "profile": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "record": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "seconds": {
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "id",
+              "profile",
+              "record",
+              "seconds"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "position": {
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "profile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proof_bytes_per_reply": {
+          "$ref": "#/$defs/value"
+        },
+        "proved_precision": {
+          "$comment": "STANDARD.md §4.2 #20: stated by the publisher at the pin, or computed where the format fixes it; \"not stated\" for the publisher's silence; null while not read at the pin",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "const": "not stated"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "bits": {
+                  "exclusiveMinimum": 0,
+                  "type": "number"
+                },
+                "scope": {
+                  "enum": [
+                    "all",
+                    "part"
+                  ]
+                },
+                "source": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "read_as": {
+                  "$ref": "#/$defs/readAs"
+                },
+                "basis": {
+                  "$comment": "stated: the bits the publisher states; computed: from the format the publisher states or the workload's weight files (iproofs.formats, iproofs.workloads)",
+                  "enum": [
+                    "stated",
+                    "computed"
+                  ]
+                }
+              },
+              "required": [
+                "basis",
+                "bits",
+                "read_as",
+                "scope",
+                "source"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "proved_tokens_per_second": {
+          "$ref": "#/$defs/value"
+        },
+        "proving_batch": {
+          "$comment": "STANDARD.md §4.2 #6: the workload's shape.batch_size",
+          "additionalProperties": false,
+          "properties": {
+            "replies": {
+              "minimum": 1,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "source": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "replies",
+            "source"
+          ],
+          "type": "object"
+        },
+        "proving_multiple": {
+          "$ref": "#/$defs/value"
+        },
+        "proving_seconds_per_reply": {
+          "$ref": "#/$defs/value"
+        },
+        "security": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$comment": "STANDARD.md §4.2 #19, §4.4: the claim card's security.level at the pin (\"not stated\" where the publisher is silent) and its source; null without a card read at the pin",
+              "additionalProperties": false,
+              "properties": {
+                "source": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "words": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "read_as": {
+                  "$ref": "#/$defs/readAs"
+                }
+              },
+              "required": [
+                "read_as",
+                "source",
+                "words"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "sessions": {
+          "items": {
+            "$comment": "each counted session's own figures: held units, per reply and once",
+            "additionalProperties": false,
+            "properties": {
+              "cause": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "generation_seconds_per_reply": {
+                "minimum": 0,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "held_seconds_per_reply": {
+                "minimum": 0,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "one_time_seconds": {
+                "minimum": 0,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "run_id": {
+                "$ref": "../quantity/1.schema.json#/$defs/runId"
+              },
+              "slot": {
+                "minimum": 1,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "proving_multiple": {
+                "$comment": "STANDARD.md §4.2 #5, §9: the session's own proving multiple, which the order rule compares",
+                "minimum": 0,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "total_multiple": {
+                "minimum": 0,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "units": {
+                "minimum": 1,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "cause",
+              "generation_seconds_per_reply",
+              "held_seconds_per_reply",
+              "one_time_seconds",
+              "run_id",
+              "slot",
+              "proving_multiple",
+              "total_multiple",
+              "units"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "split": {
+          "$comment": "STANDARD.md §4.3: where the generation part comes from, the same for every counted session or none (source null, with the cause); an adapter split only when each session's whole prove phases sum to its timed prove call within 1 %",
+          "additionalProperties": false,
+          "properties": {
+            "cause": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "phase": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sessions": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "phases_seconds": {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "prove_call_seconds": {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "run_id": {
+                    "$ref": "../quantity/1.schema.json#/$defs/runId"
+                  },
+                  "within": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "phases_seconds",
+                  "prove_call_seconds",
+                  "run_id",
+                  "within"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "source": {
+              "enum": [
+                null,
+                "marks",
+                "adapter"
+              ]
+            }
+          },
+          "required": [
+            "cause",
+            "phase",
+            "sessions",
+            "source"
+          ],
+          "type": "object"
+        },
+        "system": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "top_token": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$comment": "STANDARD.md §4.2 #16, §7.4: agreement at fresh positions, pooled over the row's 3·N proved replies, with its details (§4.8); null while not every reply is scored at the rung's reference identity",
+              "$ref": "#/$defs/top_token_scored"
+            }
+          ]
+        },
+        "total_multiple": {
+          "$ref": "#/$defs/value"
+        },
+        "verify_seconds_per_reply": {
+          "$ref": "#/$defs/value"
+        },
+        "workload": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "details": {
+          "$comment": "STANDARD.md §4.8: details printed below the figures they explain, null where not measured",
+          "additionalProperties": false,
+          "properties": {
+            "kl": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$comment": "STANDARD.md §4.8, §7.5: the KL the system's own code gave on the reference reply, stored before §7.4 was adopted, its value recomputed from the stored per-prompt values",
+                  "type": "object"
+                }
+              ]
+            },
+            "matched_leading_tokens": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$comment": "STANDARD.md §4.8, §7.2: the row's matched leading tokens, mean over its counted sessions' replies; null without a reply of a counted session in every slot",
+                  "additionalProperties": false,
+                  "properties": {
+                    "mean_prefix": {
+                      "maximum": 512,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "n": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "n",
+                    "mean_prefix"
+                  ],
+                  "type": "object"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kl",
+            "matched_leading_tokens"
+          ],
+          "type": "object"
+        },
+        "capture": {
+          "$comment": "STANDARD.md §11.4: each figure a record made before STANDARD.md captured by an older method, with the note naming the difference and the runs whose records show it; printed one step below the figure",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "figures": {
+                "items": {
+                  "maximum": 20,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "note": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "runs": {
+                "items": {
+                  "$ref": "../quantity/1.schema.json#/$defs/runId"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "figures",
+              "note",
+              "runs"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "verifier_inputs": {
+          "$comment": "STANDARD.md §4.2 #14: the verifier inputs given once per model or commitment, outside the proof size: each file the counted sessions' commitments name, with its bytes in each session that has it",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "bytes": {
+                "items": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "name",
+              "bytes"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "archived_sessions",
+        "checks",
+        "commit",
+        "configuration",
+        "details",
+        "device",
+        "fidelity",
+        "generation_seconds_per_reply",
+        "glyph",
+        "held_seconds_per_reply",
+        "identity",
+        "incomplete",
+        "incomplete_sessions",
+        "one_time_mark_replies",
+        "one_time_seconds",
+        "one_time_setups",
+        "passed",
+        "position",
+        "profile",
+        "proof_bytes_per_reply",
+        "proved_precision",
+        "proved_tokens_per_second",
+        "proving_batch",
+        "proving_multiple",
+        "proving_seconds_per_reply",
+        "security",
+        "sessions",
+        "split",
+        "system",
+        "top_token",
+        "total_multiple",
+        "verify_seconds_per_reply",
+        "workload",
+        "verifier_inputs",
+        "capture"
+      ],
+      "type": "object"
+    },
+    "rung": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {
+          "$ref": "#/$defs/baseline"
+        },
+        "constants": {
+          "$ref": "../quantity/1.schema.json#/$defs/levelRef/properties/constants"
+        },
+        "fidelity": {
+          "$comment": "STANDARD.md §7.1 to §7.3, §4.8: the rung's fidelity, computed from its stored run records and top-token scores whenever the board is built: the bar of §7.3, or why there is none, and each control's matched leading tokens and KL (details)",
+          "additionalProperties": false,
+          "properties": {
+            "bar": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$comment": "STANDARD.md §7.3: the damaged control with the highest top-token agreement (§7.4) on the rung, in percent",
+                  "additionalProperties": false,
+                  "properties": {
+                    "control": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "percent": {
+                      "maximum": 100,
+                      "minimum": 0,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "control",
+                    "percent"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "cause": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "controls": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "honest",
+                      "damaged"
+                    ]
+                  },
+                  "kl": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "$ref": "#/$defs/value"
+                      }
+                    ]
+                  },
+                  "mean_prefix": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "failed"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "status",
+                  "mean_prefix",
+                  "kl"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "runs": {
+              "$comment": "each fidelity run record of the rung: its path, its part (null for fidelity-run.json), its engine and the requests it served at once (§7.1)",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "engine": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "part": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "record": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "slots": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "record",
+                  "part",
+                  "engine",
+                  "slots"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "runs",
+            "bar",
+            "controls",
+            "cause"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "model": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "parameters_active": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "parameters_total": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "publisher": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "requests_per_session": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/row"
+          },
+          "type": "array"
+        },
+        "systems_run": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "top_token": {
+          "$comment": "STANDARD.md §4.2 #16, §7.4: the rung's top-token figures at the reference identity of its newest run, recomputed from the stored scores under `path`: each row's, and the reference's own and each control's as the rung's scale; absent while none is stored. No check reads it.",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "records": {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "identity": {
+              "type": "object"
+            },
+            "identity_digest": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "positions": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "ngram": {
+              "$comment": "§7.4: the tokens ending at a position that make it a loop position when seen before",
+              "const": 4
+            },
+            "label": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "reference": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/top_token_figure"
+                }
+              ]
+            },
+            "controls": {
+              "items": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "kind": {
+                        "enum": [
+                          "honest",
+                          "damaged"
+                        ]
+                      },
+                      "cause": {
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "cause"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "kind": {
+                        "enum": [
+                          "honest",
+                          "damaged"
+                        ]
+                      },
+                      "n": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "percent": {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "number",
+                        "$comment": "§7.4: matches at fresh positions ÷ fresh positions × 100, pooled over the n replies"
+                      },
+                      "percent_interval": {
+                        "$ref": "../board/1.schema.json#/$defs/percent_interval"
+                      },
+                      "fresh_matches": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "fresh_positions": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "loop_percent": {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "number",
+                        "$comment": "§4.8, §7.4: loop positions ÷ all positions × 100, a detail"
+                      },
+                      "all_percent": {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "number",
+                        "$comment": "§4.8, §7.4: matches at every position ÷ all positions × 100, a detail"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "n",
+                      "percent",
+                      "percent_interval",
+                      "fresh_matches",
+                      "fresh_positions",
+                      "loop_percent",
+                      "all_percent"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "rows": {
+              "additionalProperties": {
+                "$ref": "#/$defs/top_token_figure"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "path",
+            "records",
+            "identity",
+            "identity_digest",
+            "positions",
+            "ngram",
+            "label",
+            "reference",
+            "controls",
+            "rows"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "baseline",
+        "constants",
+        "fidelity",
+        "id",
+        "model",
+        "parameters_active",
+        "parameters_total",
+        "publisher",
+        "requests_per_session",
+        "rows",
+        "systems_run"
+      ],
+      "type": "object"
+    },
+    "value": {
+      "$ref": "../board/1.schema.json#/$defs/value"
+    },
+    "top_token_figure": {
+      "$comment": "STANDARD.md §7.4: a set's figure, or why it has none",
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "cause": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "cause"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/top_token_scored"
+        }
+      ]
+    },
+    "readAs": {
+      "$comment": "AGENTS.md rule 9, STANDARD.md §4.4: the claim card's reading of the publisher's words this value rests on, with the quotes, printed with it; null where a sentence says it",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "what": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "quotes": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "text": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "source": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "source",
+                  "text"
+                ],
+                "type": "object"
+              },
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "quotes",
+            "what"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "top_token_scored": {
+      "$comment": "STANDARD.md §7.4: a set's figure over its n replies, its 95 % bootstrap interval over the replies, its pooled counts and its details (§4.8)",
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "percent": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number",
+          "$comment": "§7.4: matches at fresh positions ÷ fresh positions × 100, pooled over the n replies"
+        },
+        "percent_interval": {
+          "$ref": "../board/1.schema.json#/$defs/percent_interval"
+        },
+        "fresh_matches": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fresh_positions": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "loop_percent": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number",
+          "$comment": "§4.8, §7.4: loop positions ÷ all positions × 100, a detail"
+        },
+        "all_percent": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number",
+          "$comment": "§4.8, §7.4: matches at every position ÷ all positions × 100, a detail"
+        }
+      },
+      "required": [
+        "n",
+        "percent",
+        "percent_interval",
+        "fresh_matches",
+        "fresh_positions",
+        "loop_percent",
+        "all_percent"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://inference-proofs.org/schema/board/2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A Level 1 board (STANDARD.md §4, §9): per rung, the baseline and each system's row with the twenty figures of §4.2 or the ones it lacks, its six checks, its five criteria and its position. Built by `iproofs release board` from stored records only.",
+  "properties": {
+    "date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "level": {
+      "$ref": "../quantity/1.schema.json#/$defs/levelRef"
+    },
+    "release": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "request": {
+      "$ref": "../board/1.schema.json#/properties/request"
+    },
+    "rungs": {
+      "items": {
+        "$ref": "#/$defs/rung"
+      },
+      "type": "array"
+    },
+    "schema": {
+      "const": "board/2"
+    },
+    "standard": {
+      "$comment": "the commit of STANDARD.md in force",
+      "$ref": "../quantity/1.schema.json#/$defs/commit"
+    }
+  },
+  "required": [
+    "schema",
+    "release",
+    "date",
+    "standard",
+    "level",
+    "request",
+    "rungs"
+  ],
+  "title": "board/2",
+  "type": "object"
+}

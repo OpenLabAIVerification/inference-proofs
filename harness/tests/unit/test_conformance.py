@@ -1,4 +1,4 @@
-"""RFC-0006 §Profile conformance check: TC-CONFORM-EACH and the exit-3 path."""
+"""Profile conformance check (STANDARD.md §4.8): TC-CONFORM-EACH and the exit-3 path."""
 
 import copy
 import json

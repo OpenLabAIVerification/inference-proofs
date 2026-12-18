@@ -1,6 +1,5 @@
-"""Digests, pin checks and the machine record (RFC-0014, RFC-0006).
-
-Digest byte definitions are normative in RFC-0012 §Digests.
+"""Digests, pin checks and the machine record (STANDARD.md §4.6, §11.1, §12; AGENTS.md hard
+rule 11). The byte definitions of each digest are the functions below.
 """
 
 import contextlib
@@ -12,7 +11,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -115,34 +113,6 @@ def proof_digest(proof_dir: Path) -> str:
     return _listing_digest(files)
 
 
-def archive_proof(proof_dir: Path, out: Path) -> tuple[str, int]:
-    """RFC-0014 §Proof digests and archive: the proof directory as a POSIX tar, entries sorted
-    by name, mtime 0, uid and gid 0, mode 0644, no compression, so the same parts give the same
-    bytes. The pax format writes a plain ustar header for a part under 8 GiB with a short name,
-    and an extended header only for a larger part or a longer name. It is written beside `out`
-    and renamed into place, so a failed archive leaves no partial tar. Returns (sha256 digest,
-    bytes) of the archive."""
-    files = _files(proof_dir)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    partial = out.with_name(f".{out.name}.partial")
-    try:
-        with tarfile.open(partial, "w", format=tarfile.PAX_FORMAT) as tar:
-            for name in sorted(files, key=lambda n: n.encode("utf-8")):
-                info = tarfile.TarInfo(name)
-                info.size, info.mtime, info.mode = files[name].stat().st_size, 0, 0o644
-                info.uid = info.gid = 0
-                info.uname = info.gname = ""
-                with files[name].open("rb") as f:
-                    tar.addfile(info, f)
-        with partial.open("rb") as f:
-            os.fsync(f.fileno())
-        os.replace(partial, out)
-    except BaseException:
-        partial.unlink(missing_ok=True)
-        raise
-    return file_digest(out), out.stat().st_size
-
-
 def corpus_digest(entries: Mapping[str, Path]) -> str:
     """Digest over the corpus files, each named by its corpus entry `id`."""
     return _listing_digest(entries)
@@ -152,7 +122,7 @@ def prompt_set_digest(prompts_jsonl: Path) -> str:
     return file_digest(prompts_jsonl)
 
 
-# ---------------------------------------------------------------- git state (RFC-0014)
+# ---------------------------------------------------------------- git state (§12)
 
 
 def git_state(root: Path, paths: Sequence[str] = ()) -> tuple[str, bool]:
@@ -180,11 +150,11 @@ def file_records(paths: Sequence[Path]) -> list[dict[str, object]]:
     return [{"name": p.name, "digest": file_digest(p), "bytes": p.stat().st_size} for p in paths]
 
 
-# ---------------------------------------------------------------- machine record (RFC-0006)
+# ---------------------------------------------------------------- machine record (§4.6)
 
 
 class Host:
-    """The allowlisted probes of RFC-0006 §Machine record, and nothing else: `/proc`, `/sys`,
+    """The allowlisted probes of the machine record (§4.6), and nothing else: `/proc`, `/sys`,
     `/etc/os-release`, `uname -r`, `docker version`, `docker info`, `nvidia-ctk --version`
     and NVML. `root` is `/` on a host and a fixture tree in tests; `run` and `nvml` are
     replaced in tests. A probe that fails leaves its field out (CPU-only hosts, macOS)."""
@@ -204,9 +174,9 @@ class Host:
         self.run = run or _run
         self.nvml = nvml or _nvml
         self.dev_of = dev_of or _dev_of
-        self.usage = usage or _nvml_usage  # PC-GPU-IDLE and PC-GPU-LINK readings (RFC-0006)
+        self.usage = usage or _nvml_usage  # PC-GPU-IDLE and PC-GPU-LINK readings (§4.6)
         self.shm = shm or _statvfs_bytes
-        self.hosted = hosted  # RFC-0006 §Hosted execution: the harness runs in the adapter image
+        self.hosted = hosted  # §4.6: a hosted harness runs in the adapter image
 
     def read(self, rel: str) -> str | None:
         try:
@@ -312,7 +282,7 @@ class Host:
         return self.usage(index)
 
     def shm_bytes(self) -> int | None:
-        """RFC-0006 PC-SHM: the size of /dev/shm (statvfs)."""
+        """PC-SHM: the size of /dev/shm (statvfs)."""
         return self.shm(self.root / "dev/shm")
 
 
@@ -387,14 +357,13 @@ def machine_record(  # noqa: PLR0913 (one keyword per record input)
     redact: Callable[[str], str] = lambda s: s,
     gpu_indices: Sequence[int] = (),
 ) -> dict[str, object]:
-    """RFC-0006 §Machine record: exactly the listed fields, every string redacted.
-    `gpu_indices` lists every bound GPU of a serving job (R6); with more than one, the record
+    """§4.6: the machine record, exactly the listed fields, every string redacted.
+    `gpu_indices` lists every bound GPU of a serving job (§4.6); with more than one, the record
     adds `bound_indices`, `numa_nodes` and `nvlink_active_links`. Every visible unbound GPU is
     read for PC-GPU-IDLE (`unbound_samples`), and `/dev/shm` for PC-SHM."""
     cpu = host.cpu() | {
         "bound_prover": list(cpus.get("prover", ())),
         "bound_verifier": list(cpus.get("verifier", ())),
-        "bound_verifier_single": list(cpus.get("verifier_1", ())),
     }
     nodes = host.root / "sys/devices/system/node"
     numa: dict[str, object] = {"bound_mems": list(mems)}
@@ -515,7 +484,7 @@ def gpu_identifiers() -> list[str]:
     return [v for v in found if len(v) >= 8]  # a short one would rewrite common text
 
 
-# ---------------------------------------------------------------- CPU selection (RFC-0006)
+# ---------------------------------------------------------------- CPU selection (§4.6)
 
 
 @dataclass(frozen=True, slots=True)
@@ -533,18 +502,11 @@ class Topology:
 
 @dataclass(frozen=True, slots=True)
 class CpuBinding:
-    prover: tuple[int, ...]
-    verifier: tuple[int, ...]
-    verifier_1: tuple[int, ...]
-    mems: tuple[int, ...]
+    """A host holding a GPU: the prover's CPUs and memory nodes. It binds no verifier, since no
+    job that holds a GPU verifies (STANDARD.md §6.4)."""
 
-    def roles(self) -> dict[str, list[int]]:
-        """The machine record's `cpu.bound_*` lists, keyed by role."""
-        return {
-            "prover": list(self.prover),
-            "verifier": list(self.verifier),
-            "verifier_1": list(self.verifier_1),
-        }
+    prover: tuple[int, ...]
+    mems: tuple[int, ...]
 
 
 def _ranges(text: str) -> list[int]:
@@ -571,7 +533,7 @@ def read_topology(root: Path = Path("/")) -> Topology:
 
 
 def usable_topology(host: Host, allowed: Iterable[int] | None = None) -> Topology:
-    """RFC-0006 §CPU and memory selection: the host's topology, reduced to the CPUs `allowed`.
+    """§4.6: the host's topology, reduced to the CPUs `allowed`.
     Without `allowed`, a hosted container on the real root keeps the CPUs of this process's
     scheduler affinity (a provider's cpuset), so no CPU outside the container's set is bound; a
     docker host, or a fixture tree, keeps every CPU."""
@@ -593,36 +555,20 @@ def _ordered(cpus: Iterable[Cpu]) -> list[int]:
     return [g[0] for g in cores] + [cpu for g in cores for cpu in g[1:]]
 
 
-def select_cpus(
-    topology: Topology, gpu_numa_node: int, n_prover: int, n_verifier: int = 8
-) -> CpuBinding:
-    """RFC-0006 §CPU and memory selection, a pure function of the topology. `n_prover` is the
+def select_cpus(topology: Topology, gpu_numa_node: int, n_prover: int) -> CpuBinding:
+    """§4.6: CPU and memory selection, a pure function of the topology. `n_prover` is the
     profile's `cpu.logical_cpus_on_gpu_numa_node` and has no default, so no caller binds 24 on a
     profile that asks for fewer. A node with fewer CPUs gives the prover what it has: PC-CPU-NUMA
-    records the shortfall and refuses nothing. The verifier's count stays exact, since the
-    verify figures are labelled with it (RFC-0006 verifier-cpu)."""
-    on_node = [c for c in topology.cpus if c.node == gpu_numa_node]
-    ordered = _ordered(on_node)
+    records the shortfall and refuses nothing."""
+    ordered = _ordered(c for c in topology.cpus if c.node == gpu_numa_node)
     if n_prover and not ordered:
         raise IProofsError(ErrorKind.ENVIRONMENT, f"no CPU on GPU NUMA node {gpu_numa_node}")
-    prover = ordered[:n_prover]
-    taken = set(prover)
-    rest = [c for c in topology.cpus if c.id not in taken]
-    nodes = sorted({c.node for c in rest}, key=lambda n: (n != gpu_numa_node, n))
-    others = [cpu for n in nodes for cpu in _ordered(c for c in rest if c.node == n)]
-    if len(others) < n_verifier:
-        raise IProofsError(
-            ErrorKind.ENVIRONMENT,
-            f"not enough CPUs for verifier emulation: {len(others)} < {n_verifier}",
-        )
-    verifier = others[:n_verifier]
-    return CpuBinding(tuple(prover), tuple(verifier), tuple(verifier[:1]), (gpu_numa_node,))
+    return CpuBinding(tuple(ordered[:n_prover]), (gpu_numa_node,))
 
 
 def select_verifier_cpus(topology: Topology, n_verifier: int) -> tuple[int, ...]:
-    """A host that only verifies, with no GPU and no prover (RFC-0008 §Split suites):
-    `n_verifier` CPUs taken as `select_cpus` takes the verifier's, NUMA nodes in order and one
-    logical CPU per physical core before SMT siblings."""
+    """A host that only verifies, with no GPU and no prover (§6.4): `n_verifier` CPUs, NUMA
+    nodes in order and one logical CPU per physical core before SMT siblings."""
     nodes = sorted({c.node for c in topology.cpus})
     ordered = [cpu for n in nodes for cpu in _ordered(c for c in topology.cpus if c.node == n)]
     if len(ordered) < n_verifier:
@@ -633,12 +579,12 @@ def select_verifier_cpus(topology: Topology, n_verifier: int) -> tuple[int, ...]
     return tuple(ordered[:n_verifier])
 
 
-# ---------------------------------------------------------------- profile conformance (RFC-0006)
+# ---------------------------------------------------------------- profile conformance (§4.6)
 
 
 @dataclass(frozen=True, slots=True)
 class ConformanceFailure:
-    check: str  # RFC-0006 check id, PC-*
+    check: str  # the check id, PC-*
     message: str
 
     def line(self) -> str:
@@ -651,7 +597,7 @@ def _version(text: object) -> tuple[int, ...]:
     return tuple(int(p) for p in m.group(0).split(".")) if m else ()
 
 
-# RFC-0006 PC-GPU-IDLE: the idle baseline of a visible unbound GPU, an assumption until the
+# PC-GPU-IDLE: the idle baseline of a visible unbound GPU, an assumption until the
 # first captures set it (a limit, not a measurement)
 IDLE_MIB = 1024
 IDLE_UTIL = 5.0
@@ -678,14 +624,14 @@ def idle_use(during: Sequence[Mapping[str, Any]], record: Mapping[str, Any]) -> 
     return out
 
 
-def check_profile(  # noqa: PLR0912, PLR0915 (one branch per RFC-0006 check)
+def check_profile(  # noqa: PLR0912, PLR0915 (one branch per profile check)
     record: Mapping[str, Any],
     profile: ProverProfile,
     *,
     numa_node_cpus: int | None = None,
     gpu_processes: int | None = None,
 ) -> list[ConformanceFailure]:
-    """RFC-0006 §Profile conformance check. `numa_node_cpus` (logical CPUs on the GPU's NUMA
+    """The profile conformance check (§4.6). `numa_node_cpus` (logical CPUs on the GPU's NUMA
     node, from the topology) and `gpu_processes` (NVML) are probes the record does not hold."""
     found: list[ConformanceFailure] = []
 
@@ -706,7 +652,7 @@ def check_profile(  # noqa: PLR0912, PLR0915 (one branch per RFC-0006 check)
         if gpu.get("count_visible", 0) < spec.count:
             fail("PC-GPU-COUNT", f"{gpu.get('count_visible')} visible GPUs < {spec.count}")
         bound = gpu.get("bound_indices") or ([gpu["bound_index"]] if "bound_index" in gpu else [])
-        if profile.kind == "serving" and len(bound) != spec.count:  # RFC-0006 R6
+        if profile.kind == "serving" and len(bound) != spec.count:  # §4.6: every bound GPU
             fail(
                 "PC-GPU-COUNT", f"{len(bound)} bound GPU(s), the serving profile binds {spec.count}"
             )
@@ -800,7 +746,7 @@ def check_profile(  # noqa: PLR0912, PLR0915 (one branch per RFC-0006 check)
     return found
 
 
-# ---------------------------------------------------------------- Dockerfile rules (RFC-0014)
+# ---------------------------------------------------------------- Dockerfile rules (§11.1)
 
 
 def _instructions(text: str) -> list[tuple[int, str, str]]:
@@ -821,7 +767,8 @@ def _instructions(text: str) -> list[tuple[int, str, str]]:
 
 
 def dockerfile_problems(dockerfile: str, inputs_lock: str = "") -> list[str]:
-    """RFC-0014 B1 and B2 for an adapter Dockerfile, each problem as `<line>: B<n> <what>`.
+    """Rules B1 and B2 for an adapter Dockerfile (§11.1, AGENTS.md hard rule 11), each problem
+    as `<line>: B<n> <what>`.
 
     B1 every FROM names a digest (or an earlier stage); B2 a downloaded input (`ADD` of a URL)
     sits in the stage named `fetch`, carries `--checksum`, and is listed in inputs.lock with

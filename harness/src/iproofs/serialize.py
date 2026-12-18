@@ -1,6 +1,6 @@
-"""The single JSON writer and the YAML subset loader (RFC-0012 §JSON writer, §YAML subset).
+"""The single JSON writer and the YAML subset loader (STANDARD.md §12).
 
-INV-ARCH-2: every generated JSON file is written through this module.
+Every generated JSON file is written through this module.
 """
 
 import datetime
@@ -53,17 +53,6 @@ def write_jsonl(path: Path, rows: Iterable[object]) -> str:
         for row in rows
     ]
     return _write_atomic(path, "".join(lines).encode("utf-8"))
-
-
-def check_format(path: Path, data: bytes | None = None) -> bool:
-    """RFC-0013 G3: the file's bytes equal the canonical re-serialization."""
-    if data is None:
-        data = path.read_bytes()
-    try:
-        obj = json.loads(data)
-    except (ValueError, UnicodeDecodeError):
-        return False
-    return isinstance(obj, dict) and dumps(obj) == data
 
 
 def _config(path: Path, message: str) -> IProofsError:
@@ -122,7 +111,7 @@ _YAML_TREES_MAX = 4096
 
 
 def load_yaml(path: Path, raw: bytes | None = None) -> dict[str, object]:
-    """Load an authored YAML file under the RFC-0012 subset rules; plain JSON types only."""
+    """Load an authored YAML file under the subset rules; plain JSON types only."""
     if raw is None:
         raw = path.read_bytes()
     key = hashlib.sha256(raw).digest()

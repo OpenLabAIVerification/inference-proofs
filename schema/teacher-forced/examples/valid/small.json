@@ -72,7 +72,7 @@
     "label": "computed by the system's own code on the reference reply, not by the proved computation",
     "resamples": 200000,
     "score": "teacher_forced_agreement",
-    "seed_rule": "FI-4's seed rule over the ids prefixed teacher_forced/: first 8 bytes, big-endian, of sha256(randomness || 0x00 || utf8(teacher_forced/a) || 0x00 || utf8(teacher_forced/b))",
+    "seed_rule": "§7.3's seed rule over the ids prefixed teacher_forced/: first 8 bytes, big-endian, of sha256(randomness || 0x00 || utf8(teacher_forced/a) || 0x00 || utf8(teacher_forced/b))",
     "test": "paired-sign-flip",
     "unit": "agreeing positions"
   },

@@ -1,4 +1,4 @@
-# Weight bits computed from the files (RFC-0003 WB-5): the bits gguf-active-mean/1 gives over the listed GGUF file's tensor table, typed, and rechecked by fetch-model.
+# Weight bits computed from the files (STANDARD.md §4.2 #20): the bits gguf-active-mean/1 gives over the listed GGUF file's tensor table, typed, and rechecked by fetch-model.
 # Hashes are illustrative.
 schema: "workload/1"
 id: "fake-tiny-ci"

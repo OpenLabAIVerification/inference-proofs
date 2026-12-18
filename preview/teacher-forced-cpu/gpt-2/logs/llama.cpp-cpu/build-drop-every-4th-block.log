@@ -1,0 +1,1 @@
+{"architecture": "gpt2", "arrays_filtered": [], "block_count": 12, "dropped": [3, 7, 11], "every": 4, "group": 1, "new_block_count": 9, "new_tensors": 112, "tensors": 148}

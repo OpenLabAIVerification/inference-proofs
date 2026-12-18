@@ -1,5 +1,5 @@
 """docs/runbooks/host-probe.py: a profile of several GPUs is judged on every GPU a job binds
-(the first `gpu_count` by index, RFC-0006 R6), and the hostname scrub leaves the report's own
+(the first `gpu_count` by index, STANDARD.md §4.6), and the hostname scrub leaves the report's own
 keys and other words alone."""
 
 import importlib.util

@@ -1,4 +1,4 @@
-"""JSON Lines logger, redaction hook and event catalogue (docs/spec/05-observability.md).
+"""JSON Lines logger, redaction hook and event catalogue.
 
 Layer 0: standard library only. INV-OBS-4: every line passes the redactor before it is written;
 the redactor is `iproofs.log.redact.Redactor`, with patterns in `iproofs.log.patterns`.
@@ -15,7 +15,7 @@ from iproofs.errors import ErrorKind, IProofsError
 
 
 class Event(StrEnum):
-    """Every event name of the docs/spec/05 catalogue; names are stable within a minor version."""
+    """Every event name the harness logs; names are stable within a minor version."""
 
     RUNNER_START = "runner.start"
     RUNNER_RECOVERED = "runner.recovered"
@@ -160,7 +160,7 @@ class JsonlLogger:
 
 
 class Progress:
-    """docs/spec/05 §Progress output: one stderr line per written state, release, verify,
+    """Progress output: one stderr line per written state, release, verify,
     control call, failure and write record, built only from the record, so it says nothing
     harness.jsonl does not."""
 

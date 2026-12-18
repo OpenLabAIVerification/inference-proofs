@@ -27,13 +27,12 @@ def bits_words(bits: Any) -> str:
 
 
 def proved_words(row: Any) -> str:
-    """What the row proves (RFC-0018 SI-9, amended 2026-11-16): its weight bits from the workload
-    record and its number format from the properties file, where that records one (never
-    inferred from a format's name), then its activations, the part of the weights the bits cover
-    where they cover a part, and "number format not stated" where the publisher states none:
-    "proved: 4.84-bit integer weights, integer activations". Printed on the system page (the
-    Fidelity block's Proved line, the Fidelity criterion), not on the ladder since 2026-11-23
-    (Q54). "" where the row has no precision record."""
+    """What the row proves (STANDARD.md §4.2 #20, §4.4): its proved bits as the board holds them
+    and its number format from the properties file, where that records one (never inferred from a
+    format's name), then its activations, and "number format not stated" where the publisher
+    states none: "proved: 4.84-bit integer weights, integer activations". Printed on the system
+    page (the Fidelity block's Proved line, the Fidelity criterion), not on the ladder. ""
+    where the row has no precision record."""
     p = row.get("precision") or {}
     if not p:
         return ""
@@ -46,8 +45,6 @@ def proved_words(row: Any) -> str:
     said = f"{PROVED_HEAD}: {head}{w + ' ' if w else ''}weights"
     if a:
         said += f", {a} activations"
-    if p.get("bits_covers") == "part":
-        said += ", for part of the weights"
     if fmt and not (w and a):  # recorded, and the publisher states no format for a part
         said += (
             "; number format not stated"

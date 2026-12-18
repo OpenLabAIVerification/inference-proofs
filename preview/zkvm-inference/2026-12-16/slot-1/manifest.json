@@ -1,0 +1,641 @@
+{
+  "claim": {
+    "card_version": 2,
+    "configuration": "gpt2-greedy",
+    "system": "zkvm-inference"
+  },
+  "commands": [
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+        "python3",
+        "/opt/zkvm-inference-adapter/entrypoint",
+        "info",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+      "exit_code": 0,
+      "gpus": "device=0",
+      "mems": "1",
+      "network": "provider",
+      "started_at": "2026-12-16T13:05:09Z",
+      "step": "info"
+    },
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+        "python3",
+        "/opt/zkvm-inference-adapter/entrypoint",
+        "setup",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+      "exit_code": 0,
+      "gpus": "device=0",
+      "mems": "1",
+      "network": "provider",
+      "started_at": "2026-12-16T13:05:09Z",
+      "step": "setup"
+    },
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+        "python3",
+        "/opt/zkvm-inference-adapter/entrypoint",
+        "commit",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+      "exit_code": 0,
+      "gpus": "device=0",
+      "mems": "1",
+      "network": "provider",
+      "started_at": "2026-12-16T13:05:09Z",
+      "step": "commit"
+    },
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+        "python3",
+        "/opt/zkvm-inference-adapter/entrypoint",
+        "prove",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+      "exit_code": 0,
+      "gpus": "device=0",
+      "mems": "1",
+      "network": "provider",
+      "started_at": "2026-12-16T13:05:39Z",
+      "step": "prove"
+    }
+  ],
+  "commitment": {
+    "commitment_id": "96361072cd714a5d92d06515d21a634db86b13127fc73b3372464f015e687777",
+    "prover_files": [
+      {
+        "bytes": 128057104,
+        "digest": "sha256:9143b1e2bce40eb7f9b9b18b75967a080bd59d6e7ee972e6bbb3901a8d93500a",
+        "name": "gpt2-int.bin"
+      },
+      {
+        "bytes": 1073742136,
+        "digest": "sha256:0664e5b9db160ab20819b9372c91de48331982d3870d7a9e836a7951d49302db",
+        "name": "gpt2-int.bin.r"
+      }
+    ],
+    "verifier_files": [
+      {
+        "bytes": 247,
+        "digest": "sha256:3cb923c1a5abd195dfdb3b4056b1c6b9b5433f17cba2b87ce74acb853110db8a",
+        "name": "commitment.txt"
+      }
+    ]
+  },
+  "control": false,
+  "harness": {
+    "git_commit": "f7eb8763f54bbe668030e916e79e5156756939c4",
+    "git_dirty": false,
+    "lock_digest": "sha256:65a347f185a7de70e162c0d4184fb6aa1a52e560ba34a75ecb1d4ce8838c4c30",
+    "nonconforming": true,
+    "version": "1.0.0"
+  },
+  "identity": {
+    "base": "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade",
+    "calls": {
+      "commit": [
+        {
+          "argv": [
+            "/opt/zkvm-inference/python3",
+            "-m",
+            "intgpt2.convert",
+            "--model",
+            "/models/model.safetensors",
+            "--config",
+            "/models/config.json",
+            "--calibration",
+            "/opt/zkvm-inference/convert/calibration/calibration.tokens.txt",
+            "--out",
+            "/io/state/gpt2-int.bin",
+            "--report",
+            "/io/state/gpt2-int.bin.report.json"
+          ],
+          "cwd": "/opt/zkvm-inference/convert",
+          "devices": 1,
+          "env": {},
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/tensor-v4",
+            "model-root",
+            "/io/state/gpt2-int.bin"
+          ],
+          "cwd": "/io",
+          "devices": 1,
+          "env": {},
+          "inputs": {}
+        }
+      ],
+      "prove": [
+        {
+          "argv": [
+            "/usr/local/bin/tensor-v4",
+            "model-request",
+            "/io/state/gpt2-int.bin",
+            "<request>",
+            "<request>",
+            "512",
+            "512"
+          ],
+          "cwd": "/io",
+          "devices": 1,
+          "env": {},
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/tensor-v4",
+            "model-request",
+            "/io/state/gpt2-int.bin",
+            "<request>",
+            "<request>",
+            "512",
+            "512"
+          ],
+          "cwd": "/io",
+          "devices": 1,
+          "env": {},
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/tensor-v4",
+            "model-request",
+            "/io/state/gpt2-int.bin",
+            "<request>",
+            "<request>",
+            "512",
+            "512"
+          ],
+          "cwd": "/io",
+          "devices": 1,
+          "env": {},
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/tensor-v4",
+            "model-request",
+            "/io/state/gpt2-int.bin",
+            "<request>",
+            "<request>",
+            "512",
+            "512"
+          ],
+          "cwd": "/io",
+          "devices": 1,
+          "env": {},
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/tensor-v4",
+            "model-request",
+            "/io/state/gpt2-int.bin",
+            "<request>",
+            "<request>",
+            "512",
+            "512"
+          ],
+          "cwd": "/io",
+          "devices": 1,
+          "env": {},
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/usr/local/bin/tensor-v4",
+            "card-session",
+            "/io/state/gpt2-int.bin",
+            "28",
+            "/io/work/session",
+            "cuda",
+            "<request>",
+            "<request>",
+            "<request>",
+            "<request>",
+            "<request>"
+          ],
+          "cwd": "/io",
+          "devices": 1,
+          "env": {
+            "TMPDIR": "/io/work/tmp"
+          },
+          "inputs": {}
+        }
+      ]
+    },
+    "digest": "sha256:4acb37f4eab3063d267628d156422af85c2c91323c231cb8be91787fecd40b48",
+    "model_digest": "sha256:703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce",
+    "shape": {
+      "batch_size": 1,
+      "batches_per_session": 5,
+      "context_window": 1024,
+      "output_tokens": 512,
+      "prompt_tokens": 512
+    },
+    "upstream_commit": "cc176ff8f9d024508f1849c0fd0a8cddcad2a100"
+  },
+  "level": {
+    "constants": {
+      "baseline": "sha256:b870e57771473be2b6eb6f5f67e135061c202ba6a854d89883cbfc08854d4b2c",
+      "fidelity": "sha256:78f44129bdbfc05ed89922e907a0eaf0d9fe2675556ca4ee5f28d630dcf63aca",
+      "prompts": "sha256:710f96c83324920705bcace22c51bfdad3880da45e3b9f67ef3bb9ad497c9eff",
+      "request": "sha256:b6ae878ed270bd05589628ed1d5b5351d23db14f19eac24b5e93b5b8aa661daf"
+    },
+    "digest": "sha256:05ce0e4f1c5cf76cb001c8f9336c0747e02283f36599c30a4b9e852fb70274e1",
+    "id": "L1",
+    "rung": "gpt-2"
+  },
+  "machine": {
+    "container": {
+      "cgroup_version": "2",
+      "execution": "hosted",
+      "shm_bytes": 2144787095552
+    },
+    "cpu": {
+      "bound_prover": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62
+      ],
+      "bound_verifier": [],
+      "cgroup_quota_cpus": 23.0,
+      "logical_cpus": 192,
+      "model": "Intel(R) Xeon(R) Platinum 8488C",
+      "physical_cores": 96,
+      "smt_active": true,
+      "sockets": 2
+    },
+    "disk": {
+      "free_bytes_at_start": 19020719775744
+    },
+    "gpu": {
+      "bound_index": 0,
+      "count_visible": 1,
+      "cuda_driver_api": "13.2",
+      "driver_version": "595.112.13",
+      "memory_total_mib": 143771,
+      "model": "NVIDIA H200",
+      "numa_node": 1
+    },
+    "kernel": {
+      "release": "6.12.115-140.210.amzn2023.x86_64"
+    },
+    "memory": {
+      "available_bytes_at_start": 1838853365760,
+      "cgroup_limit_bytes": 256000000000,
+      "total_bytes": 2147443138560
+    },
+    "numa": {
+      "bound_mems": [
+        1
+      ],
+      "nodes": 2
+    },
+    "os": {},
+    "provider": "Hugging Face Jobs",
+    "verifier_host": "same_as_prover"
+  },
+  "profile": {
+    "prover": "prover-h200-hosted",
+    "reference_digest": "sha256:5efc64f73f37097073813728a545d6037032e125586202b72bfa52acfe7949ee",
+    "reference_file": "reference/v1.0.yaml",
+    "verifier": "verifier-cpu",
+    "verifier_host": "same_as_prover"
+  },
+  "prompts_from": null,
+  "proofs": [
+    {
+      "archive": null,
+      "digest": "sha256:2c27593cd9ec7b2e23b5e07b6b2627e8c2904df233651792d88b03d84013b0fc",
+      "parts": [
+        {
+          "bytes": 1276795,
+          "digest": "sha256:c347f4372b8f67344949b7d7de658e347fc7bcdaf1adcaee7c3bdff9f24fb62f",
+          "name": "full.sp1"
+        }
+      ],
+      "proof_id": "req-0"
+    },
+    {
+      "archive": null,
+      "digest": "sha256:6974c506d0a42043b639ead546cb7cb0f587dc588051bae029dd0b1991b87daa",
+      "parts": [
+        {
+          "bytes": 1276795,
+          "digest": "sha256:dda26e4b554b224edfb1a86f7b6481d5a3f1cc5f1a36be9c9aec4e5fd6bf7442",
+          "name": "full.sp1"
+        }
+      ],
+      "proof_id": "req-1"
+    },
+    {
+      "archive": null,
+      "digest": "sha256:c8bdc647bd4e948a787fde8a7fe322bbf54097a2e89bc28ba551cb620c67a23b",
+      "parts": [
+        {
+          "bytes": 1276795,
+          "digest": "sha256:9f045a5a8e36eba3f9095a596c7462af094f2be73c0b14aee7bfb8f0d8e4e2e2",
+          "name": "full.sp1"
+        }
+      ],
+      "proof_id": "req-2"
+    },
+    {
+      "archive": null,
+      "digest": "sha256:0adf5bcac95a59b92eca0d3101220f9c4676d8b7249a4dc111bcb84c4957f9df",
+      "parts": [
+        {
+          "bytes": 1276795,
+          "digest": "sha256:ebf45fc37a72e4f1dc6bd17e776a0511215131b22af0dfd2628ff86e43d0d8d7",
+          "name": "full.sp1"
+        }
+      ],
+      "proof_id": "req-3"
+    },
+    {
+      "archive": null,
+      "digest": "sha256:c2ad9658cc100529c1f487e75f76c356265e59e51c7ce0c99ed153c7520307e5",
+      "parts": [
+        {
+          "bytes": 1276795,
+          "digest": "sha256:621f85016d9243cf15687cd654c5521a07154568d26e1134f950f06efb57c5e4",
+          "name": "full.sp1"
+        }
+      ],
+      "proof_id": "req-4"
+    }
+  ],
+  "provider": "Hugging Face Jobs",
+  "raw": [
+    {
+      "bytes": 0,
+      "call": "commit-000-python3",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/commit-000-python3.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 517,
+      "call": "commit-000-python3",
+      "digest": "sha256:36376403e792f851807930d1128bdb94a7ea42284ca96911c030b8a7f25c6286",
+      "path": "raw/io/commit-000-python3.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "commit-001-tensor-v4",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/commit-001-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 408,
+      "call": "commit-001-tensor-v4",
+      "digest": "sha256:4d7ed849d4c63fed659f1b778d148ca7af95fbd33111a0ca3a21b26b0f6e14a4",
+      "path": "raw/io/commit-001-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-002-tensor-v4",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-002-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4927,
+      "call": "prove-002-tensor-v4",
+      "digest": "sha256:794a5d136ba2733b3e3ce25de417b6f1f67708db8acd77b46d18535d7f96adfa",
+      "path": "raw/io/prove-002-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-003-tensor-v4",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-003-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4979,
+      "call": "prove-003-tensor-v4",
+      "digest": "sha256:25dd33f93cc424d4613d58e82905befe13ddf3bd1b24bea119453dafc68f5231",
+      "path": "raw/io/prove-003-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-004-tensor-v4",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-004-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4834,
+      "call": "prove-004-tensor-v4",
+      "digest": "sha256:981fe4a9ace703abf14ffd71a0553deb3ebbdc8d2067e3f1562c2551e8812c15",
+      "path": "raw/io/prove-004-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-005-tensor-v4",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-005-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4742,
+      "call": "prove-005-tensor-v4",
+      "digest": "sha256:4719917dcd5769382b46f39f5ce1cbad3691da166cec4896ea1b89d11220dcf5",
+      "path": "raw/io/prove-005-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-006-tensor-v4",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/prove-006-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4718,
+      "call": "prove-006-tensor-v4",
+      "digest": "sha256:a81352948bd7f859c5a6321fa1184fba95d7f66931bd6a12b020be7389c8a470",
+      "path": "raw/io/prove-006-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 44,
+      "call": "prove-007-tensor-v4",
+      "digest": "sha256:467ddf7a4454659baa1accd79b7f85f32047a278073b07660571afb969a28b7f",
+      "path": "raw/io/prove-007-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 25774,
+      "call": "prove-007-tensor-v4",
+      "digest": "sha256:47fd8ee0d2593cdb50dd380e3babef28c3ffeef0c012a8182a7b2ecaf4c9d7ca",
+      "path": "raw/io/prove-007-tensor-v4.out",
+      "stream": "stdout"
+    }
+  ],
+  "release": "v1.0",
+  "run_id": "2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "runner": {
+    "affiliated_systems": [],
+    "handle": "undeclared",
+    "organisation": "undeclared"
+  },
+  "schema": "manifest/1",
+  "self_test": {
+    "checks": [
+      {
+        "name": "ST-CLOCK",
+        "passed": true
+      },
+      {
+        "name": "ST-SAMPLER",
+        "passed": true
+      },
+      {
+        "name": "ST-JITTER",
+        "passed": true
+      },
+      {
+        "name": "ST-CGROUP",
+        "passed": true
+      },
+      {
+        "name": "ST-WATCH",
+        "passed": true
+      },
+      {
+        "name": "ST-NVML",
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  "session": {
+    "beacon": {
+      "round": 33867489,
+      "seed": "0xf12fe018f4f30a15"
+    },
+    "requests": 5,
+    "rung": "gpt-2",
+    "slot": 1
+  },
+  "system": {
+    "adapter_commit": "902af6ef2afa3c44f519038442874ca442620b94",
+    "adapter_dirty": false,
+    "claim_digest": "sha256:ed07e3ac1354a22ca8d1b9f8acf8bc24d2c32c00e7b5235010778432918db782",
+    "image": {
+      "digest_kind": "manifest",
+      "ref": "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade"
+    },
+    "image_inputs": [
+      {
+        "digest": "sha256:c40ea7a73c2679f5a46ade29df537f1385c51f6c65ce086cd8878d3476e29c4a",
+        "name": "zkvm-inference",
+        "url": "https://github.com/darshankabariya/zkvm-inference.git#cc176ff8f9d024508f1849c0fd0a8cddcad2a100"
+      },
+      {
+        "digest": "sha256:891c6366d7100feda0bca4c03ce63f3c9ac827cbebbc283e7433061d42c6a376",
+        "name": "rust-1.99.0",
+        "url": "https://static.rust-lang.org/dist/rust-1.99.0-x86_64-unknown-linux-gnu.tar.xz"
+      },
+      {
+        "digest": "sha256:23905647c8ba007bed72e9207ceada06d08023f4dca73c87a122acbe7468ce07",
+        "name": "succinct-rust-1.96.0-64bit-v3",
+        "url": "https://github.com/succinctlabs/rust/releases/download/succinct-1.96.0-64bit-v3/rust-toolchain-x86_64-unknown-linux-gnu.tar.gz"
+      },
+      {
+        "digest": "sha256:3074ee900792fa7bf06ab56bd14af83048016cac08abf2a2ae34aaa571a9c110",
+        "name": "protoc-29.4",
+        "url": "https://github.com/protocolbuffers/protobuf/releases/download/v29.4/protoc-29.4-linux-x86_64.zip"
+      },
+      {
+        "digest": "sha256:20ee4b96fa6e5a2ce8a9da523ee42b75c698658ae1d4366e57b52bdd642f1bdb",
+        "name": "sp1-gpu-server-6.10.0",
+        "url": "https://github.com/succinctlabs/sp1/releases/download/v6.10.0/sp1_gpu_server_v6.10.0_x86_64.tar.gz"
+      },
+      {
+        "digest": "sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+        "name": "numpy-2.5.5",
+        "url": "https://files.pythonhosted.org/packages/99/61/522b973ba38987b22a4a71beaed2ea6ac9fd4f687baaa2bc9a45100625e0/numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+      },
+      {
+        "digest": "sha256:fd6f3f93c9a0a7cc2788ee63fb763353d4bd2e89b0751bc78fcf7dda00bea774",
+        "name": "safetensors-0.8.0",
+        "url": "https://files.pythonhosted.org/packages/28/50/f203ff3a3ddfe19308efc83c5a3a29ed02bf786732ec35e68bf9162f3365/safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+      }
+    ],
+    "name": "zkvm-inference",
+    "optional_subcommands": [
+      "perturb"
+    ],
+    "system_manifest_digest": "sha256:bbf09d9fa64c7ebeebef13974b133a6d659c28acad82e606e21a4171d0e76dae",
+    "upstream": {
+      "commit": "cc176ff8f9d024508f1849c0fd0a8cddcad2a100",
+      "repo": "darshankabariya/zkvm-inference"
+    }
+  },
+  "warnings": [
+    "conformance: PC-DRIVER: driver '595.112.13', the profile pins 'unpinned'"
+  ],
+  "workload": {
+    "corpus_digest": "sha256:cedd5c414e7c70b99348140c4ddfde8754446c3d3085f77d5d29a4e7324f639a",
+    "file_digest": "sha256:466819001efea5d16c30ab3371a468f939047831d3d237383277e364bab27096",
+    "id": "l1-gpt2-p512-o512",
+    "model": {
+      "digest": "sha256:703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce",
+      "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+      "source": "huggingface:openai-community/gpt2"
+    },
+    "prompt_seed": "0xf12fe018f4f30a15",
+    "prompt_set_digest": "sha256:b81cbea921b0c884a644bc3bc81964c6a916b3912caaf15bfba200dc0c46a7fd",
+    "version": 1
+  }
+}

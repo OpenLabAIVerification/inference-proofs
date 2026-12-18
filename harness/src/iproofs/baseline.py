@@ -1,19 +1,21 @@
-"""The Level 1 serving baseline at full load (RFC-0018 CO-4), from a stored `ref-serve` run.
+"""The Level 1 serving baseline at full load (STANDARD.md §4.5), from a stored `ref-serve` run.
 
 A ladder run (`manifest.json` `workload.load_point: ladder`) serves the rung's ladder prompts
-(`baseline.prompts`) at each concurrency c of the level's `baseline.ladder`:
-`baseline.warmup_batches` warm-up batches, then `baseline.timed_batches` timed batches of c
-distinct prompts, one after another, each output released with an id that names its
-concurrency, batch and whether it is a warm-up (`systems/ref-serve/entrypoint`, `proof_id`).
+(`baseline.prompts`) at each concurrency c of its ladder: the level's `baseline.ladder` up to the
+run's top, then doubling to it (`run_ladder`). The top is the `--max-num-seqs` of the last
+`vllm serve` command in the run's `logs/commands.jsonl`, the engine that served; a run whose
+command does not set it (records made before the adapter set it) ran at the engine's default,
+the list's top (1,024). At each c: `baseline.warmup_batches` warm-up batches, then
+`baseline.timed_batches` timed batches of c distinct prompts, one after another, each output
+released with an id that names its concurrency, batch and whether it is a warm-up
+(`systems/ref-serve/entrypoint`, `proof_id`).
 
 For each c, the timed span runs from the last warm-up release to the last timed release, and
 the rate is r_c = timed replies / (span x GPUs), the GPUs being those the run bound
-(`manifest.json` `machine.gpu.bound_indices`, RFC-0018 SE-2). Full load is the lowest c with
+(`manifest.json` `machine.gpu.bound_indices`). Full load is the lowest c with
 r_c >= (1 - `baseline.plateau`) x max r; the baseline's GPU-seconds per reply is 1 / r there.
 A rung whose outputs are not the plan's (a failed request, a missing batch) is recorded failed
-and skipped. A rung's request A (CO-10, proposed 2026-11-27) is served on the same ladder by the
-same rule; its workload is on no rung of the level file, so the caller names it (`workloads`).
-Pure: it reads the two files and returns values (INV-ARCH-5).
+and skipped. Pure: it reads the run's files and returns values.
 """
 
 import json
@@ -67,7 +69,8 @@ class FullLoad:
     rung: str
     concurrency: int  # the full-load rung of the ladder
     gpus: int
-    gpu_seconds_per_reply: QuantityTree  # gpu_s/request, scope prove.steady
+    profile: str  # the serving profile the run held (manifest.json `profile.prover`)
+    gpu_seconds_per_reply: QuantityTree  # gpu_s/request, scope serve.full_load
     ladder: tuple[tuple[int, QuantityTree], ...]  # (c, replies per GPU-second), ladder order
     failed: tuple[tuple[int, str], ...]  # (c, cause) of each failed ladder rung
 
@@ -90,13 +93,9 @@ def _record_path(run_dir: Path, name: str) -> str:
     return (run_dir / name).as_posix()
 
 
-def _rung_for(level: LevelLike, workload: str,
-              workloads: Mapping[str, str] | None = None) -> RungLike | None:  # fmt: skip
-    """The rung that runs `workload`, else the rung `workloads` (workload id to rung id: a
-    rung's request A, CO-10) names for it."""
-    found = next((r for r in level.rungs if workload in r.workloads.values()), None)
-    named = (workloads or {}).get(workload)
-    return found or next((r for r in level.rungs if r.id == named), None)
+def _rung_for(level: LevelLike, workload: str) -> RungLike | None:
+    """The rung that runs `workload`."""
+    return next((r for r in level.rungs if workload in r.workloads.values()), None)
 
 
 def _plan_problem(outputs: Sequence[_Output], c: int, rule: BaselineRule) -> str | None:
@@ -119,17 +118,73 @@ def _plan_problem(outputs: Sequence[_Output], c: int, rule: BaselineRule) -> str
     return None
 
 
+def run_ladder(ladder: Sequence[int], top: int) -> tuple[int, ...]:
+    """§4.5: the level's list up to the run's top, then doubling past its last entry up to the
+    top (`served_ladder` in the adapter)."""
+    served = [c for c in ladder if c <= top]
+    while served and served[-1] * 2 <= top:
+        served.append(served[-1] * 2)
+    return tuple(served)
+
+
+def _serve_command(run_dir: Path) -> dict[str, object] | str | None:
+    """The last `vllm serve` command of `logs/commands.jsonl`, the engine that served; None
+    when no command is stored, or why the log is unreadable."""
+    path = run_dir / "logs" / "commands.jsonl"
+    found: dict[str, object] | None = None
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            try:
+                doc = json.loads(line)
+            except ValueError:
+                return f"{_record_path(run_dir, 'logs/commands.jsonl')}: a line is not JSON"
+            got = doc.get("argv") if isinstance(doc, dict) else None
+            if isinstance(got, list) and got[:2] == ["vllm", "serve"]:
+                found = doc
+    return found
+
+
+def _top(run_dir: Path, ladder: Sequence[int]) -> int | str:
+    """The `--max-num-seqs` of the last `vllm serve` command in `logs/commands.jsonl`, the
+    list's top when it sets none or no command is stored, or why it is unreadable."""
+    command = _serve_command(run_dir)
+    if isinstance(command, str):
+        return command
+    got = command.get("argv") if command else None
+    argv = got if isinstance(got, list) else []
+    if "--max-num-seqs" not in argv:
+        return max(ladder)
+    value = argv[argv.index("--max-num-seqs") + 1 :][:1]
+    if not value or not isinstance(value[0], str) or not value[0].isdigit():
+        return f"the engine command sets --max-num-seqs {value}, not a count"
+    return int(value[0])
+
+
+_RESOLVED_DTYPE = re.compile(r"(?:^|, )dtype=torch\.([a-z0-9]+)(?:,|$)")
+
+
+def served_dtype(run_dir: Path) -> str | None:
+    """§4.5: the dtype the serving engine resolved (`dtype=torch.<name>` of the last `vllm
+    serve` command's `resolved_config`, as the adapter records it), or None when the run
+    records none (records made before the adapter stored the resolved configuration)."""
+    command = _serve_command(run_dir)
+    config = command.get("resolved_config") if isinstance(command, dict) else None
+    found = _RESOLVED_DTYPE.search(config) if isinstance(config, str) else None
+    return found.group(1) if found else None
+
+
 @dataclass(frozen=True)
 class _Records:
     run_id: str
     rung: RungLike
     gpus: int
     gpus_field: str  # the manifest field the count is read from
+    profile: str
+    ladder: tuple[int, ...]  # the run's ladder (run_ladder)
     outputs: dict[int, list[_Output]]  # by concurrency
 
 
-def _read(run_dir: Path, level: LevelLike,  # noqa: PLR0911 (one cause each)
-          workloads: Mapping[str, str] | None = None) -> _Records | str:  # fmt: skip
+def _read(run_dir: Path, level: LevelLike) -> _Records | str:  # noqa: PLR0911 (one cause each)
     """The ladder run's outputs by concurrency, its rung and bound GPUs, or why there are none."""
     try:
         run = json.loads((run_dir / "run.json").read_text())
@@ -143,7 +198,7 @@ def _read(run_dir: Path, level: LevelLike,  # noqa: PLR0911 (one cause each)
     workload = manifest.get("workload") or {}
     if workload.get("load_point") != "ladder":
         return f"run {run_id} is not a ladder run (load point {workload.get('load_point')!r})"
-    rung = _rung_for(level, str(workload.get("id")), workloads)
+    rung = _rung_for(level, str(workload.get("id")))
     if rung is None:
         return f"workload {workload.get('id')!r} is on no rung of the level"
     # a multi-GPU host records `bound_indices`, a one-GPU host a single `bound_index`
@@ -155,6 +210,12 @@ def _read(run_dir: Path, level: LevelLike,  # noqa: PLR0911 (one cause each)
         bound, field = [gpu["bound_index"]], "bound_index"
     if not bound:
         return f"run {run_id} records no bound GPU"
+    profile = (manifest.get("profile") or {}).get("prover")
+    if not isinstance(profile, str) or not profile:
+        return f"run {run_id} records no profile"
+    top = _top(run_dir, level.baseline.ladder)
+    if isinstance(top, str):
+        return f"run {run_id}: {top}"
     by_c: dict[int, list[_Output]] = {}
     for proof in run.get("proofs") or []:
         m = _ID.match(str(proof.get("proof_id")))
@@ -163,14 +224,13 @@ def _read(run_dir: Path, level: LevelLike,  # noqa: PLR0911 (one cause each)
         out = _Output(m.group(2) == "w", int(m.group(3)), int(m.group(4)),
                       proof.get("request_index"), int(proof["release_mono_ns"]))  # fmt: skip
         by_c.setdefault(int(m.group(1)), []).append(out)
-    return _Records(run_id, rung, len(bound), field, by_c)
+    ladder = run_ladder(level.baseline.ladder, top)
+    return _Records(run_id, rung, len(bound), field, profile, ladder, by_c)
 
 
-def full_load(run_dir: Path, level: LevelLike,
-              workloads: Mapping[str, str] | None = None) -> FullLoad | str:  # fmt: skip
-    """RFC-0018 CO-4 from the run's stored records, or the cause there is no full load.
-    `workloads` maps a workload on no rung to its rung (a rung's request A, CO-10)."""
-    records = _read(run_dir, level, workloads)
+def full_load(run_dir: Path, level: LevelLike) -> FullLoad | str:
+    """§4.5 from the run's stored records, or the cause there is no full load."""
+    records = _read(run_dir, level)
     if isinstance(records, str):
         return records
     run_json = _record_path(run_dir, "run.json")
@@ -180,22 +240,22 @@ def full_load(run_dir: Path, level: LevelLike,
     ladder: list[tuple[int, QuantityTree]] = []
     parts: dict[int, list[Input]] = {}
     failed: list[tuple[int, str]] = []
-    for c in level.baseline.ladder:
+    for c in records.ladder:
         outputs = records.outputs.get(c, [])
         cause = _plan_problem(outputs, c, level.baseline) if outputs else "no reply released"
         if cause is None:
             done = [o for o in outputs if not o.warmup]
             start = max(o.released_ns for o in outputs if o.warmup)
             span = (max(o.released_ns for o in done) - start) / 1e9
-            seconds = measured(span, Unit.S, Scope.PROVE_STEADY, proofs_ref, None)
+            seconds = measured(span, Unit.S, Scope.SERVE_FULL_LOAD, proofs_ref, None)
             replies = measured(len(done), Unit.COUNT, None, proofs_ref, None)
         else:
             failed.append((c, cause))
             null = NullReason.STEP_FAILED
-            seconds = measured(None, Unit.S, Scope.PROVE_STEADY, proofs_ref, null)
+            seconds = measured(None, Unit.S, Scope.SERVE_FULL_LOAD, proofs_ref, null)
             replies = measured(None, Unit.COUNT, None, proofs_ref, null)
         inputs: list[Input] = [(proofs_ref, replies), (proofs_ref, seconds), (gpus_ref, gpus)]
-        rate = derived(RATE_FORMULA, __version__, Unit.REQUEST_PER_GPU_S, Scope.PROVE_STEADY,
+        rate = derived(RATE_FORMULA, __version__, Unit.REQUEST_PER_GPU_S, Scope.SERVE_FULL_LOAD,
                        inputs, lambda x: x[0] / nonzero(x[1] * x[2]))  # fmt: skip
         ladder.append((c, rate))
         parts[c] = inputs
@@ -204,13 +264,14 @@ def full_load(run_dir: Path, level: LevelLike,
         return f"every ladder rung failed: {failed}"
     top = max(rates.values())
     full = min(c for c, r in rates.items() if r >= (1 - level.baseline.plateau) * top)
-    if len(rates) > 1 and full == max(rates):  # CO-4: the rate still rose at the top rung
+    if len(rates) > 1 and full == max(rates):  # §4.5: the rate still rose at the top rung
         return (f"not saturated: the rate still rises at the ladder's top rung (c = {full}), "
                 f"more than {level.baseline.plateau:.0%} above the rung below")  # fmt: skip
     replies_q, seconds_q, gpus_q = parts[full]
-    per_reply = derived(FORMULA, __version__, Unit.GPU_S_PER_REQUEST, Scope.PROVE_STEADY,
+    per_reply = derived(FORMULA, __version__, Unit.GPU_S_PER_REQUEST, Scope.SERVE_FULL_LOAD,
                         [seconds_q, gpus_q, replies_q],
                         lambda x: x[0] * x[1] / nonzero(x[2]))  # fmt: skip
     return FullLoad(run_id=records.run_id, rung=records.rung.id, concurrency=full,
-                    gpus=records.gpus, gpu_seconds_per_reply=per_reply, ladder=tuple(ladder),
+                    gpus=records.gpus, profile=records.profile, gpu_seconds_per_reply=per_reply,
+                    ladder=tuple(ladder),
                     failed=tuple(failed))  # fmt: skip

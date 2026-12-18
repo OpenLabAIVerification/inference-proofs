@@ -1,4 +1,4 @@
-# RFC-0015 reference system. Engine pin: RFC-0015 Q1 (#136); options and precision per
+# STANDARD.md §4.5 reference system. Engine pin: (#136); options and precision per
 # workload, with their documentation links: systems/ref-serve/README.md.
 schema: system/1
 name: ref-recompute
@@ -9,17 +9,17 @@ engine:
   name: vllm
   version: 0.32.0
   image: docker.io/vllm/vllm-openai@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34
-# RFC-0014 B7: built by the images workflow from main at d713177d12fc49a453e3ce40b89b77d706f294cc
+# STANDARD.md §11.1: built by the images workflow from main at d713177d12fc49a453e3ce40b89b77d706f294cc
 # (adapter_dirty false) and pushed to the project registry.
 image:
-  repository: ghcr.io/ai-verification-observatory/ref-recompute
+  repository: ghcr.io/openlabaiverification/ref-recompute
   digest: sha256:fa4519d20f329b5b2d59d7b73c6b15070ec7eda61a277ca4dd907137ff4d463b
 workloads:
 - id: sash-l31-8b-c4096
   precision_used: fp8
   precision_substitution:
     reason: vLLM 0.32.0 serves INT8 W8A8 only from a checkpoint pre-quantized with llm-compressor, which
-      holds other weights than the workload's pinned files (RFC-0015 PM-0); FP8 W8A8 is quantized at load
+      holds other weights than the workload's pinned files (§4.5); FP8 W8A8 is quantized at load
       time from the pinned files (PM-4)
     source: https://github.com/vllm-project/vllm/blob/v0.32.0/docs/features/quantization/online.md
   engine_args:
@@ -34,7 +34,7 @@ workloads:
   precision_used: fp8
   precision_substitution:
     reason: vLLM 0.32.0 serves INT8 W8A8 only from a checkpoint pre-quantized with llm-compressor, which
-      holds other weights than the workload's pinned files (RFC-0015 PM-0); FP8 W8A8 is quantized at load
+      holds other weights than the workload's pinned files (§4.5); FP8 W8A8 is quantized at load
       time from the pinned files (PM-4)
     source: https://github.com/vllm-project/vllm/blob/v0.32.0/docs/features/quantization/online.md
   engine_args:

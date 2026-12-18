@@ -1,5 +1,5 @@
-"""RFC-0018 round 2 on CPU: the generation marks (AD-4), `perturb` (AD-5) on a synthetic GGUF
-file, and W' accepted only in P1 and C3 control jobs (CH-2)."""
+"""STANDARD.md's adapter calls on CPU: the generation marks (§4.3), `perturb` (§6.2) on a
+synthetic GGUF file, and W' accepted only in P1 and C3 control jobs (§6.2)."""
 
 import json
 import shutil

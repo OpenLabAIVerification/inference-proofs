@@ -1,0 +1,2 @@
+{"argv": ["python3", "/opt/llama.cpp/src/convert_hf_to_gguf.py", "/models", "--outtype", "f32", "--outfile", "/io/work/reference.gguf"], "cwd": "/io", "exit_code": 0, "started_mono_ns": 69201204488}
+{"argv": ["/opt/llama.cpp/build/bin/llama-server", "-m", "/io/work/reference.gguf", "--host", "127.0.0.1", "--port", "58447", "-c", "1088", "-np", "1", "-ngl", "999", "--cache-ram", "0", "--no-webui"], "cwd": "/io", "exit_code": 0, "started_mono_ns": 81952070202}

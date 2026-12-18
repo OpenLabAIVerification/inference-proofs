@@ -1,6 +1,6 @@
-# ref-fidelity-vllm (RFC-0018 FI-9): the fidelity reference in vLLM, for a rung whose 16-bit
-# reference llama.cpp at the level's pin cannot run. Built by the RFC-0014 rules: B1 every FROM
-# by digest (vLLM v0.32.0, the engine the serving baselines run, RFC-0015 Q1); B2 one `fetch`
+# ref-fidelity-vllm (STANDARD.md §7.1): the fidelity reference in vLLM, for a rung whose 16-bit
+# reference llama.cpp at the level's pin cannot run. Built by the Dockerfile rules (STANDARD.md §11.1): B1 every FROM
+# by digest (vLLM v0.32.0, the engine the serving baselines run); B2 one `fetch`
 # stage, every download in inputs.lock (none: the engine image holds everything it runs); B3
 # `RUN --network=none` after it; B5 /opt/iproofs/inputs.json; B6 the adapter commit and dirty
 # flag as build arguments. Build with the systems/ directory as context:

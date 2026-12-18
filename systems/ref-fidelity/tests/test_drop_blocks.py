@@ -1,4 +1,4 @@
-"""drop_blocks.py on a tiny synthetic GGUF (RFC-0018 FI-2), read back by the harness's own GGUF
+"""drop_blocks.py on a tiny synthetic GGUF (STANDARD.md §7.1), read back by the harness's own GGUF
 reader (iproofs.gguf, an independent implementation that checks the layout)."""
 
 import dataclasses

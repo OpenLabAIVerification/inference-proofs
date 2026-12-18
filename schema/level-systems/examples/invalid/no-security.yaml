@@ -1,8 +1,0 @@
-schema: "level-systems/1"
-level: "L1"
-workloads:
-  gpt-2:
-    zkvm-inference: "l1-gpt2-p512-o512"
-systems:
-  zkvm-inference:
-    model_change: "one weight of block 0 changed by one step"

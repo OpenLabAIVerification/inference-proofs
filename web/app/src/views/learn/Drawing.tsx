@@ -68,15 +68,7 @@ export function Drawing({ c, st, places, ptag, still, play, hidden, D, NP, NR, r
   return (
     <div
       ref={ref}
-      className={cx(
-        'learn-draw',
-        D.cls,
-        nameCls,
-        vars(v.vars),
-        v.fid && 'is-fid',
-        v.leading && 'is-leading',
-        still && 'is-still',
-      )}
+      className={cx('learn-draw', D.cls, nameCls, vars(v.vars), v.fid && 'is-fid', still && 'is-still')}
       data-lit={v.lit.join(' ')}
       data-subs={v.subs ? '' : undefined}
       data-labels={v.off ? 'off' : undefined}

@@ -1,20 +1,22 @@
-"""RFC-0008 §Split suites on the fake system: `iproofs controls RUN_DIR --draw-seed` records
-the suite's one seed, `--only ...` writes parts with it, `--merge` writes controls.json, and the
-merge of a suite split three ways is the same bytes as one run of the whole suite with the same
-seed."""
+"""Split suites (STANDARD.md §10.5) on the fake system: `iproofs controls RUN_DIR --draw-seed`
+records the run's one seed, `--only ...` writes parts with it, `--merge` writes controls.json,
+and the merge of a suite split three ways is the same bytes as one run of the whole suite with
+the same seed."""
 
 import functools
 import io
 import itertools
 import json
+import re
 import shutil
-import subprocess
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
+from test_prover_side import CHANGE
+from test_prover_side import ENV as L1_ENV
 from test_prover_side import repo as perturbable_repo
 
 from iproofs import cli
@@ -28,10 +30,10 @@ from iproofs.runner import (
     Runner,
     VerifierEnvironment,
     _part_host,
-    control_suite,
     controls_for_run,
     draw_seed,
     merge_controls,
+    p1_prove_for_run,
     prepare_perturbed,
 )
 from iproofs.schema import SchemaRegistry
@@ -39,12 +41,11 @@ from iproofs.schema import SchemaRegistry
 ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = SchemaRegistry.from_tree(ROOT / "schema")
 FIXTURE_HOST = ROOT / "harness/tests/fixtures/host"
-ENV = {"IPROOFS_FAKE_UPSTREAM": "64168df9fd0706dfd955b6795fa6f535872dff78",
-       "IPROOFS_FAKE_DELAY_S": "0"}  # fmt: skip
+ENV = L1_ENV  # the fake with its perturb and mutate_reply (§6.2)
 IMAGE = "local/in-process@sha256:" + "0" * 64
 SEED = "0x5f3c9a12d4e6b780"
-SUITE = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "P1", "P2",
-         "fake-unsound-skip-tag", "fake-unsound-skip-nothing", "fake-fixture-proof"]  # fmt: skip
+SUITE = ["C1", "C2", "C3", "P1"]  # a whole suite: the controls the checks read (§6.2)
+EVERY = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "P1"]
 
 
 def ticks() -> Callable[[], int]:
@@ -63,17 +64,12 @@ def runner(r: Path, *, tick: bool = True, **kw: object) -> Runner:
 
 @pytest.fixture
 def kept(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
-    """(repository, run directory): the fake with a perturbable tensor, its perturbed commitment
-    (so C3 and P1 apply), three system controls, and one completed run kept with --keep-io."""
+    """(repository, run directory): the fake, its perturbed commitment (so C3 and P1 apply)
+    and one completed run kept with --keep-io."""
     monkeypatch.setenv("IPROOFS_CACHE", str(tmp_path / "cache"))
     r = perturbable_repo(tmp_path)
-    fixture = ROOT / "harness/tests/fixtures/controls/fake-broken-controls.yaml"
-    shutil.copy(fixture, r / "systems/fake/controls.yaml")
-    git = ["git", "-C", str(r), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
-    subprocess.run([*git, "add", "-A"], check=True)
-    subprocess.run([*git, "commit", "-qm", "controls", "--no-gpg-sign"], check=True)
     spec = JobSpec("fake", "fake-tiny-ci", 1, "ci-cpu", 1, False, str(r / "results"), "v0.1")
-    prepare_perturbed(runner(r, tick=False), spec, tmp_path / "cache")
+    prepare_perturbed(runner(r, tick=False), spec, tmp_path / "cache", CHANGE)
     return r, runner(r, tick=False, keep_io=True).run(spec)
 
 
@@ -107,11 +103,9 @@ def test_merged_parts_equal_one_run_byte_for_byte(
     hosts, and the merge reads only the three small files (docs/runbooks/hf-jobs.md stage 5)."""
     r, run_dir = kept
     monkeypatch.chdir(r)
-    assert [cid for cid, _ in control_suite(r, REGISTRY, "fake")] == SUITE
     whole = controls_for_run(runner(r), twin_of(run_dir, "whole"), seed=SEED)
     stored = seeded(run_dir, "stored")
-    asked = (["P1,C4", "C1,C2,C3"], ["fake-fixture-proof,C8", "C5,C6,C7"],
-             ["fake-unsound-skip-nothing,P2,fake-unsound-skip-tag"])  # fmt: skip
+    asked = (["P1"], ["C2", "C1"], ["C3"])
     parts = [controls_for_run(runner(r), twin_of(stored, f"part-{i}"), only=only)
              for i, only in enumerate(asked)]  # fmt: skip
     assert len({p.name for p in parts}) == 3
@@ -121,7 +115,7 @@ def test_merged_parts_equal_one_run_byte_for_byte(
         assert REGISTRY.errors("controls-part/1", doc) == []
         assert doc["only"] == [c for c in SUITE if c in ",".join(only).split(",")]
         assert [c["id"] for c in doc["controls"]] == doc["only"]
-        assert (doc["control_seed"], doc["suite"], doc["verifier_cpus"]) == (SEED, SUITE, 1)
+        assert doc["control_seed"] == SEED
         assert doc["seed_record_digest"] == seed_digest
         assert doc["host"]["machine"]["verifier_host"] == "same_as_prover"
         assert not (path.parent / "controls-io").exists()
@@ -131,8 +125,8 @@ def test_merged_parts_equal_one_run_byte_for_byte(
     assert merged.read_bytes() == whole.read_bytes()
     doc = json.loads(whole.read_text())
     outcomes = {c["id"]: c["outcome"] for c in doc["controls"]}
+    assert list(outcomes) == SUITE
     assert outcomes["C3"] == outcomes["P1"] == "rejected"  # the full suite ran, not a stub
-    assert outcomes["fake-unsound-skip-tag"] == "accepted"
     shutil.copy(merged, stored / "controls.json")
     assert cli.main(["derive", str(stored), "--check"]) == 0
     with pytest.raises(IProofsError, match="never overwritten"):
@@ -144,7 +138,7 @@ def test_merged_parts_equal_one_run_byte_for_byte(
 
 
 def test_split_runs_with_one_drawn_seed(kept: tuple[Path, Path]) -> None:
-    """SPLIT-1: a part takes its seed from the run's seed record, drawn once by the harness;
+    """§6.2: a part takes its seed from the run's seed record, drawn once by the harness;
     `seed` can only confirm it, and the whole suite no longer runs once a record exists."""
     r, run_dir = kept
     bare = twin_of(run_dir, "bare")
@@ -225,19 +219,17 @@ def test_verifier_part_needs_no_weights(
         raise AssertionError("a verifier-side part resolved the weights")
 
     monkeypatch.setattr(Runner, "_models", no_weights)
-    part = controls_for_run(runner(r), stored, only=["C1,C6,fake-fixture-proof"])
-    assert [c["id"] for c in json.loads(part.read_text())["controls"]] == [
-        "C1", "C6", "fake-fixture-proof"
-    ]  # fmt: skip
+    part = controls_for_run(runner(r), stored, only=["C1,C6"])
+    assert [c["id"] for c in json.loads(part.read_text())["controls"]] == ["C1", "C6"]
     with pytest.raises(AssertionError, match="resolved the weights"):
-        controls_for_run(runner(r), stored, only=["P2"])
+        controls_for_run(runner(r), stored, only=["P1"])
 
 
 def test_p1_part_refused_without_the_perturbed_weights(
     kept: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A single run on the host that made the perturbed weights runs P1; a part on a host
-    without them must not record `not_applicable` in its place (SPLIT-2)."""
+    without them must not record `not_applicable` in its place (§10.5)."""
     r, run_dir = kept
     stored = seeded(run_dir, "stored")
     weights = next((tmp_path / "cache/perturbed").iterdir())
@@ -246,8 +238,8 @@ def test_p1_part_refused_without_the_perturbed_weights(
         controls_for_run(runner(r), stored, only=["P1"])
     assert not list(stored.glob("controls-part-*"))
     monkeypatch.setenv("IPROOFS_CACHE", str(tmp_path / "empty"))
-    part = controls_for_run(runner(r), stored, only=["P2"])  # P2 needs no perturbed weights
-    assert json.loads(part.read_text())["controls"][0]["outcome"] == "not_applicable"
+    part = controls_for_run(runner(r), stored, only=["C3"])  # C3 needs the stored record only
+    assert json.loads(part.read_text())["controls"][0]["outcome"] == "rejected"
 
 
 class OneCpuVerifier(VerifierEnvironment):
@@ -260,24 +252,25 @@ def test_prover_side_refused_where_no_prove_can_run(kept: tuple[Path, Path]) -> 
     r, run_dir = kept
     stored = seeded(run_dir, "stored")
     on_gpu = seeded(run_dir, "gpu-profile")
-    with pytest.raises(IProofsError, match="prover-side controls P1, fake-unsound-skip-tag"):
-        controls_for_run(
-            runner(r, env=OneCpuVerifier()), stored, only=["C1,P1,fake-unsound-skip-tag"]
-        )
+    with pytest.raises(IProofsError, match="P1's trials were not proved on the session's"):
+        controls_for_run(runner(r, env=OneCpuVerifier()), stored, only=["C1,P1"])
+    with pytest.raises(IProofsError, match="a verifier host proves nothing"):
+        p1_prove_for_run(runner(r, env=OneCpuVerifier()), stored)
     part = controls_for_run(runner(r, env=OneCpuVerifier()), stored, only=["C1"])
     doc = json.loads(part.read_text())
-    assert doc["verifier_cpus"] == 1
     machine = doc["host"]["machine"]
     assert machine["verifier_host"] == "separate"
     assert (machine["cpu"]["bound_prover"], machine["cpu"]["bound_verifier"]) == ([], [0])
     assert doc["host"]["nonconforming"] == [
         line for line in doc["host"]["nonconforming"] if line.startswith("PC-MEM")
-    ]  # a verifier host is checked against verifier-cpu's memory only
+    ]  # a verifier host is checked against its profile's memory only
     run = json.loads((on_gpu / "run.json").read_text())
     (on_gpu / "run.json").write_text(json.dumps(run | {"profile": "prover-h200-hosted"}))
-    with pytest.raises(IProofsError, match="give --gpu"):
-        controls_for_run(runner(r), on_gpu, only=["P2"])
-    assert not list(on_gpu.glob("controls-part-*"))
+    with pytest.raises(IProofsError, match="P1 proves on a host of prover-h200-hosted"):
+        controls_for_run(runner(r), on_gpu, only=["P1"])
+    with pytest.raises(IProofsError, match="P1 proves on a host of prover-h200-hosted"):
+        p1_prove_for_run(runner(r), on_gpu)
+    assert not list(on_gpu.glob("controls-part-*")) + list(on_gpu.glob("controls-p1"))
 
 
 def gpu_host(model: str) -> Host:
@@ -287,51 +280,51 @@ def gpu_host(model: str) -> Host:
 
 
 def test_prover_part_records_its_host_and_refuses_another_gpu(kept: tuple[Path, Path]) -> None:
-    """SPLIT-3: a prover-side part proves on the run's GPU model; the profile checks this host
-    does not meet are recorded in the part, not refused."""
+    """§6.2, §10.5: P1 proves on the run's GPU model; a host holding a GPU runs nothing else
+    (§6.4). The profile checks this host does not meet are recorded, not refused."""
     r, run_dir = kept
     other = twin_of(run_dir, "h200-run")
     manifest = json.loads((other / "manifest.json").read_text())
     manifest["machine"]["gpu"] = {"model": "NVIDIA H200", "count_visible": 1}
     (other / "manifest.json").write_text(json.dumps(manifest))
     draw_seed(REGISTRY, other, control_seed=SEED)
-    on_h100 = GpuEnvironment(0, gpu_host("NVIDIA H100 80GB HBM3"), n_prover=1, n_verifier=1)
+    on_h100 = GpuEnvironment(0, gpu_host("NVIDIA H100 80GB HBM3"), n_prover=1)
     with pytest.raises(IProofsError, match="the run proved on 'NVIDIA H200'"):
-        controls_for_run(runner(r, env=on_h100), other, only=["fake-unsound-skip-tag"])
-    on_h200 = GpuEnvironment(0, gpu_host("NVIDIA H200"), n_prover=1, n_verifier=1)
-    part = controls_for_run(runner(r, env=on_h200), other, only=["C1"])
-    doc = json.loads(part.read_text())
-    assert doc["host"]["machine"]["gpu"]["model"] == "NVIDIA H200"
-    assert doc["host"]["machine"]["cpu"]["bound_prover"] == [0]
-    assert doc["host"]["nonconforming"]  # the fixture host meets few of ci-cpu's checks
+        p1_prove_for_run(runner(r, env=on_h100), other)
+    on_h200 = GpuEnvironment(0, gpu_host("NVIDIA H200"), n_prover=1)
+    with pytest.raises(IProofsError, match="this host proves P1's trials only"):
+        controls_for_run(runner(r, env=on_h200), other, only=["C1"])
     job = Job(JobSpec("fake", "fake-tiny-ci", 1, "ci-cpu", 1, True, str(r / "results"), "v0.1"),
               "run", other)  # fmt: skip
     runner_ = runner(r, env=on_h200)
     runner_._resolve_inputs(job, models=False)
     host = _part_host(runner_, job, manifest["machine"], prover_side=True)  # the run's GPU
     assert host["machine"]["gpu"]["model"] == "NVIDIA H200"  # type: ignore[index]
-    verifier_side = controls_for_run(runner(r, env=on_h100), other, only=["C2"])
-    assert json.loads(verifier_side.read_text())["host"]["machine"]["gpu"]["model"] == (
-        "NVIDIA H100 80GB HBM3"
-    )  # only proves are tied to the run's GPU
+    assert host["machine"]["cpu"]["bound_prover"] == [0]  # type: ignore[index]
+    assert host["nonconforming"]  # the fixture host meets few of ci-cpu's checks
+    assert not list(other.glob("controls-part-*")) + list(other.glob("controls-p1"))
 
 
 def test_each_control_call_logs_its_span(kept: tuple[Path, Path]) -> None:
     """`control.call` after every control call, and a progress line for it, so a part's job
-    log shows how far it got (docs/spec/05)."""
+    log shows how far it got."""
     r, run_dir = kept
     stored = seeded(run_dir, "stored")
     stream = io.StringIO()
-    controls_for_run(runner(r, progress=stream), stored, only=["C2,fake-unsound-skip-tag"])
+    controls_for_run(runner(r, progress=stream), stored, only=["C2,P1"])
     lines = stream.getvalue().splitlines()
-    seen = [("twin", "verify"), ("C2", "verify"), ("fake-unsound-skip-tag", "prove"),
-            ("twin", "verify"), *[("fake-unsound-skip-tag", "verify")] * 6]  # fmt: skip
+    # each C2 trial after its own twin; each P1 trial proves one batch of two, then its twin
+    seen = [
+        *[("twin", "verify"), ("C2", "verify")] * 3,
+        *[("P1", "prove"), ("twin", "verify"), ("P1", "verify"), ("P1", "verify")] * 3,
+    ]
     assert [tuple(line.split()[4:2:-1]) for line in lines] == seen
-    assert lines[2].startswith("[rep 1/1] controls prove fake-unsound-skip-tag  00:00:00  exit 0")
+    call = r"\[rep 1/1\] controls prove P1  \d{2}:\d{2}:\d{2}  exit 0"
+    assert re.match(call, lines[6])
     events = [json.loads(line) for line in (stored / "logs/harness.jsonl").read_text().splitlines()]
     calls = [e for e in events if e["event"] == "control.call"]
     assert [(e["control"], e["subcommand"]) for e in calls] == seen
-    assert [e["trial"] for e in calls] == [0, 0, None, 0, 0, 1, 2, 3, 4, 5]
+    assert [e["trial"] for e in calls] == [0, 0, 0, 1, 0, 2, *[None, 0, 0, 1] * 3]
     assert all(e["exit_code"] == 0 and e["seconds"] >= 0 for e in calls)
 
 
@@ -339,7 +332,6 @@ def test_verifier_environment_binds_the_profile_cpus() -> None:
     host = Host(FIXTURE_HOST, run=lambda _: None, hosted=True)
     env = VerifierEnvironment(host, 3)
     assert env.cpus("verifier") == ("0,1,2", "0,1")
-    assert env.cpus("verifier_1") == ("0", "0,1")
     assert (env.gpu(), env.host()) == (None, host)
     with pytest.raises(IProofsError, match="binds no prover"):
         env.cpus("prover")
@@ -367,39 +359,49 @@ def test_cli_split_and_merge(
     assert printed == [str(run_dir / "controls-seed.json"), seed]
     assert cli.main([*base, "--draw-seed"]) == 2
     assert cli.main([*base, "--only", "C1,C2,C3,C4,C5,C6,C7", "--seed", str(int(seed, 16))]) == 0
-    assert cli.main(["--quiet", *base, "--only", "C8,P1,P2", "--only",
-                     ",".join(SUITE[10:])]) == 0  # fmt: skip
+    assert cli.main(["--quiet", *base, "--only", "C8", "--only", "P1"]) == 0
     assert cli.main([*base, "--only", "C8", "--seed", SEED]) == 2  # not the drawn seed
     parts = sorted(run_dir.glob(f"controls-part-{seed[2:]}-*.json"))
     assert len(parts) == 2
     assert cli.main([*base, "--merge", *map(str, parts), "--seed", seed]) == 2
     assert cli.main([*base, "--merge", *map(str, parts)]) == 0
     doc = json.loads((run_dir / "controls.json").read_text())
-    assert [c["id"] for c in doc["controls"]] == SUITE
+    assert [c["id"] for c in doc["controls"]] == EVERY
     assert doc["control_seed"] == seed
     assert cli.main([*base, "--only", "C1", "--seed", "0xzz"]) == 2
+    assert cli.main([*base, "--prove"]) == 2  # P1's prove step: --only P1
+    assert cli.main([*base, "--only", "C1", "--prove"]) == 2
+    assert cli.main([*base, "--only", "C1", "--gpu", "0"]) == 2  # a GPU host proves P1 only
+    assert cli.main(["--quiet", *base, "--only", "P1", "--prove"]) == 0
+    trial = json.loads((run_dir / "controls-p1/trial-0/prove.json").read_text())
+    assert trial["failure"] is None
+    assert cli.main([*base, "--only", "P1", "--prove"]) == 2  # proved once
     assert cli.main(["controls", "--prepare-perturbed", "fake-tiny-ci", "--system", "fake",
                      "--profile", "ci-cpu", "--only", "C1"]) == 2  # fmt: skip
     assert cli.main(["controls", "--prepare-perturbed", "fake-tiny-ci", "--system", "fake",
                      "--profile", "ci-cpu", "--draw-seed"]) == 2  # fmt: skip
 
 
-def test_cli_hosted_needs_the_pinned_image(
+def test_cli_hosted_needs_the_pinned_base(
     kept: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A hosted container is the system's pinned image; a run made with another image (here
-    the in-process one) cannot be controlled in it."""
+    """A hosted container is the system's pinned image over its base; a run made over another
+    base (here the in-process image) cannot be controlled in it, and one over the base can,
+    whatever image ref it ran (§11.2)."""
     r, run_dir = kept
     monkeypatch.chdir(r)
     inner = InProcessRunner(r / "systems/fake/entrypoint", REGISTRY, env=ENV)
     monkeypatch.setattr(cli, "_containers", lambda *a, **k: (inner, None, REGISTRY))
     assert cli.main(["controls", str(run_dir), "--hosted", "--only", "C1"]) == 2
-    assert "--hosted runs in the pinned image" in capsys.readouterr().err
+    assert "--hosted runs over the base None" in capsys.readouterr().err
+    system = r / "systems/fake/system.yaml"
+    system.write_text(system.read_text() + 'base: {repository: "local/in-process", digest: '
+                      f'"sha256:{"0" * 64}"}}\n')  # fmt: skip
+    cli._check_hosted_image(system, REGISTRY, json.loads((run_dir / "manifest.json").read_text()))
 
 
-def test_cli_hosted_verifier_host_and_gpu(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Without --gpu a hosted controls job binds the release's verifier-cpu CPUs; with --gpu
-    the run's prover profile, as `iproofs run --gpu` does."""
+def test_cli_hosted_verifier_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without --gpu a hosted controls job binds the release's verifier-cpu-hosted CPUs."""
     from iproofs import runner as runner_mod  # noqa: PLC0415
 
     made: list[tuple[Host, int]] = []
@@ -410,14 +412,11 @@ def test_cli_hosted_verifier_host_and_gpu(monkeypatch: pytest.MonkeyPatch) -> No
             super().__init__()
 
     monkeypatch.setattr(runner_mod, "VerifierEnvironment", Spy)
-    assert isinstance(cli._verifier_host(ROOT, "v0.1", REGISTRY), Spy)
+    assert isinstance(cli._verifier_host(ROOT, "v1.0", REGISTRY), Spy)
     ((host, n),) = made
-    assert (host.hosted, n) == (True, 8)
-    with pytest.raises(IProofsError, match="no verifier-cpu"):
+    assert (host.hosted, n) == (True, 16)
+    with pytest.raises(IProofsError, match="no verifier-cpu-hosted"):
         cli._verifier_host(ROOT, "ci", REGISTRY)
-    assert cli._verifier_cpus(ROOT, "v0.1", REGISTRY) == 8  # verifier-cpu's logical_cpus
-    assert cli._verifier_cpus(ROOT, "ci", REGISTRY) == 8  # no verifier-cpu: the default
-    assert cli._verifier_cpus(ROOT, "v9.9", REGISTRY) == 8  # no reference file
 
 
 class OneCopyAtATime(InProcessRunner):
@@ -426,9 +425,9 @@ class OneCopyAtATime(InProcessRunner):
     calls = 0
 
     def run(self, image: str, subcommand: str, io_dir: Path, **kw: Any) -> StepResult:
-        if subcommand == "verify" and io_dir.name.startswith("call-"):
+        if subcommand == "verify" and io_dir.name.startswith("verify-"):
             OneCopyAtATime.calls += 1
-            assert [d.parent.name for d in io_dir.parent.glob("call-*/proof")] == [io_dir.name]
+            assert [d.parent.name for d in io_dir.parent.glob("verify-*/proof")] == [io_dir.name]
         return super().run(image, subcommand, io_dir, **kw)
 
 
@@ -437,4 +436,5 @@ def test_each_call_proof_copy_is_removed_after_the_call(kept: tuple[Path, Path])
     containers = OneCopyAtATime(r / "systems/fake/entrypoint", REGISTRY, env=ENV)
     runner_ = Runner(containers, root=r, registry=REGISTRY, image=IMAGE)
     controls_for_run(runner_, seeded(run_dir, "stored"), only=["C1,C6,P1"])
-    assert OneCopyAtATime.calls == 2 + 6 + 3  # twin and trial; twin and five; twin and two proofs
+    # every verify a control made: 10 twins, 6 of C1, 5 of C6 and the 6 proofs P1 made
+    assert OneCopyAtATime.calls == 10 + 6 + 5 + 6

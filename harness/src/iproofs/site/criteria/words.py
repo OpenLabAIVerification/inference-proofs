@@ -45,7 +45,7 @@ KEPT_TIME = "the trial script's wall clock"
 PETAL_TERM = {
     "unforgeable": "soundness",
     "weights_hidden": "zero knowledge of the weights",
-    "faithful_model": "quantization error, in matched leading tokens",
+    "faithful_model": "quantization error, in top-token agreement at fresh positions",
     "machine_checked": "machine-checked soundness proof",
     "no_trusted_party": "trusted setup or party",
 }
@@ -88,8 +88,8 @@ SCOPE_VALUE_WORD = {
 }
 
 
-# the scope card's bound column head, and the three lines over the card (MC-6, amended
-# 2026-11-15): what the publisher states and what we test, for the row
+# the scope card's bound column head, and the three lines over the card (§8.5): what the
+# publisher states and what we test, for the row
 SCOPE_BOUND_HEAD = "Bound, as stated"
 
 
@@ -121,7 +121,7 @@ VISIBLE_TAG_WORD = {
 VISIBLE_OTHERS = "others"
 
 
-# the kinds, in plain words (RFC-0018 WH facts: `side_channel`, `shape`, `statement_io`)
+# the kinds, in plain words (§8.3 facts: `side_channel`, `shape`, `statement_io`)
 VISIBLE_KINDS = (
     "side channel: seen around a proof, such as time, lengths, failures or volume \u00b7 "
     "shape: the architecture and sizes \u00b7 the statement's input or output: "
@@ -130,7 +130,7 @@ VISIBLE_KINDS = (
 )
 
 
-# Formally verified: what is verified, by `formal.reach` (§3, amended 2026-11-16); glyph.py's
+# Formally verified: what is verified, by `formal.reach` (§8.5); glyph.py's
 # _REACH_WORDS holds the same words for the reasons
 REACH_LABEL: dict[Any, str] = {
     "verifier_run": "the verifier we run",
@@ -160,19 +160,18 @@ FROM_WORD = "from"
 # threshold)
 # Fidelity on a rung with no fidelity record: the threshold is not set yet
 NEEDS_NO_BAR = (
-    "an average shown above a threshold that our fidelity run on this rung sets, "
-    "one request at a time (not run yet)"
+    "an average shown above a threshold that our fidelity run on this rung sets (not run yet)"
 )
 NEEDS_TINY = {
     "unforgeable": "a proved bound of 2^-128 for {run}",
     "weights_hidden": "a zero-knowledge theorem for the exact setup we run",
-    "faithful_model": "an average shown above {green} tokens, one request at a time",
+    "faithful_model": "an average shown above {green} % top-token agreement",
     "machine_checked": "a rebuilt formal proof covering {run}",
     "no_trusted_party": "an explicit publisher statement: cryptography only, no setup secret",
 }
 
 
-# the row's one sentence: the first item missing for Met, in plain words (amended 2026-11-17),
+# the row's one sentence: the first item missing for Met, in plain words,
 # by the item's `need`; GAP_ANY words an item with no sentence of its own
 GAP = {
     "none": "Nothing missing.",
@@ -183,8 +182,8 @@ GAP = {
     "program_none": "The stated bound does not name a verifier.",
     "zk_batch": "The theorem covers one request per proof, not our {n}-reply batches.",
     "zk_run": "The theorem does not cover the exact setup we run.",
-    "above": "Our test has not shown an average above {value} matched tokens, as {to} requires.",
-    "one_at_a_time": "Our fidelity run did not execute one request at a time.",
+    "above": "Our test has not shown an average above {value} % top-token agreement, as {to} "
+    "requires.",
     "reach_stated": "The formal proof stops at {stated} and does not cover {run}.",
     "reach_none": "No formal proof covers {run}, the verifier we run.",
     "rests_sentence": "No single publisher sentence says checking rests on cryptography alone.",
@@ -209,7 +208,7 @@ NEEDS_SHORT = {
     "unforgeable": "a proved bound of at most 2^-128 on a fake reply passing the verifier we run",
     "weights_hidden": "a theorem proving that proofs of the exact setup we run reveal nothing "
     "about the weights",
-    "faithful_model": "an average shown above {green} matched leading tokens in a one-at-a-time "
+    "faithful_model": "an average shown above {green} % top-token agreement in a one-at-a-time "
     "fidelity run",
     "machine_checked": "a machine-checked theorem, rebuilt by us, proving that the verifier we "
     "run rejects fake replies",
@@ -339,7 +338,7 @@ def petal_step(p: Any) -> str:
 PROTECTS_HEAD, NEEDS_HEAD, HAS_HEAD = "Protects", "Met needs", "Has"
 
 
-# a stored verifier trial kept outside the counted suite (RFC-0008 §Verifier trials): what it
+# a stored verifier trial kept outside the counted suite (§4.8): what it
 # changes, and what a trial whose every changed call was refused shows, by its change
 KEPT_CHANGE = {
     "reply_token": "changing one reply token at every reply position in turn",

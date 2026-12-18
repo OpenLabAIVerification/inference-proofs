@@ -45,23 +45,11 @@ def test_deleted_run_rejected(repo: Path) -> None:
     assert commit(repo) == ["APP-1", "APP-1"]
 
 
-def test_added_other_file_in_existing_run_rejected(repo: Path) -> None:
-    (repo / RUN / "extra.json").write_text("{}\n")
-    assert commit(repo) == ["APP-1"]
-
-
-def test_controls_added_once_to_an_existing_run_accepted(repo: Path) -> None:
+def test_a_new_file_in_an_existing_run_accepted(repo: Path) -> None:
     (repo / RUN / "controls.json").write_text("{}\n")
-    (repo / RUN / "controls-seed.json").write_text("{}\n")
     (repo / RUN / "controls-parts/job-1").mkdir(parents=True)
     (repo / RUN / "controls-parts/job-1/controls-part-1.json").write_text("{}\n")
     assert commit(repo) == []
-    git(repo, "checkout", "-q", "main")
-    git(repo, "merge", "-q", "change")
-    git(repo, "checkout", "-qb", "again")
-    (repo / RUN / "controls-parts/job-2").mkdir(parents=True)
-    (repo / RUN / "controls-parts/job-2/controls-part-2.json").write_text("{}\n")
-    assert commit(repo) == ["APP-1"]  # a run's controls are added once
 
 
 def test_new_run_directory_accepted(repo: Path) -> None:
@@ -69,3 +57,32 @@ def test_new_run_directory_accepted(repo: Path) -> None:
     new.mkdir(parents=True)
     (new / "run.json").write_text("{}\n")
     assert commit(repo) == []
+
+
+def test_a_renamed_record_rejected(repo: Path) -> None:
+    (repo / RUN / "run.json").rename(repo / RUN / "run-old.json")
+    assert commit(repo) == ["APP-1"]  # the record at its path is gone; the new path is accepted
+
+
+def test_a_modified_preview_record_rejected(repo: Path) -> None:
+    record = repo / "preview/sash/slot-1/run.json"
+    record.parent.mkdir(parents=True)
+    record.write_text("{}\n")
+    (repo / "preview/build.py").write_text("# builds the preview board\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "preview")
+    git(repo, "branch", "-f", "main")
+    record.write_text('{"edited": true}\n')
+    (repo / "preview/build.py").write_text("# builds it again\n")  # code, not a record
+    assert commit(repo) == ["APP-1"]
+
+
+def test_a_modified_release_board_rejected(repo: Path) -> None:
+    board = repo / "releases/v1.0/board.json"
+    board.parent.mkdir(parents=True)
+    board.write_text("{}\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "release")
+    git(repo, "branch", "-f", "main")
+    board.write_text('{"rebuilt": true}\n')
+    assert commit(repo) == ["APP-1"]

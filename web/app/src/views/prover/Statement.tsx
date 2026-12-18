@@ -1,11 +1,10 @@
-/* Statement (claim.ts): what the verifier is given and what an accept means, each row with the publisher's words it
-   rests on; one fold down, the claim card in full. */
+/* Statement (claim.ts): what the verifier is given, each row with the publisher's words it rests on; one fold down,
+   the claim card in full. */
 import { Fragment, type ReactNode } from 'react';
 import { href } from '../../app/addr';
 import { A } from '../../frame/link';
-import { assertNever } from '../../lib/assert';
 import { NoRecord, Out, ReadFrom, Rec, T } from './bits';
-import { type Accept, type Quote, statementView } from './claim';
+import { type Quote, statementView } from './claim';
 import type { Ctx } from './ctx';
 import { Fold } from './Fold';
 import { Sec } from './Sec';
@@ -34,22 +33,6 @@ function Src({ list, of }: { list: readonly Quote[]; of: string }) {
       ))}
     </>
   );
-}
-function AcceptHow({ how }: { how: Accept }) {
-  switch (how) {
-    case 'reading':
-      return (
-        <>
-          our reading
-          {': no single sentence states it'}
-        </>
-      );
-    case 'stated':
-    case 'not stated':
-      return how;
-    default:
-      return assertNever(how);
-  }
 }
 const NotStated = () => <span className="muted">not stated</span>;
 
@@ -85,20 +68,6 @@ export function Statement({ c }: { c: Ctx }) {
             name="Verifier"
             value={<code>{v.program}</code>}
             quotes={v.card ? <Rec path={v.card}>claim card</Rec> : null}
-          />
-          <Row
-            name="Accepted proof means"
-            value={
-              <>
-                {T(v.accept.words)}
-                <span className="muted">
-                  {'('}
-                  <AcceptHow how={v.accept.how} />
-                  {')'}
-                </span>
-              </>
-            }
-            quotes={<Src list={v.accept.quotes} of="Accepted proof means" />}
           />
           <Row
             name="From commitment record"
@@ -141,21 +110,6 @@ export function Statement({ c }: { c: Ctx }) {
         </tbody>
       </table>
       <Fold at="statement/claim-card" summary={T(v.full.summary)}>
-        {v.erratum ? (
-          <p className="prover-cn">
-            {'Erratum: the card’s '}
-            {v.erratum.fields.map((f, i) => (
-              <Fragment key={f}>
-                {i ? ' and ' : null}
-                <code>{f}</code>
-              </Fragment>
-            ))}
-            {T(v.erratum.says)}
-            <Out href={v.erratum.url} cls="ext prover-qt">
-              {v.erratum.quote}
-            </Out>
-          </p>
-        ) : null}
         <dl className="prover-said">
           {v.full.rows.map((r) => (
             <div key={r.id}>

@@ -1,6 +1,6 @@
-# Recompute reference adapter (RFC-0015 §Recompute): the ref-serve entrypoint with this
-# system.yaml (`reference_role: recompute`), built by the RFC-0014 rules: B1 every FROM by
-# digest (vLLM v0.32.0, RFC-0015 Q1); B2 one `fetch` stage, every download in inputs.lock;
+# Recompute reference adapter (v0.x): the ref-serve entrypoint with this
+# system.yaml (`reference_role: recompute`), built by the Dockerfile rules (STANDARD.md §11.1): B1 every FROM by
+# digest (vLLM v0.32.0); B2 one `fetch` stage, every download in inputs.lock;
 # B3 `RUN --network=none` after it; B5 /opt/iproofs/inputs.json; B6 the adapter commit and
 # dirty flag as build arguments. Build with the systems/ directory as context:
 #   docker build --build-arg IPROOFS_ADAPTER_COMMIT=$(git rev-parse HEAD) \

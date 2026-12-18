@@ -2,23 +2,25 @@
    card holds, and its place among the provers that passed on its model. */
 import type { Check } from '../../data/ip';
 import { nth } from '../../lib/format';
-import { em } from '../../lib/measure';
 import { line, SMALL, SMALL_PX, TABLE_MIN } from './fit';
-import { checkName, isOpen, rungOf, shortModel } from './read';
+import { checkName, isOpen, rungOf } from './read';
 import type { Sys, World } from './types';
 
-/* A place among the provers that passed on this model: "2nd of 3 passed". With one passed there is no place to print.
-   A prover that passed and has no place says so: "not ranked". */
+/* A place among the ranked provers on this model: "2nd of 3" printed, "2nd of 3 ranked" heard. With one ranked there is
+   no place to print. A prover that passed and lacks a required figure is incomplete and has no place (STANDARD.md §4.1,
+   §9): it names the first figure it lacks. */
 export type Rank =
   | { at: 'placed'; n: number; of: number; word: string; long: string; short: string }
-  | { at: 'unranked'; of: number };
+  | { at: 'incomplete'; figure: string; reason: string };
 export type Standing = {
   word: string;
   passed: boolean;
   /* the full sentence */
   detail: string;
-  /* the fullest forms that fit beside the chip on a card in hand, on a card on the table (280 px and up) and on the
-     narrowest card on the table (256 px) */
+  /* every form, the fullest first */
+  forms: readonly string[];
+  /* the fullest forms that fit in the chip at the end of the publisher's line: on a card in hand, on a card on the
+     table (280 px and up) and on the narrowest card on the table (256 px) */
   long: string;
   mid: string;
   short: string;
@@ -57,8 +59,10 @@ function forms(s: Sys, held: Check[], failed: Check[], und: Check[], ours: boole
       named,
       `${failed.length} of ${n} checks failed, ${und.length} ${openWord}`,
       `${failed.length} failed, ${und.length} ${openWord}`,
-      passedForm,
-      `${held.length} of ${n} passed`,
+      /* where both do not fit, the failure is the one said */
+      `${failed.length} of ${n} checks failed`,
+      `${failed.length} of ${n} failed`,
+      `${failed.length} failed`,
     ];
   else if (failed.length)
     all = [
@@ -71,8 +75,9 @@ function forms(s: Sys, held: Check[], failed: Check[], und: Check[], ours: boole
   else if (ours)
     all = [
       one,
+      named,
       `${und.length} of ${n} checks not run yet`,
-      `${und.length} checks not run yet`,
+      `${und.length} of ${n} not run yet`,
       `${und.length} not run yet`,
     ];
   else
@@ -88,19 +93,19 @@ function forms(s: Sys, held: Check[], failed: Check[], und: Check[], ours: boole
 
 function rankOf(w: World, s: Sys): Rank | null {
   if (!s.passed) return null;
+  const miss = s.incomplete[0];
+  if (s.position == null) return miss ? { at: 'incomplete', figure: miss.name, reason: miss.reason } : null;
   const r = rungOf(w, s);
-  const passed = r ? r.systems.filter((x) => x.passed).length : 0;
-  if (s.position == null) return { at: 'unranked', of: passed };
-  if (passed <= 1) return null;
-  const word = nth(s.position);
-  /* on the narrowest card on the table the tail is cut to "of 3" when the line has no room for "of 3 passed" */
-  const onW = line(`on ${r ? shortModel(r.model) : s.rung}`, 800, 0.035) * SMALL_PX;
-  /* the place in its box, measured at the weight it is printed at (card.css .ipc-rank b) */
-  const box = (Math.max(1.36, em(word.toUpperCase(), 800) + 0.44) + 0.36) * SMALL_PX;
-  const long = `of ${passed} passed`;
-  const fits = onW + 8 + box + line(long, 800, 0.035) * SMALL_PX <= TABLE_MIN * 0.888;
-  return { at: 'placed', n: s.position, of: passed, word, long, short: fits ? long : `of ${passed}` };
+  const ranked = r ? r.systems.filter((x) => x.position != null).length : 0;
+  if (ranked <= 1) return null;
+  const tail = `of ${ranked}`;
+  return { at: 'placed', n: s.position, of: ranked, word: nth(s.position), long: tail, short: tail };
 }
+
+/* the room at the end of the publisher's line, in hundredths of the card: half the print */
+export const END = 44;
+/* a chip's width in em of its type (card.css .ipc-chip) */
+const chip = (t: string): number => line(t, 800, 0.05) + 0.8;
 
 /* The standing in words, with what is missing counted from the record's checks. A check not decided says whose move it
    is when the record does: "not run" is ours, and is said "not run yet", with "our" where the line has room for the
@@ -114,17 +119,16 @@ export function standing(w: World, s: Sys): Standing {
   const ours = cause === 'not run';
   const all = forms(s, held, failed, und, ours);
   /* widths: in hundredths of the card for a card in hand; in px at the floors of the narrowest card on the table */
-  const chip = line(s.standing, 800, 0.05) + 0.8;
-  const chipPx = chip * SMALL_PX;
   const last = all[all.length - 1] ?? '';
-  const fitted = (room: number, size: number): string => all.find((f) => line(f, 800, 0.035) * size <= room) ?? last;
+  const fitted = (room: number, size: number): string => all.find((f) => chip(f) * size <= room) ?? last;
   return {
     word: s.standing,
     passed: s.passed,
     detail: all[0] ?? '',
-    long: fitted(88.8 - chip * SMALL.hand - 2.6, SMALL.hand),
-    mid: fitted(280 * 0.888 - chipPx - 8, SMALL_PX),
-    short: fitted(TABLE_MIN * 0.888 - chipPx - 8, SMALL_PX),
+    forms: all,
+    long: fitted(END, SMALL.hand),
+    mid: fitted((280 * END) / 100, SMALL_PX),
+    short: fitted((TABLE_MIN * END) / 100, SMALL_PX),
     failed: failed.length,
     held,
     und,

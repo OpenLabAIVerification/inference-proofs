@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ref-fidelity-vllm: the fidelity reference of RFC-0018 FI-9 in vLLM, for a rung whose 16-bit
+"""ref-fidelity-vllm: the fidelity reference of STANDARD.md §7.1 in vLLM, for a rung whose 16-bit
 reference llama.cpp at the level's pin cannot run (Llama 4 Maverick).
 
 Usage: entrypoint <info|prove> /io/job.json /io/out.json
@@ -9,23 +9,24 @@ source: `reference` (the publisher's 16-bit files at /models: the reference's re
 `rerun` control's) and `other_model` (the smaller model of the same publisher at /models). Each
 call loads the model once in vLLM's offline engine, tensor-parallel over the GPUs it is given,
 and generates each prompt's greedy reply: token ids in, temperature 0, `ignore_eos` (an end
-token chosen greedily stays in the reply and generation goes on, the request of RFC-0018),
+token chosen greedily stays in the reply and generation goes on, the request of STANDARD.md §2),
 exactly `output_tokens` tokens, no prefix cache. Replies go to
 /io/fidelity/replies/<id>.jsonl, one per line in prompt order. The `rerun` control sends the
 prompts in reverse order, so the batches it runs in differ from the reference's; its replies are
 put back in prompt order. A recipe this image does not build (`quantize`, `drop_blocks`) is
-recorded failed with its cause; the llama.cpp image builds the quantized controls (FI-9). No KL:
-llama.cpp's KL base needs the 16-bit file in llama.cpp (FI-7).
+recorded failed with its cause; the llama.cpp image builds the quantized controls (§7.1). No KL:
+llama.cpp's KL base needs the 16-bit file in llama.cpp (§7.5).
 
-With `teacher_forced` in the job (RFC-0018 FI-10 to FI-13) a call generates nothing: each
-prompt followed by the stored reference reply goes in as token ids with `prompt_logprobs`, which
-returns, for every position of that sequence, the most probable tokens with their
-log-probabilities (vllm/sampling_params.py at the pin: "Number of log probabilities to return
-per prompt token"). Entry j of a request's `prompt_logprobs` is the distribution after tokens
-0 to j - 1, so the entries from the prompt's length on are the reply's positions. The top token
-of a position is the most probable listed, the lowest id among equal values. Outputs:
-/io/fidelity/teacher-forced/top/<id>.jsonl and raw/<id>/<prompt>.topk, as ref-fidelity writes
-them. The engine then starts with `max_logprobs` at the number listed.
+With `"call": "top-token"` (`iproofs top-token`, STANDARD.md §7.4) a call loads the reference once
+and generates nothing: each request of `requests_file` (JSON lines `{"key", "prompt", "reply"}`)
+goes in as the prompt and the reply in token ids with `prompt_logprobs`, which returns, for every
+position of that sequence, the most probable tokens with their log-probabilities
+(vllm/sampling_params.py at the pin: "Number of log probabilities to return per prompt token").
+Entry j of a request's `prompt_logprobs` is the distribution after tokens 0 to j - 1, so the
+entries from the prompt's length on are the reply's positions. The top token at a reply position
+is the most probable listed, the lowest id among equal values, `MIN_LISTED` tokens listed; the
+engine starts with `max_logprobs` at that number. The lines `{"key", "top"}` of each `CHUNK` of
+requests are appended to /io/top-token/scores.jsonl as the chunk finishes (§10.5).
 
 /io/fidelity/status.json has the same form as ref-fidelity's. IPROOFS_IO and IPROOFS_MODELS map
 /io and /models to host directories when the tests or a hosted job run this file as a process;
@@ -35,18 +36,16 @@ IPROOFS_VLLM_FAKE names a module that stands in for vLLM in the CPU tests.
 import importlib
 import json
 import os
-import struct
 import sys
 import time
-from array import array
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SYSTEM_YAML = Path(os.environ.get("IPROOFS_SYSTEM_YAML", "/opt/iproofs/system.yaml"))
-INPUTS = Path("/opt/iproofs/inputs.json")  # written at build time (RFC-0014 B5)
+INPUTS = Path("/opt/iproofs/inputs.json")  # written at build time (§11.1)
 CTX_MARGIN = 64  # tokens beyond prompt plus reply
 KL_CAUSE = ("not measured: llama.cpp's KL base needs the 16-bit file in llama.cpp, which the "
-            "level's llama.cpp pin cannot run on this rung (RFC-0018 FI-9)")  # fmt: skip
+            "level's llama.cpp pin cannot run on this rung (STANDARD.md §7.1)")  # fmt: skip
 
 
 def host(container_path: str) -> Path:
@@ -121,7 +120,7 @@ class Engine:
         return [o.prompt_logprobs for o in outs]
 
     def replies(self, prompts: list[list[int]], n: int) -> list[list[int]]:
-        # no min_tokens: it masks end tokens, and a greedy end token must be emitted (RFC-0018)
+        # no min_tokens: it masks end tokens, and a greedy end token must be emitted (STANDARD.md §2)
         params = self.v.SamplingParams(temperature=0.0, max_tokens=n, ignore_eos=True,  # type: ignore[attr-defined]
                                        detokenize=False)  # fmt: skip
         inputs = [{"prompt_token_ids": p} for p in prompts]
@@ -151,9 +150,8 @@ def phase(name: str) -> str:
     return "".join(c if c.isalnum() else "_" for c in name.lower())[:32].strip("_") or "phase"
 
 
-# ---------------------------------------------------------------- teacher-forced (FI-10 to FI-13)
+# ---------------------------------------------------------------- top-token agreement (§7.4)
 
-TF = "/io/fidelity/teacher-forced"
 MIN_LISTED = 5  # tokens listed per position when only the top token is wanted: enough to see
 # every token that shares the largest value
 CHUNK = 32  # sequences per generate call, so one call's lists stay small
@@ -184,100 +182,44 @@ def ordered(ids: list[int], values: list[float], k: int) -> tuple[list[int], lis
     return [i for _, i in pairs], [-v for v, _ in pairs]
 
 
-def write_topk(path: Path, rows: list[tuple[list[int], list[float]]], k: int) -> None:
-    """RFC-0018 AD-7's file: `TFK1`, the positions and k (uint32), the ids (int32) and the
-    log-probabilities (float32), each positions x k, little-endian."""
-    ids = array("i", [t for row in rows for t in row[0][:k]])
-    lps = array("f", [x for row in rows for x in row[1][:k]])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_bytes(b"TFK1" + struct.pack("<II", len(rows), k) + ids.tobytes() + lps.tobytes())
-    os.replace(tmp, path)
-
-
-def teacher_forced(engine: Engine, ident: str, prompts: list[list[int]],
-                   replies: list[list[int]], k: int, reverse: bool = False) -> dict:  # fmt: skip
-    """One pass over every prompt and its reference reply, `CHUNK` sequences per call; the
-    rerun sends them in reverse order, so its batches differ from the reference's."""
-    listed = max(k, MIN_LISTED)
-    order = list(range(len(prompts)))[:: -1 if reverse else 1]
-    tops: list[list[int]] = [[] for _ in prompts]
-    for at in range(0, len(order), CHUNK):
-        part = order[at : at + CHUNK]
-        found = engine.forced([prompts[i] + replies[i] for i in part], listed)
-        for i, lists in zip(part, found, strict=True):
-            rows = [ordered(ids, values, listed)
-                    for ids, values in position_rows(lists, len(prompts[i]), len(replies[i]))]
-            tops[i] = [row[0][0] for row in rows]
-            if k > 0:
-                write_topk(host(f"{TF}/raw/{ident}/{i}.topk"), rows, k)
-    write_replies(host(f"{TF}/top/{ident}.jsonl"), tops)
-    return {"top": f"fidelity/teacher-forced/top/{ident}.jsonl", "top_k": k,
-            "positions_without_list": [0] * len(prompts)}  # fmt: skip
-
-
-def prove_teacher_forced(job: dict) -> dict:
-    for sub in ("work", "fidelity/logs", "fidelity/teacher-forced/top"):
+def prove_top_token(job: dict) -> dict:
+    """§7.4 over keyed requests: the reference's top token at every reply position."""
+    for sub in ("work", "top-token"):
         host(f"/io/{sub}").mkdir(parents=True, exist_ok=True)
     engine_environment()
-    prompts = read_jsonl(host(job["prompts_file"]))
-    replies = read_jsonl(host(job["teacher_forced"]["replies_file"]))
-    if len(replies) != len(prompts):
-        raise SystemExit(f"ref-fidelity-vllm: {len(replies)} reference replies for "
-                         f"{len(prompts)} prompts")  # fmt: skip
-    k = int(job["teacher_forced"].get("top_k", 0))
+    requests = [json.loads(line) for line in host(job["requests_file"]).read_text().splitlines()
+                if line.strip()]  # fmt: skip
+    if not requests:
+        raise SystemExit("ref-fidelity-vllm: a top-token call needs at least one request")
     gpus = len([g for g in os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",") if g])
+    longest = max(len(r["prompt"]) + len(r["reply"]) for r in requests)
     phases: list[dict] = []
-    update: dict = {"controls": {}}
-    call = job["call"]
     started = time.monotonic()
-    longest = max(len(p) + len(r) for p, r in zip(prompts, replies, strict=True))
     try:
-        engine = make_engine(host(job["model_dir"]), gpus, longest + CTX_MARGIN,
-                             max(k, MIN_LISTED))  # fmt: skip
+        engine = make_engine(host(job["model_dir"]), gpus, longest + CTX_MARGIN, MIN_LISTED)
     except Exception as e:  # noqa: BLE001 (the engine's own error is the cause recorded)
-        cause = f"vLLM did not load the model: {type(e).__name__}: {e}"
-        if call == "reference":
-            save_status({"reference": {"status": "failed", "cause": cause}})
-            raise SystemExit(f"ref-fidelity-vllm: {cause}") from e
-        save_status({"controls": {c["id"]: {"call": call, "status": "failed", "cause": cause,
-                                            "build": {}} for c in job["controls"]}})  # fmt: skip
-        return {**base("prove"), "proofs": [], "phases": phases}
+        raise SystemExit(f"ref-fidelity-vllm: vLLM did not load the model: "
+                         f"{type(e).__name__}: {e}") from e  # fmt: skip
     phases.append({"name": "load", "seconds": time.monotonic() - started})
-    if call == "reference":
-        started = time.monotonic()
-        try:
-            done = teacher_forced(engine, "reference", prompts, replies, k)
-        except Exception as e:  # noqa: BLE001
-            save_status({"reference": {"status": "failed", "cause": f"{type(e).__name__}: {e}"}})
-            raise SystemExit(f"ref-fidelity-vllm: {e}") from e
-        phases.append({"name": "reference", "seconds": time.monotonic() - started})
-        update["reference"] = {"status": "ok", "cause": None, **done}
-    for control in job["controls"]:
-        started = time.monotonic()
-        record: dict[str, object] = {"call": call, "status": "failed", "cause": None, "build": {}}
-        recipe = control["recipe"]
-        try:
-            if recipe == "rerun" and call == "reference":
-                record.update(teacher_forced(engine, control["id"], prompts, replies, k, True))
-                record["build"] = {"order": "prompts in reverse order"}
-            elif recipe == "other_model" and call == "other_model":
-                record.update(teacher_forced(engine, control["id"], prompts, replies, k))
-            else:
-                raise RuntimeError(f"recipe {recipe!r} is not one this image builds in a "
-                                   f"{call} call")  # fmt: skip
-            record["status"] = "ok"
-        except Exception as e:  # noqa: BLE001 (a failed control is recorded, the call goes on)
-            record["cause"] = f"{type(e).__name__}: {e}"
-        phases.append({"name": phase(control["id"]), "seconds": time.monotonic() - started})
-        update["controls"][control["id"]] = record
-    save_status(update)
+    started = time.monotonic()
+    scores = host("/io/top-token/scores.jsonl")
+    for at in range(0, len(requests), CHUNK):
+        part = requests[at : at + CHUNK]
+        found = engine.forced([r["prompt"] + r["reply"] for r in part], MIN_LISTED)
+        lines = []
+        for r, lists in zip(part, found, strict=True):
+            rows = position_rows(lists, len(r["prompt"]), len(r["reply"]))
+            top = [ordered(ids, values, MIN_LISTED)[0][0] for ids, values in rows]
+            lines.append(json.dumps({"key": r["key"], "top": top}, separators=(",", ":")) + "\n")
+        with scores.open("a") as f:
+            f.write("".join(lines))
+    phases.append({"name": "top_token", "seconds": time.monotonic() - started})
     return {**base("prove"), "proofs": [], "phases": phases}
 
 
 def prove(job: dict) -> dict:
-    if job.get("teacher_forced"):
-        return prove_teacher_forced(job)
+    if job.get("call") == "top-token":
+        return prove_top_token(job)
     for sub in ("work", "fidelity/replies", "fidelity/logs"):
         host(f"/io/{sub}").mkdir(parents=True, exist_ok=True)
     engine_environment()

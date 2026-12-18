@@ -1,15 +1,13 @@
-/* Cost's three drawings, as places and words: GPU time to scale (the one-time work, one tick a reply, one reply
-   enlarged in its parts), proving vs serving on a log scale (reading the prompt, writing the reply, the whole reply),
-   and tokens per second, proved and served. A place is a share of the drawing's width (0 to 1). */
+/* Cost's two drawings, as places and words: cost in held GPU-seconds to scale (the one-time work, one tick a reply, one reply
+   enlarged in its parts, STANDARD.md §4.2 #1 to #3, #7, #8), and tokens per second, proved and served (#10, #11). A
+   place is a share of the drawing's width (0 to 1). */
 
 import { val } from '../../card/model';
-import type { Figure } from '../../data/ip';
 import type { Ctx } from './ctx';
-import { count, nilWord, num, sig, span } from './figures';
-import { fill } from './grading';
+import { count, nilWord, num, sig } from './figures';
 import { logScale, logTicks, type Tick } from './scale';
 
-/* ---------------- GPU time to scale ---------------- */
+/* ---------------- cost to scale ---------------- */
 /* the one-time work to scale beside the replies after which it is a set share of the total: one tick a reply up to
    400 replies, a filled strip beyond */
 export type OnceScale = {
@@ -23,7 +21,7 @@ export type OnceScale = {
   /* the replies drawn as ticks (1 to n), or null for a filled strip */
   ticks: number[] | null;
 };
-/* one reply alone: the one-time work in words (its figure in GPU-h, or why there is none) */
+/* one reply alone: the one-time work in words (its figure in GPU-seconds, or why there is none) */
 export type OnceWords = { kind: 'reply'; once: { n: string } | { nil: string } };
 export type Reply = {
   label: string;
@@ -36,32 +34,32 @@ export type OnceView = { top: OnceScale | OnceWords; reply: Reply };
 
 function topOf(c: Ctx, per: number): OnceScale | OnceWords {
   const { s } = c;
-  const once = val(s.once.gpu_s);
+  const once = val(s.once.seconds);
   const n = val(s.once.mark_replies);
   if (once && n) {
     const total = once + n * per;
     const w0 = total ? once / total : 0;
     return {
       kind: 'scale',
-      once: num(once, 'gpuh'),
+      once: num(once, 'gpus'),
       per: num(per, 'gpus'),
-      label: `One-time work, ${num(once, 'gpuh')} GPU-hours, then ${count(n)} replies of ${num(per, 'gpus')} GPU-seconds each, to scale`,
+      label: `One-time work, ${num(once, 'gpus')} GPU-s, then ${count(n)} replies of ${num(per, 'gpus')} GPU-s each, to scale`,
       w0,
       wr: (1 - w0) / n,
       ticks: n <= 400 ? Array.from({ length: n }, (_, i) => i + 1) : null,
     };
   }
-  if (once == null) return { kind: 'reply', once: { nil: nilWord(s.once.gpu_s) } };
-  return { kind: 'reply', once: { n: once === 0 ? '0' : num(once, 'gpuh') } };
+  if (once == null) return { kind: 'reply', once: { nil: nilWord(s.once.seconds) } };
+  return { kind: 'reply', once: { n: once === 0 ? '0' : num(once, 'gpus') } };
 }
 
 export function onceView(c: Ctx): OnceView | null {
   const { s } = c;
-  const per = val(s.total_gpu_s);
+  const per = val(s.total_s);
   if (per == null) return null;
-  const served = val(s.rungRef.serving.gpu_s);
-  const prov = val(s.proving_gpu_s);
-  const gen = val(s.generation_gpu_s);
+  const served = val(s.rungRef.serving.seconds);
+  const prov = val(s.proving_s);
+  const gen = val(s.generation_s);
   const wp = prov != null ? prov / per : 0;
   const wg = gen != null ? gen / per : 0;
   const words = [
@@ -72,70 +70,11 @@ export function onceView(c: Ctx): OnceView | null {
   return {
     top: topOf(c, per),
     reply: {
-      label: `One reply: ${words}GPU-seconds, to scale`,
+      label: `One reply: ${words}GPU-s, to scale`,
       served: served != null,
       prov: prov != null ? wp : null,
       gen: gen != null ? { x: wp, w: wg } : null,
     },
-  };
-}
-
-/* ---------------- proving vs serving, reading and writing, on a log scale ---------------- */
-export type SideRow = {
-  key: 'prompt' | 'reply' | 'all';
-  name: string;
-  gloss: string | null;
-  x: Figure | null;
-  span: string;
-  served: string;
-  proving: string;
-  /* the two marks' places */
-  a: number;
-  b: number;
-  label: string;
-};
-export type SidesView = { ticks: Tick[]; rows: SideRow[]; foot: string };
-export function sidesView(c: Ctx): SidesView | null {
-  const { s, d } = c;
-  const sd = s.sides;
-  const r = s.rungRef;
-  if (!sd || val(sd.prompt.proving_x) == null) return null;
-  const list = [
-    ['prompt', 'Prompt processing', sd.prompt.proving_x, sd.prompt.serving_gpu_s, sd.prompt.proving_gpu_s],
-    ['reply', 'Reply generation', sd.reply.proving_x, sd.reply.serving_gpu_s, sd.reply.proving_gpu_s],
-    ['all', 'Full reply', s.proving_x, r.serving.gpu_s, s.proving_gpu_s],
-  ] as const;
-  const all = list.flatMap((x) => [val(x[3]), val(x[4])]).filter((v): v is number => v != null && v > 0);
-  const sc = logScale(Math.min(...all), Math.max(...all));
-  const words = d?.cost?.sides_words ?? {};
-  const pos = sd.positions;
-  const how =
-    sd.proving_core === 'adapter_phases'
-      ? 'proving of each side as the adapter reports it'
-      : 'proving apportioned by position';
-  const note =
-    (d?.cost &&
-      fill(d.cost.sides_note, { prompt_positions: pos?.prompt ?? null, reply_positions: pos?.reply ?? null })) ||
-    (pos?.prompt != null ? `${how}: ${pos.prompt} prompt, ${pos.reply} reply` : '');
-  return {
-    ticks: logTicks(sc),
-    rows: list.map(([key, name, x, so, po]) => {
-      const sv = val(so) ?? Number.NaN;
-      const pv = val(po) ?? Number.NaN;
-      return {
-        key,
-        name,
-        gloss: words[key]?.gloss ?? null,
-        x,
-        span: span(x, 'x'),
-        served: num(sv, 'gpus'),
-        proving: num(pv, 'gpus'),
-        a: sc.at(sv),
-        b: sc.at(pv),
-        label: `${name}: served ${num(sv, 'gpus')}, proving ${num(pv, 'gpus')} GPU-seconds per reply`,
-      };
-    }),
-    foot: `${note}${sd.cause ? ` · generation: ${sd.cause}` : ''}`,
   };
 }
 
@@ -150,12 +89,19 @@ export type RateRow = {
   /* its mark's place, the gap between the two figures, and the drawing's name; null when either figure is missing */
   plot: { at: number; gap: [number, number]; label: string } | null;
 };
-export type TokensView = { scale: { ticks: Tick[] } | null; rows: RateRow[]; unit: string; foot: string | null };
+export type TokensView = {
+  scale: { ticks: Tick[] } | null;
+  rows: RateRow[];
+  /* the held unit the rates are per: the GPU, or 'instance' */
+  on: string;
+  unit: string;
+  foot: string | null;
+};
 export function tokensView(c: Ctx): TokensView {
   const { s, d, gpu } = c;
   const r = s.rungRef;
-  const p = val(s.tokens_per_gpu_s);
-  const q = val(r.serving.tokens_per_gpu_s);
+  const p = val(s.tokens_per_s);
+  const q = val(r.serving.tokens_per_s);
   const room = [
     { key: 'proved', v: p },
     { key: 'served', v: q },
@@ -179,6 +125,7 @@ export function tokensView(c: Ctx): TokensView {
   return {
     scale: sc ? { ticks: logTicks(sc) } : null,
     rows: [row('proved', p, true), row('served', q, false)],
+    on: gpu,
     unit: `tokens/s per ${gpu}`,
     foot: cause ?? note,
   };

@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 SYSTEM = HERE.parent
 ROOT = SYSTEM.parents[1]
 REGISTRY = SchemaRegistry.from_tree(ROOT / "schema")
-RUN_ID = "2026-11-11-deepprove-l1-gpt2-p512-o512-prover-cpu-hosted-1"
+RUN_ID = "2026-12-07-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1"
 SHAPE = {"prompt_tokens": 512, "output_tokens": 512, "batch_size": 1, "batches_per_session": 5,
          "context_window": 1024}  # fmt: skip
 
@@ -43,7 +43,7 @@ def load(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     io.mkdir()
     models.mkdir()
     for name in ("model.safetensors", "config.json", "tokenizer.json"):
-        (models / name).write_bytes(name.encode())  # stand-ins: the stub never reads them
+        (models / name).write_bytes(name.encode())  # stand-ins: the stub hashes the first two
     (models / "vocab.json").write_text(json.dumps(vocab()))
     stub = HERE / "deepprove_stub.py"
     stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
@@ -54,7 +54,11 @@ def load(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     monkeypatch.setenv("IPROOFS_MODELS", str(models))
     monkeypatch.setenv("IPROOFS_INPUTS", str(inputs))
     monkeypatch.setenv("IPROOFS_DEEPPROVE_EXEC", str(stub))
-    for var in ("IPROOFS_DEEPPROVE_STUB_EOS", "IPROOFS_DEEPPROVE_STUB_DROP"):
+    for var in (
+        "IPROOFS_DEEPPROVE_STUB_DROP",
+        "IPROOFS_DEEPPROVE_STUB_FIELD",
+        "IPROOFS_DEEPPROVE_STUB_PANIC",
+    ):
         monkeypatch.delenv(var, raising=False)
     loader = importlib.machinery.SourceFileLoader("deepprove", str(SYSTEM / "entrypoint"))
     spec = importlib.util.spec_from_loader("deepprove", loader)

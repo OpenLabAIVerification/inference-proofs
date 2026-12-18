@@ -103,7 +103,7 @@
       "type": "array"
     },
     "engine": {
-      "$comment": "the tool that ran, its commit as the image reports it, and the image; for a system, the scoring image (FI-14), not the image of the counted sessions",
+      "$comment": "the tool that ran, its commit as the image reports it, and the image; for a system, the scoring image (STANDARD.md §7.4), not the image of the counted sessions",
       "additionalProperties": false,
       "properties": {
         "commit": {
@@ -130,7 +130,7 @@
       "type": "object"
     },
     "failed_prompts": {
-      "$comment": "system: the prompts its own code gave no top tokens for (FI-11)",
+      "$comment": "system: the prompts its own code gave no top tokens for (STANDARD.md §7.3)",
       "items": {
         "minimum": 0,
         "type": "integer"
@@ -175,21 +175,7 @@
       ]
     },
     "level": {
-      "additionalProperties": false,
-      "properties": {
-        "digest": {
-          "pattern": "^sha256:[0-9a-f]{64}$",
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "digest"
-      ],
-      "type": "object"
+      "$ref": "../quantity/1.schema.json#/$defs/levelRef"
     },
     "lists": {
       "$comment": "per id, its files of most probable tokens (kept outside the repository) and the digest that names them",
@@ -232,12 +218,12 @@
       "type": "integer"
     },
     "offset": {
-      "$comment": "the first prompt this run fed (0 where absent); runs of one id that together cover every prompt once make one pass (FI-14)",
+      "$comment": "the first prompt this run fed (0 where absent); runs of one id that together cover every prompt once make one pass (STANDARD.md §7.4)",
       "minimum": 0,
       "type": "integer"
     },
     "own_reply_check": {
-      "$comment": "system (FI-14): before the reference replies, the run scores the system's own proved reply to prompt 0; its top tokens must be that reply at every position, or the run stops and stores nothing",
+      "$comment": "system (STANDARD.md §7.4): before the reference replies, the run scores the system's own proved reply to prompt 0; its top tokens must be that reply at every position, or the run stops and stores nothing",
       "additionalProperties": false,
       "properties": {
         "agreeing": {
@@ -307,7 +293,7 @@
       ]
     },
     "reference": {
-      "$comment": "the stored reference replies that were fed (FI-10)",
+      "$comment": "the stored reference replies that were fed (STANDARD.md §7.4)",
       "additionalProperties": false,
       "properties": {
         "digest": {
@@ -334,14 +320,14 @@
       "const": "teacher-forced-run/1"
     },
     "server_args": {
-      "$comment": "engine, llama.cpp: the options this run added to llama-server (FI-14); absent when none",
+      "$comment": "engine, llama.cpp: the options this run added to llama-server (STANDARD.md §7.4); absent when none",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "sessions": {
-      "$comment": "system: what the row's counted sessions ran (SE-3)",
+      "$comment": "system: what the row's counted sessions ran (STANDARD.md §5.1)",
       "items": {
         "additionalProperties": false,
         "properties": {
@@ -420,6 +406,6 @@
     "lists",
     "calls"
   ],
-  "title": "teacher-forced-run/1: one engine's teacher-forced pass over a rung's prompts (RFC-0018 FI-14)",
+  "title": "teacher-forced-run/1: one engine's teacher-forced pass over a rung's prompts (STANDARD.md §7.4)",
   "type": "object"
 }

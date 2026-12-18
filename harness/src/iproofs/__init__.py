@@ -1,4 +1,4 @@
-"""Harness for the Inference Proofs benchmark (docs/SPEC.md)."""
+"""Harness for the Inference Proofs benchmark (STANDARD.md)."""
 
 from importlib.metadata import version
 

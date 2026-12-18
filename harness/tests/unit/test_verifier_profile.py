@@ -1,4 +1,4 @@
-"""RFC-0006 §Verifier profile emulation and RFC-0005 §Container invocation for `verify`."""
+"""Verifier profile emulation (STANDARD.md §4.6) and the container invocation of `verify`."""
 
 import json
 from pathlib import Path
@@ -26,7 +26,7 @@ def verify_argv(cpuset: str) -> list[str]:
     )  # fmt: skip
 
 
-@pytest.mark.parametrize("cpuset", ["8-15", "8"])  # the verifier profile, then single-thread
+@pytest.mark.parametrize("cpuset", ["0-15", "8"])
 def test_verifier_profile_docker_argv_flags(cpuset: str) -> None:
     a = " ".join(verify_argv(cpuset))
     assert "--gpus" not in a  # a verifier never gets a GPU, even when the job has one
@@ -59,9 +59,8 @@ def test_verifier_profile_recorded_on_a_fake_run(tmp_path: Path) -> None:
     metrics = doc["metrics"]
     assert isinstance(metrics, dict)
     assert metrics["verify_seconds"]["scope"] == "verify"
-    assert metrics["verify_single_thread_seconds"]["scope"] == "verify.single_thread"
     assert metrics["verify_seconds"]["value"] > 0
-    assert metrics["verify_single_thread_seconds"]["stats"]["n"] == 1  # the first proof only
+    assert "verify_single_thread_seconds" not in metrics  # one verify per proof (§6.4)
 
 
 class Overlapping(CpuOnlyEnvironment):

@@ -1,8 +1,12 @@
-# RFC-0015 reference system: production serving (SRV-1 to SRV-10, owner decision of 2026-11-09).
-# Engine pin: RFC-0015 Q1 (#136). Each entry is one serving configuration, keyed by workload, load
+# STANDARD.md §4.5 reference system: production serving (STANDARD.md §4.5, owner decision of 2026-11-09).
+# Engine pin: (#136). Each entry is one serving configuration, keyed by workload, load
 # point and GPU count; engine_args are the SRV-3 allowlist only (the engine's defaults otherwise),
-# and the weights are the serving record that names the workload (workloads/serving/). Options and
-# their documentation links: systems/ref-serve/README.md.
+# and the weights are the serving record that names the workload (workloads/serving/). --dtype is
+# the dtype of the serving record's precision (iproofs.validate.precision.SERVE_DTYPES; G2 SRV-3
+# checks it): bfloat16 for Meta's BF16 8B and for Meta's FP8 Maverick (its unquantized layers
+# and activations), float32 for GPT-2's FP32, which dtype auto would serve at bfloat16. The
+# adapter refuses an engine that resolves another dtype. Options and their
+# documentation links: systems/ref-serve/README.md.
 schema: system/1
 name: ref-serve
 kind: reference
@@ -12,20 +16,21 @@ engine:
   name: vllm
   version: 0.32.0
   image: docker.io/vllm/vllm-openai@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34
-  commit: 5df63a7203cdb9328d824a27b682e77c7b9928be  # the image ENV VLLM_BUILD_COMMIT (Q1)
-# RFC-0014 B7: built by the images workflow from main at 2dacdc85e9871460b82ecc939340c2f988b68338
-# (adapter_dirty false), for plain serving with the GGUF plugin. Its baked system.yaml is not this
-# one, so the runner refuses a job on it (SRV-3: the engine command must end with these
-# engine_args) until the images workflow rebuilds and this pin moves (RFC-0015 Q6). Until then a
-# hosted job runs the development install from the engine image (docs/runbooks/hf-jobs.md).
+  commit: 5df63a7203cdb9328d824a27b682e77c7b9928be  # the image ENV VLLM_BUILD_COMMIT
+# STANDARD.md §11.1: built by the images workflow (run 48304450402) from the standard branch at
+# d5f63d9a3e0db87edc48c7ff5ccd62a897b35888 (adapter_dirty false), with --dtype and the ladder top
+# from the KV capacity. The package is private on ghcr.io (an anonymous pull token is refused,
+# checked 2026-12-09), and Jobs pulls only public images: until it is public a hosted job runs
+# the development install from the engine image (docs/runbooks/hf-jobs.md, IPROOFS_DEV_IMAGE).
+# The previous pin, sha256:217b8686..., was built from main at 2dacdc85.
 image:
-  repository: ghcr.io/ai-verification-observatory/ref-serve
-  digest: sha256:217b8686298d3438299faf10ae2a1184b0bba0c60f0f59513c40e39d76311575
+  repository: ghcr.io/openlabaiverification/ref-serve
+  digest: sha256:6954422608fbb653ca97804dbc5a561d27afa9a7a5540f6dd6ad38e74fe6b8aa
 workloads:
 - id: sash-l31-8b-c4096
   load_point: matched
   gpus: 1
-  batches_per_session_run: null  # set from the first capture (SRV-1)
+  batches_per_session_run: null  # set from the first capture (§4.5)
   precision_used: BF16
   precision_substitution: null
   engine_args:
@@ -35,10 +40,12 @@ workloads:
   - '4608'
   - --max-num-seqs
   - '1'
+  - --dtype
+  - bfloat16
 - id: sash-l31-8b-c4096
   load_point: high
   gpus: 1
-  batch_size: 1024  # the engine's default max_num_seqs on a GPU of 70 GiB or more (SRV-1, Q5)
+  batch_size: 1024  # the engine's default max_num_seqs on a GPU of 70 GiB or more (§4.5)
   precision_used: BF16
   precision_substitution: null
   engine_args:
@@ -46,14 +53,15 @@ workloads:
   - '1'
   - --max-model-len
   - '4608'
+  - --dtype
+  - bfloat16
 - id: sash-l31-8b-c1024
   load_point: matched
   gpus: 1
-  # The first capture (2026-11-09-ref-serve-sash-l31-8b-c1024-serving-h200x1-hosted-1) serves
-  # one request: no steady scope, so `iproofs serving size-session` refuses it (SRV-1). Set from
-  # the sizing capture 2026-11-09-ref-serve-sash-l31-8b-c1024-serving-h200x1-hosted-1 (50 batches,
-  # development bucket, runs/20261109T090222Z-serving-l31-bf16-sizing/) by `iproofs serving
-  # size-session`: 359 steady batches reach the 120 s target, plus the first batch.
+  # Sized for v0.1 from the sizing capture
+  # 2026-11-09-ref-serve-sash-l31-8b-c1024-serving-h200x1-hosted-1 (50 batches, development
+  # bucket, runs/20261109T090222Z-serving-l31-bf16-sizing/): 359 batches reached 120 s, plus the
+  # first batch.
   batches_per_session_run: 360
   precision_used: BF16
   precision_substitution: null
@@ -64,10 +72,12 @@ workloads:
   - '1088'
   - --max-num-seqs
   - '1'
+  - --dtype
+  - bfloat16
 - id: sash-l31-8b-c1024
   load_point: high
   gpus: 1
-  batch_size: 1024  # the engine's default max_num_seqs on a GPU of 70 GiB or more (SRV-1, Q5)
+  batch_size: 1024  # the engine's default max_num_seqs on a GPU of 70 GiB or more (§4.5)
   precision_used: BF16
   precision_substitution: null
   engine_args:
@@ -75,10 +85,12 @@ workloads:
   - '1'
   - --max-model-len
   - '1088'
+  - --dtype
+  - bfloat16
 - id: fp-maverick-w1024-b1
   load_point: matched
   gpus: 4
-  batches_per_session_run: null  # set from the first capture (SRV-1)
+  batches_per_session_run: null  # set from the first capture (§4.5)
   precision_used: FP8
   precision_substitution: null
   engine_args:
@@ -88,10 +100,12 @@ workloads:
   - '1025'
   - --max-num-seqs
   - '1'
+  - --dtype
+  - bfloat16
 - id: fp-maverick-w1024-b1
   load_point: high
   gpus: 4
-  batch_size: 1024  # the engine's default max_num_seqs on a GPU of 70 GiB or more (SRV-1, Q5)
+  batch_size: 1024  # the engine's default max_num_seqs on a GPU of 70 GiB or more (§4.5)
   precision_used: FP8
   precision_substitution: null
   engine_args:
@@ -99,13 +113,14 @@ workloads:
   - '4'
   - --max-model-len
   - '1025'
+  - --dtype
+  - bfloat16
 - id: fp-maverick-w1024-b24
   load_point: matched
   gpus: 4
-  # Computed, not typed (SRV-1): `iproofs serving size-session RUN_DIR` on the development
-  # capture 2026-11-09-ref-serve-fp-maverick-w1024-b24-serving-h200x4-hosted-1 (development
-  # bucket, runs/20261109T061750Z-serving-mav-fp8-s2/, docs/runbooks/hf-jobs.md): 213 steady
-  # batches reach the 120 s target, plus the first batch.
+  # Sized for v0.1 from the development capture
+  # 2026-11-09-ref-serve-fp-maverick-w1024-b24-serving-h200x4-hosted-1 (development bucket,
+  # runs/20261109T061750Z-serving-mav-fp8-s2/): 213 batches reached 120 s, plus the first batch.
   batches_per_session_run: 214
   precision_used: FP8
   precision_substitution: null
@@ -116,10 +131,12 @@ workloads:
   - '1025'
   - --max-num-seqs
   - '24'
+  - --dtype
+  - bfloat16
 - id: fp-maverick-w1024-b24
   load_point: high
   gpus: 4
-  batch_size: 1024  # the engine's default max_num_seqs on a GPU of 70 GiB or more (SRV-1, Q5)
+  batch_size: 1024  # the engine's default max_num_seqs on a GPU of 70 GiB or more (§4.5)
   precision_used: FP8
   precision_substitution: null
   engine_args:
@@ -127,12 +144,15 @@ workloads:
   - '4'
   - --max-model-len
   - '1025'
-# RFC-0018 CO-4: the Level 1 baseline. One prove call serves the level's concurrency ladder
+  - --dtype
+  - bfloat16
+# §4.5: the Level 1 baseline. One prove call serves the level's concurrency ladder
 # (levels/L1.yaml baseline: ladder, warmup_batches, timed_batches, copied into job.json by the
 # runner) on the rung's ladder prompts (baseline.prompts, iproofs.level.baseline_prompts).
-# --max-num-seqs stays at the engine's default, 1,024 for `vllm serve` on an H200
-# (vllm/engine/arg_utils.py get_batch_defaults at v0.32.0), above the ladder's largest
-# concurrency (256); the adapter refuses a ladder above it.
+# No entry sets --max-num-seqs: the adapter sets it to the ladder's top, the first power of two at
+# or above the KV capacity in requests the engine logs at start, restarting the engine once when
+# the top is not the list's largest concurrency (1,024). The served ladder is the list up to the
+# top, then doubling to it.
 - id: l1-maverick-p512-o512
   load_point: ladder
   gpus: 4
@@ -143,6 +163,8 @@ workloads:
   - '4'
   - --max-model-len
   - '1024'
+  - --dtype
+  - bfloat16
 - id: l1-l31-8b-p512-o512
   load_point: ladder
   gpus: 1
@@ -153,31 +175,8 @@ workloads:
   - '1'
   - --max-model-len
   - '1024'
-# RFC-0018 CO-10 (proposed 2026-11-27, Q56): request A of the two rungs a system runs on, the
-# level's prompts with a one-token reply, served on the same ladder. --max-model-len is prompt
-# plus output tokens (SRV-3 as written, 513); keeping 1,024 so A and the rung's request share
-# one engine configuration is the alternative the owner decides between. The engine's batched
-# token limit stays its default, min(8,192, max_num_seqs x max_model_len) = 8,192 either way.
-- id: l1-maverick-p512-o1
-  load_point: ladder
-  gpus: 4
-  precision_used: FP8
-  precision_substitution: null
-  engine_args:
-  - --tensor-parallel-size
-  - '4'
-  - --max-model-len
-  - '513'
-- id: l1-l31-8b-p512-o1
-  load_point: ladder
-  gpus: 1
-  precision_used: BF16
-  precision_substitution: null
-  engine_args:
-  - --tensor-parallel-size
-  - '1'
-  - --max-model-len
-  - '513'
+  - --dtype
+  - bfloat16
 - id: l1-gpt2-p512-o512
   load_point: ladder
   gpus: 1
@@ -188,6 +187,8 @@ workloads:
   - '1'
   - --max-model-len
   - '1024'
+  - --dtype
+  - float32
 deterministic_proofs: false
 incremental_proofs: true
 forbidden_flags: []

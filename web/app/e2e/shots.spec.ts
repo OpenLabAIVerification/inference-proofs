@@ -30,7 +30,7 @@ const SHOTS: Shot[] = [
   { name: 'home', address: '/', whole: true },
   { name: 'home-hand-open', address: '/?open=llama-4-maverick', whole: true },
   { name: 'home-by-proof-size', address: '/?order=size' },
-  { name: 'axes', address: '/axes/size/proving', whole: true },
+  { name: 'axes', address: '/axes/size/total', whole: true },
   { name: 'axes-fidelity-by-check-time', address: '/axes/verify/fidelity' },
   { name: 'side-empty', address: '/side' },
   { name: 'side-one', address: '/side/flashprove' },

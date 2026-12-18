@@ -19,7 +19,6 @@
           "claimed_output": false,
           "claims_file": false,
           "commitment_id": false,
-          "control_flags": false,
           "model_dir": false,
           "out_dir": false,
           "position": false,
@@ -27,11 +26,8 @@
           "proof_dir": false,
           "prover_files": false,
           "request": false,
-          "requests_file": false,
           "setup_state": false,
-          "texts_file": false,
           "token": false,
-          "top_k": false,
           "verifier_files": false
         },
         "required": []
@@ -53,7 +49,6 @@
           "claimed_output": false,
           "claims_file": false,
           "commitment_id": false,
-          "control_flags": false,
           "model_dir": false,
           "out_dir": false,
           "position": false,
@@ -61,11 +56,8 @@
           "proof_dir": false,
           "prover_files": false,
           "request": false,
-          "requests_file": false,
           "setup_state": false,
-          "texts_file": false,
           "token": false,
-          "top_k": false,
           "verifier_files": false
         },
         "required": []
@@ -87,17 +79,13 @@
           "claimed_output": false,
           "claims_file": false,
           "commitment_id": false,
-          "control_flags": false,
           "out_dir": false,
           "position": false,
           "prompts_file": false,
           "proof_dir": false,
           "prover_files": false,
           "request": false,
-          "requests_file": false,
-          "texts_file": false,
           "token": false,
-          "top_k": false,
           "verifier_files": false
         },
         "required": [
@@ -121,11 +109,8 @@
           "position": false,
           "proof_dir": false,
           "request": false,
-          "requests_file": false,
           "setup_state": false,
-          "texts_file": false,
           "token": false,
-          "top_k": false,
           "verifier_files": false
         },
         "required": [
@@ -152,17 +137,13 @@
           "batches": false,
           "change": false,
           "claims_file": false,
-          "control_flags": false,
           "model_dir": false,
           "out_dir": false,
           "position": false,
           "prompts_file": false,
           "prover_files": false,
-          "requests_file": false,
           "setup_state": false,
-          "texts_file": false,
-          "token": false,
-          "top_k": false
+          "token": false
         },
         "required": [
           "commitment_id",
@@ -174,42 +155,7 @@
       }
     },
     {
-      "if": {
-        "properties": {
-          "subcommand": {
-            "const": "logprobs"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "batch_size": false,
-          "batches": false,
-          "change": false,
-          "claimed_output": false,
-          "claims_file": false,
-          "control_flags": false,
-          "out_dir": false,
-          "position": false,
-          "prompts_file": false,
-          "proof_dir": false,
-          "request": false,
-          "requests_file": false,
-          "setup_state": false,
-          "token": false,
-          "top_k": false,
-          "verifier_files": false
-        },
-        "required": [
-          "commitment_id",
-          "prover_files",
-          "model_dir",
-          "texts_file"
-        ]
-      }
-    },
-    {
-      "$comment": "RFC-0018 CO-4: a ladder prove job names its ladder and batch counts, and only a ladder job does",
+      "$comment": "STANDARD.md §4.5: a ladder prove job names its ladder and batch counts, and only a ladder job does",
       "else": {
         "properties": {
           "ladder": false,
@@ -236,21 +182,6 @@
       }
     },
     {
-      "$comment": "weakening flags only in control jobs (RFC-0005 rule 4, AGENTS.md rule 4)",
-      "if": {
-        "required": [
-          "control_flags"
-        ]
-      },
-      "then": {
-        "properties": {
-          "control": {
-            "const": true
-          }
-        }
-      }
-    },
-    {
       "if": {
         "properties": {
           "subcommand": {
@@ -265,7 +196,6 @@
           "claimed_output": false,
           "claims_file": false,
           "commitment_id": false,
-          "control_flags": false,
           "gpus": false,
           "ladder": false,
           "load_point": false,
@@ -274,12 +204,9 @@
           "proof_dir": false,
           "prover_files": false,
           "request": false,
-          "requests_file": false,
           "setup_state": false,
-          "texts_file": false,
           "timed_batches": false,
           "token": false,
-          "top_k": false,
           "verifier_files": false,
           "warmup_batches": false
         },
@@ -306,7 +233,6 @@
           "claimed_output": false,
           "claims_file": false,
           "commitment_id": false,
-          "control_flags": false,
           "gpus": false,
           "ladder": false,
           "load_point": false,
@@ -314,11 +240,8 @@
           "prompts_file": false,
           "prover_files": false,
           "request": false,
-          "requests_file": false,
           "setup_state": false,
-          "texts_file": false,
           "timed_batches": false,
-          "top_k": false,
           "verifier_files": false,
           "warmup_batches": false
         },
@@ -326,44 +249,6 @@
           "proof_dir",
           "position",
           "token",
-          "out_dir"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "subcommand": {
-            "const": "score"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "batch_size": false,
-          "batches": false,
-          "change": false,
-          "claimed_output": false,
-          "claims_file": false,
-          "commitment_id": false,
-          "control_flags": false,
-          "gpus": false,
-          "ladder": false,
-          "load_point": false,
-          "position": false,
-          "prompts_file": false,
-          "proof_dir": false,
-          "request": false,
-          "setup_state": false,
-          "texts_file": false,
-          "timed_batches": false,
-          "token": false,
-          "verifier_files": false,
-          "warmup_batches": false
-        },
-        "required": [
-          "model_dir",
-          "requests_file",
           "out_dir"
         ]
       }
@@ -379,7 +264,7 @@
       "type": "integer"
     },
     "change": {
-      "$comment": "perturb (RFC-0018 AD-5): the level's model_change for this system",
+      "$comment": "perturb (STANDARD.md §6.2): the level's model_change for this system",
       "minLength": 1,
       "type": "string"
     },
@@ -391,7 +276,7 @@
       "type": "array"
     },
     "claims_file": {
-      "$comment": "prove of a ref-recompute job: one JSON array of claimed token ids per request, in request order (RFC-0015 RC-1)",
+      "$comment": "prove of a ref-recompute job: one JSON array of claimed token ids per request, in request order",
       "minLength": 1,
       "type": "string"
     },
@@ -408,7 +293,7 @@
           "type": "boolean"
         },
         {
-          "$comment": "RFC-0018: a level's MODEL control job (C3 commit, P1 prove) with W' mounted at /models",
+          "$comment": "STANDARD.md §6.2: a level's MODEL control job (C3 commit, P1 prove) with W' mounted at /models",
           "additionalProperties": false,
           "properties": {
             "id": {
@@ -418,7 +303,7 @@
               ]
             },
             "perturbation": {
-              "$comment": "RFC-0018 AD-5: the record the adapter's perturb returns",
+              "$comment": "STANDARD.md §6.2: the record the adapter's perturb returns",
               "additionalProperties": false,
               "properties": {
                 "digest_tool": {
@@ -471,21 +356,13 @@
         }
       ]
     },
-    "control_flags": {
-      "items": {
-        "pattern": "^-",
-        "type": "string"
-      },
-      "minItems": 1,
-      "type": "array"
-    },
     "gpus": {
-      "$comment": "RFC-0015 SRV-6: the GPUs a production-serving prove job binds (its --tensor-parallel-size)",
+      "$comment": "STANDARD.md §4.5 (SRV-6): the GPUs a production-serving prove job binds (its --tensor-parallel-size)",
       "minimum": 1,
       "type": "integer"
     },
     "ladder": {
-      "$comment": "RFC-0018 CO-4: a ladder prove job's concurrencies, the level's baseline.ladder in its order",
+      "$comment": "STANDARD.md §4.5: a ladder prove job's concurrencies, the level's baseline.ladder in its order",
       "items": {
         "minimum": 1,
         "type": "integer"
@@ -495,7 +372,7 @@
       "uniqueItems": true
     },
     "load_point": {
-      "$comment": "RFC-0015 SRV-1: a production-serving prove job's load point; RFC-0018 CO-4: `ladder`",
+      "$comment": "STANDARD.md §4.5: a production-serving prove job's load point; `ladder` for a baseline ladder",
       "enum": [
         "matched",
         "high",
@@ -506,12 +383,12 @@
       "const": "/models"
     },
     "out_dir": {
-      "$comment": "perturb, mutate_reply and score: where the adapter writes W', the mutated proof or the scores",
+      "$comment": "perturb and mutate_reply: where the adapter writes W' or the mutated proof",
       "pattern": "^/io/[^\\x00]+$",
       "type": "string"
     },
     "position": {
-      "$comment": "mutate_reply (RFC-0018 AD-6): 0-based reply position",
+      "$comment": "mutate_reply (STANDARD.md §6.2): 0-based reply position",
       "minimum": 0,
       "type": "integer"
     },
@@ -536,11 +413,6 @@
         "type": "integer"
       },
       "type": "array"
-    },
-    "requests_file": {
-      "$comment": "score (RFC-0018 AD-7): one JSON object per request, `prompt` and `reply`, each an array of token ids",
-      "pattern": "^/io/[^\\x00]+$",
-      "type": "string"
     },
     "run_id": {
       "$ref": "../quantity/1.schema.json#/$defs/runId"
@@ -606,29 +478,17 @@
         "commit",
         "prove",
         "verify",
-        "logprobs",
         "perturb",
-        "mutate_reply",
-        "score"
+        "mutate_reply"
       ]
     },
-    "texts_file": {
-      "$comment": "logprobs (RFC-0018 AD-2): one JSON array of token ids per text",
-      "pattern": "^/io/[^\\x00]+$",
-      "type": "string"
-    },
     "timed_batches": {
-      "$comment": "RFC-0018 CO-4: timed batches per concurrency of a ladder prove job (baseline.timed_batches)",
+      "$comment": "STANDARD.md §4.5: timed batches per concurrency of a ladder prove job (baseline.timed_batches)",
       "minimum": 1,
       "type": "integer"
     },
     "token": {
       "$comment": "mutate_reply: the new token id",
-      "minimum": 0,
-      "type": "integer"
-    },
-    "top_k": {
-      "$comment": "score (RFC-0018 AD-7): the most probable tokens to list at each reply position with their log-probabilities; 0 for the top tokens alone",
       "minimum": 0,
       "type": "integer"
     },
@@ -640,7 +500,7 @@
       "type": "array"
     },
     "warmup_batches": {
-      "$comment": "RFC-0018 CO-4: warm-up batches per concurrency of a ladder prove job (baseline.warmup_batches)",
+      "$comment": "STANDARD.md §4.5: warm-up batches per concurrency of a ladder prove job (baseline.warmup_batches)",
       "minimum": 1,
       "type": "integer"
     },
@@ -670,6 +530,6 @@
     "shape",
     "control"
   ],
-  "title": "Adapter job file /io/job.json written by the harness (RFC-0005 §Subcommands and file shapes)",
+  "title": "Adapter job file /io/job.json written by the harness (systems/README.md, Adapter interface)",
   "type": "object"
 }

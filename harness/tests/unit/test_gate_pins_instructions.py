@@ -1,5 +1,6 @@
-"""G7 (RFC-0013 PIN-2, PIN-4, PIN-5): continued lines, `FROM --platform`, `apt install`,
-`uv pip install`, version-control URLs and serving profiles."""
+"""G7 (STANDARD.md §13: pins in full form, PIN-2, PIN-4, PIN-5): continued lines,
+`FROM --platform`, `uv pip install`, version-control URLs and serving profiles; apt packages are
+not pinned by version."""
 
 from pathlib import Path
 
@@ -19,7 +20,7 @@ RUN uv pip install --python=/opt/v/bin/python --requirement /src/req.txt torch /
 RUN pip install git+https://example.org/a/b@main
 RUN pip install git+https://example.org/a/b@0123456789abcdef0123456789abcdef01234567
 """
-WORDS = {"docker.io/library/python:3.12", "torch", "git+https://example.org/a/b@main", "curl",
+WORDS = {"docker.io/library/python:3.12", "torch", "git+https://example.org/a/b@main",
          "requests"}  # fmt: skip
 
 
@@ -33,7 +34,6 @@ def test_dockerfile_instructions(tmp_path: Path) -> None:
         (f"{d}:1", "PIN-2", "docker.io/library/python:3.12"),
         (f"{d}:10", "PIN-5", "torch"),
         (f"{d}:11", "PIN-5", "git+https://example.org/a/b@main"),
-        (f"{d}:2", "PIN-5", "curl"),
         (f"{d}:7", "PIN-5", "requests"),
     ]
 

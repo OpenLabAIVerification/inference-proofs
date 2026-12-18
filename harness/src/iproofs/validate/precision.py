@@ -1,13 +1,14 @@
-"""RFC-0015 §Precision matching for reference systems (rule ids PM-1 and PM-2, gate G2).
+"""STANDARD.md §4.5 precision rules for reference systems (rule ids PM-1 and PM-2, gate G2).
 
 PM-1: a reference that does not use the workload's `precision.served` declares a
 `precision_substitution` with a reason and the engine documentation. PM-2: a substitution
 never goes to a lower bit width than the workload (it would flatter the reference), and every
-quantity of a substituted row carries `quality.precision_substituted: true`. PM-4: the same bit
+quantity of a substituted row carries `quality.precision_substituted: true`. The same bit
 widths in another number format (FP8 for an integer W8A8) is a substitution too. The PM rules
 govern `ref-recompute`; a production-serving system (`reference_role: serve`) serves the
-publisher's release as it is (SRV-6), and its entries follow SRV-3 and SRV-6 instead (rule ids
-SRV-3, SRV-6), as do the serving records under workloads/serving/ (SM-1 and the SRV-6 mapping).
+publisher's release as it is, and its entries follow rules SRV-3 (the engine flags) and SRV-6
+(the release's own precision) instead, as do the serving records under workloads/serving/ (SM-1
+and the SRV-6 mapping).
 """
 
 import json
@@ -16,7 +17,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from iproofs.errors import ErrorKind
-from iproofs.model import ReferenceWorkload, System, Workload, load
+from iproofs.model import ReferenceWorkload, ServingModel, System, Workload, load
 from iproofs.schema import SchemaRegistry
 from iproofs.validate import Finding
 
@@ -34,7 +35,7 @@ def bit_widths(scheme: str) -> tuple[int, int] | None:
 
 def number_format(scheme: str) -> tuple[int, int, str] | None:
     """(weight bits, activation bits, format): every integer scheme of one bit width is one
-    format (W8A8 is int8), each float name its own (bf16 and fp16 differ, PM-4)."""
+    format (W8A8 is int8), each float name its own (bf16 and fp16 differ)."""
     widths = bit_widths(scheme)
     if widths is None:
         return None
@@ -63,7 +64,7 @@ def substitution_problem(served: str, used: str) -> str | None:
 
 def _finding(rel: str, rule: str, message: str, pointer: str = "") -> Finding:
     return Finding("G2", rel, rule, message, ErrorKind.CONFIG, pointer,
-                   hint="RFC-0015 §Precision matching")  # fmt: skip
+                   hint="STANDARD.md §4.5")  # fmt: skip
 
 
 def substituted(root: Path, system: str, workload: str, registry: SchemaRegistry) -> bool:
@@ -85,24 +86,41 @@ def check(root: Path, files: Iterable[str], registry: SchemaRegistry) -> list[Fi
     return found
 
 
-SERVE_FLAGS = ("--tensor-parallel-size", "--max-model-len", "--max-num-seqs")
+SERVE_FLAGS = ("--tensor-parallel-size", "--max-model-len", "--max-num-seqs", "--dtype")
+# §4.5: the engine's `--dtype` for each release precision a serving record names, the one map
+# from a release's precision to the dtype vLLM serves it at. An unquantized release is served
+# at its own dtype (GPT-2's FP32 needs it: at `--dtype auto` the engine serves an FP32 release
+# at bfloat16). An FP8 release's quantization config sets its FP8 layers; `--dtype` sets the
+# layers it leaves unquantized and the activations, bfloat16 in Meta's FP8 Maverick (its
+# record's precision statement).
+SERVE_DTYPES = {"FP32": "float32", "BF16": "bfloat16", "FP16": "float16", "FP8": "bfloat16"}
 
 
-def serve_entry_problems(entry: ReferenceWorkload, wl: Workload) -> list[str]:
-    """SRV-1, SRV-3 and SRV-6 on one production-serving entry: flag and value pairs of the
+def release_dtype(record: ServingModel) -> str | None:
+    """§4.5: the dtype the engine serves the release at, from the serving record's precision
+    (`SERVE_DTYPES`); None for a precision the map does not name."""
+    return SERVE_DTYPES.get(record.precision.name)
+
+
+def serve_entry_problems(entry: ReferenceWorkload, wl: Workload, dtype: str | None) -> list[str]:
+    """SRV-3 and SRV-6 on one production-serving entry: flag and value pairs of the
     allowlist, each once; `--tensor-parallel-size` is the entry's GPU count; `--max-model-len`
-    is prompt plus output tokens; `--max-num-seqs` is the workload's batch size at matched load
-    and absent at high load, where `batch_size` names the batch; a matched session runs at least
-    the workload's batches."""
+    is prompt plus output tokens; `--dtype` is the release's dtype (`release_dtype`);
+    `--max-num-seqs` is the workload's batch size at matched load and absent at high load,
+    where `batch_size` names the batch, and on a ladder, whose top the adapter sets (§4.5); a
+    matched session runs at least the workload's batches."""
     args = list(entry.engine_args)
     flags = [a for i, a in enumerate(args) if i % 2 == 0]
     values = [a for i, a in enumerate(args) if i % 2 == 1]
     problems = []
     if len(args) % 2 or any(f not in SERVE_FLAGS for f in flags) or len(set(flags)) != len(flags):
         return [f"{entry.id}: engine_args {args} are not flag and value pairs of {SERVE_FLAGS}"]
+    if dtype is None:
+        problems.append(f"{entry.id}: the serving record's precision maps to no --dtype")
     given = dict(zip(flags, values, strict=True))
     want = {"--tensor-parallel-size": str(entry.gpus),
-            "--max-model-len": str(wl.shape.prompt_tokens + wl.shape.output_tokens)}  # fmt: skip
+            "--max-model-len": str(wl.shape.prompt_tokens + wl.shape.output_tokens),
+            **({"--dtype": dtype} if dtype is not None else {})}  # fmt: skip
     if entry.load_point == "matched":
         want["--max-num-seqs"] = str(wl.shape.batch_size)
         if entry.batch_size is not None:
@@ -110,9 +128,8 @@ def serve_entry_problems(entry: ReferenceWorkload, wl: Workload) -> list[str]:
         run = entry.batches_per_session_run
         if run is not None and run < wl.shape.batches_per_session:
             problems.append(f"{entry.id}: batches_per_session_run {run} is below the "
-                            f"workload's {wl.shape.batches_per_session} (SRV-1: that count, or "
-                            "more)")  # fmt: skip
-    elif entry.load_point == "ladder":  # RFC-0018 CO-4: batches come from the level file
+                            f"workload's {wl.shape.batches_per_session}")  # fmt: skip
+    elif entry.load_point == "ladder":  # §4.5: batches come from the level file
         if entry.batch_size is not None or entry.batches_per_session_run is not None:
             problems.append(f"{entry.id}: a ladder entry takes its batches from the level file")
     elif entry.batch_size is None:
@@ -171,8 +188,9 @@ def _serving(root: Path, registry: SchemaRegistry) -> list[Finding]:  # noqa: PL
                                       f"{entry.precision_used} is not the serving record's "
                                       f"{named.precision.name}", f"/workloads/{i}"))  # fmt: skip
             if entry.id in workloads:
-                found += [_finding(rel, "SRV-3", line, f"/workloads/{i}")
-                          for line in serve_entry_problems(entry, workloads[entry.id])]  # fmt: skip
+                dtype = release_dtype(named) if named is not None else None
+                lines = serve_entry_problems(entry, workloads[entry.id], dtype)
+                found += [_finding(rel, "SRV-3", line, f"/workloads/{i}") for line in lines]
     return found
 
 

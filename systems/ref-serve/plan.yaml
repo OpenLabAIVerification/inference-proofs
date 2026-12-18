@@ -1,0 +1,10 @@
+# The plan of the serving reference (STANDARD.md §10, §4.5): its calls' time limits per profile,
+# each at least 3 times the slowest stored call of that profile, rounded up to 600 s (§10.2).
+# Its jobs are rung jobs, in reference/<release>-plan.yaml.
+schema: "plan/1"
+system: "ref-serve"
+kind: "reference"
+time_limits_s:
+  prover-h100-hosted: {info: 600, setup: 600, prove: 600}
+  serving-h200x1-hosted: {info: 600, setup: 600, prove: 1800}
+  serving-h200x4-hosted: {info: 600, setup: 600, prove: 3000}

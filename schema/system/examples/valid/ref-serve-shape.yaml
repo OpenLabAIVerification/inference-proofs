@@ -1,4 +1,4 @@
-# Shape only (RFC-0015 §Reference systems, SRV-1, SRV-3, SRV-6). The engine pin is #136.
+# Shape only (STANDARD.md §4.5, SRV-6). The engine pin is #136.
 schema: "system/1"
 name: "ref-serve"
 kind: "reference"
@@ -21,7 +21,7 @@ workloads:
     precision_substitution: null
     engine_args: ["--tensor-parallel-size", "1", "--max-model-len", "4608"]
   - id: "l1-l31-8b-p512-o512"
-    load_point: "ladder"  # RFC-0018 CO-4: the level's concurrency ladder in one prove call
+    load_point: "ladder"  # STANDARD.md §4.5: the level's concurrency ladder in one prove call
     gpus: 1
     precision_used: "BF16"
     precision_substitution: null

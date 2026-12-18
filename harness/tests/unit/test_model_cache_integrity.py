@@ -1,4 +1,4 @@
-"""Model and tokenizer caches (RFC-0014): a cached tokenizer is hashed before use, a listed
+"""Model and tokenizer caches (STANDARD.md §5.1): a cached tokenizer is hashed before use, a listed
 path never leaves its directory, and a cache entry another process put in place first is
 used, not a crash or a stray temporary directory."""
 

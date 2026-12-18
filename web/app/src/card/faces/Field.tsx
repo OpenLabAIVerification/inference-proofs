@@ -9,22 +9,20 @@ import type { Sentence } from '../model/figure';
 import { Roll } from '../Roll';
 import { Part, type Print } from './Part';
 
-type Props = { p: Print; part: PartName; k: string; back: boolean; passed: boolean; sentence: Sentence };
+type Props = { p: Print; part: PartName; k: string; back: boolean; passed: boolean; sentence: Sentence; model: string };
 
 function Words({ p, k, sentence: s }: Pick<Props, 'p' | 'k' | 'sentence'>) {
   if (s.at === 'nil')
     return (
       <>
-        <span className="ipc-lab is-wrap">{s.noun}</span>
         <span className={cx('ipc-lead is-nil', vars({ '--ls': s.size }))} data-k={k}>
           {s.words}
         </span>
-        <span className="ipc-lab is-wrap">{s.cause}</span>
+        <span className={cx('ipc-lab ipc-fitted', vars({ '--cs': s.fit }))}>{s.cause}</span>
       </>
     );
   return (
     <>
-      <span className="ipc-lab is-wrap">{s.before}</span>
       <span className={cx('ipc-lead', vars({ '--ls': s.size }))}>
         <Roll t={s.numeral} />
         <span className="ipc-x">×</span>
@@ -41,9 +39,16 @@ function Words({ p, k, sentence: s }: Pick<Props, 'p' | 'k' | 'sentence'>) {
   );
 }
 
-export function Field({ p, part, k, back, passed, sentence }: Props) {
+export function Field({ p, part, k, back, passed, sentence, model }: Props) {
   return (
     <Part p={p} name={part} className={cx('ipc-field', back && 'is-b', !passed && 'is-open')}>
+      <span className="ipc-lab ipc-field-title">
+        <span className="ipc-field-operation">{sentence.at === 'figure' ? sentence.before : sentence.noun}</span>{' '}
+        <Part p={p} name="model" className="ipc-field-model" k="on">
+          <span className="ipc-field-separator">·&nbsp;</span>
+          {model}
+        </Part>
+      </span>
       <Words p={p} k={k} sentence={sentence} />
     </Part>
   );

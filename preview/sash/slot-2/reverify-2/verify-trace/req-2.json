@@ -1,0 +1,1186 @@
+{
+  "failed_opens": 26,
+  "gpu_devices_opened": [],
+  "gpu_visible": false,
+  "mode": "hosted",
+  "model_files_opened": [],
+  "model_files_present": false,
+  "opened": [
+    {
+      "bytes": null,
+      "path": "/etc/ld.so.cache"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libc.so.6"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libm.so.6"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libz.so.1"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libexpat.so.1"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/locale/C.utf8/LC_CTYPE"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache"
+    },
+    {
+      "bytes": null,
+      "path": "/etc/localtime"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/encodings"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/local/lib/python3.12/dist-packages"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3/dist-packages"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload"
+    },
+    {
+      "bytes": null,
+      "path": "/opt/sash/entrypoint"
+    },
+    {
+      "bytes": null,
+      "path": "/opt/sash"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/operator.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/functools.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/types.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/_hashlib.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libcrypto.so.3"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/sys/crypto/fips_enabled"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/ssl/openssl.cnf"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/importlib/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/importlib"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/importlib/__pycache__/_abc.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/threading.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/_weakrefset.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/json"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/enum.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/_json.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/shlex.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/shutil.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/bz2.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/_compression.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/_bz2.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libbz2.so.1.0"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/lzma.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/_lzma.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/liblzma.so.5"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/struct.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/subprocess.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/locale.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/signal.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/selectors.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/collections"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/collections/__pycache__/abc.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/urllib"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/typing.cpython-312.pyc"
+    },
+    {
+      "bytes": 10477,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/job.json"
+    },
+    {
+      "bytes": 144,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/verifier/grid.json"
+    },
+    {
+      "bytes": 66722,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/verifier/model-roots.json"
+    },
+    {
+      "bytes": 3928,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/verify/prompt.json"
+    },
+    {
+      "bytes": 177007,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/verify/grid.json"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/local/cuda/lib64/libcudart.so.12"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libstdc++.so.6"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libgcc_s.so.1"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libdl.so.2"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libpthread.so.0"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/librt.so.1"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/self/maps"
+    },
+    {
+      "bytes": 19720,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/plan.txt"
+    },
+    {
+      "bytes": 106011,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L0.fixed.json"
+    },
+    {
+      "bytes": 56453108,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L0.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L1.fixed.json"
+    },
+    {
+      "bytes": 55182784,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L1.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L2.fixed.json"
+    },
+    {
+      "bytes": 54015416,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L2.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L3.fixed.json"
+    },
+    {
+      "bytes": 51685908,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L3.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L4.fixed.json"
+    },
+    {
+      "bytes": 55451350,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L4.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L5.fixed.json"
+    },
+    {
+      "bytes": 53731581,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L5.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L6.fixed.json"
+    },
+    {
+      "bytes": 53464070,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L6.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L7.fixed.json"
+    },
+    {
+      "bytes": 54197151,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L7.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L8.fixed.json"
+    },
+    {
+      "bytes": 54784042,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L8.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L9.fixed.json"
+    },
+    {
+      "bytes": 53429944,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L9.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L10.fixed.json"
+    },
+    {
+      "bytes": 53977924,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L10.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L11.fixed.json"
+    },
+    {
+      "bytes": 54976060,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L11.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L12.fixed.json"
+    },
+    {
+      "bytes": 52755006,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L12.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L13.fixed.json"
+    },
+    {
+      "bytes": 54295240,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L13.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L14.fixed.json"
+    },
+    {
+      "bytes": 54036931,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L14.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L15.fixed.json"
+    },
+    {
+      "bytes": 52374004,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L15.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L16.fixed.json"
+    },
+    {
+      "bytes": 53659660,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L16.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L17.fixed.json"
+    },
+    {
+      "bytes": 53120208,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L17.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L18.fixed.json"
+    },
+    {
+      "bytes": 55161373,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L18.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L19.fixed.json"
+    },
+    {
+      "bytes": 54642125,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L19.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L20.fixed.json"
+    },
+    {
+      "bytes": 52478817,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L20.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L21.fixed.json"
+    },
+    {
+      "bytes": 53676610,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L21.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L22.fixed.json"
+    },
+    {
+      "bytes": 53054717,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L22.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L23.fixed.json"
+    },
+    {
+      "bytes": 53582450,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L23.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L24.fixed.json"
+    },
+    {
+      "bytes": 52843934,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L24.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L25.fixed.json"
+    },
+    {
+      "bytes": 51708239,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L25.proof.json"
+    },
+    {
+      "bytes": 99668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L26.fixed.json"
+    },
+    {
+      "bytes": 53154340,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L26.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L27.fixed.json"
+    },
+    {
+      "bytes": 55068563,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L27.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L28.fixed.json"
+    },
+    {
+      "bytes": 52755085,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L28.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L29.fixed.json"
+    },
+    {
+      "bytes": 54884460,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L29.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L30.fixed.json"
+    },
+    {
+      "bytes": 52262498,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L30.proof.json"
+    },
+    {
+      "bytes": 99667,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L31.fixed.json"
+    },
+    {
+      "bytes": 54360589,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L31.proof.json"
+    },
+    {
+      "bytes": 243620,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0head.fixed.json"
+    },
+    {
+      "bytes": 127500984,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0head.proof.json"
+    },
+    {
+      "bytes": 112627,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L0.fixed.json"
+    },
+    {
+      "bytes": 60798857,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L0.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L1.fixed.json"
+    },
+    {
+      "bytes": 58201467,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L1.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L2.fixed.json"
+    },
+    {
+      "bytes": 58103353,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L2.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L3.fixed.json"
+    },
+    {
+      "bytes": 57467502,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L3.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L4.fixed.json"
+    },
+    {
+      "bytes": 56427211,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L4.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L5.fixed.json"
+    },
+    {
+      "bytes": 57551942,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L5.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L6.fixed.json"
+    },
+    {
+      "bytes": 58492985,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L6.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L7.fixed.json"
+    },
+    {
+      "bytes": 57843750,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L7.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L8.fixed.json"
+    },
+    {
+      "bytes": 56951570,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L8.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L9.fixed.json"
+    },
+    {
+      "bytes": 58393267,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L9.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L10.fixed.json"
+    },
+    {
+      "bytes": 58237494,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L10.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L11.fixed.json"
+    },
+    {
+      "bytes": 56772197,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L11.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L12.fixed.json"
+    },
+    {
+      "bytes": 57566460,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L12.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L13.fixed.json"
+    },
+    {
+      "bytes": 57084528,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L13.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L14.fixed.json"
+    },
+    {
+      "bytes": 56932788,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L14.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L15.fixed.json"
+    },
+    {
+      "bytes": 55478061,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L15.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L16.fixed.json"
+    },
+    {
+      "bytes": 56631679,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L16.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L17.fixed.json"
+    },
+    {
+      "bytes": 57384022,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L17.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L18.fixed.json"
+    },
+    {
+      "bytes": 60571435,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L18.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L19.fixed.json"
+    },
+    {
+      "bytes": 57912509,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L19.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L20.fixed.json"
+    },
+    {
+      "bytes": 56051606,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L20.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L21.fixed.json"
+    },
+    {
+      "bytes": 58333986,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L21.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L22.fixed.json"
+    },
+    {
+      "bytes": 55012571,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L22.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L23.fixed.json"
+    },
+    {
+      "bytes": 57904216,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L23.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L24.fixed.json"
+    },
+    {
+      "bytes": 58487026,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L24.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L25.fixed.json"
+    },
+    {
+      "bytes": 55844077,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L25.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L26.fixed.json"
+    },
+    {
+      "bytes": 60169535,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L26.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L27.fixed.json"
+    },
+    {
+      "bytes": 57179229,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L27.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L28.fixed.json"
+    },
+    {
+      "bytes": 56091151,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L28.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L29.fixed.json"
+    },
+    {
+      "bytes": 58555253,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L29.proof.json"
+    },
+    {
+      "bytes": 106347,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L30.fixed.json"
+    },
+    {
+      "bytes": 56308063,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L30.proof.json"
+    },
+    {
+      "bytes": 106346,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L31.fixed.json"
+    },
+    {
+      "bytes": 57427782,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L31.proof.json"
+    },
+    {
+      "bytes": 247676,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1head.fixed.json"
+    },
+    {
+      "bytes": 131390734,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1head.proof.json"
+    },
+    {
+      "bytes": 1329569,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L0.claims.json"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/self/cgroup"
+    },
+    {
+      "bytes": null,
+      "path": "/sys/fs/cgroup/cpu.max"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/sys/vm/overcommit_memory"
+    },
+    {
+      "bytes": 1329668,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L1.claims.json"
+    },
+    {
+      "bytes": 1329243,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L2.claims.json"
+    },
+    {
+      "bytes": 1329478,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L3.claims.json"
+    },
+    {
+      "bytes": 1329038,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L4.claims.json"
+    },
+    {
+      "bytes": 1329575,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L5.claims.json"
+    },
+    {
+      "bytes": 1329326,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L6.claims.json"
+    },
+    {
+      "bytes": 1329732,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L7.claims.json"
+    },
+    {
+      "bytes": 1329436,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L8.claims.json"
+    },
+    {
+      "bytes": 1329062,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L9.claims.json"
+    },
+    {
+      "bytes": 1329698,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L10.claims.json"
+    },
+    {
+      "bytes": 1328970,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L11.claims.json"
+    },
+    {
+      "bytes": 1329711,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L12.claims.json"
+    },
+    {
+      "bytes": 1329691,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L13.claims.json"
+    },
+    {
+      "bytes": 1329421,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L14.claims.json"
+    },
+    {
+      "bytes": 1329214,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L15.claims.json"
+    },
+    {
+      "bytes": 1329171,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L16.claims.json"
+    },
+    {
+      "bytes": 1329832,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L17.claims.json"
+    },
+    {
+      "bytes": 1329375,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L18.claims.json"
+    },
+    {
+      "bytes": 1329029,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L19.claims.json"
+    },
+    {
+      "bytes": 1329340,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L20.claims.json"
+    },
+    {
+      "bytes": 1329911,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L21.claims.json"
+    },
+    {
+      "bytes": 1329838,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L22.claims.json"
+    },
+    {
+      "bytes": 1329776,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L23.claims.json"
+    },
+    {
+      "bytes": 1329324,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L24.claims.json"
+    },
+    {
+      "bytes": 1328687,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L25.claims.json"
+    },
+    {
+      "bytes": 1329236,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L26.claims.json"
+    },
+    {
+      "bytes": 1329712,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L27.claims.json"
+    },
+    {
+      "bytes": 1329739,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L28.claims.json"
+    },
+    {
+      "bytes": 1329294,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L29.claims.json"
+    },
+    {
+      "bytes": 1329210,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L30.claims.json"
+    },
+    {
+      "bytes": 1329673,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0L31.claims.json"
+    },
+    {
+      "bytes": 1121881,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B0head.claims.json"
+    },
+    {
+      "bytes": 1447239,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L0.claims.json"
+    },
+    {
+      "bytes": 1447804,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L1.claims.json"
+    },
+    {
+      "bytes": 1447093,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L2.claims.json"
+    },
+    {
+      "bytes": 1447292,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L3.claims.json"
+    },
+    {
+      "bytes": 1447699,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L4.claims.json"
+    },
+    {
+      "bytes": 1446874,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L5.claims.json"
+    },
+    {
+      "bytes": 1447734,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L6.claims.json"
+    },
+    {
+      "bytes": 1447274,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L7.claims.json"
+    },
+    {
+      "bytes": 1447276,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L8.claims.json"
+    },
+    {
+      "bytes": 1447768,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L9.claims.json"
+    },
+    {
+      "bytes": 1447171,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L10.claims.json"
+    },
+    {
+      "bytes": 1447136,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L11.claims.json"
+    },
+    {
+      "bytes": 1447725,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L12.claims.json"
+    },
+    {
+      "bytes": 1448116,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L13.claims.json"
+    },
+    {
+      "bytes": 1447854,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L14.claims.json"
+    },
+    {
+      "bytes": 1448418,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L15.claims.json"
+    },
+    {
+      "bytes": 1447688,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L16.claims.json"
+    },
+    {
+      "bytes": 1447553,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L17.claims.json"
+    },
+    {
+      "bytes": 1448078,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L18.claims.json"
+    },
+    {
+      "bytes": 1447852,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L19.claims.json"
+    },
+    {
+      "bytes": 1447893,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L20.claims.json"
+    },
+    {
+      "bytes": 1447891,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L21.claims.json"
+    },
+    {
+      "bytes": 1447502,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L22.claims.json"
+    },
+    {
+      "bytes": 1447828,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L23.claims.json"
+    },
+    {
+      "bytes": 1447237,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L24.claims.json"
+    },
+    {
+      "bytes": 1447176,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L25.claims.json"
+    },
+    {
+      "bytes": 1447960,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L26.claims.json"
+    },
+    {
+      "bytes": 1447724,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L27.claims.json"
+    },
+    {
+      "bytes": 1447701,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L28.claims.json"
+    },
+    {
+      "bytes": 1448093,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L29.claims.json"
+    },
+    {
+      "bytes": 1448044,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L30.claims.json"
+    },
+    {
+      "bytes": 1447904,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1L31.claims.json"
+    },
+    {
+      "bytes": 1240037,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/proof/B1head.claims.json"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/meminfo"
+    },
+    {
+      "bytes": null,
+      "path": "/dev/null"
+    },
+    {
+      "bytes": 404,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/commands.jsonl"
+    },
+    {
+      "bytes": 391,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/.reverify-staging/verify/req-2-traced/out.json"
+    }
+  ],
+  "proof_id": "req-2",
+  "run_id": "2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1",
+  "schema": "verify-trace/1",
+  "tool": "strace",
+  "trace": {
+    "bytes": 199113,
+    "digest": "sha256:571a473d73e0b1994e903bd7b4dfd385953877fa30829ec8c3cbe3db4a48e162"
+  }
+}

@@ -3,6 +3,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from iproofs.validate.tree import validate_tree
 
@@ -54,7 +55,6 @@ def test_unpinned_dockerfile(repo: Path) -> None:
         (f"{d}:3", "PIN-1"),  # short upstream commit
         (f"{d}:4", "PIN-1"),  # git checkout of a branch
         (f"{d}:5", "PIN-5"),  # pip package without ==version (numpy==2.1.0 is fine)
-        (f"{d}:6", "PIN-5"),  # apt package without =version
         (f"{d}:7", "PIN-2"),
         (f"{d}:7", "PIN-5"),  # latest
     ]
@@ -63,3 +63,45 @@ def test_unpinned_dockerfile(repo: Path) -> None:
 def test_reference_range_rejected(repo: Path) -> None:
     found = place(repo, "reference-range.yaml", "reference/v0.1.yaml")
     assert found == [("reference/v0.1.yaml", "PIN-4")]
+
+
+BASE = "ghcr.io/example/fake@sha256:" + "a" * 64
+
+
+def adapter_stage(repo: Path, body: str) -> list[tuple[str, str]]:
+    """`systems/fake/Dockerfile.adapter` over the base `system.yaml` names (§11.1)."""
+    system = repo / "systems/fake/system.yaml"
+    doc = yaml.safe_load(system.read_text())
+    repository, digest = BASE.split("@")
+    doc["base"] = {"repository": repository, "digest": digest}
+    system.write_text(yaml.safe_dump(doc))
+    (repo / "systems/fake/Dockerfile.adapter").write_text(body)
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    return [(f.path, f.rule) for f in validate_tree(repo) if f.gate == "G7"]
+
+
+def test_adapter_stage_over_its_base_passes(repo: Path) -> None:
+    body = (f"FROM {BASE}\nCOPY fake/entrypoint /opt/fake/\nARG IPROOFS_ADAPTER_COMMIT=x\n"
+            "ENV IPROOFS_ADAPTER_COMMIT=${IPROOFS_ADAPTER_COMMIT}\nUSER 10001\n"
+            'ENTRYPOINT ["python3", "/opt/fake/entrypoint"]\n')  # fmt: skip
+    assert adapter_stage(repo, body) == []
+
+
+def test_a_run_in_an_adapter_stage_fails(repo: Path) -> None:
+    body = f"FROM {BASE}\nCOPY fake/entrypoint /opt/fake/\nRUN pip install numpy==2.1.0\n"
+    assert adapter_stage(repo, body) == [("systems/fake/Dockerfile.adapter:3", "ADAPTER-STAGE")]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "FROM ghcr.io/example/other@sha256:" + "b" * 64 + "\n",  # not the base
+        f"FROM {BASE}\nCOPY sash/entrypoint /opt/\n",  # another system's files
+        f"FROM {BASE}\nCOPY --from=builder /opt /opt\n",  # files of another stage
+        f"FROM {BASE}\nADD fake/entrypoint /opt/\n",
+    ],
+)
+def test_an_adapter_stage_that_changes_more_than_the_adapter_path_fails(
+    repo: Path, body: str
+) -> None:
+    assert {rule for _, rule in adapter_stage(repo, body)} == {"ADAPTER-STAGE"}

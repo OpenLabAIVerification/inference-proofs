@@ -1,0 +1,16 @@
+# The adapter image of STANDARD.md §11.1: the prover base image by digest (system.yaml `base`),
+# plus this checkout's adapter file and nothing else (ADAPTER-STAGE). Upstream's source,
+# toolchain and built programs are the base's bytes; no layer below is rebuilt, and
+# /opt/iproofs/inputs.json stays the base's. An image rebuilt over the same base is the same
+# prover; sessions and controls run it.
+# Build with the systems/ directory as context (the images workflow, dockerfile Dockerfile.adapter):
+#   docker build --build-arg IPROOFS_ADAPTER_COMMIT=$(git rev-parse HEAD) \
+#     --build-arg IPROOFS_ADAPTER_DIRTY=$(test -z "$(git status --porcelain)" && echo false || echo true) \
+#     -f systems/zkvm-inference/Dockerfile.adapter systems
+FROM ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade
+COPY zkvm-inference/entrypoint /opt/zkvm-inference-adapter/entrypoint
+ARG IPROOFS_ADAPTER_COMMIT=unknown
+ARG IPROOFS_ADAPTER_DIRTY=true
+ENV IPROOFS_ADAPTER_COMMIT=${IPROOFS_ADAPTER_COMMIT} IPROOFS_ADAPTER_DIRTY=${IPROOFS_ADAPTER_DIRTY}
+USER 10001
+ENTRYPOINT ["python3", "/opt/zkvm-inference-adapter/entrypoint"]

@@ -1,5 +1,5 @@
-"""RFC-0018 SI-4b: a system not run carries the source of its reason, and the stored facts follow
-the rule's order where they were filed apart before 2026-11-15."""
+"""STANDARD.md §1.4, §12: a system not run carries the source of its reason, and the stored facts
+follow the rule's order where they were filed apart before 2026-11-15."""
 
 import json
 from pathlib import Path
@@ -37,5 +37,5 @@ def test_not_yet_run_needs_no_source_and_a_run_system_is_not_listed() -> None:
 def test_stored_reasons_follow_the_rule() -> None:
     rows = json.loads((ROOT / "web/content/facts.json").read_text())["rows"]
     reasons = {k: rows[k]["reason"] for k in ("deepprove", "jolt-atlas", "zkllm", "zkgpt")}
-    assert reasons == {"deepprove": "no public verifier", "jolt-atlas": "no public verifier",
+    assert reasons == {"deepprove": "not yet run", "jolt-atlas": "no public verifier",
                        "zkllm": "no public verifier", "zkgpt": "a different statement"}  # fmt: skip

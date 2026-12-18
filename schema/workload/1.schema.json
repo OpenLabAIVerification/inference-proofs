@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "allOf": [
     {
-      "$comment": "a closed workload fixes exactly one claim class (RFC-0003 §Divisions)",
+      "$comment": "a closed workload fixes exactly one claim class (v0.x)",
       "else": {
         "not": {
           "required": [
@@ -186,7 +186,7 @@
           "type": "string"
         },
         "tokenizer_source": {
-          "$comment": "the tokenizer file from a second pinned repository, when the weights' repository has none (RFC-0003 §Workload file); model.digest covers the weights only",
+          "$comment": "the tokenizer file from a second pinned repository, when the weights' repository has none (STANDARD.md §3.1); model.digest covers the weights only",
           "additionalProperties": false,
           "properties": {
             "file": {
@@ -279,7 +279,7 @@
           "type": "string"
         },
         "weight_bits": {
-          "$comment": "RFC-0003 §Weight bits: bits per weight of the precision as proved, an asserted input of RFC-0004 D-SPAB-S. A stated basis types `bits` (WB-1); a file_size basis lists `files`, covers all weights, and the loader computes `bits` (WB-2), so it is not typed; a computed basis types the `bits` its `method` computes from the listed `files`, covers all active weights, and fetch-model recomputes it (WB-5)",
+          "$comment": "STANDARD.md §4.2 #20: bits per weight of the precision as proved, an asserted input of D-SPAB-S. A stated basis types `bits`; a file_size basis lists `files`, covers all weights, and the loader computes `bits`, so it is not typed; a computed basis types the `bits` its `method` computes from the listed `files`, covers all active weights, and fetch-model recomputes it",
           "additionalProperties": false,
           "allOf": [
             {
@@ -372,7 +372,7 @@
               "uniqueItems": true
             },
             "method": {
-              "$comment": "RFC-0003 WB-5: the computation's id and version",
+              "$comment": "STANDARD.md §4.2 #20: the computation's id and version",
               "enum": [
                 "gguf-active-mean/1"
               ]
@@ -412,7 +412,7 @@
           "type": "integer"
         },
         "generator": {
-          "$comment": "corpus-window/1 takes a seed per job (RFC-0003); beacon-window/1 is corpus-window/1 seeded by the level's beacon round, and `count` is the requests of one session slot (RFC-0018 PR-1, PR-3)",
+          "$comment": "corpus-window/1 takes a seed per job; beacon-window/1 is corpus-window/1 seeded by the level's beacon round, and `count` is the requests of one session slot (STANDARD.md §3.2)",
           "enum": [
             "corpus-window/1",
             "beacon-window/1"
@@ -501,6 +501,6 @@
     "phase",
     "systems"
   ],
-  "title": "Workload: workloads/<id>.yaml (RFC-0003 §Workload file)",
+  "title": "Workload: workloads/<id>.yaml (STANDARD.md §3)",
   "type": "object"
 }

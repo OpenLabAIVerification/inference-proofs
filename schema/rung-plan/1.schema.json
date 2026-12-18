@@ -1,0 +1,379 @@
+{
+  "$comment": "STANDARD.md §10: reference/<release>-plan.yaml, the rung jobs of a release (serving ladders, reference and control passes, top-token scoring, proof builds). Each runs one prompt or one ladder step first and stops when its rate is more than 2 times below the estimate.",
+  "$defs": {
+    "job": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$comment": "hf-job.sh's arguments after the mode; null: not known yet (a stored run path before its run)",
+          "items": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "call_limit_s": {
+          "$comment": "STANDARD.md §10.2: the limit of each call of a fidelity job (iproofs fidelity run --timeout-h); a run job's limits are its system plan's",
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "computes": {
+          "$comment": "STANDARD.md §10.5: one or two sentences on what the job computes and what loads it",
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "counted": {
+          "$comment": "STANDARD.md §5.1, §10.5: a counted session, which keeps its proofs",
+          "type": "boolean"
+        },
+        "env": {
+          "$comment": "more variables of hf-job.sh the job sets (IPROOFS_DEV_IMAGE, IPROOFS_TOP_TOKEN and the like); launch sets the commit, budget, label, profile, release and upload ones",
+          "additionalProperties": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "propertyNames": {
+            "pattern": "^IPROOFS_[A-Z0-9_]+$"
+          },
+          "type": "object"
+        },
+        "estimate_s": {
+          "$comment": "STANDARD.md §10.2: the seconds the job holds its hardware, from the probe; its cost estimate is this times its flavor's list rate (docs/runbooks/hf-jobs.md), a planning number",
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_bytes": {
+          "$comment": "STANDARD.md §10.5: what the job stores in the bucket (proofs, raw output, setup files, W')",
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flavor": {
+          "$comment": "the Hugging Face Jobs flavor",
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+          "type": "string"
+        },
+        "image": {
+          "$comment": "the image the job starts from, by digest",
+          "anyOf": [
+            {
+              "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "ladder",
+            "reference",
+            "controls",
+            "top-token",
+            "kv-probe",
+            "proof-build"
+          ]
+        },
+        "mode": {
+          "$comment": "the docs/runbooks/hf-job.sh mode the job runs",
+          "enum": [
+            "probe",
+            "run",
+            "setup",
+            "seed",
+            "controls",
+            "merge",
+            "reverify",
+            "fidelity"
+          ]
+        },
+        "probe": {
+          "$comment": "STANDARD.md §10.4: the probe, the one paid job allowed before the plan is complete",
+          "type": "boolean"
+        },
+        "profile": {
+          "$ref": "../quantity/1.schema.json#/$defs/profileId"
+        },
+        "rate_check": {
+          "$comment": "STANDARD.md §10: a rung job runs one unit first and stops when its rate is more than 2 times below the estimate (iproofs.rate_check): load_s, the seconds from the call's start before the first unit starts (the model load), and unit_s, the seconds of each unit after (a scored reply); a planning number from stored calls. null: no in-job check yet",
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "load_s": {
+                  "anyOf": [
+                    {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "unit_s": {
+                  "anyOf": [
+                    {
+                      "exclusiveMinimum": 0,
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "load_s",
+                "unit_s"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repeats": {
+          "$comment": "STANDARD.md §10.3: the row of §11.3 that forces a job to repeat stored work",
+          "anyOf": [
+            {
+              "enum": [
+                "no stored work",
+                "upstream commit or prover build",
+                "arguments, environment or keyed inputs of a call",
+                "model files",
+                "prompts, request shape",
+                "held hardware profile",
+                "verifier build only",
+                "baseline engine pin or ladder",
+                "fidelity engine pin or controls"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rung": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "saves_partial": {
+          "$comment": "STANDARD.md §10.5: each finished unit is saved as it completes",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "system": {
+          "$comment": "the systems/<name> whose adapter or image runs the job",
+          "$ref": "../quantity/1.schema.json#/$defs/systemId"
+        },
+        "timeout_s": {
+          "$comment": "STANDARD.md §10.2: the job's limit, at least 3 times its estimate, or the platform's maximum for a job that cannot save partial results",
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "args",
+        "call_limit_s",
+        "computes",
+        "counted",
+        "estimate_s",
+        "expected_bytes",
+        "flavor",
+        "id",
+        "image",
+        "kind",
+        "mode",
+        "probe",
+        "profile",
+        "rate_check",
+        "repeats",
+        "rung",
+        "saves_partial",
+        "system",
+        "timeout_s"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://inference-proofs.org/schema/rung-plan/1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "campaign": {
+      "additionalProperties": false,
+      "properties": {
+        "anonymous_pull": {
+          "$comment": "STANDARD.md §10.5: every image the plan names pulls anonymously",
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bucket_quota_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "in_flight": {
+          "$comment": "jobs that run at once",
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "platform_max_timeout_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "release": {
+          "$comment": "the release the campaign feeds; reference/<release>.yaml holds its profiles",
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9.]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "round_trip": {
+          "$comment": "STANDARD.md §10.5: a job wrote a proof-sized file and a separate process found it with its size and digest",
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "anonymous_pull",
+        "bucket_quota_bytes",
+        "in_flight",
+        "platform_max_timeout_s",
+        "release",
+        "round_trip"
+      ],
+      "type": "object"
+    },
+    "jobs": {
+      "items": {
+        "$ref": "#/$defs/job"
+      },
+      "type": "array"
+    },
+    "release": {
+      "$ref": "../quantity/1.schema.json#/$defs/releaseId"
+    },
+    "schema": {
+      "const": "rung-plan/1"
+    },
+    "standard": {
+      "anyOf": [
+        {
+          "$ref": "../quantity/1.schema.json#/$defs/commit"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "release",
+    "standard",
+    "campaign",
+    "jobs"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,92 @@
+# Reference profiles for release v1.1 (STANDARD.md §4.6). The profiles are carried from
+# reference/v1.0.yaml unchanged; this file adds the one-GPU fidelity profile
+# `fidelity-h200x1-hosted` (§4.6). Cost is held GPU-seconds, so no price is read here. Every
+# prover row runs on `prover-h200-hosted`, whatever its publisher measured on (§4.6). Drivers
+# unpinned.
+schema: "reference/1"
+release: "v1.1"
+profiles:
+  # Hosted H200 prover: a minimum spec that Hugging Face Jobs `h200` (1 GPU,
+  # 23 vCPU, 256 GB) meets; FlashProve needs a larger host of the profile (330 GB available to
+  # commit, systems/flashprove/README.md). The job binds one GPU; others stay idle and uncounted (R1).
+  prover-h200-hosted:
+    kind: "prover"
+    gpu: {model: "NVIDIA H200", form_factor: "SXM", count: 1, memory_mib_min: 140000}
+    cpu: {logical_cpus_on_gpu_numa_node: 15, logical_cpus_total_min: 23}
+    host_memory_gib_min: 200
+    disk: {type: "any", free_gib_min: 500}
+    os: {id: "ubuntu", version_id: "24.04"}
+    kernel_min: "5.19"
+    driver: "unpinned"
+    container_runtime: {kind: "hosted", cgroup_version: "2"}
+  # Hosted serving profiles: the baseline ladder (§4.5) runs on the fewest H200 that hold the rung's serving record, every bound GPU counted.
+  serving-h200x1-hosted:
+    kind: "serving"
+    gpu: {model: "NVIDIA H200", form_factor: "SXM", count: 1, memory_mib_min: 140000}
+    cpu: {logical_cpus_on_gpu_numa_node: 15, logical_cpus_total_min: 23}
+    host_memory_gib_min: 200
+    disk: {type: "any", free_gib_min: 500}
+    os: {id: "ubuntu", version_id: "24.04"}
+    kernel_min: "5.19"
+    driver: "unpinned"
+    container_runtime: {kind: "hosted", cgroup_version: "2"}
+    pairs_with: ["prover-h200-hosted"]
+    shm_gib_min: 8
+  serving-h200x4-hosted:
+    kind: "serving"
+    gpu: {model: "NVIDIA H200", form_factor: "SXM", count: 4, memory_mib_min: 140000}
+    cpu: {logical_cpus_on_gpu_numa_node: 15, logical_cpus_total_min: 92}
+    host_memory_gib_min: 800
+    disk: {type: "any", free_gib_min: 1000}
+    os: {id: "ubuntu", version_id: "24.04"}
+    kernel_min: "5.19"
+    driver: "unpinned"
+    container_runtime: {kind: "hosted", cgroup_version: "2"}
+    pairs_with: ["prover-h200-hosted"]
+    shm_gib_min: 8
+  # §4.6: the GPU profile of the Maverick fidelity reference, llama.cpp on the 16-bit release
+  # (about 800 GB of weights) on 8 H200. reference/1 has no fidelity kind, so it is declared as
+  # a serving profile (several bound GPUs, all counted). Its minimums are serving-h200x4-hosted's
+  # doubled. Hugging Face Jobs offers it as `h200x8` (8 H200, 184 vCPU, 2,048 GB, 40 USD an hour
+  # list, docs/runbooks/hf-jobs.md, read 2026-11-09).
+  fidelity-h200x8-hosted:
+    kind: "serving"
+    gpu: {model: "NVIDIA H200", form_factor: "SXM", count: 8, memory_mib_min: 140000}
+    cpu: {logical_cpus_on_gpu_numa_node: 15, logical_cpus_total_min: 184}
+    host_memory_gib_min: 1600
+    disk: {type: "any", free_gib_min: 2000}
+    os: {id: "ubuntu", version_id: "24.04"}
+    kernel_min: "5.19"
+    driver: "unpinned"
+    container_runtime: {kind: "hosted", cgroup_version: "2"}
+    pairs_with: ["prover-h200-hosted"]
+    shm_gib_min: 8
+  # §4.6: the one-GPU fidelity profile, for llama.cpp reference passes that fit one H200 (the
+  # 8B top-token scoring); the host minimums of prover-h200-hosted. Hugging Face Jobs `h200`.
+  fidelity-h200x1-hosted:
+    kind: "serving"
+    gpu: {model: "NVIDIA H200", form_factor: "SXM", count: 1, memory_mib_min: 140000}
+    cpu: {logical_cpus_on_gpu_numa_node: 15, logical_cpus_total_min: 23}
+    host_memory_gib_min: 200
+    disk: {type: "any", free_gib_min: 500}
+    os: {id: "ubuntu", version_id: "24.04"}
+    kernel_min: "5.19"
+    driver: "unpinned"
+    container_runtime: {kind: "hosted", cgroup_version: "2"}
+    pairs_with: ["prover-h200-hosted"]
+    shm_gib_min: 8
+  verifier-cpu:
+    kind: "verifier"
+    gpu: null
+    cpu: {logical_cpus: 8}
+    host_memory_gib: 32
+    emulation: {allowed_on: ["prover-h200-hosted"]}
+  # §4.6, §6.4: the verify calls of a Level 1 session run with no GPU visible and no model
+  # file present, on Hugging Face Jobs `cpu-xl` (16 vCPU, 124 GB, read 2026-11-10). 124 GB is
+  # 115 GiB rounded down. No GPU profile emulates it: a verify call on a GPU host would see a GPU.
+  verifier-cpu-hosted:
+    kind: "verifier"
+    gpu: null
+    cpu: {logical_cpus: 16}
+    host_memory_gib: 115
+    emulation: {allowed_on: []}

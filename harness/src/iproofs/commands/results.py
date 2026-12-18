@@ -7,14 +7,17 @@ run directory into `results/<release>/<system>/` under the next free n, as the r
 it, and:
 
 - leaves out the proof bytes and scratch the job kept beside the records (`io/`, `verify/`,
-  `commitment/`, `controls-io/`, `logprobs-io/`, `.archive/`), as the earlier imports did;
+  `commitment/`, `controls-io/`, `.archive/`, the proofs of P1's trials under `controls-p1/`),
+  as the earlier imports did, and every raw output
+  file over 1 MiB (STANDARD.md §4.3, §12): it stays with the job's copy in the bucket, and the
+  record that lists it keeps its digest;
 - writes the new id wherever the old one appears in the copied text files (run.json,
   manifest.json, verify-trace/, verifier/, logs/), so the records name the directory they are in;
 - then rewrites the digests the controls and reverify records hold of the files that changed
   (`run_manifest_digest` of manifest.json, `seed_record_digest` of controls-seed.json), so a
   record made against the job's manifest names the imported one;
 - writes the new id in the publication record's `run_id` field only: its `path` is a folder of
-  the public dataset, named when it was published, and stays as it is (RFC-0018 SE-3c);
+  the public dataset, named when it was published, and stays as it is (STANDARD.md §5.1);
 - moves run.json's metric and adapter-phase citations (`source.ref`, `source.inputs`) from the
   job's results root (`/tmp/iproofs/out/dev-results/`) to `results/`. Values are unchanged; gate
   G4 recomputes each derived one from them. Command lines and verify traces keep the job's paths.
@@ -22,9 +25,10 @@ it, and:
 digests.txt is copied as written: it names no run id, and its log digests are of the streams
 before redaction, not of the files.
 
-A prover's level session that holds proofs is imported with its publication record
-(`published.json`, RFC-0018 SE-3c), which lists any proof whose bytes were not kept; without one
-it is refused.
+A prover's level session that holds proofs enters results/ with its publication record
+(`published.json`, STANDARD.md §5.1), which lists any proof whose bytes were not kept: the
+import takes it with the run, or `--add-to` once it is written, and `iproofs validate` (G2
+PUBLISHED) refuses a session in results/ without one.
 """
 
 import argparse
@@ -34,9 +38,13 @@ import shutil
 from pathlib import Path
 
 from iproofs.commands import Command
+from iproofs.controls import CONTROLS_P1
 from iproofs.errors import ErrorKind, IProofsError
+from iproofs.runview import REVERIFY_DIR, reverify_dirs
 
-LEFT_OUT = ("io", "verify", "commitment", "controls-io", "logprobs-io", ".archive")
+LEFT_OUT = ("io", "verify", "commitment", "controls-io", ".archive")
+RAW_DIRS = ("raw", "controls-raw")  # upstream's raw output (STANDARD.md §4.3)
+RAW_IN_GIT_BYTES = 1 << 20  # §12: a larger raw file stays outside git, by its digest
 JOB_ROOT = "/tmp/iproofs/out/dev-results/"
 TEXT = (".json", ".jsonl", ".txt", ".log", ".stderr", ".stdout")
 PUBLISHED = "published.json"  # iproofs.published.PUBLISHED, without importing the harness here
@@ -143,16 +151,36 @@ def resync_digests(source: Path, target: Path, paths: list[Path]) -> None:
                 write_json(path, doc)
 
 
+def large_raw(source: Path, path: Path) -> bool:
+    """A raw output file over 1 MiB, which an import leaves out of git (§4.3, §12)."""
+    inside = path.relative_to(source).parts[:-1]
+    return (
+        any(p in RAW_DIRS for p in inside)
+        and path.is_file()
+        and (path.stat().st_size > RAW_IN_GIT_BYTES)
+    )
+
+
+def left_out(source: Path, path: Path) -> bool:
+    """What an import leaves with the job's copy in the bucket: proof bytes and scratch
+    (LEFT_OUT, the proofs of P1's trials under controls-p1/, §6.2) and large raw output."""
+    rel = path.relative_to(source).parts
+    return (
+        (len(rel) == 1 and rel[0] in LEFT_OUT)
+        or (len(rel) == 3 and rel[0] == CONTROLS_P1 and rel[2] == "proofs")
+        or large_raw(source, path)
+    )
+
+
 def import_run(source: Path, results: Path, release: str) -> Path:
     """Copy `source` into results/<release>/<system>/ under the next free id; returns it."""
-    require_published(source)
     run = json.loads((source / "run.json").read_text())
     old, system = str(run["run_id"]), str(run["system"])
     parent = results / release / system
     new = next_run_id(parent, old)
     target = parent / new
-    shutil.copytree(source, target, ignore=lambda d, names: [n for n in names if
-                    Path(d) == source and n in LEFT_OUT])  # fmt: skip
+    shutil.copytree(source, target, ignore=lambda d, names: [
+        n for n in names if left_out(source, Path(d) / n)])  # fmt: skip
     files = sorted(p for p in target.rglob("*") if p.is_file())
     retarget(files, old, new)
     resync_digests(source, target, files)
@@ -165,17 +193,20 @@ def import_run(source: Path, results: Path, release: str) -> Path:
     return target
 
 
-ADDED_LATER = ("controls.json", "controls-seed.json", "controls-parts", "reverify", PUBLISHED)
+ADDED_LATER = ("controls.json", "controls-seed.json", "controls-parts", "controls-raw",
+               CONTROLS_P1, "reverify", PUBLISHED)  # fmt: skip
 
 
 def add_records(source: Path, target: Path) -> list[Path]:
-    """The records a merged run may gain once (RFC-0008 controls, RFC-0018 CH-4a reverify/),
+    """The records a merged run may gain once (the controls of §6.2, the re-verify of §6.4 and
+    each later one of §11.3),
     copied from the job's copy of the run into the imported one, the job's run id rewritten to
     the imported id as `import_run` does. Refused when the target already has one of them."""
     old = str(json.loads((source / "run.json").read_text())["run_id"])
     new = str(json.loads((target / "run.json").read_text())["run_id"])
     added: list[Path] = []
-    for name in ADDED_LATER:
+    later = [d for d in reverify_dirs(source) if d != REVERIFY_DIR]  # §11.3: each later re-verify
+    for name in (*ADDED_LATER, *later):
         src = source / name
         if not src.exists():
             continue
@@ -183,7 +214,8 @@ def add_records(source: Path, target: Path) -> list[Path]:
         if dst.exists():
             raise IProofsError(ErrorKind.CONFIG, f"{dst} exists; it is added once")
         if src.is_dir():
-            shutil.copytree(src, dst)
+            shutil.copytree(src, dst, ignore=lambda d, names: [
+                n for n in names if left_out(source, Path(d) / n)])  # fmt: skip
         else:
             shutil.copyfile(src, dst)
         added.append(dst)
@@ -205,19 +237,6 @@ def retarget(files: list[Path], old: str, new: str) -> None:
             if doc.get("run_id") == old:
                 doc["run_id"] = new
                 write_json(path, doc)
-
-
-def require_published(source: Path) -> None:
-    """RFC-0018 SE-3c: a prover's level session that holds proofs has its publication record
-    (a serving baseline's outputs are not proofs)."""
-    manifest = source / "manifest.json"
-    doc = json.loads(manifest.read_text()) if manifest.is_file() else {}
-    run = json.loads((source / "run.json").read_text())
-    prover = run.get("system_kind") == "prover"
-    if prover and doc.get("level") and doc.get("proofs") and not (source / PUBLISHED).is_file():
-        raise IProofsError(ErrorKind.CONFIG, f"{source} is a level session with no {PUBLISHED}: "
-                           "publish its proofs first (docs/runbooks/publish-proofs.py, "
-                           "RFC-0018 SE-3c)")  # fmt: skip
 
 
 def results_import(args: argparse.Namespace) -> int:

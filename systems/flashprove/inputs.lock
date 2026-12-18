@@ -1,4 +1,4 @@
-# RFC-0014 B2: every external input the fetch stage downloads, one per line:
+# B2 (STANDARD.md §11.1): every external input the fetch stage downloads, one per line:
 # <name>	<url>	sha256:<hex>
 # The upstream source at the pin (v0.16.0): the digest is of `git archive --format=tar HEAD`,
 # which the fetch stage recomputes after checking `git rev-parse HEAD` (INV-ADAPTER-2). The CUDA

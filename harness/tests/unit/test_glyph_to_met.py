@@ -1,7 +1,7 @@
-"""RFC-0018 GL-11 (amended 2026-11-17): what a petal lacks for Met (`to_met`), the facts its
-reading rests on, the Why line's inputs and the Fidelity petal's printed numbers, computed on
-hand-built inputs and on the stored v1.0 board. Each case asserts keys, counts and numbers,
-never wording; none reads or sets a step."""
+"""STANDARD.md §8: what a petal lacks for Met (`to_met`), the facts its reading rests on,
+the Why line's inputs and the Fidelity petal's printed numbers, computed on hand-built inputs
+and on the stored v1.0 board. Each case asserts keys, counts and numbers, never wording; none
+reads or sets a step."""
 
 import json
 from pathlib import Path
@@ -49,7 +49,7 @@ def test_q_cross(expression: str, after: str | None, found: list[int] | None) ->
 
 
 def test_uf9_to_met_follows_the_failing_conditions() -> None:
-    """UF-9: one item per failing condition, program first, in the reason's order, then Met's
+    """§8.2: one item per failing condition, program first, in the reason's order, then Met's
     own: every term at most 2^-128 and the words in place of each reading. The Why line's items
     are the cover conditions, its floor 80 on a proved bound and 100 otherwise."""
     read = fact("any_prover", commit=PIN) | {"note": "read"}
@@ -85,7 +85,7 @@ def test_met_has_nothing_to_meet() -> None:
 
 
 def test_a_reading_capped_at_mostly_met_needs_only_the_words() -> None:
-    """GL-10: a green capped by a reading lists one item, the publisher's words in place of the
+    """§4.4: a green capped by a reading lists one item, the publisher's words in place of the
     readings, each fact named."""
     props = properties2(trust={"rests_on": fact("transparent", commit=PIN) | {"note": "read"}})
     p = statement_petals(props, HELD, PIN, ONE, None)["no_trusted_party"]
@@ -122,7 +122,7 @@ def test_sources_count_is_the_facts_read() -> None:
 
 
 def test_a_fact_only_met_reads_is_not_used() -> None:
-    """UF-9 stops at the first failing condition: a noted fact past it is only Met's (GL-11)."""
+    """§8.2 stops at the first failing condition: a noted fact past it is only Met's."""
     read = fact("any_prover", commit=PIN) | {"note": "read"}
     row = fact("row", commit=PIN) | {"note": "read"}
     tree = uf(Coverage("request", 24), batch="together", conditions_shown=False,
@@ -133,17 +133,6 @@ def test_a_fact_only_met_reads_is_not_used() -> None:
         ("parameters", False),
     ]
     assert tree["sources_count"] == 1
-
-
-def test_one_at_a_time_names_the_engine() -> None:
-    """FM-5 counts slots in llama.cpp only: the item names it, and whether a part ran in vLLM."""
-    item = petal("flashprove", "faithful_model")["to_met"][1]["items"][1]  # type: ignore[index]
-    assert (item["need"], item["by"], item["engine"], item["vllm"]) == (
-        "one_at_a_time",
-        "us",
-        "llama.cpp",
-        True,
-    )
 
 
 def test_v10_to_met_counts_and_actors() -> None:

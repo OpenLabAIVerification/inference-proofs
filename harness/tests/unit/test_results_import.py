@@ -60,8 +60,16 @@ def test_later_records_are_added_once_under_the_imported_id(tmp_path: Path) -> N
     (target / "run.json").write_text(json.dumps({"run_id": new}))
     (source / "reverify" / "reverify.json").write_text(json.dumps({"run_id": old}))
     (source / "reverify" / "verify-trace" / "req-0.json").write_text(json.dumps({"run_id": old}))
+    trial = source / "controls-p1" / "trial-0"
+    (trial / "proofs" / "req-0").mkdir(parents=True)
+    (trial / "proofs" / "req-0" / "proof.bin").write_bytes(b"x")
+    (trial / "prove.json").write_text(json.dumps({"run_id": old}))
     added = add_records(source, target)
-    assert [p.name for p in added] == ["reverify"]
+    assert [p.name for p in added] == ["controls-p1", "reverify"]
+    # §6.2: P1's trial record comes in; its proof bytes stay with the job's copy
+    kept = target / "controls-p1" / "trial-0"
+    assert json.loads((kept / "prove.json").read_text())["run_id"] == new
+    assert not (kept / "proofs").exists()
     assert json.loads((target / "reverify/reverify.json").read_text())["run_id"] == new
     assert json.loads((target / "reverify/verify-trace/req-0.json").read_text())["run_id"] == new
     with pytest.raises(IProofsError, match="added once"):

@@ -1,7 +1,7 @@
 {
   "$id": "https://inference-proofs.org/schema/published/1.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Where a run's proofs and verifier files are public (RFC-0018 SE-3c)",
+  "title": "Where a run's proofs and verifier files are public (STANDARD.md §5.1)",
   "$comment": "Each published proof's parts are at <repository>/<path>/proofs/<proof_id>/<part name> at <revision>, each with the sha256 the run's manifest records; each verifier file at <path>/verifier/<name>. not_kept: the proofs whose bytes were not kept.",
   "type": "object",
   "additionalProperties": false,

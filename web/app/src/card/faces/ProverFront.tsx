@@ -1,12 +1,13 @@
-/* The front of a prover's card: its name and standing, the cost of proving one reply against serving it, three figures,
-   the five criteria with their grades, the imprint. */
+/* The front of a prover's card: its name, who publishes it and its standing, the model it ran, the cost of proving one
+   reply against serving it (STANDARD.md §4.2 #5), three figures, the five criteria with their grades, the imprint.
+   Shown, not told (web/DEPTH.md): a passed card prints no chip, its filled field says it. The model names the cost band.
+   The layout is the same whatever the card holds: the publisher's line ends with the place, with what is missing on a
+   card not passed, or with nothing. */
 
-import { cx } from '../../lib/cx';
-import { vars } from '../../lib/vars';
 import { criterion, type Sys } from '../model';
-import type { Place, ProverFrontView } from '../model/prover';
+import type { Place, ProverFrontView, Publisher } from '../model/prover';
 import { proverFront } from '../model/prover';
-import { Chip } from './Chip';
+import type { Standing } from '../model/standing';
 import { Field } from './Field';
 import { Figs } from './Figs';
 import { Foot } from './Foot';
@@ -23,19 +24,45 @@ function Rank({ p, place }: { p: Print; place: Place }) {
   );
 }
 
+/* an organisation's mark in the card's ink (its name when it has none), or a person's GitHub account */
+function Pub({ pub }: { pub: Publisher }) {
+  if (pub.kind === 'person')
+    return (
+      <span className="ipc-pub is-gh">
+        <img className="ipc-pub-gh" src="/publishers/github.svg" alt="GitHub" loading="lazy" />
+        <span className="ipc-pub-h">{pub.handle}</span>
+      </span>
+    );
+  return (
+    <span className="ipc-pub">
+      {pub.mark ? (
+        <img className="ipc-pub-m" src={`/${pub.mark}`} alt={pub.name} loading="lazy" />
+      ) : (
+        <span className="ipc-pub-n ipc-d">{pub.name}</span>
+      )}
+    </span>
+  );
+}
+
+/* a prover not passed: what is missing, in the fullest form each width holds */
+function Missing({ st }: { st: Standing }) {
+  return (
+    <span className="ipc-chip is-hollow">
+      <span className="ipc-det is-long">{st.long}</span>
+      <span className="ipc-det is-mid">{st.mid}</span>
+      <span className="ipc-det is-short">{st.short}</span>
+    </span>
+  );
+}
+
 function Criteria({ p, list }: { p: Print; list: ProverFrontView['criteria'] }) {
   return (
-    <Part p={p} name="criteria" className={cx('ipc-crit is-asks', vars({ '--as': list.askSize }))} k="crit">
-      <span className="ipc-lab ipc-ch">{list.head}</span>
-      {list.rows.map((c) => (
+    <Part p={p} name="criteria" className="ipc-crit is-bare" k="crit">
+      {list.map((c) => (
         <Part key={c.id} p={p} name={criterion(c)} className="ipc-cr">
           <span className="ipc-cn ipc-d">{c.name}</span>
-          <span className="ipc-gr ipc-d">
-            {c.reading ? <span className="ipc-rd">our reading</span> : null}
-            {c.grade}
-          </span>
+          <span className="ipc-gr ipc-d">{c.grade}</span>
           <i className={`ipc-cell ${c.ink}`} />
-          {c.ask ? <span className="ipc-ask">{c.ask}</span> : null}
         </Part>
       ))}
     </Part>
@@ -49,20 +76,15 @@ export function ProverFront({ p, s }: { p: Print; s: Sys }) {
     <>
       <span className="ipc-id">
         <Name p={p} name={f.name} />
-        <Part p={p} name="standing" className="ipc-st" k="st">
-          <Chip passed={st.passed} word={st.word} />
-          <span className="ipc-det ipc-d is-long">{st.long}</span>
-          <span className="ipc-det ipc-d is-mid">{st.mid}</span>
-          <span className="ipc-det ipc-d is-short">{st.short}</span>
-        </Part>
-        <span className="ipc-on">
-          <Part p={p} name="model" className="ipc-onl ipc-d" k="on">
-            {f.on}
+        <span className="ipc-st">
+          {f.publisher ? <Pub pub={f.publisher} /> : null}
+          <Part p={p} name="standing" className="ipc-stc" k="st">
+            {st.passed ? null : <Missing st={st} />}
           </Part>
           {f.place ? <Rank p={p} place={f.place} /> : null}
         </span>
       </span>
-      <Field p={p} part="proving" k="lead" back={false} passed={st.passed} sentence={f.proving} />
+      <Field p={p} part="proving" k="lead" back={false} passed={st.passed} sentence={f.proving} model={f.on} />
       <Figs p={p} row={f.figs} two={false} />
       <Criteria p={p} list={f.criteria} />
       <Foot p={p} right="" date />

@@ -265,8 +265,7 @@
 .learn-main {
   container: learn / inline-size;
 }
-.learn-draw,
-.learn-sides {
+.learn-draw {
   /* the width of the drawing: the reading column's, in whole pixels, 200 to 1240 px */
   --dw-W: clamp(200px, round(down, 100cqw, 1px), 1240px);
   --dw-k1: 0.095;
@@ -415,8 +414,7 @@
   );
 }
 @container learn (width < 420px) {
-  .learn-draw,
-  .learn-sides {
+  .learn-draw {
     --dw-s: 1;
     --dw-k1: 0.078;
     --dw-k2: 0.117;
@@ -424,8 +422,7 @@
   }
 }
 @media (max-width: 760px) {
-  .learn-draw,
-  .learn-sides {
+  .learn-draw {
     --dw-Lo: var(--lwo-ph);
     --dw-Lp: var(--lwp-ph);
     --dw-Lr: var(--lwr-ph);
@@ -472,8 +469,7 @@
   );
 }
 @media (max-width: 1099px), (max-height: 649px) {
-  .learn-draw,
-  .learn-sides {
+  .learn-draw {
     --dw-bh: max(
       64px,
       round(

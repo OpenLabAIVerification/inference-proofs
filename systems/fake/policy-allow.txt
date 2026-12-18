@@ -1,6 +1,0 @@
-# RFC-0013 POL-3: lines of adapter source that name a forbidden flag, with their guard.
-# Format: <file name><TAB><line content, stripped>. Reviewers check the guard.
-# The list itself; the guard is `if weakening and not job["control"]` in prove().
-entrypoint	FORBIDDEN_FLAGS = ["--unsound-skip-"]
-# The binding report reads the flags prove() already refused outside a control job.
-entrypoint	unbound = "--unsound-skip-tag" in flags

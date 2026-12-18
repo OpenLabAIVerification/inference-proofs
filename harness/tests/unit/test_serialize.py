@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from iproofs.serialize import check_format, dumps, write_json, write_jsonl
+from iproofs.serialize import dumps, write_json, write_jsonl
 
 
 def test_dumps_sorted_indented_lf() -> None:
@@ -33,7 +33,7 @@ def test_write_json_returns_digest_of_bytes(tmp_path: Path) -> None:
     p = tmp_path / "run.json"
     digest = write_json(p, {"schema": "run/1"})
     assert digest == "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()
-    assert check_format(p)
+    assert p.read_bytes() == dumps({"schema": "run/1"})
 
 
 def test_atomic_write_leaves_no_partial(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -54,13 +54,3 @@ def test_write_jsonl_compact_sorted(tmp_path: Path) -> None:
     p = tmp_path / "prompts.jsonl"
     write_jsonl(p, [{"b": 2, "a": [1, 2]}, {"id": "é"}])
     assert p.read_bytes() == '{"a":[1,2],"b":2}\n{"id":"é"}\n'.encode()
-
-
-@pytest.mark.parametrize(
-    "content",
-    [b'{"a":1}\n', b'{\n  "a": 1\n}', b'{\n  "a": 1\n}\r\n', b"[1]\n", b"not json"],
-)
-def test_check_format_rejects_non_canonical(tmp_path: Path, content: bytes) -> None:
-    p = tmp_path / "x.json"
-    p.write_bytes(content)
-    assert not check_format(p)

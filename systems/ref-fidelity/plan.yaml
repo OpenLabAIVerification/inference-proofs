@@ -1,0 +1,7 @@
+# The plan of the ref-fidelity fidelity reference (STANDARD.md §10, §7): `iproofs fidelity run` drives
+# it, and each of its calls takes the rung job's call_limit_s (reference/<release>-plan.yaml),
+# checked there against the slowest stored fidelity call of the rung (§10.2). No call here.
+schema: "plan/1"
+system: "ref-fidelity"
+kind: "reference"
+time_limits_s: {}

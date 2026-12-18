@@ -1,11 +1,11 @@
-# Level 1 (RFC-0018): the frozen definition of the first ladder. Every constant a rule of
-# RFC-0018 names is here. While `frozen` is null this is a draft: probes and development runs
-# may use it; a counted run names the frozen file by digest and `release freeze` refuses any
-# other. Values marked "to pin" are filled before freezing (`iproofs level check --frozen`).
+# Level 1: the machine copy of the constants of STANDARD.md §3 to §9. A record stores the digests
+# of the constants it used and counts while they equal this file's (§3.1); this file's own sha256
+# is recorded, never compared. A record made before that rule names only the file's sha256: the
+# file it names is kept in levels/archive/ under that digest. `iproofs level check` prints the
+# file's digest and each rung's constant digests.
 schema: "level/1"
 id: "L1"
 name: "Level 1"
-frozen: "2026-11-11"
 request:
   prompt_tokens: 512
   output_tokens: 512
@@ -19,15 +19,10 @@ prompts:
     name: "drand quicknet"
     chain_hash: "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
     relays: ["https://api.drand.sh", "https://drand.cloudflare.com"]
-    round: null  # PR-2: the first round after the commit that freezes this file; `iproofs level beacon` computes it
+    round: 33867489  # §3.2: the first quicknet round after the commit that fixed the constants (2026-11-11); levels/L1-beacon.json holds its randomness
 sessions:
   slots: 3
   attempts_per_slot: 5
-  cap_usd: 40
-steady:
-  group_gap_s: 1.0
-  min_later_groups: 3
-  tolerance: 0.05
 baseline:
   ladder: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
   plateau: 0.05
@@ -36,8 +31,9 @@ baseline:
   prompts: 4096
 order:
   margin: 0.10
+one_time_share: 0.05  # §4.2 #8: the share of the total the one-time work stops mattering at
+release: "v1.0"  # the release runs under this level belong to; reference/<release>.yaml holds their profiles (§4.6)
 fidelity:
-  score: "matched_prefix"
   test: "paired-sign-flip"
   alpha: 0.05
   exact_up_to: 20
@@ -46,8 +42,7 @@ fidelity:
 kl:
   texts: 64
   tokens: 512
-price: {reference: "reference/v1.0.yaml", cost: "h200"}
-# Rungs, largest model first (RFC-0018 OR-6). A rung's workloads name the systems run on it.
+# Rungs, largest model first (§3.1). A rung's workloads name the systems run on it.
 rungs:
   - id: "llama-4-maverick"
     model: "Llama 4 Maverick 17B-128E Instruct"
@@ -55,11 +50,10 @@ rungs:
     parameters_total: 400000000000
     parameters_active: 17000000000
     requests_per_session: 120
-    cap_usd: 120  # h200x2 at 10 USD per hour; P5 measures the reply generation time
     workloads: {flashprove: "l1-maverick-p512-o512"}
     serving: "llama-4-maverick-17b-128e-instruct-fp8"
     reference:
-      # FI-1: the publisher's 16-bit release (the serving record is FP8). Meta's repository is
+      # §7.1: the publisher's 16-bit release (the serving record is FP8). Meta's repository is
       # gated; unsloth's copy at this revision is the one the Maverick workloads already pin for
       # their tokenizer. Files and digest to pin with `iproofs serving pin`.
       source: {hub: "huggingface", repo: "unsloth/Llama-4-Maverick-17B-128E-Instruct", revision: "86c5ecb6f2fbddf604c60120125fb202e09f2556"}
@@ -85,7 +79,7 @@ rungs:
     workloads: {sash: "l1-l31-8b-p512-o512"}
     serving: "llama-3.1-8b-instruct-bf16"
     reference:
-      # FI-1: the serving record is the publisher's BF16 release; the reference uses its files.
+      # §7.1: the serving record is the publisher's BF16 release; the reference uses its files.
       serving_files: true
       dtype: "bf16"
     controls:
@@ -103,13 +97,15 @@ rungs:
   - id: "gpt-2"
     model: "GPT-2"
     publisher: "OpenAI"
-    parameters_total: 137022720
-    parameters_active: 137022720
+    # §3.1: the 137,022,720 safetensors elements less the 12 h.N.attn.bias causal-mask buffers
+    # (1×1×1,024×1,024 each), which are not parameters
+    parameters_total: 124439808
+    parameters_active: 124439808
     requests_per_session: 5
-    workloads: {deepprove: "l1-gpt2-p512-o512"}
+    workloads: {deepprove: "l1-gpt2-p512-o512", zkvm-inference: "l1-gpt2-p512-o512"}
     serving: "gpt2-fp32"
     reference:
-      # FI-1: the serving record is OpenAI's release in its own dtype, F32; the reference keeps it.
+      # §7.1: the serving record is OpenAI's release in its own dtype, F32; the reference keeps it.
       serving_files: true
       dtype: "f32"
     controls:
@@ -124,25 +120,13 @@ rungs:
         recipe: "other_model"
         model: "DistilGPT2"
         source: {hub: "huggingface", repo: "distilbert/distilgpt2", revision: "2290a62682d06624634c1f46a6ad5be0f47f38aa"}  # vocabulary 50,257 as GPT-2
-# Per system: what OR-2 reads, and the MODEL check's weight change (CH-2). Security words are
-# the publisher's, from its claim card at the pin; `stated` is true when the publisher states a
-# numeric level for the system's proofs at the pin, for any verifier it ships.
+# Per system: the MODEL check's weight change (§6.2).
 systems:
   flashprove:
-    security:
-      stated: true
-      words: "For the Lean verifier: a false claim is accepted with probability at most about q/2^124 + 2^-101 after q hash queries. Not claimed for cp_verify, which this row runs: \"The C++ programs' printed bits are their own accounting, not a theorem\"."
-      source: "systems/flashprove/claim.yaml#security.level"
     model_change: "one Q4_K block scale of one dense attention tensor of block 0, raised by one step, in the committed GGUF file"
   sash:
-    security:
-      stated: true
-      words: "100 conjectured bits for each segment proof, by stwo's conjectured-soundness accounting (blowup 2, 100 FRI queries, no grinding). A level for the whole grid of segments is not stated."
-      source: "systems/sash/claim.yaml#security.level"
     model_change: "the smallest change to one BF16 weight of a block-0 projection other than q_proj (q_proj is rescaled before quantization) that moves its int8 code and not its channel's scale, from systems/sash/weight_change.py"
   deepprove:
-    security:
-      stated: false
-      words: "No soundness level is stated in the repository's README or its book (docs/src) at the pinned commit. The book names Basefold and the Fiat-Shamir transform; the programs at the pin commit with HyperKZG over BN254 (zkml immediate.rs); neither states a level."
-      source: "https://github.com/Lagrange-Labs/deep-prove/blob/9d1a53e2ef49ffa2c902b8689cd3c58057a4e662/docs/src/commitments.md"
     model_change: "one quantized weight of a block-0 dense layer changed by one step in DeepProve's own quantized representation (systems/deepprove; perturb not built yet)"
+  zkvm-inference:
+    model_change: "one F32 weight of h.0.attn.c_attn.weight, row 0 of block 0's integer attention matrix, moved toward zero by the fewest F32 steps that change its int8 code by one and not its row's scale, checked by upstream's converter: exactly one int8 of the committed integer weights file differs (systems/zkvm-inference/entrypoint, perturb)"

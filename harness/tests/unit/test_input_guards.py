@@ -1,9 +1,7 @@
-"""Inputs the harness must refuse or read right: NaN log-probabilities, a KL base with no scored
-token, inverted generation marks, an empty provider, shards that do not tile the prompts, GGUF
-headers, Lean's zero-axiom line, `--repetitions` and the release a run's prover CPUs come from."""
+"""Inputs the harness must refuse or read right: inverted generation marks, an empty provider,
+GGUF headers, Lean's zero-axiom line, `--repetitions` and the release a run's prover CPUs come
+from."""
 
-import json
-import math
 import struct
 from pathlib import Path
 
@@ -11,44 +9,15 @@ import pytest
 
 from iproofs import cli, derive
 from iproofs.board import _baseline_ok
-from iproofs.commands.teacher_forced import _pass_of
-from iproofs.derive import MARKS_OUT_OF_ORDER, generation_seconds, provider_spread
+from iproofs.derive import MARKS_OUT_OF_ORDER, generation_seconds
 from iproofs.errors import IProofsError
-from iproofs.fidelity import KL_BASE_MAGIC, _log_softmax_f16, read_kl_base
 from iproofs.gguf import read_header
 from iproofs.proof_build import axioms_of
-from iproofs.quantity import Scope
-from iproofs.release import RunView
+from iproofs.runview import RunView
 from iproofs.schema import SchemaRegistry
-from iproofs.teacher_forced import position_kl
 
 ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = SchemaRegistry.from_tree(ROOT / "schema")
-
-
-# ---------------------------------------------------------------- fidelity and teacher-forced KL
-
-
-def test_a_nan_after_the_first_value_is_refused() -> None:
-    blob = struct.pack("<3e", 0.0, math.nan, -1.0)
-    with pytest.raises(ValueError, match="NaN"):
-        _log_softmax_f16(blob, 3)
-
-
-def test_a_kl_base_with_no_scored_token_is_refused(tmp_path: Path) -> None:
-    path = tmp_path / "base.kld"
-    path.write_bytes(KL_BASE_MAGIC + struct.pack("<Iii", 2, 4, 1) + struct.pack("<2i", 1, 2))
-    with pytest.raises(ValueError, match="n_ctx 2"):
-        read_kl_base(path)
-
-
-def test_position_kl_refuses_nan_and_positive_infinity() -> None:
-    with pytest.raises(ValueError, match="log-probability"):
-        position_kl([1, 2], [math.log(0.5), math.nan], [1, 2], [math.log(0.5), math.log(0.5)])
-    with pytest.raises(ValueError, match="log-probability"):
-        position_kl([1], [math.log(0.5)], [1], [math.inf])
-    kl, rest = position_kl([1], [math.log(0.5)], [1], [math.log(0.5)])
-    assert (kl, rest) == (0.0, 0.5)
 
 
 # ---------------------------------------------------------------- derived figures
@@ -69,42 +38,6 @@ def test_generation_marks_out_of_order_give_no_seconds() -> None:
         2.0,
         None,
     )
-
-
-def rate(value: float) -> tuple[str, dict[str, object]]:
-    q = {"value": value, "unit": "req/s", "scope": "prove_steady", "grade": "measured",
-         "tier": "reported", "source": {"kind": "harness", "ref": "run.json#/x"},
-         "null_reason": None}  # fmt: skip
-    return "run.json#/metrics/rate", q
-
-
-def test_provider_spread_leaves_out_a_provider_with_no_input() -> None:
-    out = provider_spread({"a": [rate(2.0)], "b": [rate(1.0), rate(1.0)], "c": []},
-                          Scope.PROVE_STEADY, "0")  # fmt: skip
-    assert out["value"] == 2.0
-    alone = provider_spread({"a": [rate(2.0)], "c": []}, Scope.PROVE_STEADY, "0")
-    assert (alone["value"], alone["null_reason"]) == (None, "not_applicable")
-
-
-# ---------------------------------------------------------------- teacher-forced shards
-
-
-def test_shards_past_the_last_prompt_are_not_a_pass(tmp_path: Path) -> None:
-    def shard(name: str, lo: int, count: int) -> tuple[str, dict[str, object]]:
-        return name, {"name": name, "ids": ["q8"], "offset": lo, "prompts": count,
-                      "level": {"digest": "L"}, "prompts_digest": "P",
-                      "reference": {"digest": "R"}}  # fmt: skip
-
-    (tf := tmp_path / "tf").mkdir()
-    (tf / "top").mkdir()
-    runs = [shard("run-0", 0, 2), shard("run-2", 2, 2), shard("run-9", 9, 1)]
-    found, read = _pass_of("q8", tf, runs, "ref", 4, "L", "P", "R")
-    assert (found.tops, read) == (None, ())
-    assert "not run on every prompt" in str(found.cause)
-    for lo, tops in ((0, [[1], [2]]), (2, [[3], [4]])):
-        (tf / "top" / f"q8@{lo}.jsonl").write_text("".join(json.dumps(t) + "\n" for t in tops))
-    found, read = _pass_of("q8", tf, runs[:2], "ref", 4, "L", "P", "R")
-    assert found.tops == ((1,), (2,), (3,), (4,))
 
 
 # ---------------------------------------------------------------- GGUF headers
@@ -186,5 +119,18 @@ def test_a_control_or_other_weights_serving_run_is_no_baseline() -> None:
     model = dict(published.manifest["serving_model"])  # type: ignore[call-overload]
     other = {**published.manifest, "serving_model": {**model, "digest": "sha256:" + "0" * 64}}
     assert not _baseline_ok(ROOT, RunView(path, published.run, other, None), serving)
-    dirty = {**published.manifest, "harness": {"git_dirty": True}}
-    assert not _baseline_ok(ROOT, RunView(path, published.run, dirty, None), serving)
+
+
+def test_a_ladder_served_at_another_dtype_than_the_release_is_no_baseline() -> None:
+    """§4.5: GPT-2's release is FP32. The 2026-12-04 ladder set no --dtype and its engine
+    resolved bfloat16; the 2026-12-09 ladder served float32. A run that records no resolved
+    dtype (the 8B's, made before the adapter stored it) is not refused for it."""
+    from iproofs.baseline import served_dtype  # noqa: PLC0415
+
+    runs = {p.name[:10]: RunView.read(p) for p in (ROOT / "preview/ref-serve").glob("*-gpt2-*")}
+    assert {d: served_dtype(r.path) for d, r in runs.items()} == {
+        "2026-12-04": "bfloat16", "2026-12-09": "float32"}  # fmt: skip
+    assert not _baseline_ok(ROOT, runs["2026-12-04"], "gpt2-fp32")
+    assert _baseline_ok(ROOT, runs["2026-12-09"], "gpt2-fp32")
+    path = next((ROOT / "results/v1.0/ref-serve").glob("*-l31-8b-*"))
+    assert served_dtype(path) is None

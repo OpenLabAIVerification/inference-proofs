@@ -1,17 +1,7 @@
 /* data/view.json: the view the site's pages are drawn from, whole (iproofs.site.view). The schema names what the cards
    read of it; what it does not name is dropped when the file is read. */
 import { z } from 'zod/mini';
-import {
-  viewFigure,
-  viewGlyph,
-  viewKl,
-  viewPin,
-  viewRow,
-  viewRowFidelity,
-  viewRung,
-  viewSystem,
-  viewTop,
-} from './prover';
+import { viewFigure, viewGlyph, viewPin, viewRow, viewRowFidelity, viewRung, viewSystem, viewTop } from './prover';
 
 export const View = z.object({
   repository: z.string(),
@@ -42,16 +32,8 @@ export const View = z.object({
               }),
             ),
           ),
-          /* Rules: the KL figure of the fidelity rule, or why it is not measured */
-          fidelity: z.optional(
-            z.nullable(
-              z.object({
-                kl: z.optional(z.nullable(z.union([z.number(), z.object({ v: z.nullable(z.number()), ...viewKl })]))),
-                kl_note: z.optional(z.nullable(z.string())),
-                ...viewRowFidelity,
-              }),
-            ),
-          ),
+          /* the row's FIDELITY test against the bar, on top-token agreement */
+          fidelity: z.optional(z.nullable(z.object(viewRowFidelity))),
           /* a prover's page (data/prover.ts) */
           ...viewRow,
         }),
@@ -60,10 +42,21 @@ export const View = z.object({
       ...viewRung,
     }),
   ),
-  /* the card: the line on a changed pin */
+  /* the card: the line on a changed pin, and who publishes the system (an organisation's name and mark, a person's
+     GitHub account) */
   systems: z.record(
     z.string(),
     z.object({
+      publisher: z.optional(
+        z.nullable(
+          z.object({
+            name: z.string(),
+            kind: z.enum(['organisation', 'person']),
+            handle: z.optional(z.nullable(z.string())),
+            mark: z.optional(z.nullable(z.string())),
+          }),
+        ),
+      ),
       pin: z.optional(
         z.nullable(
           z.object({

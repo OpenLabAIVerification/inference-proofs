@@ -46,7 +46,7 @@ testpaths = ["harness/tests", "systems"]
 pythonpath = ["harness/tests"]
 addopts = "-ra --strict-markers -p quarantine_plugin"
 markers = [
-  "quarantine(issue): a test that fails intermittently, run but not blocking; needs an issue number (docs/spec/07)",
+  "quarantine(issue): a test that fails intermittently, run but not blocking; needs an issue number (CONTRIBUTING.md)",
 ]
 
 [tool.ruff]
@@ -63,7 +63,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PL", "PT"]
 ignore = ["PLR2004"]
 
 [tool.ruff.lint.pylint]
-# RFC signatures pass several keyword-only fields (RFC-0010 IProofsError, Failure).
+# Record constructors pass several keyword-only fields (IProofsError, Failure).
 max-args = 8
 
 [tool.mypy]

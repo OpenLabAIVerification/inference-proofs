@@ -209,7 +209,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "results/<release>/<system>/_trials/<trial id>/trial.json: verify calls on stored proofs that no counted session or control suite makes, such as a publisher's second verifier, a null twin or a probe at every reply position. It gates nothing: no check, petal, position or order reads it (RFC-0008, amended 2026-11-15).",
+  "description": "results/<release>/<system>/_trials/<trial id>/trial.json: verify calls on stored proofs that no counted session or control suite makes, such as a publisher's second verifier, a null twin or a probe at every reply position. It gates nothing: no check, petal, position or order reads it (STANDARD.md §4.8).",
   "properties": {
     "calls": {
       "items": {

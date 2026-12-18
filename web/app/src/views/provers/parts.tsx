@@ -82,7 +82,7 @@ export function Top({
   /* Plot leads to the axes shown, else to the axes last drawn, else to the first */
   const { board: B } = rootApi.useLoaderData();
   const last = useFrame((s) => s.axes);
-  const axes = at.k === 'axes' ? at.address : (last ?? axesCanon({ x: 'size', y: 'proving' }));
+  const axes = at.k === 'axes' ? at.address : (last ?? axesCanon({ x: 'size', y: 'total' }));
   const [s0, s1] = B.systems;
   const sideTo = s0 && s1 ? sideHref(s0.id, s1.id, false) : '/side';
   /* Compare's two views switch here; the ladder is Provers alone */

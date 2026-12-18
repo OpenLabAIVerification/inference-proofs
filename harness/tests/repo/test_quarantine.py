@@ -1,5 +1,5 @@
-"""Repository policy (RFC-0013 §G1): quarantined tests carry an issue, are at most 30 days old,
-and nothing retries a failing test (docs/spec/07 §Flaky-test policy)."""
+"""Repository policy (CONTRIBUTING.md flaky-test policy): quarantined tests carry an issue, are
+at most 30 days old, and nothing retries a failing test."""
 
 import os
 import re

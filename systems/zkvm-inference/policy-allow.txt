@@ -1,6 +1,6 @@
-# RFC-0013 POL-3: lines of adapter source that name a forbidden flag, with their guard.
+# POL-3 (STANDARD.md §13): lines of adapter source that name a forbidden flag, with their guard.
 # Format: <file name><TAB><line content, stripped>. Reviewers check the guard.
 # The list itself; the guard is `if weakening:` in run(), which refuses any argument with one of
-# these prefixes before an upstream process starts. No control flag is used (main() refuses
-# control_flags), so a control job gets no exception.
+# these prefixes before an upstream process starts. No job passes a flag, so a control job gets no
+# exception.
 entrypoint	FORBIDDEN_FLAGS = ["--any-program", "--unchecked"]

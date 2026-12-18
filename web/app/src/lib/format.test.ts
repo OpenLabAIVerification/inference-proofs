@@ -60,10 +60,6 @@ describe('fmt, the units a card prints', () => {
     expect(fmt.s(17.826308880980555)).toBe('17.83 s');
     expect(fmt.s(987.8363556586668)).toBe('987.8 s');
   });
-  it('gpuh', () => {
-    expect(fmt.gpuh(1780.0325803516666)).toBe('0.4945 GPU-h');
-    expect(fmt.gpuh(0)).toBe('0 GPU-h');
-  });
   it('gpus', () => {
     expect(fmt.gpus(7.837126473291675)).toBe('7.837 GPU-s');
     expect(fmt.gpus(0)).toBe('0 GPU-s');

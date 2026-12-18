@@ -21,8 +21,8 @@ const ip: IP = parse('ip', readFileSync(path.join(dir, 'ip.json'), 'utf8'));
 function crowded(n: number): IP {
   const r0 = ip.rungs[0];
   const s0 = r0?.systems[0];
-  const { proving_x: px, verify_s: vs, proof_bytes: pb } = s0 ?? {};
-  if (!r0 || !s0 || !px || !vs || !pb) throw new Error('the board has no prover with figures to copy');
+  const { total_x: tx, proving_x: px, proof_bytes: pb } = s0 ?? {};
+  if (!r0 || !s0 || !tx || !px || !pb) throw new Error('the board has no prover with figures to copy');
 
   const systems = Array.from({ length: n }, (_, i) => ({
     ...s0,
@@ -30,8 +30,10 @@ function crowded(n: number): IP {
     name: `Prover ${i}`,
     position: i + 1,
     passed: i % 3 !== 0,
-    proving_x: { ...px, v: 10 * 1.18 ** i + (i % 4 === 0 ? 0 : 0.2 * i) },
-    verify_s: { ...vs, v: 2 + ((i * 7) % 11) },
+    /* the ranked measure, rising with the position */
+    total_x: { ...tx, v: 10 * 1.18 ** i + (i % 4 === 0 ? 0 : 0.2 * i) },
+    proving_x: { ...px, v: 5 * 1.15 ** i },
+    verify_s: { ...px, unit: 's/request', v: 2 + ((i * 7) % 11) },
     proof_bytes: { ...pb, v: 1e6 * (1 + ((i * 5) % 9)) },
   }));
   return { ...ip, rungs: [{ ...r0, systems }, ...ip.rungs.slice(1)] };
@@ -45,8 +47,9 @@ for (const [name, b] of [
   ['twenty provers', crowded(20)],
 ] as const)
   for (const [x, y] of [
+    ['size', 'total'],
+    ['verify', 'total'],
     ['size', 'proving'],
-    ['verify', 'proving'],
     ['proof', 'verify'],
   ] as const)
     for (const [plane, innerHeight] of [

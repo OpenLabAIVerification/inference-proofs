@@ -1,0 +1,8 @@
+# The plan of the ref-fidelity-cpu fidelity reference (STANDARD.md §10, §7): `iproofs top-token`
+# and `iproofs fidelity run` drive it, and each of their calls takes the rung job's call_limit_s
+# (reference/<release>-plan.yaml), checked there against the slowest stored call of the rung
+# (§10.2). No call here.
+schema: "plan/1"
+system: "ref-fidelity-cpu"
+kind: "reference"
+time_limits_s: {}

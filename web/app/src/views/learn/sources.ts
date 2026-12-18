@@ -34,19 +34,19 @@ export function sources(
   const s = c.s;
   const gpus = (o: Parameters<typeof val>[0]): string => fmt.gpus(val(o) ?? 0);
   const passage = (k: keyof LearnWords['passages']): string => D.passages[k];
-  const why = causeOf(c.sv.gpu_s, c.sv.cause);
+  const why = causeOf(c.sv.seconds, c.sv.cause);
   const rows: Source[] =
     side === 'back'
       ? [
           {
-            part: 'total',
-            label: 'Generating and proving',
+            part: 'proving',
+            label: 'Proving',
             r: textOf(
-              has(s.generation_gpu_s) && has(s.proving_gpu_s) && has(c.sv.gpu_s)
-                ? `${gpus(s.generation_gpu_s)} generation + ${gpus(s.proving_gpu_s)} proving ÷ ${gpus(c.sv.gpu_s)} serving`
-                : 'Generation + proving time ÷ serving time',
+              has(s.proving_s) && has(c.sv.seconds)
+                ? `${gpus(s.proving_s)} proving ÷ ${gpus(c.sv.seconds)} serving`
+                : 'Proving cost ÷ serving cost',
             ),
-            step: 'writing',
+            step: 'proving',
           },
           {
             part: 'replies-per-proof',
@@ -64,16 +64,24 @@ export function sources(
           { part: 'standing', label: s.standing, r: words(passage('passed'), [2]), step: 'standing' },
         ]
       : [
-          { part: 'standing', label: s.standing, r: textOf(cap(cardStanding(w, s).detail)), step: 'standing' },
           {
-            part: 'proving',
-            label: 'Proving one reply',
+            part: 'standing',
+            label: s.standing,
+            /* a passed card prints no word for it: its filled field says it */
             r: textOf(
-              has(s.proving_gpu_s) && has(c.sv.gpu_s)
-                ? `${gpus(s.proving_gpu_s)} proving ÷ ${gpus(c.sv.gpu_s)} serving`
-                : 'Proving time ÷ serving time',
+              s.passed ? `Shown by the filled field: ${cardStanding(w, s).detail}` : cap(cardStanding(w, s).detail),
             ),
-            step: 'proving',
+            step: 'standing',
+          },
+          {
+            part: 'total',
+            label: 'Generating and proving',
+            r: textOf(
+              has(s.generation_s) && has(s.proving_s) && has(c.sv.seconds)
+                ? `${gpus(s.generation_s)} generation + ${gpus(s.proving_s)} proving ÷ ${gpus(c.sv.seconds)} serving`
+                : 'Generation + proving cost ÷ serving cost',
+            ),
+            step: 'writing',
           },
           {
             part: 'proof-size',
@@ -95,16 +103,16 @@ export function sources(
           },
           {
             part: 'criteria',
-            label: `${s.criteria.length} criteria`,
+            label: 'Criteria',
             r: textOf('Five security and fidelity properties graded from published docs and tests.'),
             step: 'criteria',
           },
           {
             part: 'model',
-            label: `On ${c.model}`,
+            label: c.model,
             r: textOf(
-              has(c.sv.gpu_s)
-                ? `Serving one reply takes ${gpus(c.sv.gpu_s)}`
+              has(c.sv.seconds)
+                ? `Serving one reply costs ${gpus(c.sv.seconds)}`
                 : `Serving one reply: not measured${why ? `, ${why}` : ''}`,
             ),
             step: 'models',
@@ -131,7 +139,7 @@ export function slot(w: World, c: Ctx, part: string): Slot | null {
     return { label, v: { k: 'fig', num: f.num, unit: f.unit } };
   };
   const of = (x: number | null, f: (n: number) => string): string | null => (x == null ? null : f(x));
-  if (part === 'one-time') return fig('One-time work', of(cval(s.once.gpu_s), fmt.gpuh));
+  if (part === 'one-time') return fig('One-time work', of(cval(s.once.seconds), fmt.gpus));
   if (part === 'proof-size') return fig('Proof size', of(cval(s.proof_bytes), fmt.mb));
   if (part === 'verify-time') return fig('Verify time', of(cval(s.verify_s), fmt.s));
   if (part === 'fidelity') return fig('Token match', of(s.fidelity.percent, fmt.pct));

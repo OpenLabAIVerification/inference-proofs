@@ -1,5 +1,5 @@
-"""Development install of an adapter into a container started from its engine image (RFC-0014
-§Development install, generic form; first written for branch ref-serve-gguf, commit d842275).
+"""Development install of an adapter into a container started from its engine image
+(STANDARD.md §11.1, generic form; first written for branch ref-serve-gguf, commit d842275).
 
 When an adapter's own image is not yet pullable by a hosted provider, a development job starts
 from the public engine image the adapter's Dockerfile is built `FROM` and installs the adapter
@@ -10,7 +10,7 @@ the inputs of its `inputs.lock`, each checked by its sha256. A system's `dev_ins
 Nothing here is a pinned adapter image: a run from it records the image as `local/<engine image>`
 (digest_kind config, `iproofs run --hosted --image <engine image>`), the adapter commit as the
 checkout's, and in `image_inputs` the engine image and the adapter files at that commit. It is
-never eligible for a release (RFC-0014 §Eligibility).
+never eligible for a release (STANDARD.md §13).
 """
 
 import hashlib
@@ -26,10 +26,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 OPT = Path("/opt")  # the tests install under a temporary directory instead
-BLOB = "https://github.com/ai-verification-observatory/inference-proofs/blob"
+BLOB = "https://github.com/OpenLabAIVerification/inference-proofs/blob"
 ADAPTER_UID = "10001"
-ENV_PREFIXES = ("VLLM_", "NCCL_", "CUDA_", "TORCH_")  # RFC-0015 SRV-3
-BINDING_ENV = ("CUDA_VISIBLE_DEVICES", "CUDA_DEVICE_ORDER")  # set by the harness (RFC-0006)
+ENV_PREFIXES = ("VLLM_", "NCCL_", "CUDA_", "TORCH_")  # SRV-3
+BINDING_ENV = ("CUDA_VISIBLE_DEVICES", "CUDA_DEVICE_ORDER")  # set by the harness (§4.6)
 Get = Callable[[str, Mapping[str, str]], bytes]
 
 
@@ -76,7 +76,7 @@ def inside(root: Path, rel: str) -> Path:
 
 
 def locked(text: str) -> list[tuple[str, str, str]]:
-    """(name, url, sha256 hex) of every input of inputs.lock (RFC-0014 B2)."""
+    """(name, url, sha256 hex) of every input of inputs.lock (B2)."""
     rows = []
     for line in text.splitlines():
         if line.strip() and not line.startswith("#"):
@@ -118,7 +118,7 @@ def by_digest(data: bytes, digest: str, what: str) -> bytes:
 def image_env(image: str, get: Get = http_get, arch: str = "amd64") -> list[str]:
     """The image's own ENV, read from its config by digest through Docker Hub's anonymous
     registry API (`docker.io/<repo>@sha256:<digest>`): the reference the engine environment is
-    checked against (RFC-0015 SRV-3). Each manifest and the config are checked against the
+    checked against (SRV-3). Each manifest and the config are checked against the
     digest that names them."""
     ref, digest = image.split("@", 1)
     repo = ref.removeprefix("docker.io/")
@@ -198,7 +198,7 @@ def install(
         fail(f"the job's image {image} is not the Dockerfile's FROM {dockerfile_from(dockerfile)}")
     image_vars = image_env(image, get) if env is None else list(env)
     if bad := env_problems(os.environ, image_vars):
-        fail(f"engine environment not set by the image's ENV: {bad} (RFC-0015 SRV-3)")
+        fail(f"engine environment not set by the image's ENV: {bad} (SRV-3)")
     commit = git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--", f"systems/{system}"))
     lock = (here / "inputs.lock").read_text()

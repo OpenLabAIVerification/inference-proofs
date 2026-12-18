@@ -55,29 +55,37 @@ RESOLVED = (HERE / "fixtures/resolved-default.txt").read_text().strip()
 
 class Replay:
     """The engine's server, replaced by outputs captured from the engine: the same prompt gives
-    the same ids. It logs the lines the adapter reads (resolved configuration, KV capacity)."""
+    the same ids. It logs the lines the adapter reads (resolved configuration, KV capacity):
+    the resolved dtype is its --dtype unless `resolved_dtype` names another, and each start
+    takes the next of `capacities` (KV capacity in requests), the last one kept."""
 
     calls: ClassVar[list[tuple[int, int]]] = []
     started: ClassVar[list[list[str]]] = []
+    stops: ClassVar[list[list[str]]] = []
+    capacities: ClassVar[list[float]] = [9.0]
+    resolved_dtype: ClassVar[str | None] = None
     kv_tokens = 1_000_000
     short_by = 0
-    resolved = RESOLVED
 
     def __init__(self, model: str, args: list[str]) -> None:
         self.model, self.args = model, args
         self.argv = ["vllm", "serve", model, "--host", "127.0.0.1", "--port", "8000", *args]
         Replay.started.append(self.argv)
+        self.requests = Replay.capacities[0]
+        if len(Replay.capacities) > 1:
+            Replay.capacities.pop(0)
         captured = json.loads((CAPTURE / "out.json").read_text())["proofs"]
         prompts = (CAPTURE / "prompts.jsonl").read_text().splitlines()
         self.known = {p: c["claimed_output"] for p, c in zip(prompts, captured, strict=True)}
         self.stopped = False
 
     def resolved_config(self) -> str:
-        return self.resolved
+        dtype = self.resolved_dtype or self.args[self.args.index("--dtype") + 1]
+        return RESOLVED.replace("dtype=torch.bfloat16", f"dtype=torch.{dtype}")
 
     def kv_capacity(self) -> tuple[int, str]:
         line = (f"GPU KV cache size: {self.kv_tokens:,} tokens, Maximum concurrency for 1,025 "
-                "tokens per request: 9.00x")  # fmt: skip
+                f"tokens per request: {self.requests:.2f}x")  # fmt: skip
         return self.kv_tokens, line
 
     def generate(self, prompts: list[list[int]], max_tokens: int) -> list[list[int]]:
@@ -87,6 +95,7 @@ class Replay:
 
     def stop(self) -> None:
         self.stopped = True
+        Replay.stops.append(self.argv)
 
 
 def job(io: Path, workload: str, size: int, batches: int, output_tokens: int,
@@ -142,11 +151,11 @@ def test_out_json_fixture(adapter: ModuleType) -> None:
 def test_captured_out_json_is_valid() -> None:
     captured = json.loads((CAPTURE / "out.json").read_text())
     assert REGISTRY.errors("adapter-out/1", captured) == []
-    assert len(captured["proofs"][0]["claimed_output"]) == 64  # SRV-2: max_tokens = output_tokens
+    assert len(captured["proofs"][0]["claimed_output"]) == 64  # §4.5: max_tokens = output_tokens
 
 
 def test_batches_released_per_request(adapter: ModuleType) -> None:
-    """SRV-1 and REF-1: batches of batch_size, one release per request, in request order."""
+    """§4.5: batches of batch_size, one release per request, in request order."""
     adapter.make_serve_engine = Replay
     Replay.calls = []
     io = Path(adapter.host("/io"))
@@ -163,7 +172,7 @@ def test_batches_released_per_request(adapter: ModuleType) -> None:
 
 
 def test_lengthened_session_serves_every_batch(adapter: ModuleType) -> None:
-    """TC-SRV-LENGTHEN-REPLAY in the adapter (SRV-1): a matched job whose `batches` (the run's
+    """TC-SRV-LENGTHEN-REPLAY in the adapter (§4.5): a matched job whose `batches` (the run's
     `batches_per_session_run`, 7) exceeds the workload's `batches_per_session` (5) serves all 7
     batches of 2 from the prompt file, in file order."""
     adapter.make_serve_engine = Replay
@@ -326,7 +335,7 @@ def test_gpu_count_mismatch(adapter: ModuleType) -> None:
 
 def test_kv_capacity(adapter: ModuleType) -> None:
     """A KV cache of 20,000 tokens for b24 (24 x 1,025 = 24,600) is `resource` with the engine's
-    line as evidence; at high load it is a warning and the engine queues the batch (SRV-1)."""
+    line as evidence; at high load it is a warning and the engine queues the batch (§4.5)."""
     adapter.make_serve_engine = Replay
     Replay.kv_tokens = 20_000
     try:
@@ -342,7 +351,7 @@ def test_kv_capacity(adapter: ModuleType) -> None:
 
 
 def test_output_length(adapter: ModuleType) -> None:
-    """SRV-2: a request returning 63 of 64 tokens is an adapter failure (non-zero exit)."""
+    """§4.5: a request returning 63 of 64 tokens is an adapter failure (non-zero exit)."""
     adapter.make_serve_engine = Replay
     Replay.short_by = 1
     io = Path(adapter.host("/io"))
@@ -355,12 +364,13 @@ def test_output_length(adapter: ModuleType) -> None:
 
 
 def test_high_load_has_no_max_num_seqs(adapter: ModuleType) -> None:
-    """SRV-1: the high-load engine keeps --max-num-seqs at its default."""
+    """§4.5: the high-load engine keeps --max-num-seqs at its default."""
     adapter.make_serve_engine = Replay
     Replay.started = []
     run(adapter, "prove", serve_job(adapter, load_point="high"))
     assert "--max-num-seqs" not in Replay.started[-1]
-    assert Replay.started[-1][-4:] == ["--tensor-parallel-size", "4", "--max-model-len", "1025"]
+    assert Replay.started[-1][-6:] == ["--tensor-parallel-size", "4", "--max-model-len", "1025",
+                                       "--dtype", "bfloat16"]  # fmt: skip
     doc = yaml.safe_load((SYSTEM / "system.yaml").read_text())
     for entry in doc["workloads"]:
         assert ("--max-num-seqs" in entry["engine_args"]) == (entry["load_point"] == "matched")
@@ -416,9 +426,17 @@ def test_engine_lines_parsed(adapter: ModuleType, tmp_path: Path) -> None:
                    f"{RESOLVED}\nINFO kv_cache_utils.py] GPU KV cache size: 1,234,567 tokens, "
                    "Maximum concurrency for 1,025 tokens per request: 1204.45x\n")  # fmt: skip
     engine = object.__new__(adapter.ServeEngine)
-    engine.log_path = log
+    engine.log_path, engine.offset = log, 0
     assert engine.resolved_config() == RESOLVED
     assert engine.kv_capacity()[0] == 1_234_567
+    # a restart appends to the log: the engine reads its own start's lines, past `offset`
+    engine.offset = log.stat().st_size
+    with log.open("a") as f:
+        f.write("INFO kv_cache_utils.py] GPU KV cache size: 2,000 tokens, Maximum concurrency "
+                "for 1,025 tokens per request: 1.95x\n")  # fmt: skip
+    assert engine.kv_capacity()[0] == 2_000
+    assert engine.resolved_config() is None
+    engine.offset = 0
     log.write_text("nothing\n")
     assert engine.resolved_config() is None
     assert engine.kv_capacity() is None
@@ -434,7 +452,7 @@ def test_out_of_memory_at_start_is_resource(adapter: ModuleType, tmp_path: Path)
     adapter failure."""
     log = tmp_path / "engine.log"
     engine = object.__new__(adapter.ServeEngine)
-    engine.log_path = log
+    engine.log_path, engine.offset = log, 0
     engine.port = 1
     engine.proc = type("P", (), {"returncode": 1, "poll": lambda self: 1})()
     line = "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB"
@@ -495,7 +513,7 @@ def test_sizing_borderline_and_kv_dtype() -> None:
     assert m.size(doc, 1, 1088, 1).first_count is None
 
 
-# ---------------------------------------------------------------- the Level 1 ladder (CO-4)
+# ---------------------------------------------------------------- the Level 1 ladder (§4.5)
 
 
 class LadderReplay(Replay):
@@ -528,7 +546,7 @@ def ladder_job(adapter: ModuleType, count: int, ladder: list[int],
 
 
 def test_ladder_plan() -> None:
-    """CO-4: 16 ladder prompts at c = 1, 4, 8, one warm-up and three timed batches each. Batch s
+    """§4.5: 16 ladder prompts at c = 1, 4, 8, one warm-up and three timed batches each. Batch s
     of a rung serves prompts (s x c + j) mod 16: c = 1 serves 0 (warm-up), then 1, 2, 3; c = 4
     serves 0-3, then 4-7, 8-11, 12-15, no prompt twice; c = 8 wraps after two batches. Every
     batch holds c distinct prompts."""
@@ -555,18 +573,22 @@ def load_adapter_module() -> ModuleType:
     return module
 
 
-def test_ladder_served_and_released(adapter: ModuleType) -> None:
-    """One prove call serves the ladder in order, each batch whole with its own cache salt,
-    under the ladder entry's engine options (no --max-num-seqs); every output is released with
-    its concurrency, batch and warm-up flag, and its id names them."""
+def test_ladder_served_and_released(adapter: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    """One prove call serves the ladder in order, each batch whole with its own cache salt, the
+    engine started once at --max-num-seqs 4 (a capacity of 3.2 requests gives the top 4, the
+    list's largest c) before the entry's options; every output is released with its
+    concurrency, batch and warm-up flag, and its id names them."""
     adapter.make_serve_engine = LadderReplay
     LadderReplay.batches, LadderReplay.fail_at, Replay.started = [], set(), []
+    monkeypatch.setattr(Replay, "capacities", [3.2])
     out = run(adapter, "prove", ladder_job(adapter, 8, [1, 2, 4]))
     sizes = [n for n, _ in LadderReplay.batches]
     assert sizes == [1] * 4 + [2] * 4 + [4] * 4  # one warm-up and three timed batches each
     salts = [s for _, s in LadderReplay.batches]
     assert len(set(salts)) == len(salts)
-    assert Replay.started[-1][-4:] == ["--tensor-parallel-size", "1", "--max-model-len", "1024"]
+    assert [argv[7:] for argv in Replay.started] == [
+        ["--max-num-seqs", "4", "--tensor-parallel-size", "1", "--max-model-len", "1024",
+         "--dtype", "bfloat16"]]  # fmt: skip
     ids = [p["proof_id"] for p in out["proofs"]]
     assert ids[:4] == ["c1-w0-r0", "c1-b0-r0", "c1-b1-r0", "c1-b2-r0"]
     assert ids[-4:] == ["c4-b2-r0", "c4-b2-r1", "c4-b2-r2", "c4-b2-r3"]
@@ -578,13 +600,16 @@ def test_ladder_served_and_released(adapter: ModuleType) -> None:
     assert out["warnings"] == []
 
 
-def test_ladder_records_read_by_the_harness(adapter: ModuleType) -> None:
+def test_ladder_records_read_by_the_harness(
+    adapter: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The adapter's output ids and prompt indices are what iproofs.baseline reads: its
     released outputs, given release times, give one rate per concurrency and no failed rung."""
     from iproofs.baseline import FullLoad, full_load  # noqa: PLC0415
 
     adapter.make_serve_engine = LadderReplay
     LadderReplay.batches, LadderReplay.fail_at = [], set()
+    monkeypatch.setattr(Replay, "capacities", [1.5])
     out = run(adapter, "prove", ladder_job(adapter, 4, [1, 2]))
     proofs = [p | {"release_mono_ns": 10**9 * (i + 1)} for i, p in enumerate(out["proofs"])]
     run_dir = Path(adapter.host("/io")).parent / "run"
@@ -593,6 +618,7 @@ def test_ladder_records_read_by_the_harness(adapter: ModuleType) -> None:
         {"run_id": "r", "status": "completed", "proofs": proofs}))  # fmt: skip
     (run_dir / "manifest.json").write_text(json.dumps(
         {"workload": {"id": "l1-l31-8b-p512-o512", "load_point": "ladder"},
+         "profile": {"prover": "serving-h200x1-hosted"},
          "machine": {"gpu": {"bound_indices": [0]}}}))  # fmt: skip
     rung = types.SimpleNamespace(id="llama-3.1-8b", workloads={"sash": "l1-l31-8b-p512-o512"})
     baseline = types.SimpleNamespace(ladder=(1, 2), plateau=0.05, warmup_batches=1,
@@ -605,10 +631,11 @@ def test_ladder_records_read_by_the_harness(adapter: ModuleType) -> None:
     assert [q["value"] for _, q in got.ladder] == [pytest.approx(1.0), pytest.approx(1.0)]
 
 
-def test_ladder_rung_failure_recorded(adapter: ModuleType) -> None:
+def test_ladder_rung_failure_recorded(adapter: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     """A rung whose request fails is recorded failed and the next rung runs; with every rung
     failed the job fails."""
     adapter.make_serve_engine = LadderReplay
+    monkeypatch.setattr(Replay, "capacities", [4.0])
     LadderReplay.failure = adapter.RequestFailed
     LadderReplay.batches, LadderReplay.fail_at = [], {2}
     try:
@@ -627,20 +654,121 @@ def test_ladder_rung_failure_recorded(adapter: ModuleType) -> None:
 
 
 def test_ladder_job_refused(adapter: ModuleType) -> None:
-    """A ladder job without its ladder, warm-up or timed batches, with a concurrency above its
-    prompts (a batch holds c distinct prompts), or above the engine's default max_num_seqs
-    (1,024) is `config` before the engine starts."""
+    """A ladder job without its ladder, warm-up or timed batches, or with a concurrency above
+    its prompts (a batch holds c distinct prompts) is `config` before the engine starts."""
     adapter.make_serve_engine = LadderReplay
     Replay.started = []
     cases = ((3, {"ladder": []}, "names its concurrencies"),
              (3, {"warmup_batches": 0}, "warms each rung up"),
              (3, {"timed_batches": 0}, "times each rung"),
-             (3, {"ladder": [1, 4]}, "above the 3 ladder prompts"),
-             (2048, {"ladder": [1, 2048]}, "above the engine's max_num_seqs 1024"))  # fmt: skip
+             (3, {"ladder": [1, 4]}, "above the 3 ladder prompts"))  # fmt: skip
     for count, change, words in cases:
         failure = refused(adapter, ladder_job(adapter, count, [1, 2]) | change)
         assert failure["kind"] == "config"
         assert words in failure["message"]
+    assert Replay.started == []
+
+
+def kv_line(requests: float) -> tuple[int, str]:
+    return 0, (f"GPU KV cache size: 0 tokens, Maximum concurrency for 1,024 tokens per request: "
+               f"{requests:.2f}x")  # fmt: skip
+
+
+LEVEL_LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]  # levels/L1.yaml baseline.ladder
+
+
+def test_ladder_top_from_the_kv_line(adapter: ModuleType) -> None:
+    """§4.5: the top is the first power of two at or above the KV capacity in requests; the
+    served ladder is the list up to the top, then doubling to it."""
+    assert adapter.ladder_top(kv_line(1812.0), 4096) == 2048
+    assert adapter.ladder_top(kv_line(900.0), 4096) == 1024
+    assert adapter.ladder_top(kv_line(1024.0), 4096) == 1024
+    assert adapter.ladder_top(kv_line(3624.86), 4096) == 4096  # GPT-2 on one H200, 2026-12-04
+    assert adapter.served_ladder(LEVEL_LADDER, 2048) == [*LEVEL_LADDER, 2048]
+    assert adapter.served_ladder(LEVEL_LADDER, 4096) == [*LEVEL_LADDER, 2048, 4096]
+    assert adapter.served_ladder(LEVEL_LADDER, 1024) == LEVEL_LADDER
+    assert adapter.served_ladder(LEVEL_LADDER, 256) == LEVEL_LADDER[:9]
+
+
+def planned(adapter: ModuleType, monkeypatch: pytest.MonkeyPatch) -> list[list[int]]:
+    """The concurrencies of each plan the adapter serves, in place of serving them."""
+    plans: list[list[int]] = []
+
+    def record(job: dict[str, Any], engine: Any, prompts: Any, plan: list[dict[str, Any]],
+               kv: Any) -> dict[str, Any]:  # fmt: skip
+        plans.append([rung["concurrency"] for rung in plan])
+        return {**adapter.base("prove"), "proofs": []}
+
+    monkeypatch.setattr(adapter, "prove_ladder", record)
+    return plans
+
+
+def test_ladder_restarts_at_the_top(adapter: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The level's ladder on 4,096 prompts: a capacity of 1,812 requests restarts the engine
+    from --max-num-seqs 1024 to 2048 and serves 1 to 2,048; one of 900 serves 1 to 1,024 on
+    the first start. Every start is recorded with its KV line; the first engine is stopped."""
+    adapter.make_serve_engine = Replay
+    plans = planned(adapter, monkeypatch)
+    io = Path(adapter.host("/io"))
+    for capacities, tops, ladder in (([1812.0], ["1024", "2048"], [*LEVEL_LADDER, 2048]),
+                                     ([900.0], ["1024"], LEVEL_LADDER)):  # fmt: skip
+        Replay.started, Replay.stops, plans[:] = [], [], []
+        monkeypatch.setattr(Replay, "capacities", capacities)
+        (io / "commands.jsonl").unlink(missing_ok=True)
+        run(adapter, "prove", ladder_job(adapter, 4096, LEVEL_LADDER))
+        assert [argv[argv.index("--max-num-seqs") + 1] for argv in Replay.started] == tops
+        assert Replay.stops == Replay.started
+        assert plans == [ladder]
+        records = [json.loads(ln) for ln in (io / "commands.jsonl").read_text().splitlines()]
+        assert [r["argv"] for r in records] == Replay.started
+        assert all("Maximum concurrency" in r["kv_capacity"] for r in records)
+
+
+def test_ladder_top_refused(adapter: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`config`, every engine stopped and nothing served: a capacity that moves across a power
+    of two on the restart (1,812 then 2,100 requests: top 2,048, then 4,096), a top above the
+    prompts (9 requests, top 16, on 8 prompts), and a ladder entry that sets --max-num-seqs."""
+    adapter.make_serve_engine = Replay
+    plans = planned(adapter, monkeypatch)
+    for capacities, count, ladder, starts in (([1812.0, 2100.0], 4096, LEVEL_LADDER, 2),
+                                              ([9.0], 8, [1, 2, 4], 1)):  # fmt: skip
+        Replay.started, Replay.stops = [], []
+        monkeypatch.setattr(Replay, "capacities", capacities)
+        assert refused(adapter, ladder_job(adapter, count, ladder))["kind"] == "config"
+        assert len(Replay.started) == starts
+        assert Replay.stops == Replay.started
+    entry = adapter.serving_entry("l1-l31-8b-p512-o512", "ladder", 1)
+    seqs = {**entry, "engine_args": [*entry["engine_args"], "--max-num-seqs", "2048"]}
+    monkeypatch.setattr(adapter, "serving_entry", lambda *a: seqs)
+    Replay.started = []
+    assert refused(adapter, ladder_job(adapter, 8, [1, 2, 4]))["kind"] == "config"
+    assert Replay.started == []
+    assert plans == []
+
+
+def test_dtype_passed_and_checked(adapter: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    """§4.5: GPT-2's ladder starts the engine with --dtype float32, the release's own; an engine
+    that resolves bfloat16 is `config`, recorded and stopped; an entry without --dtype is
+    `config` before the engine starts."""
+    adapter.make_serve_engine = Replay
+    planned(adapter, monkeypatch)
+    monkeypatch.setattr(Replay, "capacities", [3.2])
+    Replay.started, Replay.stops = [], []
+    run(adapter, "prove", ladder_job(adapter, 8, [1, 2, 4], workload="l1-gpt2-p512-o512"))
+    assert Replay.started[-1][-2:] == ["--dtype", "float32"]
+    monkeypatch.setattr(Replay, "resolved_dtype", "bfloat16")
+    io = Path(adapter.host("/io"))
+    (io / "commands.jsonl").unlink()
+    doc = ladder_job(adapter, 8, [1, 2, 4], workload="l1-gpt2-p512-o512")
+    assert refused(adapter, doc)["kind"] == "config"
+    [record] = [json.loads(ln) for ln in (io / "commands.jsonl").read_text().splitlines()]
+    assert "dtype=torch.bfloat16" in record["resolved_config"]
+    assert Replay.stops[-1] == Replay.started[-1]
+    entry = adapter.serving_entry("l1-gpt2-p512-o512", "ladder", 1)
+    bare = {**entry, "engine_args": entry["engine_args"][:-2]}
+    monkeypatch.setattr(adapter, "serving_entry", lambda *a: bare)
+    Replay.started = []
+    assert refused(adapter, doc)["kind"] == "config"
     assert Replay.started == []
 
 

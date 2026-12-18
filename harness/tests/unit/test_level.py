@@ -1,31 +1,39 @@
+"""Level files (STANDARD.md §3): the level file, the constants a record used, the prompts."""
+
+import copy
 import dataclasses
 import datetime as dt
 import hashlib
 import json
 import math
 import random
+import shutil
 from pathlib import Path
 
 import pytest
+import yaml
 
 from iproofs.cli import main
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.level import (
     CHAINS,
+    CONSTANT_GROUPS,
     Kl,
+    archive_file,
     beacon_seed,
     beacon_window_v1,
     check_level,
+    constant_digests,
+    constants_match,
     fetch_beacon,
     first_round_after,
     kl_texts,
-    level_digest,
     level_file,
     load_level,
+    record_constants,
     rung_prompts,
     rung_stream,
     slot_prompts,
-    with_joined,
 )
 from iproofs.schema import SchemaRegistry, load_document
 from iproofs.workloads import corpus_window_v1, generator_seed, load_workload
@@ -53,81 +61,20 @@ def test_l1_file_validates_and_checks() -> None:
     level = load_level(ROOT)
     assert [r.id for r in level.rungs] == ["llama-4-maverick", "llama-3.1-8b", "gpt-2"]
     assert level.rung("llama-3.1-8b").workloads == {"sash": "l1-l31-8b-p512-o512"}
-    assert check_level(ROOT, level) == []
-
-
-def test_a_joined_system_is_in_the_level_and_the_level_file_is_as_frozen() -> None:
-    """LV-1a: `levels/L1-systems.yaml` adds zkvm-inference to the GPT-2 rung with its entry; the
-    level file itself names three systems and keeps the digest v1.0's runs recorded."""
-    registry = SchemaRegistry.from_tree(ROOT / "schema")
-    _, frozen = load_document(level_file(ROOT), registry)
-    assert sorted(frozen["systems"]) == ["deepprove", "flashprove", "sash"]  # type: ignore[call-overload]
-    assert level_digest(level_file(ROOT)) == (
-        "sha256:6b7b0a069f46a5d6646e3768b57d0b77c01492ea12e80f639b59cb3d819aaa3e"
-    )
-    level = load_level(ROOT)
     assert level.rung("gpt-2").workloads == {
         "deepprove": "l1-gpt2-p512-o512",
         "zkvm-inference": "l1-gpt2-p512-o512",
     }
-    assert level.systems["zkvm-inference"].security.stated is False
-    assert (
-        "zkvm-inference" in load_workload("l1-gpt2-p512-o512", root=ROOT, registry=registry).systems
-    )
-    assert frozen["rungs"][2]["workloads"] == {"deepprove": "l1-gpt2-p512-o512"}  # type: ignore[index]
+    # §3.1: 137,022,720 safetensors elements less the 12 causal-mask buffers of 1x1x1024x1024
+    assert level.rung("gpt-2").parameters_total == 124_439_808
+    assert level.rung("gpt-2").parameters_active == 124_439_808
+    assert check_level(ROOT, level) == []
 
 
-def joined_tree(tmp_path: Path, text: str) -> None:
-    (tmp_path / "levels").mkdir()
-    (tmp_path / "levels/L1-systems.yaml").write_text(text)
-
-
-JOINED = """schema: "level-systems/1"
-level: "L1"
-workloads:
-  {rung}:
-    {system}: "l1-gpt2-p512-o512"
-systems:
-  {system}:
-    security: {{stated: false, words: "none stated", source: "https://example.org/readme"}}
-    model_change: "one weight of block 0 changed by one step"
-"""
-
-
-@pytest.mark.parametrize(
-    ("rung", "system", "message"),
-    [
-        ("gpt-2", "deepprove", "rung gpt-2 of L1 already names deepprove"),
-        ("gpt-2", "sash", "L1 already has an entry for sash"),
-        ("gpt-3", "newcomer", "no rung 'gpt-3' in L1"),
-    ],
-)
-def test_a_joined_system_never_replaces_the_level_files(
-    tmp_path: Path, rung: str, system: str, message: str
-) -> None:
-    registry = SchemaRegistry.from_tree(ROOT / "schema")
-    _, frozen = load_document(level_file(ROOT), registry)
-    joined_tree(tmp_path, JOINED.format(rung=rung, system=system))
-    with pytest.raises(IProofsError) as e:
-        with_joined(tmp_path, "L1", frozen, registry)
-    assert e.value.kind is ErrorKind.CONFIG
-    assert message in e.value.message
-
-
-def test_a_level_with_no_joined_file_is_the_level_file(tmp_path: Path) -> None:
-    registry = SchemaRegistry.from_tree(ROOT / "schema")
-    _, frozen = load_document(level_file(ROOT), registry)
-    assert with_joined(tmp_path, "L1", frozen, registry) == frozen
-    joined_tree(tmp_path, JOINED.format(rung="gpt-2", system="newcomer").replace('"L1"', '"L2"'))
-    with pytest.raises(IProofsError, match="not the joined systems of L1"):
-        with_joined(tmp_path, "L1", frozen, registry)
-
-
-def test_check_frozen_refuses_a_draft() -> None:
-    """A draft (frozen null, a control's revision null) fails the frozen check; the committed
-    Level 1, frozen with every value pinned, passes it."""
+def test_check_refuses_a_null_pin() -> None:
+    """A control's revision set to null is the one problem; the committed level has none."""
     level = load_level(ROOT)
-    assert check_level(ROOT, level, frozen=True) == []
+    assert check_level(ROOT, level) == []
     rung = level.rungs[1]
     source = rung.controls[-1].source
     assert source is not None
@@ -136,22 +83,110 @@ def test_check_frozen_refuses_a_draft() -> None:
     )
     draft = dataclasses.replace(
         level,
-        frozen=None,
-        rungs=(level.rungs[0], dataclasses.replace(rung, controls=(*rung.controls[:-1], control))),
+        rungs=(
+            level.rungs[0],
+            dataclasses.replace(rung, controls=(*rung.controls[:-1], control)),
+            level.rungs[2],
+        ),
     )
-    problems = check_level(ROOT, draft, frozen=True)
-    assert "frozen is null: the level is a draft" in problems
-    assert sum("smaller-model revision is null" in p for p in problems) == 1
+    assert check_level(ROOT, draft) == [
+        "rungs[1] llama-3.1-8b: control smaller-model revision is null"
+    ]
 
 
-def test_cli_check_frozen(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_check(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(ROOT)
     assert main(["level", "check"]) == 0
-    assert main(["level", "check", "--frozen"]) == 0
+
+
+# ---------------------------------------------------------------- constants (§3.1)
+
+
+def stored_level_blocks() -> list[tuple[str, str, dict[str, object]]]:
+    """Every stored record that names a level: (path, rung, its `level` block)."""
+    found = []
+    for top in ("results", "preview"):
+        for path in sorted((ROOT / top).rglob("*.json")):
+            doc = json.loads(path.read_text())
+            block = doc.get("level") if isinstance(doc, dict) else None
+            if not isinstance(block, dict):
+                continue
+            session = doc.get("session") if isinstance(doc.get("session"), dict) else {}
+            rung = block.get("rung") or session.get("rung") or doc.get("rung")
+            found.append((str(path.relative_to(ROOT)), str(rung), block))
+    return found
+
+
+def test_a_record_before_constants_counts_through_the_archive() -> None:
+    """Every stored record made before the constants names only the sha256 of the level file
+    it ran under; the archived copy of that file gives the constants it used. A record made
+    since names its constants. Either way they are the level file's today: no session, serving
+    run, fidelity or top-token record stops counting."""
+    level = load_level(ROOT)
+    blocks = stored_level_blocks()
+    before = [path for path, _, block in blocks if "constants" not in block]
+    assert len(before) == 48  # 33 under results/, 15 under preview/
+    for path, rung, block in blocks:
+        assert constants_match(ROOT, level, rung, block, CONSTANT_GROUPS) == [], path
+
+
+def level_tree() -> dict[str, object]:
+    return dict(yaml.safe_load(level_file(ROOT).read_text()))
+
+
+def test_a_changed_constant_is_named() -> None:
+    level = load_level(ROOT)
+    block = {"id": "L1", "digest": "sha256:" + "0" * 64,
+             "constants": constant_digests(ROOT, level, "gpt-2")}  # fmt: skip
+    more_slots = level_tree()
+    more_slots["sessions"]["slots"] = 4  # type: ignore[index]
+    assert constants_match(ROOT, more_slots, "gpt-2", block, ("request", "prompts")) == ["prompts"]
+    plateau = level_tree()
+    plateau["baseline"]["plateau"] = 0.1  # type: ignore[index]
+    assert constants_match(ROOT, plateau, "gpt-2", block, CONSTANT_GROUPS) == ["baseline"]
+    assert constants_match(ROOT, level, "gpt-2", {**block, "id": "L2"}, ("request",)) == ["request"]
+
+
+def test_a_comment_or_a_system_entry_changes_no_constant() -> None:
+    """The model and the file's tree give the same digests; a system's words, a rung's model
+    name or a comment change none."""
+    level = load_level(ROOT)
+    tree = level_tree()
+    edited = copy.deepcopy(tree)
+    edited["systems"]["sash"]["model_change"] = "other words"  # type: ignore[index]
+    edited["rungs"][2]["model"] = "GPT-2 small"  # type: ignore[index]
+    edited["rungs"][2]["workloads"] = {}  # type: ignore[index]
+    for rung in level.rungs:
+        want = constant_digests(ROOT, level, rung.id)
+        assert constant_digests(ROOT, tree, rung.id) == want
+        assert constant_digests(ROOT, edited, rung.id) == want
+    commented = level_file(ROOT).read_text().replace("\nrequest:", "\n# a comment\nrequest:")
+    assert constant_digests(ROOT, yaml.safe_load(commented), "gpt-2") == constant_digests(
+        ROOT, level, "gpt-2"
+    )
+
+
+def test_archived_level_is_checked_by_its_digest(tmp_path: Path) -> None:
+    digest = "sha256:6b7b0a069f46a5d6646e3768b57d0b77c01492ea12e80f639b59cb3d819aaa3e"
+    path = archive_file(tmp_path, "L1", digest)
+    path.parent.mkdir(parents=True)
+    shutil.copy(archive_file(ROOT, "L1", digest), path)
+    shutil.copy(ROOT / "levels/L1-beacon.json", tmp_path / "levels/L1-beacon.json")
+    block = {"id": "L1", "digest": digest}
+    assert record_constants(tmp_path, block, "gpt-2") == constant_digests(
+        ROOT, load_level(ROOT), "gpt-2"
+    )
+    path.write_bytes(path.read_bytes().replace(b"Level 1", b"Level one", 1))
+    with pytest.raises(IProofsError) as e:
+        record_constants(tmp_path, block, "gpt-2")
+    assert e.value.kind is ErrorKind.INTEGRITY
+    with pytest.raises(IProofsError) as e:
+        record_constants(tmp_path, {"id": "L1", "digest": "sha256:" + "1" * 64}, "gpt-2")
+    assert e.value.kind is ErrorKind.CONFIG
 
 
 def test_first_round_after_a_time() -> None:
-    """PR-2: quicknet round r is produced at genesis + (r - 1) * 3 s; the round after a time
+    """§3.2: quicknet round r is produced at genesis + (r - 1) * 3 s; the round after a time
     strictly follows it."""
     genesis, period = CHAINS[QUICKNET]
     at_round_10 = dt.datetime.fromtimestamp(genesis + 9 * period, tz=dt.UTC)

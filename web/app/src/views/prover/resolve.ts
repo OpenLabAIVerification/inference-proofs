@@ -12,7 +12,6 @@ const PAGE_ANCHOR: Readonly<Record<string, string>> = {
   scope: 'criteria',
   proved: 'fidelity',
   tokens: 'cost',
-  sides: 'cost',
   'one-time': 'cost',
   parts: 'cost',
   glyph: 'criteria',

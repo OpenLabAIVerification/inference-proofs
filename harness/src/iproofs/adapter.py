@@ -1,6 +1,6 @@
-"""Adapter job and output files, container invocation, path safety (RFC-0005).
+"""Adapter job and output files, container invocation, path safety (STANDARD.md §5.2).
 
-Everything an adapter writes is untrusted input (docs/spec/06-security.md). Messages name
+Everything an adapter writes is untrusted input (AGENTS.md hard rule 7). Messages name
 container-side paths (`/io/...`) only, so no host path reaches a record.
 """
 
@@ -23,7 +23,7 @@ from iproofs.measure import Capture, drain, join_all, kill_group, timed_call
 from iproofs.model import AdapterOut, System, load
 from iproofs.schema import SchemaRegistry
 
-# 128 MiB: a Level 1 serving ladder returns about 8,200 replies of 512 token ids (RFC-0018 CO-4)
+# 128 MiB: a Level 1 serving ladder returns about 8,200 replies of 512 token ids (§4.5)
 MAX_OUT_JSON_BYTES = 128 * 1024 * 1024
 DEFAULT_MAX_PROOF_PARTS = 10_000
 DEFAULT_MAX_PROOF_BYTES = 64 * 1024**3  # per part
@@ -116,7 +116,6 @@ def read_out(dirs: IoDirs, registry: SchemaRegistry, step: str) -> AdapterOut:
         *(out.prover_files or ()),
         *(out.log_files or ()),
         *((out.binding_report,) if out.binding_report else ()),
-        *(out.logprobs_files or ()),
     ):
         dirs.host(container_path, step)
     return out
@@ -179,10 +178,10 @@ def check_proofs(dirs: IoDirs, out: AdapterOut, system: System) -> list[str]:
 
 
 def check_requests(out: AdapterOut, output_tokens: int, requests: int | None = None) -> None:
-    """RFC-0017 INV-REQ-2: the proofs of one request claim exactly the workload's output
-    tokens, so the request shape printed beside a per-request figure is what `verify` is given
-    (the harness passes each proof's `claimed_output` from its own record). With `requests`,
-    every proof names one of the job's requests."""
+    """INV-REQ-2 (§2 Request, §6.1 REPLY): the proofs of one request claim exactly the
+    workload's output tokens, so the request shape printed beside a per-request figure is what
+    `verify` is given (the harness passes each proof's `claimed_output` from its own record).
+    With `requests`, every proof names one of the job's requests."""
     claimed: dict[int, int] = {}
     for proof in out.proofs or ():
         if requests is not None and not 0 <= proof.request_index < requests:
@@ -209,14 +208,14 @@ IMAGE_RE = re.compile(r"^[^@\s]+@sha256:[0-9a-f]{64}$")
 LOCAL_IMAGE_PREFIX = "local/"  # repository of an image built here and never pushed
 ADAPTER_UID = "10001"
 VERIFY_MEMORY = "32g"
-GPU_STEPS = frozenset({"info", "setup", "commit", "prove", "logprobs", "score"})
+GPU_STEPS = frozenset({"info", "setup", "commit", "prove"})
 STDERR_TAIL = 50
-# RFC-0018 AD-2: subcommands an adapter may implement; `info` lists those it does
+# §6.2: subcommands an adapter may implement; `info` lists those it does
 # (`optional_subcommands`), and one it does not list is unsupported and never called.
-OPTIONAL_SUBCOMMANDS = ("logprobs", "perturb", "mutate_reply", "score")
-# RFC-0018 CH-4: the trace around a level run's verify process, written to TRACE_FILE in the
+OPTIONAL_SUBCOMMANDS = ("perturb", "mutate_reply")
+# §6.4: the trace around a level run's verify process, written to TRACE_FILE in the
 # call's trace directory (mounted at /trace in a container).
-# -y prints the path behind each descriptor, so a relative open resolves (CH-4).
+# -y prints the path behind each descriptor, so a relative open resolves (§6.4).
 STRACE_ARGS = ("-f", "-y", "--seccomp-bpf", "-e", "trace=open,openat,openat2", "-o")
 TRACE_FILE = "strace.txt"
 TRACE_MOUNT = "/trace"
@@ -230,7 +229,7 @@ TRACE_SH = (
 
 @dataclass(frozen=True, slots=True)
 class StepResult:
-    """One adapter call (RFC-0010 §Internal API). Samples and release times join in RFC-0011."""
+    """One adapter call. Samples and release times join in iproofs.measure."""
 
     step: str
     started_mono_ns: int
@@ -242,7 +241,7 @@ class StepResult:
 
 
 class ContainerRunner(Protocol):
-    def run(  # noqa: PLR0913 (RFC-0010 §Internal API signature)
+    def run(  # noqa: PLR0913 (the one call signature)
         self,
         image: str,
         subcommand: str,
@@ -284,8 +283,8 @@ def docker_create_argv(  # noqa: PLR0913 (mirrors ContainerRunner.run)
     trace_dir: Path | None = None,
     entrypoint: Sequence[str] = (),
 ) -> list[str]:
-    """`docker create` arguments for one adapter call (RFC-0005 §Container invocation). With
-    `trace_dir` (a level run's verify, RFC-0018 CH-4) the container runs the image's
+    """`docker create` arguments for one adapter call (§5.2). With
+    `trace_dir` (a level run's verify, §6.4) the container runs the image's
     `entrypoint` through its shell, under strace when the image has it, writing the trace to
     `trace_dir` mounted at /trace."""
     argv = [
@@ -311,9 +310,12 @@ def docker_create_argv(  # noqa: PLR0913 (mirrors ContainerRunner.run)
         "-v",
         f"{io_dir.resolve()}:/io:rw",  # docker reads a relative path as a volume name
     ]
-    if cgroup_parent is not None:  # RFC-0011 G-2: counters outlive the container
+    if cgroup_parent is not None:  # G-2: counters outlive the container
         argv += ["--cgroup-parent", cgroup_parent]
-    for host, target in ro_mounts:  # recorded commitment files over their /io paths (RFC-0014)
+    for (
+        host,
+        target,
+    ) in ro_mounts:  # recorded commitment files over their /io paths (AGENTS.md hard rule 6)
         if ":" in f"{host.resolve()}{target}":  # `-v` splits on it: the mount would be another
             raise _adapter_error(f"{target}: a commitment file path holds ':'", subcommand)
         argv += ["-v", f"{host.resolve()}:{target}:ro"]
@@ -337,13 +339,13 @@ def docker_create_argv(  # noqa: PLR0913 (mirrors ContainerRunner.run)
 
 def docker_ref(image: str) -> str:
     """The reference docker resolves: a `local/` image is not pushed, so docker knows it only
-    by image ID (RFC-0014 digest_kind config); a pushed image goes by manifest digest."""
+    by image ID (digest_kind config, §11.1); a pushed image goes by manifest digest."""
     check_image(image)
     return image.split("@", 1)[1] if image.startswith(LOCAL_IMAGE_PREFIX) else image
 
 
 def give_io_to_adapter(io_dir: Path) -> None:
-    """RFC-0005: the io dir belongs to the adapter's uid. Root chowns it. A process that already
+    """§5.2: the io dir belongs to the adapter's uid. Root chowns it. A process that already
     runs as the adapter's uid (a hosted container started as that user) leaves it as created:
     opening it would let other accounts replace its folders, which an adapter may rightly refuse
     (FlashProve's calibrate.py does). Any other uid (a development host running docker as
@@ -373,9 +375,9 @@ def _tail(text: str) -> tuple[str, ...]:
 
 class DockerRunner:
     """Runs adapter calls with the docker CLI; the only place a container is started.
-    Timing goes through `iproofs.measure.timed_call` (RFC-0011 T-1, INV-ARCH-4)."""
+    Timing goes through `iproofs.measure.timed_call` (§4.2, INV-ARCH-4)."""
 
-    MODE = "docker"  # a verify-trace record's `mode` (RFC-0018 CH-4)
+    MODE = "docker"  # a verify-trace record's `mode` (§6.4)
 
     def __init__(
         self,
@@ -390,7 +392,7 @@ class DockerRunner:
 
     def entrypoint(self, image: str) -> tuple[str, ...]:
         """The image's ENTRYPOINT as docker records it (`docker image inspect`), once per
-        image: a traced verify runs it under the image's shell (RFC-0018 CH-4)."""
+        image: a traced verify runs it under the image's shell (§6.4)."""
         if image not in self._entrypoints:
             argv = ["docker", "image", "inspect", "--format", "{{json .Config.Entrypoint}}",
                     docker_ref(image)]  # fmt: skip
@@ -403,7 +405,7 @@ class DockerRunner:
             self._entrypoints[image] = tuple(found)
         return self._entrypoints[image]
 
-    def run(  # noqa: PLR0913 (RFC-0010 §Internal API signature)
+    def run(  # noqa: PLR0913 (the one call signature)
         self,
         image: str,
         subcommand: str,
@@ -474,7 +476,7 @@ class InProcessRunner:
         self.env = dict(env or {})
         self.clock = clock
 
-    def run(  # noqa: PLR0913 (RFC-0010 §Internal API signature)
+    def run(  # noqa: PLR0913 (the one call signature)
         self,
         image: str,
         subcommand: str,
@@ -570,7 +572,7 @@ def image_environment(environ: str) -> dict[str, str]:
     return {k: v for k, _, v in pairs if not PROVIDER_ENV.search(k)}
 
 
-# As root, a hosted call runs as the adapter uid with no capabilities (RFC-0005: --user,
+# As root, a hosted call runs as the adapter uid with no capabilities (§5.2: --user,
 # --cap-drop ALL and no-new-privileges under docker).
 DROP_TO_ADAPTER = ("setpriv", f"--reuid={ADAPTER_UID}", f"--regid={ADAPTER_UID}", "--clear-groups",
                    "--inh-caps=-all", "--bounding-set=-all", "--no-new-privs")  # fmt: skip
@@ -582,7 +584,7 @@ SCRATCH_DIRS = (Path("/tmp"), Path("/dev/shm"), Path("/var/tmp"))
 
 
 def fresh_tmp(tmp: Path) -> None:
-    """Docker gives every call a new /tmp tmpfs (RFC-0005); here /tmp outlives the call, so what
+    """Docker gives every call a new /tmp tmpfs (§5.2); here /tmp outlives the call, so what
     the adapter uid left there (engine and compile caches, for one) is removed before the next
     call, and a later repetition does not start warm. The same holds for /dev/shm and /var/tmp."""
     if not real_dir(tmp):
@@ -597,7 +599,7 @@ def fresh_tmp(tmp: Path) -> None:
 
 def place_read_only(io_dir: Path, ro_mounts: Sequence[tuple[Path, str]], step: str) -> list[Path]:
     """Hosted execution has no bind mount: each recorded copy replaces what lies at its /io
-    target (RFC-0014 rule 3), so the call reads the harness's copy, never a file an earlier
+    target (AGENTS.md hard rule 6), so the call reads the harness's copy, never a file an earlier
     call could have changed. Returns the targets placed; a target that is its own source (a
     verify's /io/verifier) is returned as is."""
     placed = []
@@ -635,7 +637,7 @@ def _traversable(path: Path) -> None:
 
 
 class HostedRunner(InProcessRunner):
-    """RFC-0006 §Hosted execution: the provider has started the adapter image and the harness
+    """§4.6, hosted execution: the provider has started the adapter image and the harness
     runs inside it, so each call runs the image's ENTRYPOINT as a process. CPU binding is the
     scheduler affinity (`taskset`); as root, the call drops to the adapter uid with no
     capabilities, and a fresh copy of each recorded commitment file is placed at its /io path

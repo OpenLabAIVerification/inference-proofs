@@ -1,5 +1,5 @@
-# FlashProve (RFC-0005). Values and their upstream sources: systems/flashprove/README.md.
-# RFC-0014 B7: built by the images workflow from the efficiency branch at
+# FlashProve (systems/README.md). Values and their upstream sources: systems/flashprove/README.md.
+# STANDARD.md §11.1: built by the images workflow from the efficiency branch at
 # aa5f31f97e76eccb77c7a52fcc54cbe9b8109dcb (adapter_dirty false) and pushed to the project registry.
 schema: "system/1"
 name: "flashprove"
@@ -10,9 +10,19 @@ upstream:
   url: "https://github.com/anthropics/FlashProve"
   commit: "9e2bdd8ff5bf9c62f18263d7dac189b0400b260c"
 image:
-  repository: "ghcr.io/ai-verification-observatory/flashprove"
+  repository: "ghcr.io/openlabaiverification/flashprove"
   digest: "sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1"
-# l1-maverick-p512-o512 (RFC-0018 Level 1): 512 + 512, batch 24, five batches a session. Batch 24
+# STANDARD.md §11.1: the prover base, the image its stored records ran, so they keep
+# counting together (§11.4)
+base:
+  repository: "ghcr.io/openlabaiverification/flashprove"
+  digest: "sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1"
+# the row's prover identity, `iproofs identity` of its v1.0 sessions
+identity:
+  session: "legacy:sha256:b2c235f8b7645aeac59cf473fe54c68fdb9d3ef9099a4fbba15a24944d4cdb1c"
+# the W' model digest `perturb` reaches with the level's model change (§6.2)
+w_prime: "sha256:5960e4898f464112d63d513b27601ce50943ce3536a13ec7c46495a2c897ae5f"
+# l1-maverick-p512-o512 (STANDARD.md §3.1): 512 + 512, batch 24, five batches a session. Batch 24
 # is the publisher's headline timed run: guide/performance.md L8-L12 and docs/figures.tsv L63
 # ("Proving speed in steady service, 24 requests a batch") at 9e2bdd8. The batch size itself is
 # in the workload's shape; README.md §Level 1 has the request, the range and the reply route.
@@ -23,16 +33,14 @@ incremental_proofs: true
 proofs:
   granularity: "request"
   tokens_covered: "window"
-  steady_boundary: "first_proof"
-  steady_approximate: true
-  # RFC-0008 §Parts the verifier reads; why: README.md §Values for system.yaml
+  # STANDARD.md §6.3, the parts the verifier reads; why: README.md §Values for system.yaml
   verify_reads:
     read: ["response.proof"]
     not_read:
       - part: "response.y"
         reason: "verify never reads it: cp_verify checks a token file the adapter writes from the job's claimed_output, which the harness takes from its own record (AGENTS.md rule 6); C1 changes that token"
 forbidden_flags: ["-public-weights", "-keep-for-the-audit"]
-# RFC-0018 CH-1a: cp_prove's stop when a tree node computed again from the weights and the seed
+# STANDARD.md §6.2, P1: cp_prove's stop when a tree node computed again from the weights and the seed
 # differs from the stored one, "the weights or the seed are not the committed ones"
 # (prover/docs/ends-in-short.md at the pin). cp-weights-files is how the files are laid out, not
 # which weights they hold, so it is not here.

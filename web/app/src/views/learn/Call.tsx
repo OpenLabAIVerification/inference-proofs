@@ -4,9 +4,8 @@ import { Fragment } from 'react';
 import { A } from '../../frame/link';
 import { Cell, Mark } from '../../frame/pieces';
 import { assertNever } from '../../lib/assert';
-import { vars } from '../../lib/vars';
 import { Figure } from './Figure';
-import { type Line, SCALE, type Shown, type Side, type Track } from './lines';
+import { type Line, SCALE, type Shown, type Track } from './lines';
 import { Rich } from './Rich';
 
 /* a figure, or "not measured" in its place: bold, or in italics beside another model's name */
@@ -45,29 +44,7 @@ function TrackLine({ t }: { t: Track }) {
   );
 }
 
-function SideOf({ s }: { s: Side }) {
-  return (
-    <div className={`learn-side-${s.id}`}>
-      <p>
-        <em />
-        <Measured v={s.prove} none="b" />
-        <span>to prove</span>
-      </p>
-      <p>
-        <em>÷</em>
-        <Figure text={s.serve} />
-        <span>to serve</span>
-      </p>
-      <i className={`learn-len ${vars({ '--len': s.len })}`} />
-      <p className="is-res">
-        <em>=</em>
-        <Measured v={s.x} none="b" />
-      </p>
-    </div>
-  );
-}
-
-function LineOf({ l, drawCls }: { l: Line; drawCls: string }) {
+function LineOf({ l }: { l: Line }) {
   switch (l.k) {
     case 'pre':
       return <p className="learn-pre">{l.text}</p>;
@@ -162,14 +139,6 @@ function LineOf({ l, drawCls }: { l: Line; drawCls: string }) {
           ))}
         </p>
       );
-    case 'sides':
-      return (
-        <div className={`learn-sides ${drawCls}`}>
-          {l.sides.map((s) => (
-            <SideOf key={s.id} s={s} />
-          ))}
-        </div>
-      );
     default:
       return assertNever(l);
   }
@@ -179,6 +148,6 @@ function LineOf({ l, drawCls }: { l: Line; drawCls: string }) {
    a node React drew for that figure alone */
 const keyOf = (l: Line): string => (l.k === 'hero' ? `hero ${l.fig}` : l.k);
 
-export function Call({ lines, drawCls }: { lines: readonly Line[]; drawCls: string }) {
-  return lines.map((l) => <LineOf key={keyOf(l)} l={l} drawCls={drawCls} />);
+export function Call({ lines }: { lines: readonly Line[] }) {
+  return lines.map((l) => <LineOf key={keyOf(l)} l={l} />);
 }

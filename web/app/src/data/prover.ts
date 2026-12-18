@@ -1,10 +1,11 @@
 /* data/prover.json: a prover's page's own sentences, written by the harness (iproofs.site.cards `provers`), by
    system id. Sentences only: where one needs a figure it holds a slot ({batch}, {tolerance}) the page fills from the
-   record. Text fields hold the site's markup (a quote is <a data-c="qt">). Learn reads cost.sides_note too.
+   record. Text fields hold the site's markup (a quote is <a data-c="qt">).
 
    Below it, what a prover's page reads of data/view.json beside what the card reads: data/view.ts spreads these shapes
    into its own (a row of a rung, a rung, the view, a system). */
 import { z } from 'zod/mini';
+import { Missing } from './ip';
 
 const str = z.string();
 const num = z.number();
@@ -37,9 +38,6 @@ export const PageWords = z.object({
       served_note: str,
       routes: str,
       parts_note: str,
-      sides_note: str,
-      sides_words: z.record(str, z.object({ gloss: z.optional(str) })),
-      sides_head: z.nullable(str),
       tokens_note: str,
       summary: str,
       generation: str,
@@ -54,15 +52,17 @@ export type ProverWords = z.infer<typeof ProverWords>;
 
 /* ---------------- what a prover's page reads of data/view.json ---------------- */
 const Quote = z.object({ text: str, url: str });
+/* AGENTS.md rule 9, STANDARD.md §4.4: a value read from the publisher's words, not said in one sentence: what we read
+   and the quotes it rests on */
+const ReadAs = z.object({ what: str, quotes: z.array(z.object({ text: str, source: str })) });
 const Stats = z.object({ min: opt(num), max: opt(num) });
 
-/* a figure of the view ({value, unit, n, stats} with RFC-0004's labels and its record) */
+/* a figure of the view ({value, unit, n, stats} with its labels and its record, STANDARD.md §12) */
 export const viewFigure = {
   unit: opt(str),
   n: opt(num),
   stats: opt(Stats),
   grade: opt(str),
-  tier: opt(str),
   source: opt(str),
 };
 const Figure = z.object({ value: opt(num), null_reason: opt(str), scope: opt(str), ...viewFigure });
@@ -93,7 +93,10 @@ export const viewGlyph = {
       expression: opt(str),
       upper: opt(z.object({ value: num })),
       green: opt(z.object({ value: num })),
+      /* Fidelity (STANDARD.md §8.4): the row's and each control's mean top-token agreement, in percent, over n replies */
       mean: opt(num),
+      n: opt(num),
+      controls: opt(z.record(z.string(), z.object({ mean: num }))),
     }),
   ),
   quotes: opt(z.array(z.unknown())),
@@ -104,24 +107,42 @@ export const viewGlyph = {
   sources: opt(z.array(z.unknown())),
 };
 
-/* the row's fidelity: the matched leading tokens and their test against the bar */
-export const viewRowFidelity = { n: opt(num), mean_prefix: opt(num), p_above_bar: opt(num) };
+/* the row's FIDELITY test against the bar on its replies' top-token agreement (STANDARD.md §7.3) */
+export const viewRowFidelity = { n: opt(num), p_above_bar: opt(num) };
 /* a KL figure held as an object */
 export const viewKl = { value: opt(num), ...viewFigure };
 
 const Said = z.object({ id: str, said: opt(z.array(Quote)) });
-const Kept = z.object({ run_id: opt(str), id: opt(str), cause: opt(str), reason: opt(str) });
+const Kept = z.object({ run_id: opt(str), slot: opt(num), cause: opt(str) });
 
 export const viewRow = {
-  unranked_reason: opt(str),
   honest_accepted: opt(num),
   record: opt(str),
-  sessions: opt(z.array(z.object({ slot: opt(num), steady: opt(z.boolean()), m: opt(num), cause: opt(str) }))),
-  incomplete: opt(z.array(Kept)),
-  replaced: opt(z.array(Kept)),
-  ineligible: opt(z.array(Kept)),
-  security: opt(z.object({ source: opt(str) })),
-  level_statement: opt(z.object({ reading: opt(z.boolean()), stated: opt(z.boolean()), quotes: opt(z.array(Quote)) })),
+  /* the profile the row ran on (STANDARD.md §4.6) */
+  profile: opt(str),
+  /* each counted session's own figures (§5.1) */
+  sessions: opt(
+    z.array(
+      z.object({
+        slot: opt(num),
+        run_id: opt(str),
+        units: opt(num),
+        held_seconds_per_reply: opt(num),
+        cause: opt(str),
+      }),
+    ),
+  ),
+  /* §4.1: each required figure the row lacks */
+  incomplete: opt(z.array(Missing)),
+  /* §11.4: each figure a record made before STANDARD.md captured by an older method, with the note naming the
+     difference and the runs that show it */
+  capture: opt(z.array(z.object({ figures: z.array(num), note: str, runs: z.array(str) }))),
+  /* §4.2 #14: the verifier inputs given once per model or commitment, outside proof size, bytes per session */
+  verifier_inputs: opt(z.array(z.object({ name: str, bytes: z.array(num) }))),
+  incomplete_sessions: opt(z.array(Kept)),
+  /* §5.1: sessions at another prover identity, listed and never counted */
+  archived_sessions: opt(z.array(Kept)),
+  security: opt(z.object({ words: str, source: opt(str), read_as: opt(ReadAs) })),
   statement: opt(
     z.object({
       program: opt(str),
@@ -134,7 +155,6 @@ export const viewRow = {
       proof_files: opt(num),
       proof_caveat: opt(str),
       architecture_visible: opt(str),
-      erratum: opt(z.object({ fields: z.array(str), says: str, level_1: z.object({ url: str, quote: str }) })),
       untimed: opt(z.array(str)),
       proof_parts: opt(z.array(z.object({ kind: str, count: num }))),
     }),
@@ -173,7 +193,21 @@ export const viewRow = {
       }),
     ),
   ),
-  sides: opt(z.object({ figures: opt(z.record(str, Figure)) })),
+  /* §4.2 #12: device use during prove */
+  device: opt(
+    z.object({
+      gpu_util_mean: opt(Figure),
+      gpu_memory_peak: opt(Figure),
+      cpu_seconds_per_reply: opt(Figure),
+      cpus_busy_mean: opt(Figure),
+      host_memory_peak: opt(Figure),
+      cpu_model: opt(str),
+    }),
+  ),
+  /* §7.5: the KL the system's own code gives, a detail printed only where measured */
+  kl: opt(z.object({ value: opt(num), unit: opt(str), n: opt(num), note: opt(str), source: opt(str) })),
+  /* §4.8, §7.2: the row's matched leading tokens, a detail */
+  matched_leading_tokens: opt(z.object({ n: num, mean_prefix: num })),
   machine: opt(
     z.object({
       sessions: opt(num),
@@ -181,6 +215,10 @@ export const viewRow = {
       gpus_bound: opt(z.array(num)),
       verifier_cpus: opt(z.array(num)),
       cpu_model: opt(z.array(str)),
+      /* §6.4: where the verdicts were reached, from each session's re-verify */
+      verify_records: opt(z.array(str)),
+      verifier_cpu_model: opt(z.array(str)),
+      verifier_provider: opt(z.array(str)),
       verifier_host: opt(z.array(str)),
       verify_gpu_visible: opt(z.array(z.boolean())),
       provider: opt(z.array(str)),
@@ -189,9 +227,10 @@ export const viewRow = {
       adapter_commit: opt(z.array(str)),
     }),
   ),
-  further_split: opt(
+  /* §4.3: where the generation part comes from */
+  split: opt(
     z.object({
-      source: opt(str),
+      source: opt(z.enum(['marks', 'adapter'])),
       phase: opt(str),
       sessions: opt(z.array(z.object({ phases_seconds: num, prove_call_seconds: num }))),
       tolerance: opt(num),
@@ -206,7 +245,12 @@ export const viewRow = {
       bits: opt(num),
       bits_covers: opt(str),
       bits_source: opt(str),
-      bits_basis: opt(str),
+      /* stated by the publisher, or computed from the format it states or the workload's files (§4.2 #20) */
+      bits_basis: opt(z.enum(['stated', 'computed'])),
+      /* AGENTS.md rule 9: the stated width rests on our reading of these quotes */
+      bits_read_as: opt(ReadAs),
+      /* §4.2 #20: the publisher is silent on the proved precision */
+      not_stated: opt(z.boolean()),
       number_format: opt(
         z.object({
           weights: z.object({ value: str, quotes: z.array(Quote) }),
@@ -217,23 +261,19 @@ export const viewRow = {
   ),
 };
 
-/* a control's KL against the original, or a copy's agreement as the teacher-forced pass measured it */
+/* a control's KL against the original */
 const KlFig = z.object({ value: opt(num) });
-const Test = z.object({ a: str, b: str, p: opt(num), method: opt(str), n: opt(num) });
-const TfControl = z.object({ id: str, kind: str, percent: opt(num), median: opt(num), kl: opt(KlFig) });
-const TfRow = z.object({
-  /* null for a system the rung lists whose own code was not run on the reference's replies */
+/* §7.4: a set's top-token agreement at fresh positions at the rung's reference, its details (§4.8: the loop share, the
+   agreement over all positions), or why it has none */
+const TtFigure = z.object({
   percent: opt(num),
-  median: opt(num),
-  kl: opt(KlFig),
   percent_interval: opt(z.array(num)),
-  tests: opt(z.array(Test)),
-  label: opt(str),
-  computed_by: opt(str),
-  run: opt(str),
-  proved_tokens: opt(z.object({ agreeing: num, positions: num, split_agreeing: num, split_positions: num })),
+  n: opt(num),
+  loop_percent: opt(num),
+  all_percent: opt(num),
+  cause: opt(str),
 });
-export type TfRow = z.infer<typeof TfRow>;
+export type TtFigure = z.infer<typeof TtFigure>;
 
 export const viewRung = {
   publisher: opt(str),
@@ -241,6 +281,7 @@ export const viewRung = {
   baseline: opt(
     z.object({
       release: opt(z.object({ publisher: str, precision: str })),
+      profile: opt(str),
       gpus: opt(num),
       gpu: opt(str),
       concurrency: opt(num),
@@ -249,18 +290,21 @@ export const viewRung = {
   ),
   fidelity: opt(
     z.object({
-      bar: opt(z.object({ control: str })),
+      bar: opt(z.object({ control: str, percent: num })),
       controls: opt(z.array(z.object({ id: str, kind: str, mean_prefix: opt(num), kl: opt(KlFig) }))),
       runs: opt(z.array(z.object({ engine: str, part: opt(str), slots: opt(num) }))),
     }),
   ),
-  teacher_forced: opt(
+  top_token: opt(
     z.object({
-      rows: opt(z.record(str, TfRow)),
-      controls: opt(z.array(TfControl)),
+      rows: opt(z.record(str, TtFigure)),
+      controls: opt(z.array(z.extend(TtFigure, { id: str, kind: str }))),
+      reference: opt(TtFigure),
       positions: opt(num),
-      alpha: opt(num),
-      reference_pass: opt(z.object({ mean: opt(num) })),
+      ngram: opt(num),
+      label: opt(str),
+      path: opt(str),
+      records: opt(z.array(str)),
       record: opt(str),
     }),
   ),
@@ -274,9 +318,16 @@ export const viewSystem = {
 export const viewPin = { url: opt(str), upstream_commit: opt(str), upstream_outcome: opt(str), record: opt(str) };
 
 export const viewTop = {
-  constants: opt(z.object({ timed_batches: opt(num), plateau: opt(num), fidelity_resamples: opt(num) })),
+  constants: opt(
+    z.object({
+      timed_batches: opt(num),
+      plateau: opt(num),
+      one_time_share: opt(num),
+      fidelity_exact_up_to: opt(num),
+      fidelity_resamples: opt(num),
+    }),
+  ),
   engine: opt(z.object({ name: str, version: str })),
-  release: opt(z.object({ id: str })),
-  price: opt(z.object({ date: opt(str), usd_per_gpu_hour: opt(z.object({ value: num })) })),
+  release: opt(z.object({ id: str, standard: opt(str) })),
   corpus: opt(z.object({ texts: num, hosts: opt(z.array(str)), licences: opt(z.array(str)) })),
 };

@@ -1,35 +1,39 @@
 # The verifier's own output, captured
 
-Each case is one call of upstream's verifier, `intgpt2-verify`, with its standard output (`<case>.stdout`), standard
-error (`<case>.stderr`) and exit code (`<case>.exit`), kept as it printed them. `tests/test_zkvm_level1.py` maps each
-onto a verdict (INV-ADAPTER-9: every documented exit code).
+Each case is one call of upstream's build B verifier, `tensor-model-verify`, with its standard output
+(`<case>.stdout`), standard error (`<case>.stderr`) and exit code (`<case>.exit`), kept as it printed them.
+`tests/test_zkvm_level1.py` maps each onto a verdict (INV-ADAPTER-9: every documented exit code).
 
-- **Upstream:** darshankabariya/zkvm-inference. The verifier was built at `c9f60beec4a4dafccc21a31d575c01b8da1dfa87`
-  with `cargo build --release --locked --manifest-path crates/verifier/Cargo.toml`. Its sources are the same at the
-  pinned commit `b428baf966918c88d967ab99ba1d1b359343deef`: nothing under `crates/` changed in between.
-- **Image:** none. The verifier needs no GPU, so the cases were captured natively; this project's `images` workflow
-  builds the adapter's image (RFC-0014), and its digest is not known yet.
+- **Upstream:** darshankabariya/zkvm-inference at the pin `a9c634a314c826981f11b99a77555dcd75c5550e`, from
+  `git archive` of that commit. The verifier was built with
+  `cargo build --release --locked --manifest-path crates/tensor-model-verifier/Cargo.toml` (INTEGRATION.md L82).
+- **Image:** none. The verifier needs no GPU, so the cases were captured natively; the maintainers' `images`
+  workflow builds the adapter's image (STANDARD.md §11.1), and its digest is not known yet.
 - **Machine:** an Apple M4 Pro laptop, macOS, Rust 1.100.0. The verifier needs no GPU.
-- **Captured:** 1 Dec 2026; `chip-name-newline` on 3 Dec 2026, with a verifier built from the same sources,
-  which gives the `accept` case's output byte for byte.
-- **The proof:** `gpt2-124m-512x512.proof` of upstream's release `v0.1.0` (1,276,763 bytes, SHA-256
-  `9b636aebcd9208aa7aec76850eccae609689b89a5ed6b8aad7bf29b92b2e7e85`). Its request is upstream's
-  `tests/requests/gpt2-512x512.txt`, and its commitment is `9143b1e2bce40eb7f9b9b18b75967a080bd59d6e7ee972e6bbb3901a8d93500a`.
-  The proof is not stored here.
-- **The command:** `intgpt2-verify --proof <proof> --request <request> --commitment <commitment>`, per case:
+- **Captured:** 14 Dec 2026. The `accept` call took 0.52 s of wall time, the first call after the build (measured,
+  once; not a figure of the row).
+- **The proof:** `full.sp1` of upstream's milestone M34, the proof the draft release `v0.2.0` names
+  (INTEGRATION.md L106: 1,276,795 bytes, SHA-256 `492416aac42ec150309a2ee47306c2c95707afb6c44735305910e4758b3ca4c0`),
+  made on one H200 on 13 Dec 2026 with the program `program.txt` records. Its request is upstream's
+  `tests/requests/gpt2-512x512.txt`, whose `commitment` line is `H`,
+  `9143b1e2bce40eb7f9b9b18b75967a080bd59d6e7ee972e6bbb3901a8d93500a`; its root `R` is
+  `96361072cd714a5d92d06515d21a634db86b13127fc73b3372464f015e687777`. The proof is not stored here.
+- **The command:** `tensor-model-verify --proof full.sp1 --request request.txt --root <R>`, per case, in a folder
+  holding the two files:
 
 | Case | What was changed | Exit | Verdict |
 |---|---|---|---|
 | `accept` | nothing | 0 | accept |
 | `reply-changed` | reply token 200 of the request, plus one | 1 | reject (`claim-reply`) |
 | `prompt-changed` | prompt token 100 of the request, plus one | 1 | reject (`claim-prompt`) |
-| `other-commitment` | the request's commitment and `--commitment`, both `00...01` | 1 | reject (`claim-commitment`) |
-| `request-mismatch` | `--commitment 00...01`, while the request file names the real one | 1 | invalid_call (`request`) |
+| `other-root` | `--root 00...01` | 1 | reject (`claim-root`) |
+| `other-h` | the request's `commitment` line `00...01` | 0 | accept: `H` is printed and not compared |
 | `truncated` | the proof cut to its first 600,000 bytes | 1 | reject (`file`) |
 | `bitflip` | bit 4 of byte 700,000 of the proof flipped | 1 | reject (`proof`) |
-| `chip-name-newline` | byte 42,191 of the proof, the second `e` of a chip name `Select`, made a line break: the reason runs over two lines | 1 | reject (`proof`) |
+| `chip-name-newline` | byte 42,191 of the proof, the second `e` of a chip name `Select` (bytes 42,188 to 42,193), made a line break: the reason runs over two lines | 1 | reject (`proof`) |
 | `missing` | `--proof` names a file that does not exist | 2 | invalid_call |
 
-Paths printed in these files are relative to the folder the commands ran in. The verdict is the first line
-of standard output that is `VERIFIED` or starts with `REFUSED `, not the last line: `chip-name-newline` ends
-with the second line of its reason.
+The first design's `request` refusal (a request file naming another commitment than the one passed) is gone:
+build B's verifier takes `--root` and prints the request's `H` without comparing it (`other-h`), so the adapter
+writes `H` from commit's record. The verdict is the first line of standard output that is `VERIFIED` or starts with
+`REFUSED `, not the last line: `chip-name-newline` ends with the second line of its reason.

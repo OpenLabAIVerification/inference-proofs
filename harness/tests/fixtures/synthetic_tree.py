@@ -1,4 +1,4 @@
-"""A deterministic synthetic results tree for the tooling budgets (docs/spec/08 §Profiling plan).
+"""A deterministic synthetic results tree for timing the tooling on a large tree.
 
 `generate(root, runs=1000)` writes `results/v0.1/fake/<run-id>/{run,manifest}.json` from the
 `run/1` and `manifest/1` valid examples, one directory per run id, so `iproofs validate` and

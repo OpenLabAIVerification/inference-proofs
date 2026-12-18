@@ -1,12 +1,11 @@
-"""Negative controls: mutations, honest twins, classification (RFC-0008).
+"""Negative controls: mutations, honest twins, classification (STANDARD.md §6.2, §6.3).
 
-INV-CTRL-1: every mutated input is produced here, by the harness; adapters never mutate.
-INV-CTRL-3: every mutation is a deterministic function of `control_seed`, the control id and
-the honest inputs.
+Every mutated input is produced here, by the harness; adapters never mutate, except an adapter's
+`mutate_reply`, which changes one token inside a proof (§6.2). Every mutation is a deterministic
+function of `control_seed`, the control id and the honest inputs.
 """
 
 import hashlib
-import json
 import math
 import os
 import random
@@ -15,12 +14,10 @@ import shutil
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
-from types import MappingProxyType
 from typing import Any
 
 from iproofs.errors import ErrorKind, IProofsError
-from iproofs.model import System, SystemControl, VerifyReads, Workload
-from iproofs.serialize import load_yaml
+from iproofs.model import System, VerifyReads, Workload
 
 CONTROL_SEED_RE = re.compile(r"^0x[0-9a-f]{16}$")
 
@@ -35,7 +32,7 @@ SEED_TEXT_RE = re.compile(r"^(0[xX][0-9a-fA-F]{1,16}|[0-9]{1,20})$")
 
 def parse_control_seed(text: str) -> str:
     """`--seed`: a 64-bit value in hex (`0x` and 1 to 16 digits) or in decimal, returned in the
-    recorded form, `0x` plus 16 lowercase hex digits (RFC-0008 §Seeds)."""
+    recorded form, `0x` plus 16 lowercase hex digits (§6.2)."""
     if not SEED_TEXT_RE.fullmatch(text):
         raise IProofsError(
             ErrorKind.CONFIG, f"--seed {text!r}: give a 64-bit value in hex (0x...) or decimal"
@@ -47,7 +44,7 @@ def parse_control_seed(text: str) -> str:
 
 
 def rng(control_seed: str, control_id: str, k: int) -> random.Random:
-    """Per-control generator; callers use `.random()` only (RFC-0008 §Seeds)."""
+    """Per-control generator; callers use `.random()` only (§6.2)."""
     if not CONTROL_SEED_RE.fullmatch(control_seed):
         raise ValueError(f"bad control seed {control_seed!r}")
     return random.Random(f"{control_seed}:{control_id}:{k}")
@@ -80,7 +77,7 @@ class Selection:
 
 def select(proofs: Sequence[HonestProof]) -> Selection:
     """target: first accepted proof in release order; other: the next accepted one with a
-    different request (RFC-0008 §Proof selection). No accepted proof: every control is void."""
+    different request. No accepted proof: every control is void."""
     accepted = [p for p in sorted(proofs, key=lambda p: p.release_mono_ns) if p.verdict == "accept"]
     if not accepted:
         return Selection(None, None)
@@ -91,16 +88,22 @@ def select(proofs: Sequence[HonestProof]) -> Selection:
 
 # ---------------------------------------------------------------- verifier-side mutations
 
-SHARED_VERIFIER_CONTROLS = ("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8")
-SHARED_PROVER_CONTROLS = ("P1", "P2")
+# §6.2: the controls the checks read (P1 proves; the others verify); §6.3: C4 to C8 run only
+# when asked for and set no check
+LEVEL_VERIFIER_CONTROLS = ("C1", "C2", "C3")
+LEVEL_SUITE = (*LEVEL_VERIFIER_CONTROLS, "P1")
+OPTIONAL_CONTROLS = ("C4", "C5", "C6", "C7", "C8")
+CONTROL_IDS = (*LEVEL_VERIFIER_CONTROLS, *OPTIONAL_CONTROLS, "P1")  # the order a run writes
 C6_TRIALS = 5
+CONTROLS_P1 = "controls-p1"  # §6.2: P1's prove trials, kept for the verify on verifier-cpu-hosted
+P1_RECORD = "prove.json"  # controls-p1/trial-<k>/prove.json
 PART_CONTROLS = ("C5", "C6", "C8")  # choose a part among those the verify step reads
 
 
 @dataclass(frozen=True, slots=True)
 class VerifyCall:
     """One verify call of a control trial. The commitment always comes from a harness
-    commit record (INV-CTRL-6); `proof_dir` is a host directory the harness wrote."""
+    commit record (AGENTS.md hard rule 6); `proof_dir` is a host directory the harness wrote."""
 
     control_id: str
     trial: int
@@ -110,6 +113,7 @@ class VerifyCall:
     proof_dir: Path
     parts: tuple[str, ...]
     mutation: Mapping[str, object]
+    of: str | None = None  # a twin's: the control it runs before, which names its raw output
 
 
 class NotApplicable(Exception):
@@ -118,7 +122,7 @@ class NotApplicable(Exception):
 
 @dataclass(frozen=True, slots=True)
 class PartsRead:
-    """RFC-0008 §Parts the verifier reads: the proof parts the adapter declares its verify step
+    """The parts the verifier reads (§6.3): the proof parts the adapter declares its verify step
     reads (`read`; None for every part) and each part it declares not read, with the reason.
     C5, C6 and C8 choose their part among the parts read only."""
 
@@ -196,24 +200,7 @@ def _changed(original: object, mutated: object, control_id: str) -> None:
         )
 
 
-def c1(target: HonestProof, commit: str, proof_dir: Path, vocab_size: int) -> VerifyCall:
-    """Change the claimed output token: the last token becomes (t + 1) mod vocab_size."""
-    out = list(target.claimed_output)
-    out[-1] = (out[-1] + 1) % vocab_size
-    _changed(list(target.claimed_output), out, "C1")
-    return VerifyCall(
-        "C1",
-        0,
-        commit,
-        target.request,
-        tuple(out),
-        proof_dir,
-        _names(proof_dir),
-        {"index": len(out) - 1, "token": out[-1]},
-    )
-
-
-C1_POSITIONS = ("first", "last", "interior")  # RFC-0018 REPLY, CH-3
+C1_POSITIONS = ("first", "last", "interior")  # §6.1 REPLY, §6.2
 
 
 def c1_at(
@@ -225,10 +212,10 @@ def c1_at(
     position: str,
     k: int,
 ) -> VerifyCall:
-    """RFC-0018 REPLY: change the claimed token at the first, the last or a seeded interior
+    """§6.1 REPLY: change the claimed token at the first, the last or a seeded interior
     reply position, (t + 1) mod vocab_size. The interior position of trial k is
     `seeded_index(seed, "C1-interior", k, R - 2) + 1` for a reply of R tokens (510 for 512,
-    CH-3), so it is never the first or the last."""
+    §6.2), so it is never the first or the last."""
     out = list(target.claimed_output)
     if position == "first":
         i = 0
@@ -250,7 +237,7 @@ def c2(
     target: HonestProof, commit: str, proof_dir: Path, vocab_size: int, seed: str, k: int = 0
 ) -> VerifyCall:
     """Change one prompt token at a seeded position; trial k of a level suite draws with
-    generator k (RFC-0018 CH-1), trial 0 is RFC-0008's."""
+    generator k (§6.2)."""
     req = list(target.request)
     p = seeded_index(seed, "C2", k, len(req))
     req[p] = (req[p] + 1) % vocab_size
@@ -430,7 +417,6 @@ EXPECTED = {
     "C7": ("rejected",),
     "C8": ("rejected", "invalid_call"),
     "P1": ("prover_failed", "rejected"),
-    "P2": ("prover_failed", "rejected"),
 }
 OUTCOMES = (
     "rejected",
@@ -456,9 +442,10 @@ class VerifyResult:
 Verifier = Callable[[VerifyCall], VerifyResult]
 
 
-def honest_call(p: HonestProof, commit: str, proof_dir: Path) -> VerifyCall:
+def honest_call(p: HonestProof, commit: str, proof_dir: Path, of: str) -> VerifyCall:
+    """The honest twin `of` a control runs first (§6.2)."""
     return VerifyCall(
-        "twin", 0, commit, p.request, p.claimed_output, proof_dir, _names(proof_dir), {}
+        "twin", 0, commit, p.request, p.claimed_output, proof_dir, _names(proof_dir), {}, of
     )
 
 
@@ -472,7 +459,7 @@ def control_record(
     source: str = "shared",
     expected: Sequence[str] | None = None,
 ) -> dict[str, object]:
-    """Run one control: applicability, honest twins first, then the trials (RFC-0008)."""
+    """Run one optional control (§6.3): applicability, honest twins first, then the trials."""
     expected = list(EXPECTED[control_id] if expected is None else expected)
     record: dict[str, object] = {
         "id": control_id,
@@ -490,8 +477,8 @@ def control_record(
     except NotApplicable as e:
         record["note"] = str(e)
         return record
-    except IProofsError as e:  # RFC-0008 §Outcomes: a harness failure is recorded, not raised
-        if e.kind is ErrorKind.INTEGRITY:  # RFC-0014: a proof changed on disk fails the run
+    except IProofsError as e:  # a harness failure is recorded, not raised
+        if e.kind is ErrorKind.INTEGRITY:  # a proof changed on disk fails the run
             raise
         return {**record, "outcome": "error", "note": f"{e.kind}: {e.message}"[:4096]}
     try:
@@ -500,7 +487,7 @@ def control_record(
         return {**record, "outcome": "error", "note": f"twin: {e.kind}: {e.message}"}
     first = twin_results[0]
     record["twin"] = {"verdict": first.verdict, "raw_exit_code": first.raw_exit_code}
-    if any(r.verdict != "accept" for r in twin_results):  # INV-CTRL-2
+    if any(r.verdict != "accept" for r in twin_results):  # §6.2: the twin must be accepted
         return {**record, "outcome": "void", "note": "honest twin not accepted"}
     trials = []
     for call in calls:
@@ -543,13 +530,12 @@ def control_record(
     return record
 
 
-# ---------------------------------------------------------------- level suites (RFC-0018 CH-1)
+# ---------------------------------------------------------------- level suites (§6.2)
 
-LEVEL_VERIFIER_CONTROLS = ("C1", "C2", "C3")  # MODEL, PROMPT and REPLY; P1 runs in the runner
 LEVEL_TRIALS = 3  # counted trials per control, and per C1 position
 LEVEL_MAX_SEEDS = 10  # seeds tried per control (per C1 position) before it stays short
 UNCOUNTED = {"void", "error"}  # a trial that decided nothing
-# RFC-0018 AD-6: (target, its proof dir, position, new token, trial) -> (the mutated proof's
+# §6.2 mutate_reply: (target, its proof dir, position, new token, trial) -> (the mutated proof's
 # directory, what the adapter changed: {parts, fields})
 Mutator = Callable[["HonestProof", Path, int, int, int], tuple[Path, Mapping[str, object]]]
 
@@ -563,33 +549,48 @@ class Series:
 
     detail: Mapping[str, object]
     build: Callable[[int], list[VerifyCall]]
-    adapter_reject_void: bool = False  # RFC-0018 AD-6: a reject upstream did not make is void
+    adapter_reject_void: bool = False  # §6.2: a reject upstream did not make is void
 
 
 _FRAME = re.compile(r'File "([^"]+)"')
 
 
+OOM = "OOM kill"  # the runner's message for an out-of-memory kill in a call
+
+
+def system_failure(
+    kind: ErrorKind, exit_code: int | None, message: str, last_lines: Sequence[str]
+) -> bool:
+    """A failure of the system's own code (§5.1): an out-of-memory kill inside the profile's
+    memory, or the adapter's call exited non-zero and the adapter itself did not raise (its
+    stderr holds no Python traceback through the adapter's entrypoint; the raising frame may be a
+    library the adapter called, pathlib in FlashProve's P1 of 2026-11-13). A timeout, a harness
+    check, the host, a fetch or the configuration is never the system's failure."""
+    if kind is ErrorKind.RESOURCE:
+        return OOM in message
+    if kind is not ErrorKind.ADAPTER or exit_code in (None, 0):
+        return False
+    lines = [line for line in last_lines if line.strip() and not line.startswith("[log] ")]
+    files = [m.group(1) for m in map(_FRAME.search, lines) if m]
+    traced = any(line.startswith("Traceback (most recent call last)") for line in lines)
+    return not (traced and any(f.endswith("/entrypoint") for f in files))
+
+
 def prove_failure(e: IProofsError) -> tuple[str, str]:
-    """(outcome, last line) of a control prove that failed (RFC-0008 §Outcomes, RFC-0018 CH-1).
-    `error` unless the adapter's prove step exited nonzero: a timeout, an OOM kill, a failure
-    the adapter declared or a harness check after exit 0 decides nothing. `error` also when
-    the adapter itself raised: its stderr holds a Python traceback through the adapter's
-    entrypoint (the raising frame may be a library the adapter called, pathlib in
-    FlashProve's P1 of 2026-11-13), our code and not the prover. Else `prover_failed`, with
-    the prover's last line, so a stored trial names the reason the prover gave."""
+    """(outcome, last line) of a control prove that failed (§6.2): `prover_failed` with the
+    prover's last line when the adapter's prove step exited nonzero and the adapter itself did
+    not raise (`system_failure`), so a stored trial names the reason the prover gave; else
+    `error`, which decides nothing."""
     if e.kind is not ErrorKind.ADAPTER or e.exit_code in (None, 0):
         return "error", f"{e.kind}: {e.message}"[:4096]  # a timeout, OOM or harness failure
     every = [line for line in e.last_lines if line.strip()]
     logged = [line.removeprefix("[log] ").strip() for line in every if line.startswith("[log] ")]
     lines = [line for line in every if not line.startswith("[log] ")]
-    frames = [_FRAME.search(line) for line in lines]
-    files = [m.group(1) for m in frames if m]
-    traced = any(line.startswith("Traceback (most recent call last)") for line in lines)
-    if traced and any(f.endswith("/entrypoint") for f in files):
+    if not system_failure(e.kind, e.exit_code, e.message, e.last_lines):
         return "error", f"adapter raised: {lines[-1].strip()}"[:4096]
     tail = lines[-1].strip() if lines else ""
     line = f"{e.kind}: {e.message}" + (f": {tail}" if tail and tail not in e.message else "")
-    if logged:  # the prover's own reason, from its log (RFC-0018 CH-1a)
+    if logged:  # the prover's own reason, from its log (§6.2)
         line += " | log: " + " / ".join(logged)
     return "prover_failed", line[:4096]
 
@@ -618,6 +619,8 @@ def _level_trial(  # noqa: PLR0911 (one return per way a trial ends)
     try:
         calls = series.build(k)
     except IProofsError as e:  # a control prove that fails, or a harness failure
+        if e.kind is ErrorKind.INTEGRITY:  # a proof changed on disk fails the run
+            raise
         failed, message = prove_failure(e) if side == "prover" else ("error", e.message)
         trial |= {"outcome": failed, "raw_exit_code": e.exit_code, "raw_last_line": message[:4096]}
         return trial, None
@@ -630,7 +633,7 @@ def _level_trial(  # noqa: PLR0911 (one return per way a trial ends)
         return trial, None
     twin = {"verdict": twin_results[0].verdict, "raw_exit_code": twin_results[0].raw_exit_code}
     detail["twin"] = twin
-    if any(r.verdict != "accept" for r in twin_results):  # INV-CTRL-2: rerun with seed k + 1
+    if any(r.verdict != "accept" for r in twin_results):  # §6.2: rerun with seed k + 1
         bad = next(r for r in twin_results if r.verdict != "accept")
         line = f"honest twin not accepted: {bad.raw_last_line}"[:4096]
         trial |= {"outcome": "void", "raw_exit_code": bad.raw_exit_code, "raw_last_line": line}
@@ -671,7 +674,7 @@ def level_control_record(  # noqa: PLR0913 (keyword-only inputs of one control)
     trials: int = LEVEL_TRIALS,
     max_seeds: int = LEVEL_MAX_SEEDS,
 ) -> dict[str, object]:
-    """One control of a level suite (RFC-0018 CH-1): for each series (each C1 position is its
+    """One control of a level suite (§6.2): for each series (each C1 position is its
     own), at most `max_seeds` seeds; trials k = 0, 1, ...
     each after its own honest twins, until `trials` counted trials or `max_seeds` seeds. A
     trial whose twin is not accepted is `void` and the next seed runs; an `error` trial counts
@@ -679,7 +682,8 @@ def level_control_record(  # noqa: PLR0913 (keyword-only inputs of one control)
 
     The record's outcome: the first counted trial outside the expected set; else, when a
     series is short, `error`, `void` or `not_applicable` (in that order) with a note; else
-    the first counted trial's. `passed` follows RFC-0008 §Outcomes."""
+    the first counted trial's. `passed` is None for a neutral outcome, else whether no counted
+    trial missed the expected set."""
     expected = list(EXPECTED[control_id] if expected is None else expected)
     record: dict[str, object] = {
         "id": control_id, "side": side, "source": source, "expected": expected, "twin": None,
@@ -726,15 +730,15 @@ def level_control_record(  # noqa: PLR0913 (keyword-only inputs of one control)
 
 
 def summary(records: Sequence[Mapping[str, object]]) -> dict[str, int]:
-    """Counts per outcome plus run and passed; recomputed by `derive --check` (INV-CTRL-5)."""
+    """Counts per outcome plus run and passed; recomputed by `derive --check` (§12)."""
     counts = {"run": len(records), "passed": sum(1 for r in records if r["passed"] is True)}
     counts |= {o: sum(1 for r in records if r["outcome"] == o) for o in OUTCOMES}
     return counts
 
 
 def disclosure_pending(records: Sequence[Mapping[str, object]]) -> bool:
-    """An accepted control or trial whose expected set excludes acceptance (RFC-0008
-    §Disclosure)."""
+    """An accepted control or trial whose expected set excludes acceptance (§6.5: printed as
+    failed only once reproduced)."""
 
     def accepted(r: Mapping[str, object]) -> bool:
         trials = r.get("trials")
@@ -752,18 +756,15 @@ def disclosure_pending(records: Sequence[Mapping[str, object]]) -> bool:
 def controls_document(
     run_id: str,
     control_seed: str,
-    image: str,
-    verifier_profile: str,
     perturbed: Mapping[str, str] | None,
     records: Sequence[Mapping[str, object]],
 ) -> dict[str, object]:
-    """The `controls.json` document (schema controls/1)."""
+    """The `controls.json` document (schema controls/1). Each record carries the identity it
+    was made at (§11.1), so a part made with another image over the same base still counts."""
     return {
         "schema": "controls/1",
         "run_id": run_id,
         "control_seed": control_seed,
-        "image": image,
-        "verifier_profile": verifier_profile,
         "perturbed_commitment": dict(perturbed) if perturbed else None,
         "controls": list(records),
         "summary": summary(records),
@@ -784,28 +785,26 @@ def run_shared_controls(  # noqa: PLR0913 (keyword-only inputs of one suite)
     check: Callable[[str], None] = lambda proof_id: None,
     only: Collection[str] | None = None,
     reads: PartsRead = EVERY_PART,
-    level: bool = False,
     no_perturbed: str = "no perturbed commitment for this workload",
     mutate: Mutator | None = None,
 ) -> list[dict[str, object]]:
-    """C1 to C8 over a run's honest proofs, each after its honest twins (RFC-0008). `check`
-    rechecks a proof's digest immediately before each control mutates it (RFC-0014). `only`
-    keeps those controls; each still runs with its own twins and its own seeded mutations, so
-    its record does not depend on which other controls ran (RFC-0008 §Split suites). `reads`
-    is the adapter's declaration of the parts its verify step reads: C5, C6 and C8 choose
-    among those, and a declaration that does not fit the target proof is refused before any
-    call (RFC-0008 §Parts the verifier reads).
+    """The verifier-side controls over a run's honest proofs, each trial after its own honest
+    twins. C1, C2 and C3 run as §6.2 says: C1 at the first, the last and a seeded interior reply
+    position, each series to 3 counted trials (`level_control_record`). C4 to C8 run only when
+    `only` names them (§6.3). `check` rechecks a proof's digest immediately before each control
+    mutates it. Each control runs with its own twins and its own seeded mutations, so its record
+    does not depend on which other controls ran (§10.5). `reads` is the adapter's declaration of
+    the parts its verify step reads: C5, C6 and C8 choose among those, and a declaration that
+    does not fit the target proof is refused before any call.
 
-    `vocab_size` and `batch_size` come from the workload record (RFC-0003). With `level`, C1,
-    C2 and C3 run as RFC-0018 CH-1 says: C1 at the first, the last and a seeded interior reply
-    position, and each series of 3 counted trials, every trial after its own twin
-    (`level_control_record`); the other controls are RFC-0008's. With `mutate` (an adapter
-    that lists `mutate_reply`, RFC-0018 AD-6), each C1 trial verifies the proof the adapter
-    mutated at that position, with the honest claimed reply; a reject upstream's verifier did
-    not make (its exit code 0) is void. `no_perturbed` is C3's note when there is no W'.
+    `vocab_size` and `batch_size` come from the workload record (§3). With `mutate` (an adapter
+    that lists `mutate_reply`), each C1 trial verifies the proof the adapter mutated at that
+    position, with the honest claimed reply; a reject upstream's verifier did not make (its exit
+    code 0) is void. `no_perturbed` is C3's note when there is no W'.
     """
     vocab_size, batch_size = workload.model.vocab_size, workload.shape.batch_size
-    wanted = [cid for cid in SHARED_VERIFIER_CONTROLS if only is None or cid in only]
+    asked = LEVEL_VERIFIER_CONTROLS if only is None else only
+    wanted = [cid for cid in (*LEVEL_VERIFIER_CONTROLS, *OPTIONAL_CONTROLS) if cid in asked]
     chosen = select(proofs)
     target, other = chosen.target, chosen.other
     if target is None:
@@ -826,11 +825,11 @@ def run_shared_controls(  # noqa: PLR0913 (keyword-only inputs of one suite)
     t_dir = proof_dirs[target.proof_id]
     reads.check(target.proof_id, _names(t_dir))
 
-    def twin(*ps: HonestProof) -> Callable[[], list[VerifyCall]]:
-        return lambda: [honest_call(p, commit, proof_dirs[p.proof_id]) for p in ps]
+    def twin(of: str, *ps: HonestProof) -> Callable[[], list[VerifyCall]]:
+        return lambda: [honest_call(p, commit, proof_dirs[p.proof_id], of) for p in ps]
 
     def other_twin() -> list[VerifyCall]:
-        return twin(target, *([other] if other else []))()
+        return twin("C4", target, *([other] if other else []))()
 
     def c7_calls() -> list[VerifyCall]:
         a, b = c7_pair(proofs, batch_size)
@@ -838,23 +837,20 @@ def run_shared_controls(  # noqa: PLR0913 (keyword-only inputs of one suite)
 
     def c7_twins() -> list[VerifyCall]:
         a, b = c7_pair(proofs, batch_size)
-        return twin(a, b)()
+        return twin("C7", a, b)()
 
-    builders: dict[str, tuple[Callable[[], list[VerifyCall]], Callable[[], list[VerifyCall]]]] = {
-        "C1": (lambda: [c1(target, commit, t_dir, vocab_size)], twin(target)),
-        "C2": (lambda: [c2(target, commit, t_dir, vocab_size, seed)], twin(target)),
-        "C3": (lambda: [c3(target, commit, perturbed, t_dir, no_perturbed)], twin(target)),
+    optional: dict[str, tuple[Callable[[], list[VerifyCall]], Callable[[], list[VerifyCall]]]] = {
         "C4": (lambda: [c4(target, other, commit, t_dir)], other_twin),
-        "C5": (lambda: [c5(target, commit, t_dir, work / "C5", reads)], twin(target)),
+        "C5": (lambda: [c5(target, commit, t_dir, work / "C5", reads)], twin("C5", target)),
         "C6": (
             lambda: [
                 c6(target, commit, t_dir, work / f"C6-{s}", seed, s, reads)
                 for s in range(C6_TRIALS)
             ],
-            twin(target),
+            twin("C6", target),
         ),
         "C7": (c7_calls, c7_twins),
-        "C8": (lambda: [c8(target, commit, t_dir, work / "C8", seed, reads)], twin(target)),
+        "C8": (lambda: [c8(target, commit, t_dir, work / "C8", seed, reads)], twin("C8", target)),
     }
 
     def checked(build: Callable[[], list[VerifyCall]]) -> Callable[[], list[VerifyCall]]:
@@ -865,26 +861,26 @@ def run_shared_controls(  # noqa: PLR0913 (keyword-only inputs of one suite)
 
         return run
 
+    def at(position: str) -> Callable[[int], list[VerifyCall]]:
+        return lambda k: [c1_at(target, commit, t_dir, vocab_size, seed, position, k)]
+
+    def mutated_at(position: str) -> Callable[[int], list[VerifyCall]]:
+        def build(k: int) -> list[VerifyCall]:
+            assert mutate is not None
+            planned = c1_at(target, commit, t_dir, vocab_size, seed, position, k)
+            where = planned.mutation
+            i, token = int(str(where["index"])), int(str(where["token"]))
+            proof, changed = mutate(target, t_dir, i, token, k)
+            what = {"index": i, "token": token, "mutated": dict(changed)}
+            return [VerifyCall("C1", k, commit, target.request, target.claimed_output,
+                               proof, _names(proof), what)]  # fmt: skip
+
+        return build
+
+    def c3_trial(k: int) -> list[VerifyCall]:
+        return [replace(c3(target, commit, perturbed, t_dir, no_perturbed), trial=k)]
+
     def level_series(cid: str) -> list[Series]:
-        def at(position: str) -> Callable[[int], list[VerifyCall]]:
-            return lambda k: [c1_at(target, commit, t_dir, vocab_size, seed, position, k)]
-
-        def mutated_at(position: str) -> Callable[[int], list[VerifyCall]]:
-            def build(k: int) -> list[VerifyCall]:
-                assert mutate is not None
-                planned = c1_at(target, commit, t_dir, vocab_size, seed, position, k)
-                where = planned.mutation
-                i, token = int(str(where["index"])), int(str(where["token"]))
-                proof, changed = mutate(target, t_dir, i, token, k)
-                what = {"index": i, "token": token, "mutated": dict(changed)}
-                return [VerifyCall("C1", k, commit, target.request, target.claimed_output,
-                                   proof, _names(proof), what)]  # fmt: skip
-
-            return build
-
-        def plain(k: int) -> list[VerifyCall]:
-            return [replace(call, trial=k) for call in builders[cid][0]()]
-
         if cid == "C1" and mutate is not None:
             return [Series({"position": p}, mutated_at(p), adapter_reject_void=True)
                     for p in C1_POSITIONS]  # fmt: skip
@@ -892,7 +888,7 @@ def run_shared_controls(  # noqa: PLR0913 (keyword-only inputs of one suite)
             return [Series({"position": p}, at(p)) for p in C1_POSITIONS]
         if cid == "C2":
             return [Series({}, lambda k: [c2(target, commit, t_dir, vocab_size, seed, k)])]
-        return [Series({}, plain)]
+        return [Series({}, c3_trial)]
 
     def checked_series(s: Series) -> Series:
         def build(k: int) -> list[VerifyCall]:
@@ -904,10 +900,10 @@ def run_shared_controls(  # noqa: PLR0913 (keyword-only inputs of one suite)
 
     records = [
         level_control_record(
-            cid, [checked_series(s) for s in level_series(cid)], builders[cid][1], verify
+            cid, [checked_series(s) for s in level_series(cid)], twin(cid, target), verify
         )
-        if level and cid in LEVEL_VERIFIER_CONTROLS
-        else control_record(cid, checked(builders[cid][0]), builders[cid][1], verify)
+        if cid in LEVEL_VERIFIER_CONTROLS
+        else control_record(cid, checked(optional[cid][0]), optional[cid][1], verify)
         for cid in wanted
     ]
     for record in records:
@@ -920,22 +916,15 @@ def run_shared_controls(  # noqa: PLR0913 (keyword-only inputs of one suite)
 
 PART_SCHEMA = "controls-part/1"
 SEED_SCHEMA = "controls-seed/1"
-SEED_RECORD = "controls-seed.json"  # next to the run's run.json, written once (SPLIT-1)
-# What every part of one suite shares; the merge refuses parts that differ in any of them.
+SEED_RECORD = "controls-seed.json"  # next to the run's run.json, written once (§6.2)
+# What every part of one run's suite shares; the merge refuses parts that differ in any of them.
+# The image, the profiles and the harness of a part are recorded, never compared (§11.2).
 PART_KEYS = (
     "run_id",
     "run_manifest_digest",
     "control_seed",
     "seed_record_digest",
-    "suite",
-    "image",
-    "verifier_profile",
-    "profile",
-    "verifier_cpus",
     "perturbed_commitment",
-    "harness_version",
-    "harness_commit",
-    "harness_dirty",
 )
 
 
@@ -967,7 +956,7 @@ def seed_document(
     run_id: str, run_manifest_digest: str, control_seed: str, drawn_at: str
 ) -> dict[str, object]:
     """A `controls-seed/1` document: the one seed of a run's split suite, drawn by the harness
-    before the first part and never drawn again for that run (RFC-0008 SPLIT-1)."""
+    before the first part and never drawn again for that run (§6.2)."""
     return {
         "schema": SEED_SCHEMA,
         "run_id": run_id,
@@ -979,28 +968,30 @@ def seed_document(
 
 def part_document(
     same: Mapping[str, object],
-    host: Mapping[str, object],
+    recorded: Mapping[str, object],
     only: Sequence[str],
     records: Sequence[Mapping[str, object]],
 ) -> dict[str, object]:
     """A `controls-part/1` document: the records of the controls in `only`, with what every
-    part of the suite must share (`PART_KEYS`) and the host this part ran on, which parts do
-    not share (RFC-0008 SPLIT-4)."""
+    part of the run's suite must share (`PART_KEYS`) and what is recorded and never compared
+    (`recorded`: the host, the harness and the image this part ran, §10.5, §11.2)."""
     return {
         "schema": PART_SCHEMA,
         **{key: same[key] for key in PART_KEYS},
-        "host": dict(host),
+        **recorded,
         "only": list(only),
         "controls": list(records),
     }
 
 
 def merge_parts(parts: Mapping[str, Mapping[str, Any]]) -> dict[str, object]:
-    """RFC-0008 §Split suites: the `controls.json` document of a suite run in parts, keyed by
-    their file names. Every part shares `PART_KEYS`; each holds the records of its own `only`,
-    in suite order; together they cover the suite exactly once. The records go back in suite
-    order and `summary` and `disclosure_pending` are recomputed, so the document is the one a
-    single run with the same seed writes from the same verify results."""
+    """The `controls.json` document of a suite run in parts, keyed by their file names (§10.5).
+    Every part shares `PART_KEYS`; each holds the records of its own `only`; no control is in
+    two parts, and every id is a known control. A part may hold one control alone: the checks
+    report the controls no part ran as not run. The records go in control order and `summary`
+    and `disclosure_pending` are recomputed, so the document is the one a single run with the
+    same seed writes from the same verify results. Parts made at different harness commits, or
+    with another image over the same base, merge (§11.2)."""
     if not parts:
         raise IProofsError(ErrorKind.CONFIG, "--merge: no part given")
     names = list(parts)
@@ -1011,7 +1002,6 @@ def merge_parts(parts: Mapping[str, Mapping[str, Any]]) -> dict[str, object]:
             raise IProofsError(
                 ErrorKind.CONFIG, f"{name} differs from {names[0]} in {', '.join(differ)}"
             )
-    suite = list(first["suite"])
     owner: dict[str, str] = {}
     for name in names:
         ids = [str(r["id"]) for r in parts[name]["controls"]]
@@ -1023,255 +1013,12 @@ def merge_parts(parts: Mapping[str, Mapping[str, Any]]) -> dict[str, object]:
             if cid in owner:
                 raise IProofsError(ErrorKind.CONFIG, f"{cid} is in both {owner[cid]} and {name}")
             owner[cid] = name
-    if extra := [cid for cid in owner if cid not in suite]:
-        raise IProofsError(ErrorKind.CONFIG, f"{', '.join(extra)} not in the suite {suite}")
-    if gap := [cid for cid in suite if cid not in owner]:
-        raise IProofsError(ErrorKind.CONFIG, f"no part ran {', '.join(gap)}")
+    if extra := [cid for cid in owner if cid not in CONTROL_IDS]:
+        raise IProofsError(ErrorKind.CONFIG, f"{', '.join(extra)}: no such control")
     by_id = {str(r["id"]): r for name in names for r in parts[name]["controls"]}
     return controls_document(
         str(first["run_id"]),
         str(first["control_seed"]),
-        str(first["image"]),
-        str(first["verifier_profile"]),
         first["perturbed_commitment"],
-        [by_id[cid] for cid in suite],
+        [by_id[cid] for cid in CONTROL_IDS if cid in by_id],
     )
-
-
-# ---------------------------------------------------------------- perturbed weights (C3, P1)
-
-MIN_PERTURB_ELEMENTS = 1024
-# safetensors float dtypes: (bytes, exponent mask); one ulp up is one step of the bit pattern
-FLOAT_DTYPES = {"F64": (8, 0x7FF0_0000_0000_0000), "F32": (4, 0x7F80_0000),
-                "F16": (2, 0x7C00), "BF16": (2, 0x7F80)}  # fmt: skip
-INT_DTYPES = {"I8": (1, True), "U8": (1, False), "I16": (2, True), "U16": (2, False),
-              "I32": (4, True), "U32": (4, False), "I64": (8, True), "U64": (8, False)}  # fmt: skip
-
-
-@dataclass(frozen=True, slots=True)
-class Perturbation:
-    """Element 0 of one tensor, before and after, as little-endian hex."""
-
-    file: str
-    tensor: str
-    dtype: str
-    before: str
-    after: str
-
-
-def safetensors_header(path: Path) -> tuple[int, dict[str, object]]:
-    """(data start offset, header) of a safetensors file: an 8-byte little-endian length,
-    then that many bytes of JSON."""
-    with path.open("rb") as f:
-        size = int.from_bytes(f.read(8), "little")
-        header = json.loads(f.read(size))
-    return 8 + size, header
-
-
-def ulp_up(raw: bytes, dtype: str) -> bytes:
-    """`raw` plus one unit in the last place at its stored precision (toward +infinity)."""
-    if dtype in INT_DTYPES:
-        width, signed = INT_DTYPES[dtype]
-        value = int.from_bytes(raw, "little", signed=signed) + 1
-        try:
-            return value.to_bytes(width, "little", signed=signed)
-        except OverflowError:
-            raise NotApplicable(f"element 0 is the largest {dtype}") from None
-    if dtype not in FLOAT_DTYPES:
-        raise NotApplicable(f"dtype {dtype} has no defined unit in the last place here")
-    width, exponent = FLOAT_DTYPES[dtype]
-    sign = 1 << (8 * width - 1)
-    bits = int.from_bytes(raw, "little")
-    if bits & exponent == exponent:
-        raise NotApplicable("element 0 is not finite")
-    up = 1 if bits == sign else bits - 1 if bits & sign else bits + 1  # -0 goes to +min
-    if up & exponent == exponent:
-        raise NotApplicable(f"element 0 is the largest finite {dtype}")
-    return up.to_bytes(width, "little")
-
-
-def perturb_model(src: Path, dst: Path) -> Perturbation:
-    """RFC-0008 C3: copy the model directory, take the tensor with the lexicographically first
-    name among tensors of at least 1,024 elements (over every *.safetensors file), and add one
-    unit in the last place to its element 0. Raises NotApplicable when no tensor qualifies."""
-    found = []
-    for path in sorted(src.rglob("*.safetensors")):
-        start, header = safetensors_header(path)
-        for name, info in header.items():
-            if isinstance(info, dict) and math.prod(info.get("shape", [])) >= MIN_PERTURB_ELEMENTS:
-                found.append((name, path, start + int(info["data_offsets"][0]), info["dtype"]))
-    if not found:
-        raise NotApplicable(f"no safetensors tensor of at least {MIN_PERTURB_ELEMENTS} elements")
-    name, path, offset, dtype = min(found)
-    width = INT_DTYPES[dtype][0] if dtype in INT_DTYPES else FLOAT_DTYPES.get(dtype, (1, 0))[0]
-    with path.open("rb") as f:
-        f.seek(offset)
-        before = f.read(width)
-    after = ulp_up(before, dtype)
-    shutil.copytree(src, dst, symlinks=False)
-    for p in [dst, *dst.rglob("*")]:  # the source cache is read-only; the copy must not be
-        p.chmod(0o755 if p.is_dir() else 0o644)
-    with (dst / path.relative_to(src)).open("r+b") as f:
-        f.seek(offset)
-        f.write(after)
-    return Perturbation(path.relative_to(src).as_posix(), name, dtype, before.hex(), after.hex())
-
-
-# ---------------------------------------------------------------- system-specific controls
-
-
-def edge_unbound(report: object, edge: str) -> bool:
-    """RFC-0008: the binding report marks `edge` unbound. A report is a JSON object with
-    `edges`, either a mapping edge -> state or a list of {edge, state}."""
-    edges = report.get("edges") if isinstance(report, dict) else None
-    if isinstance(edges, dict):
-        return edges.get(edge) == "unbound"
-    if isinstance(edges, list):
-        return any(e.get("edge") == edge and e.get("state") == "unbound" for e in edges
-                   if isinstance(e, dict))  # fmt: skip
-    return False
-
-
-def prover_side_record(
-    control_id: str,
-    expected: Sequence[str],
-    source: str,
-    prove: Callable[[], list[VerifyCall]],
-    twins: Callable[[], list[VerifyCall]],
-    verify: Verifier,
-    *,
-    side: str = "prover",
-) -> dict[str, object]:
-    """A control whose trials come from a control prove (P1, P2, weakened provers). `prove`
-    returns the verify calls of the proofs it made; a prove that fails is `prover_failed`,
-    which passes when expected (RFC-0008 §Outcomes)."""
-    base: dict[str, object] = {
-        "id": control_id, "side": side, "source": source, "expected": list(expected),
-        "twin": None, "trials": [], "outcome": "not_applicable", "passed": None, "note": None,
-    }  # fmt: skip
-    try:
-        calls = prove()
-    except NotApplicable as e:
-        return {**base, "note": str(e)}
-    except IProofsError as e:
-        outcome, line = prove_failure(e)
-        passed = None if outcome == "error" else outcome in expected
-        return {**base, "outcome": outcome, "passed": passed, "note": line}
-    return control_record(control_id, lambda: calls, twins, verify, side=side, source=source,
-                          expected=expected)  # fmt: skip
-
-
-def system_control_record(
-    control: SystemControl,
-    run: Callable[[], tuple[list[VerifyCall], object]],
-    twins: Callable[[], list[VerifyCall]],
-    verify: Verifier,
-) -> dict[str, object]:
-    """One `controls.yaml` control (RFC-0008 §System-specific controls), recorded with
-    `source: system` under the shared outcome and pass rules. `run` returns the verify calls
-    and the binding report of a weakened prove; a `fixture_proof` control is not applicable
-    until the delivery of upstream fixture proofs is specified."""
-    expected = list(control.expected)
-    record: dict[str, object] = {
-        "id": control.id,
-        "side": "prover" if control.kind == "weakened_prover" else "verifier",
-        "source": "system",
-        "expected": expected,
-        "twin": None,
-        "trials": [],
-        "outcome": "not_applicable",
-        "passed": None,
-        "note": None,
-    }
-    if control.kind == "fixture_proof":
-        record["note"] = f"fixture proof delivery is not specified yet; upstream: {control.source}"
-        return record
-    report: object = None
-
-    def prove() -> list[VerifyCall]:
-        nonlocal report
-        calls, report = run()
-        return calls
-
-    done = prover_side_record(control.id, expected, "system", prove, twins, verify,
-                              side=str(record["side"]))  # fmt: skip
-    edge = control.requires_unbound_edge
-    if done["passed"] is True and edge and not edge_unbound(report, edge):
-        done |= {"passed": False, "note": f"binding report does not mark {edge!r} unbound"}
-    return done
-
-
-# ---------------------------------------------------------------- control map (RFC-0016 OVR-2)
-
-# Control id -> the one glyph property an accepted outcome can contradict, or None. A
-# system-specific control (`fixture_proof`, `weakened_prover`) is absent and maps to None (Q7).
-CONTROL_PROPERTY: Mapping[str, str | None] = MappingProxyType({
-    "C1": "whole_output",
-    "C2": "whole_output",
-    "C3": "model_bound",
-    "C4": "whole_output",
-    "C5": None,
-    "C6": None,
-    "C7": "whole_output",
-    "C8": None,
-    "P1": "model_bound",
-    "P2": "model_bound",
-})  # fmt: skip
-
-
-def runs_read(root: Path, release: str | None, system: str, configuration: str) -> list[str]:
-    """RFC-0016 OVR-5: the run directories read for one card row, as `release.yaml` lists them.
-
-    The runs listed in `releases/<release>/release.yaml` and in every earlier release (by
-    version number), in release order then listed order, whose `run.json` `claim` names
-    `system` and `configuration`, or, where `run.json` holds a null `claim`, whose
-    `manifest.json` `claim` does (the record release eligibility checks against the release's
-    `claim_cards`, RFC-0014); less every run a read release supersedes and every run a read
-    run `replaces`. No release reads no run.
-    """
-    if release is None:
-        return []
-    named = root / "releases" / release / "release.yaml"
-    if not named.is_file():
-        raise IProofsError(ErrorKind.INTEGRITY, f"OVR-5: no releases/{release}/release.yaml")
-
-    def version(rid: object) -> tuple[int, ...]:
-        return tuple(int(x) for x in str(rid).removeprefix("v").split("."))
-
-    docs = [load_yaml(path) for path in sorted((root / "releases").glob("*/release.yaml"))]
-    read = sorted(
-        (d for d in docs if version(d["release"]) <= version(release)),
-        key=lambda d: version(d["release"]),
-    )
-    dropped = {str(s["run_id"]) for d in read for s in _items(d.get("superseded_runs"))}
-    kept: list[tuple[str, str]] = []  # (run directory, run id)
-    for doc in read:
-        for run_dir in _items(doc.get("runs")):
-            run = _read_json(root / str(run_dir) / "run.json")
-            claim = run.get("claim")
-            if claim is None and (root / str(run_dir) / "manifest.json").is_file():
-                claim = _read_json(root / str(run_dir) / "manifest.json").get("claim")
-            claim = claim or {}
-            if (claim.get("system"), claim.get("configuration")) != (system, configuration):
-                continue
-            if replaces := run.get("replaces"):
-                dropped.add(str(replaces["run_id"]))
-            if str(run_dir) not in (k for k, _ in kept):
-                kept.append((str(run_dir), str(run["run_id"])))
-    return [run_dir for run_dir, run_id in kept if run_id not in dropped]
-
-
-def _read_json(path: Path) -> dict[str, Any]:
-    """A run document OVR-5 reads; one that cannot be read is an error, never a pass."""
-    try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as e:
-        raise IProofsError(ErrorKind.ENVIRONMENT, f"OVR-5: cannot read {path}: {e}") from e
-    if not isinstance(doc, dict):
-        raise IProofsError(ErrorKind.ENVIRONMENT, f"OVR-5: {path} is not an object")
-    return doc
-
-
-def _items(node: object) -> list[Any]:
-    """A YAML list, or no items when the key is absent."""
-    return node if isinstance(node, list) else []

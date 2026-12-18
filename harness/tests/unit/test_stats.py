@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from iproofs.derive import FORMULAS, QuantityTree, insufficient_repetitions, measured, statistic
+from iproofs.derive import FORMULAS, QuantityTree, measured, statistic
 from iproofs.errors import IProofsError
 from iproofs.quantity import NullReason, Scope, Unit, statistic_problems
 from iproofs.schema import SchemaRegistry
@@ -26,7 +26,7 @@ def check(out: QuantityTree) -> None:
 
 
 def test_stat_failed() -> None:
-    """TC-STAT-FAILED: RFC-0004 statistics fixture (not a result)."""
+    """TC-STAT-FAILED: §12 statistics fixture (not a result)."""
     out = statistic([rep(1, 100.0), rep(2, 110.0), rep(4, 90.0)], [FAILED], "0.1.0")
     assert out["stats"] == {"n": 3, "n_failed": 1, "mean": 100.0, "stdev": 10.0,
                             "min": 90.0, "max": 110.0, "median": 100.0}  # fmt: skip
@@ -81,11 +81,6 @@ def test_mixed_units_rejected() -> None:
         statistic([rep(1, 1.0), (ref, {**q, "unit": "s"})], [], "0.1.0")
 
 
-def test_insufficient_repetitions() -> None:
-    assert insufficient_repetitions(2)
-    assert not insufficient_repetitions(3)
-
-
 def test_formula_registry_records_statistics_choice() -> None:
     assert "statistics.mean" in FORMULAS["D-STAT"]
     assert "statistics.stdev" in FORMULAS["D-STAT"]
@@ -97,7 +92,7 @@ def test_no_repetition_at_all_is_internal_error() -> None:
 
 
 def test_tokens_covered_per_proof_constant_statistics() -> None:
-    """TC-TPP-STAT: RFC-0004 constant-count fixture (not a result): three repetitions of
+    """TC-TPP-STAT: §12 constant-count fixture (not a result): three repetitions of
     1,000 token, none failed; n 3, n_failed 0, mean 1,000, stdev 0, min = max = 1,000."""
     ref = "results/v0.1/fake/2026-11-20-fake-fake-tiny-ci-ci-cpu-{}/run.json#/metrics/tpp"
     inputs = [(ref.format(i), measured(1000.0, Unit.TOKEN, None, ref.format(i), None))
@@ -110,7 +105,7 @@ def test_tokens_covered_per_proof_constant_statistics() -> None:
 
 
 def test_stat_median_is_not_the_mean_when_one_run_is_far_off() -> None:
-    """RFC-0017 ST-1, hand-computed: 577, 16000, 16100, 16200 (the shape of a session rate with
+    """§6.1, hand-computed: 577, 16000, 16100, 16200 (the shape of a session rate with
     one cold start) has mean 12219.25 and median (16000 + 16100) / 2 = 16050."""
     out = statistic([rep(i, v) for i, v in enumerate([577.0, 16000.0, 16100.0, 16200.0], 1)],
                     [], "0.1.0")  # fmt: skip

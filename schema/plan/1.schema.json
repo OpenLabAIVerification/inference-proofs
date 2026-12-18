@@ -1,0 +1,886 @@
+{
+  "$comment": "STANDARD.md §10: systems/<name>/plan.yaml, what a system's figures and checks come from and every job before it runs. null is an entry not known yet: a paid job refuses it (iproofs plan check --job). Figures and checks are required of a prover only.",
+  "$defs": {
+    "entry": {
+      "$comment": "STANDARD.md §10: the upstream command at the pin, the record field it fills and the evidence; or what the system cannot give (the row is then incomplete, §4.1)",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "command": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "evidence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/evidence"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "field": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "command",
+            "evidence",
+            "field"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "missing": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "missing"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "evidence": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "test": {
+              "$comment": "a pytest node id, <file>::<name>",
+              "pattern": "^[^\\s:]+\\.py::[A-Za-z_][A-Za-z0-9_\\[\\]-]*$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "test"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "run": {
+              "$ref": "../quantity/1.schema.json#/$defs/runId"
+            }
+          },
+          "required": [
+            "run"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "job": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$comment": "hf-job.sh's arguments after the mode; null: not known yet (a stored run path before its run)",
+          "items": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "computes": {
+          "$comment": "STANDARD.md §10.5: one or two sentences on what the job computes and what loads it",
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "counted": {
+          "$comment": "STANDARD.md §5.1, §10.5: a counted session, which keeps its proofs",
+          "type": "boolean"
+        },
+        "env": {
+          "$comment": "more variables of hf-job.sh the job sets (IPROOFS_DEV_IMAGE, IPROOFS_TOP_TOKEN and the like); launch sets the commit, budget, label, profile, release and upload ones",
+          "additionalProperties": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "propertyNames": {
+            "pattern": "^IPROOFS_[A-Z0-9_]+$"
+          },
+          "type": "object"
+        },
+        "estimate_s": {
+          "$comment": "STANDARD.md §10.2: the seconds the job holds its hardware, from the probe; its cost estimate is this times its flavor's list rate (docs/runbooks/hf-jobs.md), a planning number",
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_bytes": {
+          "$comment": "STANDARD.md §10.5: what the job stores in the bucket (proofs, raw output, setup files, W')",
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flavor": {
+          "$comment": "the Hugging Face Jobs flavor",
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+          "type": "string"
+        },
+        "image": {
+          "$comment": "the image the job starts from, by digest",
+          "anyOf": [
+            {
+              "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "$comment": "the docs/runbooks/hf-job.sh mode the job runs",
+          "enum": [
+            "probe",
+            "run",
+            "setup",
+            "seed",
+            "controls",
+            "merge",
+            "reverify",
+            "fidelity"
+          ]
+        },
+        "probe": {
+          "$comment": "STANDARD.md §10.4: the probe, the one paid job allowed before the plan is complete",
+          "type": "boolean"
+        },
+        "profile": {
+          "$ref": "../quantity/1.schema.json#/$defs/profileId"
+        },
+        "repeats": {
+          "$comment": "STANDARD.md §10.3: the row of §11.3 that forces a job to repeat stored work",
+          "anyOf": [
+            {
+              "enum": [
+                "no stored work",
+                "upstream commit or prover build",
+                "arguments, environment or keyed inputs of a call",
+                "model files",
+                "prompts, request shape",
+                "held hardware profile",
+                "verifier build only",
+                "baseline engine pin or ladder",
+                "fidelity engine pin or controls"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saves_partial": {
+          "$comment": "STANDARD.md §10.5: each finished unit is saved as it completes",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeout_s": {
+          "$comment": "STANDARD.md §10.2: the job's limit, at least 3 times its estimate, or the platform's maximum for a job that cannot save partial results",
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "args",
+        "computes",
+        "counted",
+        "estimate_s",
+        "expected_bytes",
+        "flavor",
+        "id",
+        "image",
+        "mode",
+        "probe",
+        "profile",
+        "repeats",
+        "saves_partial",
+        "timeout_s"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://inference-proofs.org/schema/plan/1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "prover"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "standard",
+          "identity",
+          "setup_deterministic",
+          "voids",
+          "profiles",
+          "generation",
+          "figures",
+          "checks",
+          "campaign",
+          "jobs"
+        ]
+      }
+    }
+  ],
+  "properties": {
+    "campaign": {
+      "additionalProperties": false,
+      "properties": {
+        "anonymous_pull": {
+          "$comment": "STANDARD.md §10.5: every image the plan names pulls anonymously",
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bucket_quota_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "in_flight": {
+          "$comment": "jobs that run at once",
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "platform_max_timeout_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "release": {
+          "$comment": "the release the campaign feeds; reference/<release>.yaml holds its profiles",
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9.]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "round_trip": {
+          "$comment": "STANDARD.md §10.5: a job wrote a proof-sized file and a separate process found it with its size and digest",
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "anonymous_pull",
+        "bucket_quota_bytes",
+        "in_flight",
+        "platform_max_timeout_s",
+        "release",
+        "round_trip"
+      ],
+      "type": "object"
+    },
+    "checks": {
+      "$comment": "STANDARD.md §6.1",
+      "additionalProperties": false,
+      "properties": {
+        "FIDELITY": {
+          "$ref": "#/$defs/entry"
+        },
+        "MODEL": {
+          "$ref": "#/$defs/entry"
+        },
+        "PROMPT": {
+          "$ref": "#/$defs/entry"
+        },
+        "REPLY": {
+          "$ref": "#/$defs/entry"
+        },
+        "RUN": {
+          "$ref": "#/$defs/entry"
+        },
+        "VERIFY": {
+          "$ref": "#/$defs/entry"
+        }
+      },
+      "required": [
+        "FIDELITY",
+        "MODEL",
+        "PROMPT",
+        "REPLY",
+        "RUN",
+        "VERIFY"
+      ],
+      "type": "object"
+    },
+    "figures": {
+      "$comment": "STANDARD.md §4.2, keyed by the figure's number (#15 moved to the details, §4.8)",
+      "additionalProperties": false,
+      "properties": {
+        "1": {
+          "$ref": "#/$defs/entry"
+        },
+        "10": {
+          "$ref": "#/$defs/entry"
+        },
+        "11": {
+          "$ref": "#/$defs/entry"
+        },
+        "12": {
+          "$ref": "#/$defs/entry"
+        },
+        "13": {
+          "$ref": "#/$defs/entry"
+        },
+        "14": {
+          "$ref": "#/$defs/entry"
+        },
+        "16": {
+          "$ref": "#/$defs/entry"
+        },
+        "17": {
+          "$ref": "#/$defs/entry"
+        },
+        "18": {
+          "$ref": "#/$defs/entry"
+        },
+        "19": {
+          "$ref": "#/$defs/entry"
+        },
+        "2": {
+          "$ref": "#/$defs/entry"
+        },
+        "20": {
+          "$ref": "#/$defs/entry"
+        },
+        "3": {
+          "$ref": "#/$defs/entry"
+        },
+        "4": {
+          "$ref": "#/$defs/entry"
+        },
+        "5": {
+          "$ref": "#/$defs/entry"
+        },
+        "6": {
+          "$ref": "#/$defs/entry"
+        },
+        "7": {
+          "$ref": "#/$defs/entry"
+        },
+        "8": {
+          "$ref": "#/$defs/entry"
+        },
+        "9": {
+          "$ref": "#/$defs/entry"
+        }
+      },
+      "required": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "16",
+        "17",
+        "18",
+        "19",
+        "2",
+        "20",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "type": "object"
+    },
+    "generation": {
+      "$comment": "STANDARD.md §4.3: generation marks, or the prove phase and the upstream log line it is read from",
+      "additionalProperties": false,
+      "properties": {
+        "how": {
+          "anyOf": [
+            {
+              "enum": [
+                "marks",
+                "phase"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "upstream_line": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "how",
+        "phase",
+        "upstream_line"
+      ],
+      "type": "object"
+    },
+    "identity": {
+      "$comment": "STANDARD.md §10.3, §11.1: the prover identity the campaign runs at",
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "anyOf": [
+            {
+              "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "shape": {
+          "$ref": "../quantity/1.schema.json#/$defs/workloadId"
+        },
+        "upstream": {
+          "additionalProperties": false,
+          "properties": {
+            "commit": {
+              "anyOf": [
+                {
+                  "$ref": "../quantity/1.schema.json#/$defs/commit"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "repository": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "commit",
+            "repository"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "image",
+        "model",
+        "shape",
+        "upstream"
+      ],
+      "type": "object"
+    },
+    "jobs": {
+      "items": {
+        "$ref": "#/$defs/job"
+      },
+      "type": "array"
+    },
+    "kind": {
+      "$comment": "system.yaml's kind",
+      "enum": [
+        "prover",
+        "test",
+        "reference"
+      ]
+    },
+    "profiles": {
+      "additionalProperties": false,
+      "properties": {
+        "probe": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "../quantity/1.schema.json#/$defs/profileId"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run": {
+          "anyOf": [
+            {
+              "$ref": "../quantity/1.schema.json#/$defs/profileId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verify": {
+          "anyOf": [
+            {
+              "$ref": "../quantity/1.schema.json#/$defs/profileId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "probe",
+        "run",
+        "verify"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "plan/1"
+    },
+    "setup_deterministic": {
+      "$comment": "STANDARD.md §10.3",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "standard": {
+      "$comment": "STANDARD.md §12: the commit of the standard the plan follows",
+      "anyOf": [
+        {
+          "$ref": "../quantity/1.schema.json#/$defs/commit"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "system": {
+      "$ref": "../quantity/1.schema.json#/$defs/systemId"
+    },
+    "time_limits_s": {
+      "$comment": "STANDARD.md §10.2: seconds per call, per profile; each at least 3 times the slowest stored call of that profile (iproofs plan check prints it). null: not set yet, and a run refuses the call",
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "info": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mutate_reply": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "perturb": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prove": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "setup": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verify": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "propertyNames": {
+        "$ref": "../quantity/1.schema.json#/$defs/profileId"
+      },
+      "type": "object"
+    },
+    "voids": {
+      "$comment": "STANDARD.md §10.3: what a later change of the image, the adapter or the harness keeps and voids",
+      "additionalProperties": false,
+      "properties": {
+        "adapter": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "harness": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "image": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "adapter",
+        "harness",
+        "image"
+      ],
+      "type": "object"
+    },
+    "configuration": {
+      "$comment": "STANDARD.md §4.7: each choice the row's configuration makes where the publisher's documents offer one, what it takes and why, with the source at the pin",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "offered": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "taken": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "why": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "choice",
+          "offered",
+          "taken",
+          "why",
+          "source"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema",
+    "system",
+    "kind",
+    "time_limits_s"
+  ],
+  "type": "object"
+}

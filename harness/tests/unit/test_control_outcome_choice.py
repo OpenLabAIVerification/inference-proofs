@@ -1,11 +1,12 @@
 """Which outcome a control records when its trials disagree, and how a failed control prove
-is classified (RFC-0008 §Outcomes, §Disclosure; RFC-0018 CH-1)."""
+is classified (STANDARD.md §6.2, §6.5)."""
 
 from pathlib import Path
 
 import pytest
 
 from iproofs.controls import (
+    LEVEL_TRIALS,
     Series,
     Verifier,
     VerifyCall,
@@ -14,7 +15,6 @@ from iproofs.controls import (
     disclosure_pending,
     level_control_record,
     prove_failure,
-    prover_side_record,
 )
 from iproofs.errors import ErrorKind, IProofsError
 
@@ -81,14 +81,18 @@ def test_a_proof_changed_on_disk_still_fails_the_run() -> None:
     def build() -> list[VerifyCall]:
         raise IProofsError(ErrorKind.INTEGRITY, "proof digest changed")
 
-    with pytest.raises(IProofsError) as caught:  # RFC-0014, test_proof_digest.py
+    with pytest.raises(IProofsError) as caught:  # test_proof_digest.py
         control_record("C1", build, lambda: [TWIN], scripted({}))
     assert caught.value.kind is ErrorKind.INTEGRITY
 
 
+def p1(prove: Series) -> dict[str, object]:
+    return level_control_record("P1", [prove], lambda: [TWIN], scripted({}), side="prover",
+                                trials=LEVEL_TRIALS)  # fmt: skip
+
+
 def test_a_control_prove_with_no_proof_does_not_crash() -> None:
-    record = prover_side_record("P1", ("prover_failed", "rejected"), "shared", list,
-                                lambda: [TWIN], scripted({}))  # fmt: skip
+    record = p1(Series({}, lambda k: []))
     assert (record["outcome"], record["passed"]) == ("prover_failed", True)
     record = control_record("C1", list, lambda: [TWIN], scripted({}))
     assert (record["outcome"], record["passed"]) == ("error", None)
@@ -99,11 +103,10 @@ def test_timeout_and_oom_are_errors_not_prover_failures() -> None:
         e = IProofsError(kind, "prove stopped", step="prove", exit_code=137)
         assert prove_failure(e)[0] == "error"
 
-        def prove(err: IProofsError = e) -> list[VerifyCall]:
+        def prove(k: int, err: IProofsError = e) -> list[VerifyCall]:
             raise err
 
-        record = prover_side_record("P1", ("prover_failed", "rejected"), "shared", prove,
-                                    lambda: [TWIN], scripted({}))  # fmt: skip
+        record = p1(Series({}, prove))
         assert (record["outcome"], record["passed"]) == ("error", None)
     after_exit_0 = IProofsError(ErrorKind.ADAPTER, "prove released no proof file", exit_code=0)
     assert prove_failure(after_exit_0)[0] == "error"

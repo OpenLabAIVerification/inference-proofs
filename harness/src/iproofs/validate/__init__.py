@@ -1,4 +1,4 @@
-"""Validation checks behind the CI gates (RFC-0013)."""
+"""Validation checks behind the repository gates (STANDARD.md §13)."""
 
 import copy
 import dataclasses
@@ -16,7 +16,7 @@ NOT_STATED = "not stated"
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Finding:
-    """One gate failure, printed in the RFC-0013 §Failure message format."""
+    """One gate failure, one line: `<gate> <path>[#pointer] <rule>: <message> (fix: <hint>)`."""
 
     gate: str
     path: str
@@ -39,7 +39,7 @@ class Finding:
         return f"{level}{self.gate} {where} {self.rule}: {self.message}{fix}"
 
 
-# Card fields that state a fact about the system and so need a source (RFC-0002 §Fields).
+# Card fields that state a fact about the system and so need a source (§4.4).
 SOURCED_FIELDS = (
     "relation",
     "relation_formal",
@@ -78,7 +78,7 @@ def _at(tree: Mapping[str, object], path: str) -> object:
 
 
 def check_claim(path: Path, root: Path, registry: SchemaRegistry) -> list[Finding]:
-    """RFC-0002 §Validation, in order: schema, sources, upstream pin, forbidden flags."""
+    """The claim card (§4.4), in order: schema, sources at the pin, pin, forbidden flags."""
     rel = path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
     try:
         card = load(path, registry)
@@ -191,7 +191,7 @@ def check_run_claim(
     problems = []
     if card.configuration != claim.configuration:
         problems.append(f"card configuration is {card.configuration!r}")
-    if claim.card_version > card.card_version:  # versions only increase (RFC-0002 rule 5)
+    if claim.card_version > card.card_version:  # card versions only increase
         problems.append(
             f"card_version {claim.card_version} is newer than the card's {card.card_version}"
         )
@@ -251,12 +251,13 @@ def _as_input(value: object) -> Mapping[str, object] | None:
     if isinstance(value, Mapping) and "value" in value:
         return value
     if isinstance(value, int | float) and not isinstance(value, bool):
-        return {"value": value, "tier": "reported", "source": {"kind": "harness", "ref": ""}}
+        return {"value": value, "source": {"kind": "harness", "ref": ""}}
     return None
 
 
 def _gpus(root: Path, inputs: list[str], profile: str, lookup: Callable[[str], object]) -> int:
-    """GPU count of the run's profile, from the reference file a price input points into."""
+    """GPU count of the run's profile, from the reference file a stored run's price input points
+    into (v0.1 and v1.0 runs priced themselves)."""
     for pointer in inputs:
         file = pointer.partition("#")[0]
         if "price_per_gpu_hour_usd" in pointer and (root / file).is_file():
@@ -268,9 +269,9 @@ def _gpus(root: Path, inputs: list[str], profile: str, lookup: Callable[[str], o
 def _substituted_row(
     root: Path, doc: Mapping[str, object], registry: SchemaRegistry | None
 ) -> bool:
-    """Is the run a reference row with a declared precision substitution (RFC-0015 PM-2): as
+    """Is the run a reference row with a declared precision substitution (PM-2, §4.5): as
     system.yaml declares it now, or as the run recorded it (a row stored before the declaration
-    was withdrawn, such as the plain-serving runs of RFC-0015 SRV-10, keeps its flags)?"""
+    was withdrawn, such as the plain-serving runs, keeps its flags)?"""
     from iproofs.validate.precision import substituted  # noqa: PLC0415
 
     workload = doc.get("workload")
@@ -361,9 +362,10 @@ def _check_quantities(
                 )
             )
             continue
-        if substituted:  # RFC-0015 PM-2 flags every quantity of the row, inputs or not
+        if substituted:  # PM-2 (§4.5) flags every quantity of the row, inputs or not
             fresh["quality"] = {**(fresh.get("quality") or {}), "precision_substituted": True}  # type: ignore[dict-item]
-        if fresh != q:
+        # a record made before STANDARD.md carries `tier`, which no formula writes (§12)
+        if fresh != {k: v for k, v in q.items() if k != "tier"}:
             formula = str(source.get("ref")) if isinstance(source, Mapping) else ""
             stored, computed = repr(q.get("value")), repr(fresh.get("value"))
             if run is not None:
@@ -420,9 +422,9 @@ def check_controls_summary(path: Path, root: Path) -> list[Finding]:
 
 def _index_statistics(doc: Mapping[str, object]) -> list[tuple[str, Mapping[str, object]]]:
     """(pointer, quantity) of every aggregate statistic across repetitions (D-STAT) a release
-    index stores, the figures RFC-0013 §G4 recomputes there. Other formulas in an index
-    (overheads, provider spread, freeze-time values) are computed by the freeze from files that
-    may since have changed, so only a new freeze recomputes them."""
+    index stores, the figures G4 recomputes there (§12, §13). The v0.1 index's other formulas
+    (overheads, provider spread) were computed when it was made, from files that have changed
+    since; a published release is a fixed file (§12), so they are not recomputed."""
     out: list[tuple[str, Mapping[str, object]]] = []
     configurations = doc.get("configurations")
     for i, c in enumerate(configurations if isinstance(configurations, list) else []):
@@ -437,5 +439,5 @@ def _index_statistics(doc: Mapping[str, object]) -> list[tuple[str, Mapping[str,
 
 def check_index_derived(path: Path, root: Path) -> list[Finding]:
     """G4 on releases/*/index.json: every aggregate statistic across repetitions recomputes bit
-    for bit from the run values it points at (RFC-0013 §G4)."""
+    for bit from the run values it points at (§13)."""
     return _check_quantities(path, root, _index_statistics(parse_tree(path)))

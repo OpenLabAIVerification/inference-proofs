@@ -1,0 +1,243 @@
+# The rung jobs of release v1.1 (STANDARD.md §10): each rung's serving ladder (§4.5) and its
+# fidelity reference and top-token passes (§7). A skeleton: null is an entry not known yet, and
+# `iproofs plan check reference/v1.1-plan.yaml --job ID` refuses a job while any entry it rests on
+# is null. A ladder job's call limits are ref-serve's plan's; a fidelity job's are call_limit_s.
+schema: "rung-plan/1"
+release: "v1.1"
+standard: null
+# bucket_quota_bytes: the private storage a PRO account includes (1 TB; storage-limits, read
+# 2026-12-09), beyond which storage is billed, not refused. platform_max_timeout_s: Jobs documents
+# no maximum (jobs-configuration, read 2026-12-09); one day is taken. A job's timeout_s holds the
+# image pull (600 s, iproofs.plan.IMAGE_PULL_S) and the upload reserve (900 s, hf-job.sh RESERVE)
+# besides its work. The ladder jobs start from the public vLLM engine image and install the
+# adapter of the launched commit (IPROOFS_DEV_IMAGE): ref-serve's package is private on ghcr.io.
+campaign:
+  release: "v1.1"
+  in_flight: 2
+  bucket_quota_bytes: 1000000000000
+  platform_max_timeout_s: 86400
+  round_trip: "the 2026-12-04 GPT-2 ladder and fidelity jobs went up through the bucket API, and a separate process found each record in the bucket listing by size and imported it (preview/ref-serve, preview/fidelity/gpt-2)"
+  anonymous_pull: "the vLLM engine image and ref-fidelity at the pins below answer an anonymous pull token and a manifest GET with 200, checked 2026-12-09"
+jobs:
+  - id: "ladder-4-maverick"
+    system: "ref-serve"
+    rung: "llama-4-maverick"
+    kind: "ladder"
+    computes: "the serving ladder of llama-4-maverick up to the engine's KV capacity: the baseline b and the served rate (§4.5)"
+    mode: "run"
+    args: ["ref-serve", "l1-maverick-p512-o512:1:level=L1:ladder"]
+    env: {IPROOFS_DEV_IMAGE: "docker.io/vllm/vllm-openai@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34"}
+    flavor: "h200x4"
+    profile: "serving-h200x4-hosted"
+    image: "docker.io/vllm/vllm-openai@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34"
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null
+  - id: "reference-4-maverick"
+    system: "ref-fidelity"
+    rung: "llama-4-maverick"
+    kind: "reference"
+    computes: "the 16-bit reference replies of llama-4-maverick and its quantized controls, which set the rung's fidelity bar (§7.3)"
+    mode: "fidelity"
+    args: ["llama-4-maverick"]
+    flavor: null
+    profile: "fidelity-h200x8-hosted"
+    image: "ghcr.io/ai-verification-observatory/ref-fidelity@sha256:88d07753f23d8b4ef9c9cf68dfc583ce259df48ca07e711d9948e1bbdc67237b"
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: null
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null
+  - id: "ladder-31-8b"
+    system: "ref-serve"
+    rung: "llama-3.1-8b"
+    kind: "ladder"
+    computes: "the serving ladder of llama-3.1-8b up to the engine's KV capacity: the baseline b and the served rate (§4.5)"
+    mode: "run"
+    args: ["ref-serve", "l1-l31-8b-p512-o512:1:level=L1:ladder"]
+    env: {IPROOFS_DEV_IMAGE: "docker.io/vllm/vllm-openai@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34"}
+    flavor: "h200"
+    profile: "serving-h200x1-hosted"
+    image: "docker.io/vllm/vllm-openai@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34"
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null
+  - id: "reference-31-8b"
+    system: "ref-fidelity"
+    rung: "llama-3.1-8b"
+    kind: "reference"
+    computes: "the 16-bit reference replies of llama-3.1-8b and its quantized controls, which set the rung's fidelity bar (§7.3)"
+    mode: "fidelity"
+    args: ["llama-3.1-8b"]
+    flavor: null
+    profile: "fidelity-h200x8-hosted"
+    image: "ghcr.io/ai-verification-observatory/ref-fidelity@sha256:88d07753f23d8b4ef9c9cf68dfc583ce259df48ca07e711d9948e1bbdc67237b"
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: null
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null
+  # ladder-gpt-2, from the stored ladder (preview/ref-serve/2026-12-04-...-serving-h200x1-hosted-1):
+  # its prove call took 173.3 s up to 1,024 (55.1 s of it the engine start, the four batches at
+  # 1,024 50.96 s). The ladder now reaches 4,096, the power of two at or above GPT-2's KV
+  # capacity (3,624.86 requests): a restart (55 s) and the steps 2,048 and 4,096 at least 2 and 4
+  # times the 1,024 step (102 s, 204 s) give 173 + 55 + 102 + 204 = 534 s, 540 s; the timeout is
+  # 3 times that. call_limit_s stays null: a ladder job's calls take ref-serve's plan limits
+  # (prove 1,800 s on serving-h200x1-hosted, above 3 x 540 s). The job held 393 s with a prove
+  # call of 173 s (6 min 33 s on Jobs): 393 - 173 + 540 = 760 s held. Its timeout holds the image
+  # pull and the upload reserve besides 3 times that: 600 + 900 + 2,280 = 3,780 s. It runs the
+  # FP32 release at --dtype float32, which the stored ladder did not (dtype auto, bfloat16): the
+  # KV capacity and the rate are read again, the first step against this estimate (§10).
+  - id: "ladder-gpt-2"
+    system: "ref-serve"
+    rung: "gpt-2"
+    kind: "ladder"
+    computes: "the serving ladder of gpt-2 up to the engine's KV capacity: the baseline b and the served rate (§4.5)"
+    mode: "run"
+    args: ["ref-serve", "l1-gpt2-p512-o512:1:level=L1:ladder"]
+    env: {IPROOFS_DEV_IMAGE: "docker.io/vllm/vllm-openai@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34"}
+    flavor: "h200"
+    profile: "serving-h200x1-hosted"
+    image: "docker.io/vllm/vllm-openai@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34"
+    call_limit_s: null
+    timeout_s: 3780
+    estimate_s: 760
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 200000000  # twice the stored ladder's bucket folder (90.8 MB, io kept, to 1,024)
+    rate_check: null
+    repeats: "baseline engine pin or ladder"  # --dtype float32, and the ladder's top from the KV capacity
+  - id: "reference-gpt-2"
+    system: "ref-fidelity"
+    rung: "gpt-2"
+    kind: "reference"
+    computes: "the 16-bit reference replies of gpt-2 and its quantized controls, which set the rung's fidelity bar (§7.3)"
+    mode: "fidelity"
+    args: ["gpt-2"]
+    flavor: null
+    profile: "fidelity-h200x8-hosted"
+    image: "ghcr.io/ai-verification-observatory/ref-fidelity@sha256:88d07753f23d8b4ef9c9cf68dfc583ce259df48ca07e711d9948e1bbdc67237b"
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: null
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null
+  # top-token-4-maverick, from stored records. The call: the reference load in vLLM on 8 H200,
+  # 290.7 s, and 0.1108 s a reply (results/v1.0/teacher-forced/llama-4-maverick/run-vllm.json:
+  # load 290.7 s, the reference pass over 360 replies 39.9 s, both in 32-sequence chunks as the
+  # top-token pass, with 256 listed tokens a position against its 5). It scores 2,500 replies:
+  # the 360 of each of the six controls with replies and of FlashProve's counted sessions (2,520),
+  # identical ones once; the reference's own replies are not a set it scores. 290.7 + 2,500 x
+  # 0.1108 = 567.7 s. Around the call, from the hf-job.sh logs of the 2026-11-13 teacher-forced
+  # job and the 2026-11-12 fidelity job on Maverick, each the slower: 29 s from the
+  # job's start to the weight fetch (probe, harness install, self-test, prompts), 309 s for the
+  # fetch of the 16-bit release, 112 s of the run outside its calls (the release's file
+  # digests), 50 s of upload: 29 + 309 + 112 + 568 + 50 = 1,068 s, 1,070 s held. The timeout
+  # holds the image pull (600 s) and the upload reserve (900 s) besides 3 times that: 4,710 s.
+  # call_limit_s is 3 times the rung's slowest stored fidelity call (10,478.8 s, a Q4_K_M
+  # teacher-forced pass in llama.cpp on 4 GPUs), which validate asks of every fidelity job of
+  # the rung; the job's budget ends this call long before it. The rate check holds the call to
+  # the load and the reply rate above (§10): the first save more than 2 x (290.7 + 0.1108) s
+  # after the call's start, or the second more than 2 x 0.1108 s a reply after the first, stops
+  # it. No preview tree: FlashProve's rows are the stored v1.0 sessions the site shows.
+  - id: "top-token-4-maverick"
+    system: "ref-fidelity-vllm"
+    rung: "llama-4-maverick"
+    kind: "top-token"
+    computes: "the reference's top token on every stored reply of llama-4-maverick's controls and rows not scored before, which gives each row its top-token agreement (§7.4, §4.2 #16)"
+    mode: "fidelity"
+    args: ["llama-4-maverick"]
+    env: {IPROOFS_TOP_TOKEN: "1", IPROOFS_FIDELITY_ENGINE: "vllm"}
+    flavor: "h200x8"
+    profile: "fidelity-h200x8-hosted"
+    image: "ghcr.io/ai-verification-observatory/ref-fidelity-vllm@sha256:eb047b0c425db65bdbaed4593ba38ab02d65f769ea90a47ddb6a8017c821dad2"
+    call_limit_s: 31440
+    timeout_s: 4710
+    estimate_s: 1070
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 100000000  # the run record, 2,500 scores lines of 512 ids (about 9 MB), the logs
+    rate_check: {load_s: 290.7, unit_s: 0.1108}
+    repeats: "no stored work"
+  # The 8B top-token jobs run on one H200 (§4.6 fidelity-h200x1-hosted), from the stored 8B
+  # teacher-forced run (results/v1.0/teacher-forced/llama-3.1-8b/run-llama.cpp.json, one GPU): the
+  # bf16 conversion took 56.3 s and one llama.cpp pass over 15 replies 73.5 s (the slowest
+  # 104.1 s), its reference call 646.2 s for 7 passes, 703 s in all with the smaller model. The
+  # probe converts and scores one reply: at most 56 + 74 = 130 s, 135 s. The full job scores the
+  # 7 controls' and the row's 15 replies each, 8 passes like the stored run: 720 s. A call's
+  # limit is above 3 times the slowest stored fidelity call of the rung (3 x 646.2 s = 1,939 s);
+  # each timeout is at least 3 times its estimate. The jobs score the rung's rows as the site
+  # shows them: SASH's counted sessions are the development sessions preview/build.py places
+  # (IPROOFS_TOP_TOKEN_TREE=preview, built before any weights in about 40 s). A job holds its
+  # hardware for the scoring and before it the harness install, the preview build and the 16 GB
+  # fetch: the 8B teacher-forced probe of 2026-11-14 held 2 min 53 s with its fetch, so the probe
+  # is taken at 300 s held and the full job at 720 + 280 = 1,000 s. Each timeout holds the image
+  # pull (600 s) and the upload reserve (900 s) besides 3 times its estimate. Their rate check
+  # (§10), from the stored runs of 2026-12-09 (preview/top-token/llama-3.1-8b): the conversion
+  # took 61.7 s at most, the scoring 378.1 s for 117 replies, 3.23 s each.
+  - id: "top-token-31-8b-probe"
+    system: "ref-fidelity"
+    rung: "llama-3.1-8b"
+    kind: "top-token"
+    computes: "the reference's top token on the first stored reply of llama-3.1-8b not scored before: the probe of the rate (§7.4, §10)"
+    mode: "fidelity"
+    args: ["llama-3.1-8b"]
+    env: {IPROOFS_TOP_TOKEN: "1", IPROOFS_FIDELITY_ENGINE: "llama.cpp", IPROOFS_TOP_TOKEN_LIMIT: "1", IPROOFS_TOP_TOKEN_TREE: "preview"}
+    flavor: "h200"
+    profile: "fidelity-h200x1-hosted"
+    image: "ghcr.io/ai-verification-observatory/ref-fidelity@sha256:88d07753f23d8b4ef9c9cf68dfc583ce259df48ca07e711d9948e1bbdc67237b"
+    call_limit_s: 1950
+    timeout_s: 2400
+    estimate_s: 300
+    saves_partial: true
+    counted: false
+    probe: true
+    expected_bytes: 10000000  # the run record, one scores line and the server log
+    rate_check: {load_s: 61.7, unit_s: 3.23}
+    repeats: "no stored work"
+  - id: "top-token-31-8b"
+    system: "ref-fidelity"
+    rung: "llama-3.1-8b"
+    kind: "top-token"
+    computes: "the reference's top token on every stored reply of llama-3.1-8b's controls and rows not scored before, which gives each row its top-token agreement (§7.4, §4.2 #16)"
+    mode: "fidelity"
+    args: ["llama-3.1-8b"]
+    env: {IPROOFS_TOP_TOKEN: "1", IPROOFS_FIDELITY_ENGINE: "llama.cpp", IPROOFS_TOP_TOKEN_TREE: "preview"}
+    flavor: "h200"
+    profile: "fidelity-h200x1-hosted"
+    image: "ghcr.io/ai-verification-observatory/ref-fidelity@sha256:88d07753f23d8b4ef9c9cf68dfc583ce259df48ca07e711d9948e1bbdc67237b"
+    call_limit_s: 1950
+    timeout_s: 4500
+    estimate_s: 1000
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 50000000  # the run record, 120 scores lines of 512 ids and the server log
+    rate_check: {load_s: 61.7, unit_s: 3.23}
+    repeats: "no stored work"

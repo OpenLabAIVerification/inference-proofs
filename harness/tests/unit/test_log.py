@@ -1,27 +1,13 @@
 import io
 import json
 import re
-from pathlib import Path
 
 import pytest
 
 from iproofs.errors import IProofsError
-from iproofs.log import DEFAULT_LEVEL, Event, JsonlLogger
+from iproofs.log import Event, JsonlLogger
 
-ROOT = Path(__file__).resolve().parents[3]
 REQUIRED = {"ts", "mono_ns", "level", "event", "job", "step"}
-
-
-def catalogue() -> dict[str, str]:
-    """Event name -> level, parsed from the docs/spec/05 events catalogue table."""
-    text = (ROOT / "docs/spec/05-observability.md").read_text()
-    table = text.split("## Events catalogue", 1)[1].split("\n## ", 1)[0]
-    rows = re.findall(r"^\| `([a-z_.]+)` \| (\w+) \|", table, flags=re.M)
-    return dict(rows)
-
-
-def test_every_catalogue_event_is_a_constant() -> None:
-    assert catalogue() == {str(e): DEFAULT_LEVEL[e] for e in Event}
 
 
 def test_log_event_format() -> None:

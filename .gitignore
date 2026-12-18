@@ -25,13 +25,13 @@ htmlcov/
 # Node
 **/node_modules
 
-# Runner scratch inside a results tree (RFC-0010): staging dirs and the lock
+# Runner scratch inside a results tree (STANDARD.md §5.2): staging dirs and the lock
 results/**/.staging-*/
 results/.runner.lock
 results/.selftest.json
-# proof archives kept on the runner until uploaded (RFC-0014, RFC-0009 Q1)
+# proof archives kept on the runner until uploaded (STANDARD.md §5.2)
 results/.archive/
-# job io directories kept with --keep-io hold proof bytes (RFC-0009: never committed)
+# job io directories kept with --keep-io hold proof bytes (never committed)
 results/**/io/
 
 # Secrets (AGENTS.md rule 7)
@@ -40,7 +40,7 @@ results/**/io/
 *.pem
 *.key
 
-# Model weights never enter the repository (AGENTS.md rule 8; RFC-0003).
+# Model weights never enter the repository (AGENTS.md rule 8).
 # Toy weights for CPU fixtures are allowed under tests/fixtures/.
 *.safetensors
 *.gguf
@@ -63,3 +63,4 @@ results/**/replies.jsonl
 # Site build dependencies and deployment output
 web/node_modules/
 web/public/
+.vercel/

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The `drop_blocks` control of RFC-0018 FI-2: a GGUF copy of a model with every fourth
+"""The `drop_blocks` control of STANDARD.md §7.1: a GGUF copy of a model with every fourth
 transformer block removed.
 
 Usage: drop_blocks.py <in.gguf> <out.gguf> --every 4

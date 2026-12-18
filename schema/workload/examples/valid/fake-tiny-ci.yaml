@@ -1,4 +1,4 @@
-# CI-only workload for the fake systems (RFC-0013 §G10). Hashes are illustrative.
+# CI-only workload for the fake systems (STANDARD.md §13). Hashes are illustrative.
 schema: "workload/1"
 id: "fake-tiny-ci"
 version: 1

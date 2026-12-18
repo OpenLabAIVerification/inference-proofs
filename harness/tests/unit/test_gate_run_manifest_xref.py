@@ -1,4 +1,4 @@
-"""XREF-2 (RFC-0013): a manifest and its sibling run.json agree; CLAIM-REF on manifests; and
+"""XREF-2 (STANDARD.md §13): a manifest and its sibling run.json agree; CLAIM-REF on manifests; and
 a malformed run.json fails with its G2 finding instead of crashing the later gates."""
 
 import json
@@ -84,7 +84,7 @@ def test_malformed_run_does_not_crash_the_gates(tmp_path: Path) -> None:
 
 
 def test_finding_splits_its_line() -> None:
-    """`--format json` reports a text gate's line apart from the file (RFC-0013 §Failure)."""
+    """`--format json` reports a text gate's line apart from the file."""
     g9 = Finding("G9", "results/v0.1/x/logs/a.log:12", "SEC-5", "m", ErrorKind.POLICY)
     g2 = Finding("G2", "results/v0.1/x/run.json", "SCHEMA", "m", ErrorKind.CONFIG)
     assert g9.path_and_line() == ("results/v0.1/x/logs/a.log", 12)

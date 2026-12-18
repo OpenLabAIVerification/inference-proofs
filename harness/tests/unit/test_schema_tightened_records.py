@@ -1,4 +1,4 @@
-"""Schemas of records G2 now reads (RFC-0013 §G2): a re-verify and a controls part name a
+"""Schemas of records G2 now reads (STANDARD.md §13): a re-verify and a controls part name a
 run id, an image by digest and a full harness commit; a teacher-forced test covers at least
 one prompt and a row is named by a system id."""
 

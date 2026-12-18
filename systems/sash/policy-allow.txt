@@ -1,7 +1,4 @@
-# RFC-0013 POL-3: lines of adapter source that name a forbidden flag, with their guard.
+# POL-3 (STANDARD.md §13): lines of adapter source that name a forbidden flag, with their guard.
 # Format: <file name><TAB><line content, stripped>. Reviewers check the guard.
-# The list itself; the guard is `if weakening and job.get("control") is not True` in main(),
-# which refuses such a control flag outside a control job before any step or upstream process.
-entrypoint	FORBIDDEN_FLAGS = ["--unsound-skip-", "--unsound-argmax-lax"]  # README.md, system.yaml values
 # The claim card's name of edge 16 (CARD_EDGES), a binding-report key; it reaches no process.
 entrypoint	"bound by --unsound-argmax-lax)",

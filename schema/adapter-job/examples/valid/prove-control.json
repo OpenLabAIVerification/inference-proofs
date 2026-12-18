@@ -4,9 +4,6 @@
   "commitment_id": "c1",
   "contract": "adapter/1",
   "control": true,
-  "control_flags": [
-    "--unsound-skip-example"
-  ],
   "model_dir": "/models",
   "prompts_file": "/io/prompts.jsonl",
   "prover_files": [],

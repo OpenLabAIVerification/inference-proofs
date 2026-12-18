@@ -107,7 +107,7 @@ def job(io: Path) -> dict[str, object]:
     return {"subcommand": "prove", "call": "reference", "rung": "llama-3.1-8b",
             "model_dir": "/models", "dtype": "bf16", "prompts_file": "/io/prompts.jsonl",
             "kl_texts_file": "/io/kl-texts.jsonl", "output_tokens": N_OUT,
-            "kl": {"tokens": 512, "texts": 1}, "slots": 2, "replies": True,
+            "kl": {"tokens": 512, "texts": 1}, "slots": 2,
             "controls": [{"id": "reference-2", "kind": "honest", "recipe": "rerun"},
                          {"id": "q8_0", "kind": "honest", "recipe": "quantize", "type": "Q8_0"},
                          {"id": "q4_k_m", "kind": "honest", "recipe": "quantize",

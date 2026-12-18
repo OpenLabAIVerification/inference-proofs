@@ -80,7 +80,7 @@ function stateLine(J: Judge, c: Ctx, k: string): Line[] {
   return [{ k: 'state', ink: checkInk(st), text }];
 }
 
-const CHECK_TERM: Readonly<Record<string, string>> = { fidelity: 'Matched leading tokens' };
+const CHECK_TERM: Readonly<Record<string, string>> = { fidelity: 'Bar' };
 
 export function checkBody(J: Judge, k: string, c: Ctx): Draft {
   const { words, art, gtext } = J.T;

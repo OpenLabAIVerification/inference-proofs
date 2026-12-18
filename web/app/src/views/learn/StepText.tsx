@@ -48,18 +48,17 @@ function RuleOf({ rule }: { rule: Rule }) {
 
 type Props = {
   body: Body;
-  drawCls: string;
   /* the rule is open (the address says so); onRule: the reader opened or closed it */
   open: boolean;
   onRule(open: boolean): void;
   ref?: Ref<HTMLDivElement>;
 };
 
-export function StepText({ body, drawCls, open, onRule, ref }: Props) {
+export function StepText({ body, open, onRule, ref }: Props) {
   return (
     <div className="learn-below" ref={ref}>
       <div className="learn-call" aria-live="polite">
-        <Call lines={body.call} drawCls={drawCls} />
+        <Call lines={body.call} />
       </div>
       {body.terms.length ? (
         <p className="learn-terms">

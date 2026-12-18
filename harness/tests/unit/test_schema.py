@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from iproofs.errors import ErrorKind, IProofsError
-from iproofs.schema import FORMATS, SchemaRegistry, check_examples, load_document, schema_id_url
+from iproofs.schema import FORMATS, SchemaRegistry, load_document, schema_id_url
 
 SHARED = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -123,27 +123,6 @@ def test_id_must_match_path(tmp_path: Path) -> None:
     write(root, "run/1.schema.json", json.dumps({**doc_schema("run"), "$id": "x"}))
     with pytest.raises(IProofsError, match=r"\$id must be"):
         SchemaRegistry.from_tree(root)
-
-
-def test_examples_runner_reason_match(tree: Path) -> None:
-    ex = tree / "run/examples"
-    write(ex, "valid/ok.yaml", 'schema: "run/1"\nn: 1\n')
-    write(ex, "invalid/neg.yaml", 'schema: "run/1"\nn: -1\n')
-    write(ex, "invalid/neg.yaml.reason", "less than the minimum of 0\n")
-    reg = SchemaRegistry.from_tree(tree)
-    assert check_examples(tree, reg) == []
-    # a wrong reason, a missing reason, a passing invalid and a failing valid are all reported
-    write(ex, "invalid/neg.yaml.reason", "something else\n")
-    write(ex, "invalid/extra.yaml", 'schema: "run/1"\nn: 1\nx: 2\n')
-    write(ex, "invalid/passes.yaml", 'schema: "run/1"\nn: 1\n')
-    write(ex, "invalid/passes.yaml.reason", "anything\n")
-    write(ex, "valid/broken.yaml", 'schema: "run/1"\n')
-    problems = check_examples(tree, reg)
-    assert len(problems) == 4
-    assert any("does not mention 'something else'" in p for p in problems)
-    assert any("has no .reason file" in p for p in problems)
-    assert any("invalid example validates" in p for p in problems)
-    assert any("valid example fails" in p for p in problems)
 
 
 @pytest.mark.parametrize(

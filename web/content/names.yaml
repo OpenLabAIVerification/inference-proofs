@@ -1,9 +1,9 @@
 # The site's names for the records' ids, read once by the harness (iproofs.site.names) for the
-# cards' data and for the pages: a check's name (RFC-0018 §The six checks), a criterion's name and
-# its plain question (§The glyph, amended 2026-11-16, Q37; the ids stay), a criterion's stored step
-# in words (one word set for all five; red splits by its cause; the inks are drawn, never
-# printed, SI-6), the grades in scale order, why a figure is null, and a reference copy's
-# precision (FI-1), and a stored figure's scope in a few words.
+# cards' data and for the pages: a check's name (STANDARD.md §6), a criterion's name and its plain
+# question (§8; the ids stay), a criterion's stored step in words (one word set for all five; red
+# splits by its cause; the inks are drawn, never printed, web/DEPTH.md), the grades in scale
+# order, why a figure is null, a reference copy's precision (§7.1), and a stored figure's scope in
+# a few words.
 check:
   run: Run
   model: Model
@@ -45,11 +45,9 @@ precision:
   f16: "16\u2011bit"
   f32: "32\u2011bit"
 scope:
-  prove.steady: steady
   prove.session: further reply
-  whole_wall: session
   verify: verify
   commit: commit
   setup: setup
   verify.single_thread: verify, one thread
-  serving: full load
+  serve.full_load: full load

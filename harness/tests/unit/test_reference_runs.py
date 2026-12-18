@@ -1,4 +1,4 @@
-"""RFC-0015 §Steps per job: TC-REF-SKIP, TC-REF-TOKENS, TC-PROMPTS-FROM."""
+"""Baseline jobs (STANDARD.md §4.5): TC-REF-SKIP, TC-REF-TOKENS, TC-PROMPTS-FROM."""
 
 import json
 import shutil
@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from fixtures.plans import write_plan
 from iproofs import cli
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -41,7 +42,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     subprocess.run([*git, "add", "-A"], check=True)
     subprocess.run([*git, "commit", "-qm", "fixture", "--no-gpg-sign"], check=True)
     monkeypatch.chdir(repo)
-    monkeypatch.setenv("IPROOFS_FAKE_DELAY_S", "0.02")  # releases apart, so steady is observable
+    monkeypatch.setenv("IPROOFS_FAKE_DELAY_S", "0.02")  # releases apart
     monkeypatch.setenv("IPROOFS_FAKE_UPSTREAM", "64168df9fd0706dfd955b6795fa6f535872dff78")
     return repo
 
@@ -66,6 +67,7 @@ def reference_system(repo: Path, name: str, role: str) -> None:
         "forbidden_flags": [],
     }  # fmt: skip
     (ref / "system.yaml").write_text(yaml.safe_dump(system))
+    write_plan(repo, name, "reference", ["ci-cpu"])
 
 
 def run(system: str, results: Path, *extra: str) -> int:
@@ -93,10 +95,9 @@ def test_reference_skips_commit_and_verify(repo: Path, monkeypatch: pytest.Monke
     skipped = [e["to"] for e in events if e["event"] == "job.state" and e.get("skipped")]
     assert skipped == ["commit", "verify"]
     m = doc["metrics"]
-    for metric in ("commit_seconds", "whole_wall_seconds"):
-        assert (m[metric]["value"], m[metric]["null_reason"]) == (None, "not_applicable")
+    assert (m["commit_seconds"]["value"], m["commit_seconds"]["null_reason"]) == (
+        None, "not_applicable")  # fmt: skip
     assert m["prove_session_seconds"]["value"] > 0
-    assert m["prove_steady_seconds"]["value"] > 0
     assert "proof_bytes" not in m  # outputs, not proofs
     assert "verify_seconds" not in m
     assert m["tokens_covered_total"]["value"] == 48  # fake's window rule: 8 per release, 6
@@ -145,7 +146,7 @@ def _in_process_any(  # type: ignore[no-untyped-def]
 
 
 def test_recompute_agreement(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """RC-1, RC-3 and RC-5: the source run's claims reach the recompute job, every position is
+    """The source run's claims reach the recompute job, every position is
     compared, and the counts are run metrics. The fake recomputes the same function, so all
     agree until a claim is changed."""
     monkeypatch.setattr("iproofs.cli._containers", _in_process_any)
@@ -171,7 +172,7 @@ def test_recompute_agreement(repo: Path, monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_recompute_needs_claims(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """RFC-0015 §Failure modes: no source run, or one without claims, is a config error."""
+    """§4.5: no source run, or one without claims, is a config error."""
     monkeypatch.setattr("iproofs.cli._containers", _in_process_any)
     assert run("fake-recompute", repo / "none", "--allow-nonconforming") == 2
     assert run("fake", repo / "results") == 0
@@ -184,7 +185,7 @@ def test_recompute_needs_claims(repo: Path, monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_agreement_positions() -> None:
-    """RC-7: positions after the first disagreement are still compared; lengths must match."""
+    """Positions after the first disagreement are still compared; lengths must match."""
     from iproofs.errors import IProofsError  # noqa: PLC0415
     from iproofs.runner import agreement  # noqa: PLC0415
 
@@ -197,7 +198,7 @@ def test_agreement_positions() -> None:
 def test_reference_without_a_served_system_is_refused(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """RFC-0015 REF-3: a reference row counts tokens by the rule of the proving system the
+    """§4.5: a reference row counts tokens by the rule of the proving system the
     workload lists; without one the job stops at resolve with a config failure."""
     from iproofs.runner import Runner  # noqa: PLC0415
 
@@ -206,13 +207,13 @@ def test_reference_without_a_served_system_is_refused(
     assert run("fake-ref", repo / "results", "--allow-nonconforming") == 4
     doc = json.loads((only_run(repo / "results", "fake-ref") / "run.json").read_text())
     assert doc["failure"]["kind"] == "config"
-    assert "REF-3" in doc["failure"]["message"]
+    assert "lists no proving system whose token rule" in doc["failure"]["message"]
 
 
 def test_engine_command_must_end_with_the_commits_engine_args(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """RFC-0015 SRV-3: system.yaml at the run's commit lists other options than the adapter
+    """SRV-3: system.yaml at the run's commit lists other options than the adapter
     ran with (an image built from another system.yaml): the run fails with kind config, not as
     a run of the committed configuration. The fake's engine command is `fake-prover prove`."""
     monkeypatch.setattr("iproofs.cli._containers", _in_process_any)
@@ -246,24 +247,3 @@ def test_engine_command_problem(tmp_path: Path) -> None:
     stale = [*args[:3], "24", *args[4:]]
     assert "recorded: " in str(engine_command_problem(tmp_path, stale, required=False))
     assert engine_command_problem(tmp_path, ["x", *args], required=True) is not None
-
-
-def test_serving_replay_needs_the_steady_rule(
-    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """RFC-0004 INV-SCOPE-5 and INV-DERIVE-2 (f): at batch size 2 (fake-tiny-ci), a production-
-    serving job that replays a run recorded without `workload.steady_rule` is refused (config)
-    before any step, since that run joins no overhead; a run with the rule replays."""
-    monkeypatch.setattr("iproofs.cli._containers", _in_process_any)
-    assert run("fake", repo / "results") == 0
-    source = only_run(repo / "results", "fake")
-    before = tmp_path / "before"
-    shutil.copytree(source, before)
-    manifest = json.loads((before / "manifest.json").read_text())
-    del manifest["workload"]["steady_rule"]
-    (before / "manifest.json").write_text(json.dumps(manifest))
-    args = ("--allow-nonconforming", "--prompts-from")
-    assert run("fake-ref", repo / "old", *args, str(before)) == 2
-    assert "recorded without workload.steady_rule" in capsys.readouterr().err
-    assert not (repo / "old").exists()
-    assert run("fake-ref", repo / "new", *args, str(source)) == 0

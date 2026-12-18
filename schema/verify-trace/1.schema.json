@@ -90,7 +90,7 @@
       "type": "boolean"
     },
     "model_files_removed": {
-      "$comment": "hosted: the harness removed the workload's weights from the cache after the last prove and before the first verify",
+      "$comment": "recorded before STANDARD.md, when a hosted level session removed the cached weights before its own verify; a counted session no longer verifies in its job (STANDARD.md §6.4)",
       "type": "boolean"
     },
     "opened": {
@@ -171,9 +171,8 @@
     "model_files_opened",
     "gpu_devices_opened",
     "gpu_visible",
-    "model_files_present",
-    "model_files_removed"
+    "model_files_present"
   ],
-  "title": "The file-open trace of one counted verify call: results/.../<run-id>/verify-trace/<proof_id>.json (RFC-0018 CH-4)",
+  "title": "The file-open trace of one counted verify call: results/.../<run-id>/verify-trace/<proof_id>.json (STANDARD.md §6.4)",
   "type": "object"
 }

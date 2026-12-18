@@ -1,0 +1,6 @@
+# The fake adapter's plan with a prove limit below its delay (test_timeouts.py).
+schema: "plan/1"
+system: "fake"
+kind: "test"
+time_limits_s:
+  ci-cpu: {info: 30, setup: 30, commit: 30, prove: 0.3, verify: 30}

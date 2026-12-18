@@ -10,6 +10,11 @@ import type { Size } from './types';
 export const line = (t: string, weight: number, track: number): number =>
   em(t.toUpperCase(), weight) + t.length * track;
 
+/* a line of small type (card.css .ipc-lab) set on `room`: the size at which it fills it, taken down to a hundredth */
+export const fill = (t: string, room: number): number => Math.floor((room / line(t, 800, 0.035)) * 100) / 100;
+/* the print's width, less a margin for another engine's widths */
+export const SHEET = 87;
+
 /* a name on one line at `max` if it fits the room, a little smaller if it nearly does, else on two lines at `two` */
 export type NameFit = { ns: number; long: boolean };
 export function nameSize(name: string, max: number, room: number, two: number): NameFit {
@@ -66,9 +71,6 @@ export const leadSize = (t: string, max: number, unit = 0.32): number =>
   +Math.min(max, 88.2 / (em(t) + unit)).toFixed(2);
 /* the words that stand where a numeral would */
 export const nilSize = (t: string, max: number): number => +Math.min(max, 87 / em(t.toUpperCase())).toFixed(2);
-/* a criterion's question on a card in hand: the size at which the longest of them fits */
-export const askSize = (asks: readonly string[]): number =>
-  +Math.min(3.3, 83 / Math.max(...asks.map((a) => em(a, 800) + a.length * 0.02))).toFixed(2);
 
 /* ---------- the small cards, in px ---------- */
 /* The lead figure is one size on every small card: the block is as wide as its figure needs. The field of every

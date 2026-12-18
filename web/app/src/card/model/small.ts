@@ -20,6 +20,7 @@ function body(w: World, it: Item): { label: string; text: string; body: SmallBod
     case 'prover': {
       const d = it.data;
       const st = standing(w, d);
+      /* the headline: proving one reply against serving it (STANDARD.md §4.2 #5) */
       const px = val(d.proving_x);
       const figure = px == null ? null : sig(px);
       const wide = figure == null ? w.miniWide : Math.max(w.miniWide, miniNeed(figure));

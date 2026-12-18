@@ -47,6 +47,6 @@
     "relays",
     "fetched"
   ],
-  "title": "Beacon round: levels/L<k>-beacon.json, written by `iproofs level beacon` (RFC-0018 PR-2)",
+  "title": "Beacon round: levels/L<k>-beacon.json, written by `iproofs level beacon` (STANDARD.md §3.2)",
   "type": "object"
 }

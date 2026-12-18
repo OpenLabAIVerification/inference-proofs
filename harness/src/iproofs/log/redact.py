@@ -1,4 +1,4 @@
-"""Redaction of secrets and host identifiers (docs/spec/05-observability.md §Redaction)."""
+"""Redaction of secrets and host identifiers (STANDARD.md §13, AGENTS.md rule 7)."""
 
 import functools
 import os

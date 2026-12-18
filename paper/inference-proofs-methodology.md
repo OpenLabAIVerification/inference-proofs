@@ -2,7 +2,7 @@
 
 **Technical Report (Methodology Monograph, Version 1.0)**  
 **Authors:** AI Verification Observatory and Inference Proofs Contributors  
-**Repository:** `https://github.com/ai-verification-observatory/inference-proofs`  
+**Repository:** `https://github.com/OpenLabAIVerification/inference-proofs`  
 **Corpus Snapshot:** Inference Proofs Level 1 (`levels/L1.yaml` workload parameters frozen November 11, 2026, digest `sha256:6b7b0a069f46a5d6646e3768b57d0b77c01492ea12e80f639b59cb3d819aaa3e`; `releases/v1.0/board.json`, dated November 16, 2026; Request for Comments (RFC) specifications `RFC-0001` through `RFC-0018`, including pre-release Level 1 v1.0 hardening amendments through November 17, 2026)  
 **Date:** November 19, 2026
 
@@ -658,6 +658,6 @@ Consistent with Section 7.1 and Section 7.3, formal bibliographic citations in t
 
 ## References
 
-- **`[IP26]`** AI Verification Observatory and Inference Proofs Contributors. *Inference Proofs normative specification corpus (RFC-0001–RFC-0018, Level 1 frozen definition, v1.0 board, claim/property records, and ecosystem facts).* Normative specification and empirical archive, 2026. https://github.com/ai-verification-observatory/inference-proofs
+- **`[IP26]`** AI Verification Observatory and Inference Proofs Contributors. *Inference Proofs normative specification corpus (RFC-0001–RFC-0018, Level 1 frozen definition, v1.0 board, claim/property records, and ecosystem facts).* Normative specification and empirical archive, 2026. https://github.com/OpenLabAIVerification/inference-proofs
 - **`[RAC+26]`** Roy Rinberg, Alex Allain, Alessandro Chiesa, Miranda Christ, Rahul Dalal, Giacomo Fenzi, Ben Mayer, and Guy Weissenberg. *FlashProve: An open-source library for provable inference.* Technical report, Anthropic, EPFL, MIT, StarkWare, and Succinct, November 2026 (SHA-256 `a2fe5e30f39774b05205847119862b3fe8587033a490d2d7963ec271f2aadd1a`).
 - **`[SASH26]`** Singapore AI Safety Hub (SASH). *zk-inference-prover.* Software repository, commits `eb95bfa887299d1637550228d42086c27cbb2b3b` and `4f41667297430a598165c4a8604258fe37d952ae`, GitHub, 2026. https://github.com/sg-ai-safety-hub/zk-inference-prover

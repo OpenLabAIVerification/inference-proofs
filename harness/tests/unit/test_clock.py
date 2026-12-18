@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -55,9 +56,12 @@ def test_timed_window_excludes_create(
     io.mkdir()
     (io / "job.json").write_text(json.dumps({**JOB, "subcommand": "info"}))
     argv = ["docker", "create", "-v", f"{io}:/io:rw", IMAGE, "info", "/io/job.json", "/io/out.json"]
+    before = time.monotonic_ns()
     call = timed_call(argv, timeout_s=30)
     assert call.exit_code == 0
-    assert span_seconds(call.start_ns, call.end_ns) < 1.0  # the 1 s create is outside
+    # the 1 s create passes before the window opens; the window's own length depends on how
+    # fast the fake `docker start` runs on a loaded host, so it is not bounded here
+    assert span_seconds(before, call.start_ns) >= 1.0
 
 
 def test_docker_runner_end_to_end_and_container_id_never_written(
@@ -117,15 +121,13 @@ def test_event_log_recomputes_every_scope() -> None:
         log.record(name)
     run = {"events": log.events}
     events = EventLog(events=run["events"])  # only the stored list is needed
-    out = scope_seconds(events.first(), events.releases(), observable=True, run_json="r/run.json")
+    out = scope_seconds(events.first(), events.releases(), run_json="r/run.json")
     assert {k: v["value"] for k, v in out.items()} == {
         "info_seconds": 1.0,
         "setup_seconds": 1.0,
         "commit_seconds": 1.0,
         "prove_call_seconds": 4.0,
         "prove_session_seconds": 3.0,
-        "whole_wall_seconds": 5.0,
-        "prove_steady_seconds": 2.0,
     }
 
 

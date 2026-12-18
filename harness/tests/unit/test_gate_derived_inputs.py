@@ -1,4 +1,4 @@
-"""G4 (RFC-0013): pointers stay inside the repository, malformed inputs are findings, and a
+"""G4 (STANDARD.md §13): pointers stay inside the repository, malformed inputs are findings, and a
 release index's statistics across repetitions are recomputed."""
 
 import json

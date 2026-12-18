@@ -1,0 +1,5 @@
+deepprove: req-0: seconds load 24.919, generate 155.223, trace 49.465, prove 907.224, write 2.010
+deepprove: req-1: seconds load 24.606, generate 86.466, trace 14.710, prove 913.645, write 2.054
+deepprove: req-2: seconds load 24.679, generate 86.814, trace 14.922, prove 896.007, write 2.169
+deepprove: req-3: seconds load 25.751, generate 88.602, trace 14.873, prove 926.812, write 2.395
+deepprove: req-4: seconds load 24.668, generate 86.835, trace 15.064, prove 902.585, write 2.252

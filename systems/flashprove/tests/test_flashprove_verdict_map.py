@@ -1,4 +1,4 @@
-"""RFC-0005 §Verdict normalisation for FlashProve (INV-ADAPTER-9): every exit code that
+"""STANDARD.md §6.1 verdicts for FlashProve (INV-ADAPTER-9): every exit code that
 verifier/docs/output.md documents, and an undocumented one, which is an adapter failure."""
 
 from types import ModuleType

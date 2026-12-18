@@ -57,8 +57,8 @@ describe('the steps', () => {
   it('print the card part by part, on the side the step prints', () => {
     expect(S.printedAt(0)).toEqual(['name', 'model', 'imprint', 'pin']);
     expect(S.printedAt(S.index('proving'))).toContain('replies-per-proof');
+    expect(S.sideAt(S.index('proving'))).toBe('front');
     expect(S.sideAt(S.index('writing'))).toBe('back');
-    expect(S.sideAt(S.index('two-sides'))).toBe('front');
     expect(S.sideAt(S.index('standing'))).toBe('front');
     expect(S.partStep('one-time')).toBe('one-time-work');
     expect(S.partStep('checks')).toBe('run-check');
@@ -68,12 +68,16 @@ describe('the steps', () => {
   it('Next and Previous pass over a step a prover has no figure for; its tab stays', () => {
     const fp = d.board.system('flashprove');
     if (!fp) throw new Error('no flashprove');
-    const c = ctx(fp);
-    const two = S.index('two-sides');
-    expect(S.isNil(two, c)).toBe(true);
-    expect(S.from(S.index('proving'), 1, c)).toBe(S.index('writing'));
-    expect(S.from(S.index('writing'), -1, c)).toBe(S.index('proving'));
-    expect(S.chapterStart(1, c)).toBe(S.index('proving'));
+    /* flashprove with no proving multiple: the headline of the cost has no figure */
+    const failed = { v: null, unit: 'ratio', n: null, min: null, max: null, reason: 'step_failed' };
+    const c = ctx({ ...fp, proving_x: failed });
+    expect(S.isNil(S.index('proving'), c)).toBe(true);
+    expect(S.from(S.index('statement'), 1, c)).toBe(S.index('writing'));
+    expect(S.from(S.index('writing'), -1, c)).toBe(S.index('statement'));
+    expect(S.chapterStart(1, c)).toBe(S.index('writing'));
+    expect(S.chapterStart(1, ctx({ ...fp, proving_x: { ...failed, v: 40.85, reason: undefined } }))).toBe(
+      S.index('proving'),
+    );
   });
   it('name the sixth check apart from the criterion', () => {
     expect(S.list[S.index('fidelity-check')]?.tab).toBe('Fidelity check');
@@ -149,8 +153,8 @@ describe('the finder', () => {
   const f = finder(d);
   it('lists each step with its place, each article, and replies per proof', () => {
     expect(f.filter((e) => e.sub?.startsWith('Step ')).length).toBe(S.list.length + 1);
-    expect(f.find((e) => e.label === 'Fidelity check')?.sub).toBe('Step 16 of 25');
-    expect(f.find((e) => e.label === 'Fidelity' && e.sub?.startsWith('Step'))?.sub).toBe('Step 21 of 25');
+    expect(f.find((e) => e.label === 'Fidelity check')?.sub).toBe('Step 15 of 24');
+    expect(f.find((e) => e.label === 'Fidelity' && e.sub?.startsWith('Step'))?.sub).toBe('Step 20 of 24');
     expect(f.find((e) => e.label === 'Replies per proof')?.href).toBe('/learn/proving');
     expect(f.filter((e) => e.sub === 'Article').map((e) => e.href)).toContain('/learn/read/method');
   });

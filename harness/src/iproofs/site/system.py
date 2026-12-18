@@ -1,11 +1,12 @@
 """What a system page prints beside the board's figures, from the records they were taken on.
 
-RFC-0018 SI-3 (amended 2026-11-15): the Statement block (what the verifier the row runs takes
-from the harness record, from the request and from the proof, as the claim card says it), the
-machine the counted sessions ran and verified on (SE-2, the Verifying line), and the precision
-the row proves beside the release serving runs. Every value is read from a stored record: the
-claim card, the counted sessions' manifests and verify traces, `system.yaml`, the workload and
-serving-model records. Nothing is computed but counts and sets of what the records hold.
+STANDARD.md §12: the Statement block (what the verifier the row runs takes from the harness
+record, from the request and from the proof, as the claim card says it, §4.4, §6.1), the machine
+the counted sessions ran on and the one their verdicts were reached on (§5.2, §6.4), and the
+precision the row proves (§4.2 #20) beside the release serving runs. Every value is read from a
+stored record: the claim card, the counted sessions' manifests, re-verify records and verify
+traces, `system.yaml`, the workload and serving-model records, and the board. Nothing is computed
+but counts and sets of what the records hold.
 """
 
 import json
@@ -14,12 +15,12 @@ from pathlib import Path
 from typing import Any
 
 from iproofs.model import card_path
-from iproofs.provenance import file_digest
+from iproofs.runview import REVERIFY_FILE, reverify_dirs
 from iproofs.schema import parse_tree
 from iproofs.site import inputs
 from iproofs.trials import summary
 
-# RFC-0018 SI-3 (amended 2026-11-15): the Statement block's rows, in the page's order
+# the Statement block's rows, in the page's order
 STATEMENT_ROWS = ("commit_record", "request", "proof", "decoding", "unchecked", "architecture")
 NOT_STATED = "not stated"
 
@@ -120,18 +121,11 @@ def statement(root: Path, release: str | None, row: dict[str, Any],
     read = parts
     if isinstance(reads, dict) and isinstance(reads.get("read"), list):
         read = [p for p in parts if p in reads["read"]]
-    # an erratum to the card (web/content/errata.json `cards`), printed while the card is the one
-    # it corrects: the runs record the card's digest, so the card itself is not edited
-    # the verifier the row runs and the one the publisher's theorem is stated for (GL-5), each the
-    # publisher's words; Formally verified prints them when they differ (RFC-0018 §3)
+    # the verifier the row runs and the one the publisher's theorem is stated for, each the
+    # publisher's words; Formally verified prints them when they differ (§8.5)
     named = (inputs.read_yaml(props) if props.is_file() else {}).get("verifiers") or {}
     verifiers = {k: (named.get(k) or {}).get("value") for k in ("run", "stated")}
-    fix = (inputs.errata(root).get("cards") or {}).get(row["system"])
-    if not (isinstance(fix, dict) and path is not None
-            and file_digest(path) == fix.get("card_digest")):  # fmt: skip
-        fix = None
     return {
-        "erratum": fix,
         "notion": list(
             ((inputs.read_yaml(props) if props.is_file() else {}).get("notion") or {}).get("quotes")
             or []
@@ -160,21 +154,37 @@ def _bound(gpu: dict[str, Any]) -> int | None:
     return 1 if isinstance(gpu.get("bound_index"), int) else None
 
 
+def _verifier(d: Path, manifest: dict[str, Any]) -> tuple[Path | None, dict[str, Any], Path]:
+    """Where a session's verdicts were reached (§6.4): its re-verify record that counts (the last
+    one made, `RunView`), the machine that record names and its verify traces; or, for a session
+    with none, its own manifest's machine and traces."""
+    made = reverify_dirs(d)
+    if made:
+        record = d / made[-1] / REVERIFY_FILE
+        host = _json(record).get("host") or {}
+        return record, dict(host.get("machine") or {}), record.parent / "verify-trace"
+    return None, dict(manifest.get("machine") or {}), d / "verify-trace"
+
+
 def machine(root: Path, release: str | None, row: dict[str, Any],
             gpus: dict[str, str]) -> dict[str, Any] | None:  # fmt: skip
-    """The machine the counted sessions ran on (SE-2) and verified on (the Verifying line), as
-    their manifests and verify traces record it; each fact the sorted set of the sessions'
-    values (one value when they agree). None with no stored manifest."""
+    """The machine the counted sessions ran on (§5.2) and the one their verdicts were reached on
+    (§6.4: the re-verify on verifier-cpu-hosted, where stored), as their manifests, re-verify
+    records and verify traces record them; each fact the sorted set of the sessions' values (one
+    value when they agree). None with no stored manifest."""
     found = _manifests(root, release, row) if release else []
     if not found:
         return None
+    verifiers = [_verifier(d, m) for d, m in found]
 
     def values(get: Any) -> list[Any]:
         return sorted({v for v in (get(m) for _, m in found) if v is not None}, key=str)
 
-    def gpu_seen(d: Path) -> bool | None:
-        seen = [bool(_json(t).get("gpu_visible"))
-                for t in sorted((d / "verify-trace").glob("*.json"))]  # fmt: skip
+    def verified(get: Any) -> list[Any]:
+        return sorted({v for v in (get(m) for _, m, _ in verifiers) if v is not None}, key=str)
+
+    def gpu_seen(traces: Path) -> bool | None:
+        seen = [bool(_json(t).get("gpu_visible")) for t in sorted(traces.glob("*.json"))]
         return any(seen) if seen else None
 
     def machine_of(m: dict[str, Any]) -> dict[str, Any]:
@@ -183,17 +193,22 @@ def machine(root: Path, release: str | None, row: dict[str, Any],
     return {
         "sessions": len(found),
         "cpu_model": values(lambda m: (machine_of(m).get("cpu") or {}).get("model")),
-        "verifier_cpus": values(lambda m: len((machine_of(m).get("cpu") or {})
-                                              .get("bound_verifier") or []) or None),
-        "verifier_host": values(lambda m: machine_of(m).get("verifier_host")),
         "gpu_model": values(lambda m: gpus.get(str((machine_of(m).get("gpu") or {})
                                                    .get("model")))),
         "gpus_visible": values(lambda m: (machine_of(m).get("gpu") or {}).get("count_visible")),
         "gpus_bound": values(lambda m: _bound(machine_of(m).get("gpu") or {})),
-        "verify_gpu_visible": sorted({v for v in (gpu_seen(d) for d, _ in found)
+        # where the verdicts were reached: the re-verify records, their host and its CPUs
+        "verify_records": sorted(r.relative_to(root).as_posix()
+                                 for r, _, _ in verifiers if r is not None),
+        "verifier_cpu_model": verified(lambda m: (m.get("cpu") or {}).get("model")),
+        "verifier_cpus": verified(lambda m: len((m.get("cpu") or {})
+                                                .get("bound_verifier") or []) or None),
+        "verifier_host": verified(lambda m: m.get("verifier_host")),
+        "verifier_provider": verified(lambda m: m.get("provider")),
+        "verify_gpu_visible": sorted({v for v in (gpu_seen(t) for _, _, t in verifiers)
                                       if v is not None}),
-        # where the sessions ran and what with (RFC-0014): the provider, the image and the
-        # harness and adapter commits, as each manifest records them
+        # where the sessions ran and what with (§5.2): the provider, the image and the harness
+        # and adapter commits, as each manifest records them
         "provider": values(lambda m: m.get("provider")),
         "image": values(lambda m: ((m.get("system") or {}).get("image") or {}).get("ref")),
         "harness_commit": values(lambda m: (m.get("harness") or {}).get("git_commit")),
@@ -202,7 +217,7 @@ def machine(root: Path, release: str | None, row: dict[str, Any],
 
 
 def serving_release(root: Path, serving: str | None) -> dict[str, Any] | None:
-    """The publisher's release serving runs (the rung's serving-model record, CO-4)."""
+    """The publisher's release serving runs (the rung's serving-model record, §4.5)."""
     sp = root / "workloads" / "serving" / f"{serving}.yaml"
     if not serving or not sp.is_file():
         return None
@@ -213,42 +228,39 @@ def serving_release(root: Path, serving: str | None) -> dict[str, Any] | None:
 
 
 def precision(root: Path, row: dict[str, Any], models: dict[str, Any]) -> dict[str, Any] | None:
-    """The precision the row proves, as its workload record states it."""
+    """The copy the row proves (its workload record's id, in the facts file's words) and its
+    proved precision as the board holds it (§4.2 #20: stated at the pin, "not stated", or computed
+    where the format fixes it; None while not read)."""
     path = root / "workloads" / f"{row['workload']}.yaml"
     if not path.is_file():
         return None
     wl = inputs.read_yaml(path)
-    p = wl.get("precision") or {}
-    bits = p.get("weight_bits") or {}
     words = (models.get(str((wl.get("model") or {}).get("digest"))) or {}).get("precision_words")
-    proved = str(p.get("proved"))
-    fmt = number_format(root, row)
-    source = bits.get("source")
-    # a stated width links the publisher's words at the row's own commit: where the workload's
-    # link is at another commit, the number format's weights quote at the pin stands in for it
-    commit = row.get("commit")
-    if source and commit and f"/blob/{commit}/" not in str(source) and fmt:
-        source = next((q["url"] for q in fmt["weights"]["quotes"]), source)
+    proved = str((wl.get("precision") or {}).get("proved"))
+    held = row["proved_precision"]
+    read = held if isinstance(held, dict) else {}
     return {
         "proved": proved,
         "proved_words": (words or {}).get(proved),
-        "bits": bits.get("bits"),
-        "bits_basis": bits.get("basis"),
-        "bits_covers": bits.get("covers"),
-        "bits_source": source,
-        "record": f"workloads/{row['workload']}.yaml",
+        "not_stated": held == NOT_STATED,  # the publisher's silence at the pin (§4.4)
+        "bits": read.get("bits"),
+        "bits_covers": read.get("scope"),
+        "bits_source": read.get("source"),
+        "bits_basis": read.get("basis"),
+        # the reading of the publisher's words the stated width rests on, with its quotes (§4.4)
+        "bits_read_as": read.get("read_as"),
+        "record": f"{row['record']}/proved_precision",
         # the number format the row proves, where its properties file records it (properties/2
         # `number_format`, the publisher's words at the pin); None where it records none
-        "number_format": fmt,
+        "number_format": number_format(root, row),
     }
 
 
 def number_format(root: Path, row: dict[str, Any]) -> dict[str, dict[str, Any]] | None:
     """The proved copy's number format, weights and activations, each its value (`integer`,
     `fixed_point`, `floating_point` or `not_stated`) and its quotes, as the properties file
-    records them with the publisher's words (RFC-0018 SI-9, amended 2026-11-16: never inferred
-    from a format's name); None where the file records none, so a page prints no format rather
-    than "not stated"."""
+    records them with the publisher's words (§4.4: never inferred from a format's name); None
+    where the file records none, so a page prints no format rather than "not stated"."""
     props = root / "systems" / row["system"] / "properties.yaml"
     raw = (inputs.read_yaml(props) if props.is_file() else {}).get("number_format")
     if not isinstance(raw, dict):
@@ -263,10 +275,10 @@ def number_format(root: Path, row: dict[str, Any]) -> dict[str, dict[str, Any]] 
     return {k: part(k) for k in ("weights", "activations")}
 
 
-# RFC-0008 §Verifier trials: where a stored trial is printed (it gates nothing). A trial of the
+# §4.8: where a stored verifier trial is printed (it sets no check state). A trial of the
 # verifier the row runs goes beside the check whose change it makes, by its calls' change kind; a
-# trial of another of the publisher's verifiers goes under Machine-checked, the petal that names
-# the verifier a theorem is stated for (MC-7). A trial of the row's verifier whose changes name no
+# trial of another of the publisher's verifiers goes under Formally verified, the petal that names
+# the verifier a theorem is stated for (§8.5). A trial of the row's verifier whose changes name no
 # one check is printed nowhere.
 TRIAL_PLACE = {"reply_token": "reply", "other_session_commitment": "model"}
 OTHER_VERIFIER = "machine_checked"

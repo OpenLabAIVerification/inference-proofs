@@ -98,6 +98,6 @@
     "superseded_runs",
     "claim_cards"
   ],
-  "title": "Release record: releases/<release>/release.yaml (RFC-0009 §Release record)",
+  "title": "Release record: releases/<release>/release.yaml (STANDARD.md §12)",
   "type": "object"
 }

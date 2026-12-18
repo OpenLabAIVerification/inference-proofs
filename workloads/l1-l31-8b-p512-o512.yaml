@@ -1,9 +1,9 @@
-# RFC-0018 Level 1, rung llama-3.1-8b: SASH on the level's request, 512 prompt tokens (a power of
+# Level 1 (STANDARD.md §3.1), rung llama-3.1-8b: SASH on the level's request, 512 prompt tokens (a power of
 # two, as SASH needs) and a 512-token greedy reply, end-of-sequence ignored, every reply token
 # checked. A session is 5 requests of one, the rung's requests_per_session; its prompts are slot k
-# of the rung's beacon-window/1 stream (PR-1, PR-3), so `count` is one slot. The model files,
+# of the rung's beacon-window/1 stream (§3.2), so `count` is one slot. The model files,
 # tokenizer and weight bits are those of sash-l31-8b-c1024 (same files, same digests); see that
-# file for their sources. ref-serve serves the rung's prompts (CO-4).
+# file for their sources. ref-serve serves the rung's prompts (§4.5).
 schema: "workload/1"
 id: "l1-l31-8b-p512-o512"
 version: 1
@@ -35,7 +35,7 @@ precision:
     basis: "stated"
     covers: "part"
     source: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/eb95bfa887299d1637550228d42086c27cbb2b3b/harness/witness/quant.py#L15-L19"
-    note: "SASH's own statement covers weight matmuls: exact int8 x int8 accumulations, one scale per output channel. The 8 is the int8 code alone; the per-output-channel scale is not counted in it. SASH states no width for the embedding table or the RMSNorm weights, which active_per_token counts, so it covers part of the active weights. SASH quantizes the pinned BF16 files at load time, so file size (2 bytes per parameter) does not give the proved width (RFC-0003 WB-1)."
+    note: "SASH's own statement covers weight matmuls: exact int8 x int8 accumulations, one scale per output channel. The 8 is the int8 code alone; the per-output-channel scale is not counted in it. SASH states no width for the embedding table or the RMSNorm weights, which active_per_token counts, so it covers part of the active weights. SASH quantizes the pinned BF16 files at load time, so file size (2 bytes per parameter) does not give the proved width (STANDARD.md §4.2 #20)."
 prompts:
   generator: "beacon-window/1"
   corpus_digest: "sha256:cedd5c414e7c70b99348140c4ddfde8754446c3d3085f77d5d29a4e7324f639a"

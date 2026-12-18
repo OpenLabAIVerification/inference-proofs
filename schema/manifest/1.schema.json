@@ -22,8 +22,101 @@
       ],
       "type": "object"
     },
+    "identity": {
+      "$comment": "the prover identity key of this session and its digest (STANDARD.md §11.1): the fixed fields, the keyed calls per subcommand, and the digest of the stored setup it loaded where that setup is not deterministic (§11.2)",
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "calls": {
+          "additionalProperties": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "argv": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "cwd": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "devices": {
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "env": {
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ]
+                  },
+                  "type": "object"
+                },
+                "inputs": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "argv",
+                "cwd",
+                "env",
+                "devices",
+                "inputs"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "model_digest": {
+          "$ref": "../quantity/1.schema.json#/$defs/digest"
+        },
+        "setup": {
+          "pattern": "^(legacy:)?sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "shape": {
+          "$ref": "../setup/1.schema.json#/properties/workload/anyOf/1/properties/shape"
+        },
+        "upstream_commit": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "../quantity/1.schema.json#/$defs/commit"
+            }
+          ]
+        }
+      },
+      "required": [
+        "upstream_commit",
+        "base",
+        "model_digest",
+        "shape",
+        "calls",
+        "digest"
+      ],
+      "type": "object"
+    },
     "machine": {
-      "$comment": "RFC-0006 §Machine record: exactly these fields (INV-MR-1); a field the host cannot probe is absent",
+      "$comment": "STANDARD.md §4.6: exactly these fields (INV-MR-1); a field the host cannot probe is absent",
       "additionalProperties": false,
       "properties": {
         "container": {
@@ -52,7 +145,7 @@
               "type": "string"
             },
             "shm_bytes": {
-              "$comment": "RFC-0006 PC-SHM: statvfs of /dev/shm",
+              "$comment": "PC-SHM: statvfs of /dev/shm",
               "minimum": 0,
               "type": "integer"
             }
@@ -134,7 +227,7 @@
               "type": "integer"
             },
             "bound_indices": {
-              "$comment": "RFC-0006 R6: every bound GPU; bound_index is the first",
+              "$comment": "STANDARD.md §4.6: every bound GPU; bound_index is the first",
               "items": {
                 "minimum": 0,
                 "type": "integer"
@@ -167,7 +260,7 @@
               "type": "integer"
             },
             "numa_nodes": {
-              "$comment": "RFC-0006: the NUMA node of each bound GPU",
+              "$comment": "STANDARD.md §4.6: the NUMA node of each bound GPU",
               "items": {
                 "minimum": -1,
                 "type": "integer"
@@ -175,7 +268,7 @@
               "type": "array"
             },
             "nvlink_active_links": {
-              "$comment": "RFC-0006 PC-GPU-LINK (record only): active NVLink links per bound GPU, null where NVML does not report it",
+              "$comment": "PC-GPU-LINK (record only): active NVLink links per bound GPU, null where NVML does not report it",
               "items": {
                 "anyOf": [
                   {
@@ -190,7 +283,7 @@
               "type": "array"
             },
             "unbound_samples": {
-              "$comment": "RFC-0006 PC-GPU-IDLE: per visible unbound GPU, the maxima over the job's samples",
+              "$comment": "PC-GPU-IDLE: per visible unbound GPU, the maxima over the job's samples",
               "items": {
                 "additionalProperties": false,
                 "properties": {
@@ -301,6 +394,41 @@
         }
       },
       "type": "object"
+    },
+    "rawFile": {
+      "$comment": "one stream of one upstream call (STANDARD.md §4.3, §5.2): `call` the adapter's name for the call (its command-log line's `raw`), the size and sha256 of the bytes upstream wrote, and `path` the copy kept, redacted line by line, relative to the directory of the record that lists it. A file over 1 MiB is kept outside git by this digest (§12).",
+      "additionalProperties": false,
+      "properties": {
+        "bytes": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "call": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$",
+          "type": "string"
+        },
+        "digest": {
+          "$ref": "../quantity/1.schema.json#/$defs/digest"
+        },
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "stream": {
+          "enum": [
+            "stdout",
+            "stderr"
+          ]
+        }
+      },
+      "required": [
+        "call",
+        "stream",
+        "bytes",
+        "digest",
+        "path"
+      ],
+      "type": "object"
     }
   },
   "$id": "https://inference-proofs.org/schema/manifest/1.schema.json",
@@ -375,7 +503,7 @@
             "type": "string"
           },
           "network": {
-            "$comment": "none: docker --network none; provider: a hosted container keeps the provider's network (RFC-0006 §Hosted execution)",
+            "$comment": "none: docker --network none; provider: a hosted container keeps the provider's network (STANDARD.md §4.6)",
             "enum": [
               "none",
               "provider"
@@ -393,10 +521,8 @@
               "commit",
               "prove",
               "verify",
-              "logprobs",
               "perturb",
               "mutate_reply",
-              "score",
               "control"
             ]
           }
@@ -453,7 +579,7 @@
       "type": "boolean"
     },
     "engine": {
-      "$comment": "RFC-0015 SRV-3, SRV-6: the production-serving engine as the run's system.yaml pins it, and the interface the adapter built it in; the image digest is a join key of D-OVERHEAD-S (RFC-0004 INV-DERIVE-2 (e))",
+      "$comment": "SRV-3, SRV-6 (STANDARD.md §4.5): the production-serving engine as the run's system.yaml pins it, and the interface the adapter built it in; the image digest is a join key of D-OVERHEAD-S (INV-DERIVE-2 (e))",
       "anyOf": [
         {
           "type": "null"
@@ -476,7 +602,7 @@
               "type": "string"
             },
             "observed": {
-              "$comment": "RFC-0004 INV-DERIVE-2 (e): the engine as the adapter saw it run, from its recorded command: the installed version, the image ENV's build commit, and the batched-token limit the engine logged (null where it logged none)",
+              "$comment": "INV-DERIVE-2 (e): the engine as the adapter saw it run, from its recorded command: the installed version, the image ENV's build commit, and the batched-token limit the engine logged (null where it logged none)",
               "additionalProperties": false,
               "properties": {
                 "build_commit": {
@@ -550,29 +676,18 @@
       ],
       "type": "object"
     },
+    "identity": {
+      "$ref": "#/$defs/identity"
+    },
     "level": {
-      "$comment": "RFC-0018: a level session names the level file by the sha256 of its bytes; absent on a run outside a level",
-      "additionalProperties": false,
-      "properties": {
-        "digest": {
-          "$ref": "../quantity/1.schema.json#/$defs/digest"
-        },
-        "id": {
-          "pattern": "^L[1-9][0-9]*$",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "digest"
-      ],
-      "type": "object"
+      "$comment": "STANDARD.md §3.1: a level session's level and the constants it used; absent on a run outside a level",
+      "$ref": "../quantity/1.schema.json#/$defs/levelRef"
     },
     "machine": {
       "$ref": "#/$defs/machine"
     },
     "machine_verifier": {
-      "$comment": "present when verifier_host is separate (RFC-0006)",
+      "$comment": "present when verifier_host is separate (STANDARD.md §4.6)",
       "$ref": "#/$defs/machine"
     },
     "profile": {
@@ -608,7 +723,7 @@
       "type": "object"
     },
     "prompts_from": {
-      "$comment": "the run whose prompt seeds this job replayed (--prompts-from, RFC-0015 RC-1); null for a fresh seed",
+      "$comment": "the run whose prompt seeds this job replayed (--prompts-from, STANDARD.md §7.1); null for a fresh seed",
       "anyOf": [
         {
           "type": "null"
@@ -656,6 +771,13 @@
     "provider": {
       "minLength": 1,
       "type": "string"
+    },
+    "raw": {
+      "$comment": "upstream's raw output of every call of the job (STANDARD.md §4.3); absent from records made before STANDARD.md",
+      "items": {
+        "$ref": "#/$defs/rawFile"
+      },
+      "type": "array"
     },
     "release": {
       "$ref": "../quantity/1.schema.json#/$defs/releaseId"
@@ -726,7 +848,7 @@
       "type": "object"
     },
     "serving_model": {
-      "$comment": "RFC-0015 SRV-6: the serving record whose files the run served; `digest` is a join key of D-OVERHEAD-S, id and version are for display",
+      "$comment": "SRV-6 (STANDARD.md §4.5): the serving record whose files the run served; `digest` is a join key of D-OVERHEAD-S, id and version are for display",
       "anyOf": [
         {
           "type": "null"
@@ -792,7 +914,7 @@
       ]
     },
     "session": {
-      "$comment": "RFC-0018 §Sessions: the slot (its N prompts), the rung, N, and the beacon round the prompts were drawn from (null for a workload that draws from a seed)",
+      "$comment": "STANDARD.md §5.1: the slot (its N prompts), the rung, N, and the beacon round the prompts were drawn from (null for a workload that draws from a seed)",
       "additionalProperties": false,
       "properties": {
         "beacon": {
@@ -829,7 +951,7 @@
           "type": "string"
         },
         "slot": {
-          "$comment": "null for the serving baseline's ladder run (RFC-0018 CO-4), which proves no slot",
+          "$comment": "null for the serving baseline's ladder run (STANDARD.md §4.5), which proves no slot",
           "minimum": 1,
           "type": [
             "integer",
@@ -909,14 +1031,17 @@
           },
           "type": "array"
         },
+        "mutate_reply_digest": {
+          "$comment": "STANDARD.md §11.1: the sha256 of the adapter's mutate_reply module as its info reported it, which C1 keys on",
+          "$ref": "../quantity/1.schema.json#/$defs/digest"
+        },
         "name": {
           "$ref": "../quantity/1.schema.json#/$defs/systemId"
         },
         "optional_subcommands": {
-          "$comment": "RFC-0018 AD-2, AD-5, AD-6, AD-7: the optional subcommands the adapter's info listed (iproofs.adapter.OPTIONAL_SUBCOMMANDS)",
+          "$comment": "STANDARD.md §6.2: the optional subcommands the adapter's info listed (iproofs.adapter.OPTIONAL_SUBCOMMANDS); score is listed by stored manifests of adapters before §7.4's top-token definition",
           "items": {
             "enum": [
-              "logprobs",
               "perturb",
               "mutate_reply",
               "score"
@@ -975,12 +1100,12 @@
       "additionalProperties": false,
       "properties": {
         "batch_size_run": {
-          "$comment": "RFC-0015 SRV-1: the batch size the run served, when it differs from the workload's",
+          "$comment": "STANDARD.md §4.5: the batch size the run served, when it differs from the workload's",
           "minimum": 1,
           "type": "integer"
         },
         "batches_per_session_run": {
-          "$comment": "RFC-0015 SRV-1: batches the run served",
+          "$comment": "STANDARD.md §4.5: batches the run served",
           "minimum": 1,
           "type": "integer"
         },
@@ -994,7 +1119,7 @@
           "$ref": "../quantity/1.schema.json#/$defs/workloadId"
         },
         "load_point": {
-          "$comment": "RFC-0015 SRV-1: a production-serving run's load point",
+          "$comment": "STANDARD.md §4.5: a production-serving run's load point",
           "enum": [
             "matched",
             "high",
@@ -1023,12 +1148,12 @@
           "type": "object"
         },
         "prompt_count_run": {
-          "$comment": "RFC-0015 SRV-8: prompts the run processed",
+          "$comment": "STANDARD.md §3.2: prompts the run processed",
           "minimum": 1,
           "type": "integer"
         },
         "prompt_prefix_digest": {
-          "$comment": "RFC-0015 SRV-8: digest of the first prompts.count prompts of an extended set; equal to the source run's prompt_set_digest",
+          "$comment": "STANDARD.md §3.2: digest of the first prompts.count prompts of an extended set; equal to the source run's prompt_set_digest",
           "$ref": "../quantity/1.schema.json#/$defs/digest"
         },
         "prompt_seed": {
@@ -1039,11 +1164,11 @@
           "$ref": "../quantity/1.schema.json#/$defs/digest"
         },
         "sizing_capture": {
-          "$comment": "RFC-0015 SRV-1: a matched production-serving run of a declared sizing count of batches (`iproofs run --sizing-batches N`), made while the entry's batches_per_session_run is null so that `iproofs serving size-session` can size it; it joins no overhead (RFC-0004 INV-DERIVE-2)",
+          "$comment": "Stored records only (sizing ended with STANDARD.md §4.8): a matched production-serving run of a declared sizing count of batches (`iproofs run --sizing-batches N`), made while the entry's batches_per_session_run is null so that `iproofs serving size-session` can size it; it joins no overhead (INV-DERIVE-2)",
           "const": true
         },
         "steady_rule": {
-          "$comment": "RFC-0004 INV-SCOPE-5: the steady-scope rule the run's steady figures follow; absent on runs recorded before 2026-11-09 (first-proof boundary)",
+          "$comment": "INV-SCOPE-5 (STANDARD.md §4.3): the steady-scope rule the run's steady figures follow; absent on runs recorded before 2026-11-09 (first-proof boundary)",
           "enum": [
             "batch-membership"
           ]
@@ -1083,6 +1208,6 @@
     "proofs",
     "warnings"
   ],
-  "title": "Everything needed to rerun a job: results/.../<run-id>/manifest.json (RFC-0014 §manifest.json)",
+  "title": "Everything needed to rerun a job: results/.../<run-id>/manifest.json (STANDARD.md §5.2)",
   "type": "object"
 }

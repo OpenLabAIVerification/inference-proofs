@@ -1,4 +1,4 @@
-# Weight bits from file size (RFC-0003 WB-2): 64 B of weights over 16 parameters; the loader computes 64 x 8 / 16 = 32.
+# Weight bits from file size (STANDARD.md §4.2 #20): 64 B of weights over 16 parameters; the loader computes 64 x 8 / 16 = 32.
 # Hashes are illustrative.
 schema: "workload/1"
 id: "fake-tiny-ci"

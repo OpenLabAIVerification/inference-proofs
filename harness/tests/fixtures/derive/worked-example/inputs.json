@@ -1,6 +1,6 @@
 {
   "active_parameters_per_token": 8000000000.0,
-  "comment": "RFC-0004 worked example; seconds from commit start; test fixture, not a result",
+  "comment": "worked example; seconds from commit start; test fixture, not a result",
   "events_s": {
     "commit.end": 50,
     "commit.start": 0,
@@ -12,11 +12,9 @@
     "proof_bytes_total": 10000000,
     "proofs_count": 5,
     "requests_count": 5,
-    "tokens_covered_steady": 4000,
     "tokens_covered_total": 5000,
     "verify_seconds_total": 25
   },
-  "price_usd_per_gpu_hour": 3.6,
   "releases_s": [
     85,
     95,

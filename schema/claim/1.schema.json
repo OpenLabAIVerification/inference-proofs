@@ -42,6 +42,42 @@
     "text": {
       "minLength": 1,
       "type": "string"
+    },
+    "readAs": {
+      "$comment": "AGENTS.md rule 9, STANDARD.md §4.4: a value that rests on our reading of the publisher's words, not a sentence that says it: what we read, and the quotes it rests on, each the publisher's words at the pin",
+      "additionalProperties": false,
+      "properties": {
+        "what": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "quotes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "source": {
+                "$ref": "#/$defs/sourceRef"
+              }
+            },
+            "required": [
+              "text",
+              "source"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "what",
+        "quotes"
+      ],
+      "type": "object"
     }
   },
   "$id": "https://inference-proofs.org/schema/claim/1.schema.json",
@@ -201,6 +237,106 @@
       "type": "array",
       "uniqueItems": true
     },
+    "precision": {
+      "$comment": "STANDARD.md §4.2 #20, §4.4: the proved precision as the publisher states it at the pin; absent when it is silent; \"not stated\" records its silence",
+      "anyOf": [
+        {
+          "const": "not stated"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "bits": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "quote": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "scope": {
+              "$comment": "all: weights and activations; part: weights only",
+              "enum": [
+                "all",
+                "part"
+              ]
+            },
+            "source": {
+              "$ref": "#/$defs/sourceRef"
+            },
+            "read_as": {
+              "$ref": "#/$defs/readAs"
+            },
+            "computed": {
+              "$comment": "STANDARD.md §4.2 #20: where the prover's weight format fixes the bits a weight takes, the board computes them (iproofs.formats) from the format the publisher states and the model's shape; `bits` is then absent",
+              "additionalProperties": false,
+              "properties": {
+                "format": {
+                  "enum": [
+                    "int8-matrices-int32-row-scales"
+                  ]
+                },
+                "shape": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "layers": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "d_model": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "d_mlp": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "vocab": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "layers",
+                    "d_model",
+                    "d_mlp",
+                    "vocab"
+                  ],
+                  "type": "object"
+                },
+                "shape_source": {
+                  "$ref": "#/$defs/sourceRef"
+                }
+              },
+              "required": [
+                "format",
+                "shape",
+                "shape_source"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "scope",
+            "quote",
+            "source"
+          ],
+          "type": "object",
+          "oneOf": [
+            {
+              "required": [
+                "bits"
+              ]
+            },
+            {
+              "required": [
+                "computed"
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "quality_gap": {
       "items": {
         "additionalProperties": false,
@@ -340,6 +476,9 @@
             "not_applicable",
             "not_stated"
           ]
+        },
+        "read_as": {
+          "$ref": "#/$defs/readAs"
         }
       },
       "required": [
@@ -434,6 +573,6 @@
     "sources",
     "reviewed_by"
   ],
-  "title": "Claim card: systems/<name>/claim.yaml or systems/<name>/claims/<configuration>.yaml (RFC-0002 §Fields)",
+  "title": "Claim card: systems/<name>/claim.yaml or systems/<name>/claims/<configuration>.yaml (STANDARD.md §4.4)",
   "type": "object"
 }

@@ -1,18 +1,16 @@
-"""`iproofs fidelity run|score` (RFC-0018 FI-8).
+"""`iproofs fidelity run` (STANDARD.md §7.1).
 
 `run` drives the `ref-fidelity` image itself through the container runners of
 `iproofs.adapter` (docker, or hosted: this process runs inside the image the provider started):
 one `info` call, then one `prove` call per model source (the reference with the controls built
-from it, the smaller model, each row's committed GGUF). It needs no runner job kind: nothing it
-does is timed or counted. It stores the replies, KL logs and its record under
-`results/<release>/fidelity/<rung>/`.
-
-`score` runs on a CPU from those records and the rows' counted sessions and writes
-`fidelity.json` (`iproofs.fidelity`).
+from it, the smaller model). It needs no runner job kind: nothing it does is timed or counted.
+It stores the replies, KL logs and its record under `results/<release>/fidelity/<rung>/`. The
+FIDELITY check is computed from those records and the rows' counted sessions whenever it is
+read (`iproofs.fidelity`); nothing scores them into a stored file. The top-token agreement of
+§7.4 has its own command (`iproofs.commands.top_token`).
 """
 
 import argparse
-import json
 import os
 import shutil
 import sys
@@ -30,21 +28,19 @@ if TYPE_CHECKING:
     from iproofs.schema import SchemaRegistry
 
 SYSTEM = "ref-fidelity"
-SYSTEMS = {"llama.cpp": "ref-fidelity", "vllm": "ref-fidelity-vllm"}  # RFC-0018 FI-9
+# §7.1: the image of each engine; llama.cpp-cpu is the pinned llama.cpp built for CPUs
+SYSTEMS = {"llama.cpp": "ref-fidelity", "llama.cpp-cpu": "ref-fidelity-cpu",
+           "vllm": "ref-fidelity-vllm"}  # fmt: skip
+TOOLS = {"llama.cpp": "llama.cpp", "llama.cpp-cpu": "llama.cpp", "vllm": "vllm"}  # what runs
 ENGINE_REPOS = {"vllm": "vllm-project/vllm"}
-RUN_RECORD = "fidelity-run.json"
-PART = "controls"  # FI-9: the quantized controls, run apart from a vLLM reference
-ROW_PREFIX = "row-"  # the id of a row's committed file in the image's status
-# the calls given the job's GPUs: a reference image's prove, and a system's setup, commit and
-# score (RFC-0018 AD-7), which run its own code on the GPU
-GPU_CALLS = ("prove", "setup", "commit", "score")
+PART = "controls"  # §7.1: the quantized controls, run apart from a vLLM reference
 
 
 def register(sub: "argparse._SubParsersAction[argparse.ArgumentParser]", command: Command) -> None:
     """Add this module's subcommands to the top-level parser."""
     from iproofs.cli import gpu_list  # noqa: PLC0415 (iproofs.cli is loaded: it calls this)
 
-    parent = sub.add_parser("fidelity", help="the fidelity gate of a rung (RFC-0018 FI-1 to FI-8)")
+    parent = sub.add_parser("fidelity", help="the fidelity reference of a rung (STANDARD.md §7)")
     fsub = parent.add_subparsers(dest="fidelity_command", required=True, metavar="ACTION")
     p = command(
         "run",
@@ -69,26 +65,31 @@ def register(sub: "argparse._SubParsersAction[argparse.ArgumentParser]", command
     )
     p.add_argument("--other-model-dir", type=Path, help="the other_model control's 16-bit files")
     p.add_argument(
-        "--row-gguf",
-        action="append",
+        "--gpus",
+        type=gpu_list,
         default=[],
-        metavar="SYSTEM",
-        help="also measure KL on this row's committed GGUF file (its workload's files)",
+        metavar="LIST",
+        help="the GPUs the engine calls get (default: none, a CPU run)",
     )
-    p.add_argument("--gpus", type=gpu_list, required=True, metavar="LIST")
+    p.add_argument(
+        "--cpuset",
+        metavar="LIST",
+        help="the CPUs the calls get (default: those this process may run on)",
+    )
     p.add_argument("--slots", type=int, default=1, help="llama-server slots (default: 1)")
     p.add_argument(
         "--engine",
         choices=sorted(SYSTEMS),
         default="llama.cpp",
-        help="vllm: the reference, its rerun and the smaller model in vLLM, for a rung whose "
-        "16-bit reference llama.cpp's pin cannot run (RFC-0018 FI-9; default: llama.cpp)",
+        help="llama.cpp-cpu: the pinned llama.cpp built for CPUs (ref-fidelity-cpu); vllm: the "
+        "reference, its rerun and the smaller model in vLLM, for a rung whose 16-bit reference "
+        "llama.cpp's pin cannot run (§7.1; default: llama.cpp)",
     )
     p.add_argument(
         "--part",
         choices=[PART],
         help="controls: only the quantize controls, in llama.cpp, built from --reference-gguf-dir "
-        "(FI-9); the record is fidelity-run-controls.json",
+        "(§7.1); the record is fidelity-run-controls.json",
     )
     p.add_argument(
         "--reference-gguf-dir",
@@ -105,105 +106,15 @@ def register(sub: "argparse._SubParsersAction[argparse.ArgumentParser]", command
     )
     p.add_argument("--results", type=Path, help="default: the repository's results/")
     p.add_argument(
-        "--teacher-forced",
-        action="store_true",
-        help="feed each prompt and its stored reference reply, and store the engine's top token "
-        "at every reply position and its most probable tokens there (RFC-0018 FI-10 to FI-15); "
-        "no reply is generated and nothing gates",
+        "--timeout-h",
+        type=float,
+        required=True,
+        help="each call's limit, the rung job's call_limit_s (STANDARD.md §10.2)",
     )
-    p.add_argument(
-        "--system",
-        help="with --teacher-forced: a row's own code, through its adapter's score subcommand "
-        "(AD-7), in --scoring-image",
-    )
-    p.add_argument(
-        "--scoring-image",
-        metavar="REPOSITORY@sha256:DIGEST",
-        help="with --system: the image built for scoring; its upstream commit must be the "
-        "counted sessions'",
-    )
-    p.add_argument(
-        "--before",
-        default="setup",
-        metavar="STEP[,STEP]",
-        help="with --system: the adapter steps score needs first (default: setup)",
-    )
-    p.add_argument(
-        "--prover-files",
-        type=Path,
-        help="with --system: the prover files of a counted session's commitment store, each "
-        "checked against the digest the sessions record, in place of a commit step",
-    )
-    p.add_argument("--only", metavar="ID[,ID]", help="with --teacher-forced: these controls only")
-    p.add_argument(
-        "--limit",
-        type=int,
-        help="with --teacher-forced: the first N prompts (a trial; `fidelity score` reads no "
-        "such run)",
-    )
-    p.add_argument(
-        "--server-arg",
-        action="append",
-        default=[],
-        metavar="ARG",
-        help="with --teacher-forced in llama.cpp: an option added to llama-server (the image "
-        "allows --swa-full); recorded in the run",
-    )
-    p.add_argument(
-        "--offset",
-        type=int,
-        default=0,
-        help="with --teacher-forced: start at this prompt (with --limit, one shard of the "
-        "prompts; runs that together cover every prompt once make one pass)",
-    )
-    p.add_argument(
-        "--top-k",
-        type=int,
-        default=256,
-        help="with --teacher-forced: the most probable tokens listed per position (default: "
-        "256, FI-12; 0: none)",
-    )
-    p.add_argument(
-        "--name",
-        help="with --teacher-forced: the run record's name (default: the system, the part or "
-        "the engine)",
-    )
-    p.add_argument("--timeout-h", type=float, default=48.0, help="per call (default: 48)")
     p.add_argument("--hosted", action="store_true", help="this container is the pinned image")
     p.add_argument("--image", metavar="IMAGE_ID", help="a locally built image by ID")
     p.add_argument("--in-process", action="store_true", help=argparse.SUPPRESS)  # tests only
     p.set_defaults(handler=fidelity_run)
-
-    p = command(
-        "score",
-        "score the controls and the rows against the reference and write fidelity.json (CPU)",
-        fsub,
-        "fidelity score",
-    )
-    p.add_argument("--level", default="L1", help="level id (default: L1)")
-    p.add_argument("--rung", required=True)
-    p.add_argument("--release", required=True)
-    p.add_argument(
-        "--part",
-        choices=["teacher-forced"],
-        help="teacher-forced: agreement, its tests and KL from the stored passes into "
-        "teacher-forced.json (RFC-0018 FI-10 to FI-15); fidelity.json is not written",
-    )
-    p.add_argument(
-        "--raw",
-        type=Path,
-        help="with --part teacher-forced: the passes' lists (one directory per id), from which "
-        "the KL values are measured into kl.json first",
-    )
-    p.add_argument(
-        "--scoring",
-        type=int,
-        metavar="K",
-        help="with --part teacher-forced: write teacher-forced-K.json and kl-K.json (K from 2) "
-        "and leave the merged scoring as it is (APP-1); needs --reason",
-    )
-    p.add_argument("--reason", help="with --scoring: why the earlier scoring is replaced")
-    p.set_defaults(handler=fidelity_score)
 
 
 # ---------------------------------------------------------------- shared
@@ -215,23 +126,11 @@ def _root() -> Path:
     return repo_root(Path.cwd())
 
 
-def _read_jsonl(path: Path) -> list[list[int]]:
-    if not path.is_file():
-        raise IProofsError(ErrorKind.CONFIG, f"no {path}")
-    rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-    if not all(isinstance(r, list) and all(isinstance(t, int) for t in r) for r in rows):
-        raise IProofsError(ErrorKind.CONFIG, f"{path}: not one token-id list per line")
-    return rows
-
-
-def fidelity_dir(results: Path, release: str, rung: str) -> Path:
-    return results / release / "fidelity" / rung
-
-
 # ---------------------------------------------------------------- run
 
 
 def _cpuset() -> str:
+    """The CPUs this process may run on (all of the machine's where the host cannot say)."""
     cpus = sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else []
     return ",".join(map(str, cpus)) if cpus else f"0-{(os.cpu_count() or 1) - 1}"
 
@@ -240,7 +139,7 @@ def _containers(
     root: Path, args: argparse.Namespace, registry: "SchemaRegistry", system: str = SYSTEM
 ) -> tuple["ContainerRunner", str]:
     """The runner and the image reference recorded: the pinned image of system.yaml, a local
-    build by ID (`local/...`, never eligible for a release, RFC-0014), or, hosted, the image
+    build by ID (`local/...`, never eligible for a release, §11.1), or, hosted, the image
     the provider started."""
     from iproofs.adapter import (  # noqa: PLC0415
         DockerRunner,
@@ -274,8 +173,8 @@ def _containers(
 def _reference_dir(
     root: Path, registry: "SchemaRegistry", rung: "Rung", given: Path | None
 ) -> tuple[Path, dict[str, object]]:
-    """FI-1's files and how they were checked: the serving record's files, fetched and checked
-    against the record (RFC-0014 SM-2), or, for a rung whose reference is a repository the
+    """§7.1's reference files and how they were checked: the serving record's files, fetched
+    and checked against the record (§12), or, for a rung whose reference is a repository the
     level names by revision, the directory given, each file's sha256 recorded (the level file
     lists no files for it yet)."""
     from iproofs.level import ServingReference  # noqa: PLC0415
@@ -316,53 +215,35 @@ def _digests(directory: Path) -> dict[str, str]:
     return {k: f"sha256:{v}" for k, v in sorted(found.items())}
 
 
-def _row_dir(root: Path, registry: "SchemaRegistry", rung: "Rung", system: str) -> Path:
-    """A row's committed files: its workload's model, fetched and checked (RFC-0014)."""
-    from iproofs.runner import retry_fetch  # noqa: PLC0415
-    from iproofs.workloads import default_cache, ensure_model, load_workload  # noqa: PLC0415
-
-    if system not in rung.workloads:
-        raise IProofsError(ErrorKind.CONFIG, f"rung {rung.id} runs no {system!r}")
-    wl = load_workload(rung.workloads[system], root=root, registry=registry)
-    if not any(f.path.endswith(".gguf") for f in wl.model.files):
-        raise IProofsError(ErrorKind.CONFIG, f"{system}: workload {wl.id} commits no GGUF file")
-    return ensure_model(wl, default_cache(), retry=lambda op: retry_fetch(op, f"model {wl.id}"),
-                        token=os.environ.get("HF_TOKEN"))  # fmt: skip
-
-
 def _control_job(control: object) -> dict[str, object]:
     keys = ("id", "kind", "recipe", "type", "every")
     return {k: getattr(control, k) for k in keys if getattr(control, k, None) is not None}
 
 
 def fidelity_run(args: argparse.Namespace) -> int:
-    """`iproofs fidelity run`: FI-1, FI-2 and FI-7. Prints the record's path; exit 4 when the
-    reference call failed (nothing can be scored), 0 otherwise (a failed control is recorded)."""
-    from iproofs.level import level_digest, level_file, load_level, rung_prompts  # noqa: PLC0415
+    """`iproofs fidelity run`: §7.1 and the control KL of §4.8. Prints the record's path; exit 4
+    when the reference call failed (nothing can be scored), 0 otherwise (a failed control is
+    recorded)."""
+    from iproofs.fidelity import RUN_RECORD, fidelity_dir, read_replies  # noqa: PLC0415
+    from iproofs.level import load_level, record_level, rung_prompts  # noqa: PLC0415
     from iproofs.provenance import git_state  # noqa: PLC0415
     from iproofs.schema import SchemaRegistry  # noqa: PLC0415
     from iproofs.serialize import write_jsonl  # noqa: PLC0415
 
-    if args.teacher_forced:
-        from iproofs.commands import teacher_forced  # noqa: PLC0415
-
-        return teacher_forced.run(args)
     root = _root()
     registry = SchemaRegistry.from_tree(root / "schema")
     level = load_level(root, args.level, registry=registry)
     rung = level.rung(args.rung)
-    prompts = _read_jsonl(args.prompts_dir / "prompts.jsonl")
-    texts = _read_jsonl(args.prompts_dir / "kl-texts.jsonl")
+    prompts = read_replies(args.prompts_dir / "prompts.jsonl")
+    texts = read_replies(args.prompts_dir / "kl-texts.jsonl")
     _check_inputs(level, rung, prompts, texts)
     work = args.work or Path("fidelity-work") / args.release / rung.id
     io = work / "io"
     io.mkdir(parents=True, exist_ok=True)
     prompts_digest = write_jsonl(io / "prompts.jsonl", rung_prompts(prompts, level, rung))
     texts_digest = write_jsonl(io / "kl-texts.jsonl", texts)
-    if args.part is not None and args.engine != "llama.cpp":
+    if args.part is not None and TOOLS[args.engine] != "llama.cpp":
         raise IProofsError(ErrorKind.CONFIG, "--part controls runs in llama.cpp; drop --engine")
-    if args.engine == "vllm" and args.row_gguf:
-        raise IProofsError(ErrorKind.CONFIG, "--row-gguf measures KL in llama.cpp; not with vllm")
     system = SYSTEMS[args.engine]
     containers, image = _containers(root, args, registry, system)
     info, said = _call(containers, image, io, {"subcommand": "info"}, None, args, "info")
@@ -381,8 +262,8 @@ def fidelity_run(args: argparse.Namespace) -> int:
               "slots": args.slots}  # fmt: skip
     calls, not_run, reference_record, other_buffers = _plan(args, root, registry, rung, work)
     records = [info]
-    for name, models, controls, replies, extra in calls:
-        job = {**common, **extra, "call": name, "controls": controls, "replies": replies}
+    for name, models, controls, extra in calls:
+        job = {**common, **extra, "call": name, "controls": controls}
         record, _ = _call(containers, image, io, job, models, args, name)
         records.append(record)
         if name == "reference" and record["exit_code"] != 0:
@@ -394,11 +275,11 @@ def fidelity_run(args: argparse.Namespace) -> int:
     run_record = {
         "schema": "fidelity-run/1",
         **({"part": args.part} if args.part else {}),
-        "level": {"id": level.id, "digest": level_digest(level_file(root, level.id))},
+        "level": record_level(root, level, rung.id),
         "rung": rung.id,
         "release": args.release,
         "engine": {
-            "tool": args.engine,
+            "tool": TOOLS[args.engine],
             "repo": ENGINE_REPOS.get(args.engine, level.fidelity.engine.repo),
             "commit": commit,
             "image": image,
@@ -424,15 +305,15 @@ def fidelity_run(args: argparse.Namespace) -> int:
     return 0 if reference_ok else 4
 
 
-Call = tuple[str, Path, list[dict[str, object]], bool, dict[str, object]]
+Call = tuple[str, Path, list[dict[str, object]], dict[str, object]]
 
 
 def _plan(
     args: argparse.Namespace, root: Path, registry: "SchemaRegistry", rung: "Rung", work: Path
 ) -> tuple[list[Call], dict[str, str], dict[str, object], dict[str, object] | None]:
-    """The calls of this run (name, model directory, controls, replies wanted, extra job keys),
-    the controls it leaves out with why, the record of its reference files, and the record of
-    the other model's copy without mask buffers (FI-9a; None when it has none)."""
+    """The calls of this run (name, model directory, controls, extra job keys), the controls it
+    leaves out with why, the record of its reference files, and the record of the other
+    model's copy without mask buffers (§7.1; None when it has none)."""
     other_buffers: dict[str, object] | None = None
     own = [c for c in rung.controls if c.recipe != "other_model"]
     other = [c for c in rung.controls if c.recipe == "other_model"]
@@ -443,72 +324,67 @@ def _plan(
         chosen = [c for c in own if c.recipe == "quantize"]
         for c in rung.controls:
             if c not in chosen:
-                not_run[c.id] = "not in this part: the vLLM run of the rung (FI-9)"
+                not_run[c.id] = "not in this part: the vLLM run of the rung (STANDARD.md §7.1)"
         extra: dict[str, object] = {"reference_gguf": f"/models/{gguf}"}
-        calls.append(("controls", gguf_dir, [_control_job(c) for c in chosen], True, extra))
+        calls.append(("controls", gguf_dir, [_control_job(c) for c in chosen], extra))
     else:
         reference_dir, reference_record = _reference_dir(root, registry, rung, args.reference_dir)
         reference_dir, dropped = _convertible(args, reference_dir, work / "models" / "reference")
         if dropped is not None:
             reference_record = {**reference_record, "mask_buffers": dropped}
-        kept = own if args.engine == "llama.cpp" else [c for c in own if c.recipe == "rerun"]
+        kept = own if TOOLS[args.engine] == "llama.cpp" else [c for c in own
+                                                              if c.recipe == "rerun"]  # fmt: skip
         for c in own:
             if c not in kept:
                 not_run[c.id] = FI9_CAUSES[c.recipe]
-        calls.append(("reference", reference_dir, [_control_job(c) for c in kept], True, {}))
+        calls.append(("reference", reference_dir, [_control_job(c) for c in kept], {}))
         if other and args.other_model_dir is not None:
             other_dir, other_buffers = _convertible(args, args.other_model_dir,
                                                     work / "models" / "other-model")  # fmt: skip
             calls.append(("other_model", other_dir,
-                          [_control_job(c) for c in other], True, {}))  # fmt: skip
+                          [_control_job(c) for c in other], {}))  # fmt: skip
         for c in other if args.other_model_dir is None else []:
             not_run[c.id] = "not run: no --other-model-dir was given"
-        for row_system in args.row_gguf:
-            row: dict[str, object] = {"id": f"{ROW_PREFIX}{row_system}", "kind": "row",
-                                      "recipe": "file"}  # fmt: skip
-            calls.append(("file", _row_dir(root, registry, rung, row_system), [row], False, {}))
     return calls, not_run, reference_record, other_buffers
 
 
 def _convertible(
     args: argparse.Namespace, directory: Path, copy: Path
 ) -> tuple[Path, dict[str, object] | None]:
-    """FI-9a: the directory llama.cpp's converter is given and the record of the change: a copy
+    """§7.1: the directory llama.cpp's converter is given and the record of the change: a copy
     without the causal-mask buffers the pinned converter stops on, or the directory itself
     when it has none (and for vLLM, which loads the release as it is)."""
     from iproofs.mask_buffers import drop_mask_buffers  # noqa: PLC0415
 
-    dropped = drop_mask_buffers(directory, copy) if args.engine == "llama.cpp" else None
+    dropped = drop_mask_buffers(directory, copy) if TOOLS[args.engine] == "llama.cpp" else None
     return (directory if dropped is None else copy), dropped
 
 
-# FI-9: why a vLLM run of a rung leaves a level control to the llama.cpp part, or does not run it
+# §7.1: why a vLLM run of a rung leaves a level control to the llama.cpp part, or does not run it
 FI9_CAUSES = {
     "quantize": "run in llama.cpp by the controls part (fidelity-run-controls.json), built from "
-    "the 16-bit GGUF (RFC-0018 FI-9)",
+    "the 16-bit GGUF (STANDARD.md §7.1)",
     "drop_blocks": "not run: the copy would be the 16-bit file in llama.cpp, which the level's "
-    "llama.cpp pin cannot run on this rung (RFC-0018 FI-9)",
+    "llama.cpp pin cannot run on this rung (STANDARD.md §7.1)",
 }
 
 
-FI9_NO_KL = ("not measured: llama.cpp's KL base is the 16-bit file, which the level's llama.cpp "
-             "pin cannot run on this rung (RFC-0018 FI-9)")  # fmt: skip
-
-
 def _engine_pin(root: Path, level: "Level", system: str) -> str | None:
-    """The engine commit the image must report: the level's llama.cpp pin, or the vLLM commit
-    the reference system's system.yaml pins (FI-9)."""
+    """The engine commit the image must report: the level's llama.cpp pin for a llama.cpp
+    build, or the commit the reference system's system.yaml pins (vLLM, §7.1)."""
     from iproofs.serialize import load_yaml  # noqa: PLC0415
 
-    if system == SYSTEM:
-        return level.fidelity.engine.commit
     engine = load_yaml(root / "systems" / system / "system.yaml").get("engine")
-    commit = engine.get("commit") if isinstance(engine, dict) else None
+    if not isinstance(engine, dict):
+        return None
+    if engine.get("name") == "llama.cpp":
+        return level.fidelity.engine.commit
+    commit = engine.get("commit")
     return str(commit) if commit else None
 
 
 def _given_gguf(args: argparse.Namespace) -> tuple[dict[str, object], Path, str]:
-    """FI-9's 16-bit GGUF for the controls part: its source and each file's sha256, the
+    """§7.1's 16-bit GGUF for the controls part: its source and each file's sha256, the
     directory, and the first file of the set relative to it."""
     given = args.reference_gguf_dir
     if given is None or not given.is_dir() or not args.gguf_source:
@@ -581,8 +457,8 @@ def _call(
         step,
         io,
         models_dir=models,
-        gpu=",".join(map(str, args.gpus)) if step in GPU_CALLS else None,
-        cpuset=_cpuset(),
+        gpu=",".join(map(str, args.gpus)) if step == "prove" and args.gpus else None,
+        cpuset=args.cpuset or _cpuset(),
         mems="0",
         memory=None,
         timeout_s=args.timeout_h * 3600,
@@ -630,149 +506,3 @@ def _collect(io: Path, out: Path, suffix: str = "") -> None:
     reference = src / "replies" / "reference.jsonl"
     if reference.is_file():
         shutil.copyfile(reference, out / "reference.jsonl")
-
-
-# ---------------------------------------------------------------- score
-
-
-def _kl(base: Path, ref: str, ident: str) -> dict[str, object] | None:
-    """FI-7: the KL figure of `kl/<ident>.log`, or None when llama-perplexity printed none."""
-    from iproofs.fidelity import kl_quantity, parse_kl  # noqa: PLC0415
-
-    log = base / "kl" / f"{ident}.log"
-    value = parse_kl(log.read_text()) if log.is_file() else None
-    return kl_quantity(value, f"{ref}/kl/{ident}.log#Mean KLD") if value is not None else None
-
-
-Scored = tuple[dict[str, object], list[list[int]] | None, str | None, dict[str, object] | None]
-
-
-def _controls(rung: "Rung", base: Path, ref: str, record: Mapping[str, object]) -> list[Scored]:
-    """Each control of the level file with its stored replies, or the cause it has none. A
-    control a part ran (FI-9, `status-<part>.json`) takes the part's outcome."""
-    status_path = base / "status.json"
-    status = json.loads(status_path.read_text()) if status_path.is_file() else {}
-    by_id: dict[str, dict[str, object]] = dict(status.get("controls", {}))
-    not_run = record.get("not_run")
-    skipped: dict[str, str] = dict(not_run) if isinstance(not_run, dict) else {}
-    for part in sorted(base.glob("status-*.json")):
-        for cid, st in json.loads(part.read_text()).get("controls", {}).items():
-            if cid in skipped or cid not in by_id:
-                by_id[cid] = st
-                skipped.pop(cid, None)
-    out: list[Scored] = []
-    for c in rung.controls:
-        spec: dict[str, object] = {
-            "id": c.id,
-            "kind": c.kind,
-            "recipe": c.recipe,
-            "type": getattr(c, "type", None),
-        }  # the steps name Q8_0 and Q4_K_M by type
-        st = by_id.get(c.id)
-        replies_file = base / "replies" / f"{c.id}.jsonl"
-        if st is not None and st.get("status") == "ok" and replies_file.is_file():
-            out.append((spec, _read_jsonl(replies_file), None, _kl(base, ref, c.id)))
-            continue
-        cause = skipped.get(c.id) or (str(st.get("cause")) if st else None)
-        out.append((spec, None, cause or "not run: the image recorded no outcome for it", None))
-    return out
-
-
-def _rows(
-    args: argparse.Namespace,
-    level: "Level",
-    rung: "Rung",
-    registry: "SchemaRegistry",
-    base: Path,
-    ref: str,
-    digest: str,
-    no_kl: str | None = None,
-) -> tuple[dict[str, list[list[int]] | None], dict[str, tuple[dict[str, object] | None, str]]]:
-    """FI-6: each row's replies from its counted sessions (None without all three) and its KL
-    figure with the note printed beside it (FI-7); `no_kl`, the note of a rung where no KL is
-    measured (FI-9)."""
-    from iproofs.checks import row_sessions  # noqa: PLC0415 (SE-3, the counted sessions)
-    from iproofs.fidelity import KL_NOTE, row_replies, session_replies  # noqa: PLC0415
-    from iproofs.workloads import load_workload  # noqa: PLC0415
-
-    rows: dict[str, list[list[int]] | None] = {}
-    row_kl: dict[str, tuple[dict[str, object] | None, str]] = {}
-    root = _root()
-    for system, workload_id in sorted(rung.workloads.items()):
-        sessions = row_sessions(root, args.release, level, rung.id, system, digest)
-        by_slot = {}
-        for slot, session in sessions.counted.items():
-            found = session_replies(session.run.run)
-            if found is not None:
-                by_slot[slot] = found
-        rows[system] = row_replies(by_slot, level.sessions.slots, rung.requests_per_session)
-        wl = load_workload(workload_id, root=root, registry=registry)
-        quantity = _kl(base, ref, f"{ROW_PREFIX}{system}")
-        if quantity is not None:
-            row_kl[system] = (quantity, KL_NOTE)
-        elif no_kl is not None:
-            row_kl[system] = (None, no_kl)
-        elif any(f.path.endswith(".gguf") for f in wl.model.files):
-            row_kl[system] = (None, "not measured: no KL run on the committed GGUF file yet")
-        else:
-            row_kl[system] = (None, "not measured: the committed copy is not a file llama.cpp "
-                              "loads (FI-7)")  # fmt: skip
-    return rows, row_kl
-
-
-def fidelity_score(args: argparse.Namespace) -> int:
-    """`iproofs fidelity score`: FI-3 to FI-6 from stored records; prints fidelity.json's path."""
-    from iproofs.fidelity import Header, SignFlipRule, build_fidelity, run_slots  # noqa: PLC0415
-    from iproofs.level import level_digest, level_file, load_beacon, load_level  # noqa: PLC0415
-    from iproofs.provenance import file_digest  # noqa: PLC0415
-    from iproofs.schema import SchemaRegistry  # noqa: PLC0415
-    from iproofs.serialize import write_json  # noqa: PLC0415
-
-    if args.part == "teacher-forced":
-        from iproofs.commands import teacher_forced  # noqa: PLC0415
-
-        return teacher_forced.score(args)
-    root = _root()
-    registry = SchemaRegistry.from_tree(root / "schema")
-    level = load_level(root, args.level, registry=registry)
-    rung = level.rung(args.rung)
-    base = fidelity_dir(root / "results", args.release, rung.id)
-    ref = f"results/{args.release}/fidelity/{rung.id}"  # how records name it (RFC-0012)
-    record_path = base / RUN_RECORD
-    if not record_path.is_file():
-        raise IProofsError(ErrorKind.CONFIG, f"no {record_path}: run `iproofs fidelity run`")
-    record = json.loads(record_path.read_text())
-    digest = level_digest(level_file(root, level.id))
-    parts: list[dict[str, object]] = []
-    for path in [record_path, *sorted(base.glob("fidelity-run-*.json"))]:
-        part = json.loads(path.read_text())
-        parts.append(part)
-        if part["level"]["digest"] != digest:
-            ran = part["level"]["digest"]
-            raise IProofsError(ErrorKind.CONFIG, f"{path} ran under level digest {ran}, the "
-                               f"level file is {digest}")  # fmt: skip
-        if part["prompts_digest"] != record["prompts_digest"]:
-            raise IProofsError(ErrorKind.INTEGRITY, f"{path}: other prompts than {record_path}")
-    beacon = load_beacon(root, level, registry=registry)
-    rule = SignFlipRule(level.fidelity.alpha, level.fidelity.exact_up_to,
-                        level.fidelity.resamples, str(beacon["randomness"]))  # fmt: skip
-    reference_path = base / "reference.jsonl"
-    reference = _read_jsonl(reference_path)
-    if len(reference) != level.sessions.slots * rung.requests_per_session:
-        raise IProofsError(ErrorKind.INTEGRITY, f"{reference_path}: {len(reference)} replies")
-    controls = _controls(rung, base, ref, record)
-    no_kl = FI9_NO_KL if record["engine"].get("tool") == "vllm" else None
-    rows, row_kl = _rows(args, level, rung, registry, base, ref, digest, no_kl)
-    engine = dict(record["engine"])
-    header = Header(level.id, digest, rung.id, str(record["prompts_digest"]),
-                    {k: engine.get(k) for k in ("tool", "repo", "commit", "image")},
-                    f"{ref}/reference.jsonl", file_digest(reference_path),
-                    *run_slots(parts))  # fmt: skip
-    doc = build_fidelity(header, rule, reference, controls, rows, row_kl)
-    errors = registry.errors("fidelity/1", doc)
-    if errors:
-        raise IProofsError(ErrorKind.INTERNAL, f"fidelity.json fails fidelity/1: {errors[0]}")
-    out = base / "fidelity.json"
-    write_json(out, doc)
-    print(out)
-    return 0

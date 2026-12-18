@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "properties": {
     "control_seed": {
-      "$comment": "one seed for every part of a suite, drawn once and recorded (RFC-0008 §Seeds)",
+      "$comment": "one seed for every part of a run's suite, drawn once and recorded (STANDARD.md §6.2)",
       "pattern": "^0x[0-9a-f]{16}$",
       "type": "string"
     },
@@ -13,6 +13,28 @@
         "$ref": "../controls/1.schema.json#/$defs/control"
       },
       "type": "array"
+    },
+    "harness": {
+      "$comment": "the harness this part ran; recorded, never compared (STANDARD.md §11.2)",
+      "additionalProperties": false,
+      "properties": {
+        "commit": {
+          "$ref": "../quantity/1.schema.json#/$defs/commit"
+        },
+        "dirty": {
+          "type": "boolean"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "commit",
+        "dirty"
+      ],
+      "type": "object"
     },
     "harness_commit": {
       "$ref": "../quantity/1.schema.json#/$defs/commit"
@@ -25,11 +47,11 @@
       "type": "string"
     },
     "host": {
-      "$comment": "the host this part ran on; parts of one suite need not share it (RFC-0008 SPLIT-4)",
+      "$comment": "the host this part ran on; parts of one suite need not share it (STANDARD.md §10.5)",
       "additionalProperties": false,
       "properties": {
         "machine": {
-          "$comment": "the RFC-0006 machine record of this host, its allowlisted fields only",
+          "$comment": "the machine record of this host, its allowlisted fields only (STANDARD.md §4.6)",
           "$ref": "../manifest/1.schema.json#/$defs/machine"
         },
         "nonconforming": {
@@ -48,6 +70,7 @@
       "type": "object"
     },
     "image": {
+      "$comment": "the image this part ran in; recorded, never compared (STANDARD.md §11.2)",
       "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$",
       "type": "string"
     },
@@ -67,6 +90,13 @@
       "$comment": "the run's profile, on whose hosts prover-side controls prove",
       "$ref": "../quantity/1.schema.json#/$defs/profileId"
     },
+    "raw": {
+      "$comment": "upstream's raw output of the part's calls (STANDARD.md §4.3), kept under controls-raw/; absent from parts made before STANDARD.md",
+      "items": {
+        "$ref": "../manifest/1.schema.json#/$defs/rawFile"
+      },
+      "type": "array"
+    },
     "run_id": {
       "$ref": "../quantity/1.schema.json#/$defs/runId"
     },
@@ -78,7 +108,7 @@
       "const": "controls-part/1"
     },
     "seed_record_digest": {
-      "$comment": "sha256 of the run's controls-seed.json bytes, the record the seed came from (RFC-0008 SPLIT-1)",
+      "$comment": "sha256 of the run's controls-seed.json bytes, the record the seed came from (STANDARD.md §6.2)",
       "$ref": "../quantity/1.schema.json#/$defs/digest"
     },
     "suite": {
@@ -105,19 +135,11 @@
     "run_manifest_digest",
     "control_seed",
     "seed_record_digest",
-    "suite",
     "only",
-    "image",
-    "verifier_profile",
-    "profile",
-    "verifier_cpus",
     "perturbed_commitment",
-    "harness_version",
-    "harness_commit",
-    "harness_dirty",
     "host",
     "controls"
   ],
-  "title": "One part of a control suite run split across hosts, merged into controls.json by iproofs controls --merge (RFC-0008 §Split suites)",
+  "title": "One part of a run's control suite, merged into controls.json by iproofs controls --merge (STANDARD.md §10.5)",
   "type": "object"
 }

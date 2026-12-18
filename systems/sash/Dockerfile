@@ -1,4 +1,4 @@
-# SASH zk-inference-prover adapter (RFC-0005), built by the RFC-0014 rules and following
+# SASH zk-inference-prover adapter (systems/README.md), built by the Dockerfile rules (STANDARD.md §11.1) and following
 # upstream's own Dockerfile at the pin: CUDA 12.9 devel on Ubuntu 24.04, gcc 13, the
 # rust-toolchain.toml nightly, both prover backends built with `--locked`, kernels for sm_90
 # (CUDAARCHS), and the harness's CUDA torch group (harness/pyproject.toml). B1 every FROM by
@@ -13,7 +13,7 @@ FROM docker.io/nvidia/cuda@sha256:020bc241a628776338f4d4053fed4c38f6f7f3d7eb5919
 ENV DEBIAN_FRONTEND=noninteractive
 # Ubuntu packages at exact versions (PIN-5), checked by apt against the archive's signed index;
 # NVIDIA's apt source is dropped, since the toolkit comes with the base image. strace is not
-# upstream's: the runner traces each verify call's file opens (RFC-0018 CH-4).
+# upstream's: the runner traces each verify call's file opens (STANDARD.md §6.4).
 RUN rm -f /etc/apt/sources.list.d/cuda*.list \
  && apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -47,7 +47,7 @@ RUN --network=none cargo build --release --locked --offline \
  && cp target/release/zk-prover /usr/local/bin/zk-prover-cuda \
  && rm -rf target
 COPY fake/write_inputs.py /opt/iproofs/write_inputs.py
-COPY sash/entrypoint sash/weight_change.py /opt/sash/
+COPY sash/entrypoint sash/weight_change.py sash/mutate_reply.py /opt/sash/
 RUN --network=none useradd --uid 10001 --no-create-home adapter \
  && python3 /opt/iproofs/write_inputs.py /fetch/inputs.lock /opt/iproofs/inputs.json \
     rust="$(rustc --version)" cuda="$(nvcc --version | grep -o 'V[0-9.]*$')" \

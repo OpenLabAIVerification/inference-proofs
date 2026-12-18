@@ -1,10 +1,10 @@
-# Reference profiles and cost basis for benchmark release v0.1 (RFC-0006 §Reference file).
-# The reference GPU is the NVIDIA H200 (RFC-0006 §H200 profiles, owner decision of 2026-11-08):
+# Reference profiles and cost basis for benchmark release v0.1 (STANDARD.md §4.6).
+# The reference GPU is the NVIDIA H200 (owner decision of 2026-11-08):
 # `prover-h200` is the v0.1 reference profile; the H100 profiles stay declared. Each price is the
-# median per-GPU on-demand list price of its readings (RFC-0006 C3); validate recomputes it
+# median per-GPU on-demand list price of its readings; validate recomputes it
 # (COST-1). `cost` prices the H100 profiles (Q1, issue #78) and `costs.h200` the H200 profiles
 # (C7). A driver marked "unpinned" fails every host's conformance check until it is pinned
-# (issue #77 for prover-h100 and prover-h200, RFC-0006 Q5 for prover-h200-hosted).
+# (issue #77 for prover-h100 and prover-h200).
 schema: "reference/1"
 release: "v0.1"
 profiles:
@@ -22,7 +22,7 @@ profiles:
     driver: "unpinned"
     container_runtime: {docker_engine_min: "25.0", nvidia_container_toolkit_min: "1.17", cgroup_driver: "systemd"}
     cost: "h200"
-  # RFC-0006 §H200 profiles, hosted form: a minimum spec for a container a provider starts from
+  # §4.6 H200 profiles, hosted form: a minimum spec for a container a provider starts from
   # the adapter image (§Hosted execution), not one provider's offer. Its CPU and memory minimums
   # admit the smallest hosted H200 offer read on 2026-11-08 (Hugging Face Jobs `h200`: 23 vCPU,
   # 256 GB): 15 prover CPUs plus verifier-cpu's 8. FlashProve needs more than this minimum (330 GB
@@ -40,8 +40,8 @@ profiles:
     driver: "unpinned"
     container_runtime: {kind: "hosted", cgroup_version: "2"}
     cost: "h200"
-  # RFC-0006 R6 (amendment of 2026-11-09): hosted serving profiles, for production serving only
-  # (RFC-0015 SRV-6). Each binds `gpu.count` H200 by index (`--gpus`), all used and priced, and
+  # §4.6: hosted serving profiles, for production serving only
+  # (§4.5). Each binds `gpu.count` H200 by index (`--gpus`), all used and priced, and
   # every CPU of the container; the total CPU, memory and disk minimums are prover-h200-hosted's
   # scaled by the GPU count (15 CPUs on the first GPU's node, as it), so Hugging Face Jobs' `h200` and
   # `h200x4` flavors qualify (1 and 4 H200, 23 and 92 vCPU, 256 and 1,024 GB, owner's reading of
@@ -84,7 +84,7 @@ profiles:
     kernel_min: "5.19"
     driver: "unpinned"
     container_runtime: {docker_engine_min: "25.0", nvidia_container_toolkit_min: "1.17", cgroup_driver: "systemd"}
-  # RFC-0006 §Hosted execution: the same GPU in a container the provider starts from the
+  # §4.6 hosted execution: the same GPU in a container the provider starts from the
   # adapter image, the harness inside it. Network, memory binding and limits are not isolated,
   # CPUs may be shared under a quota, and the disk is the container's overlay, so its rows are
   # their own configurations, never pooled with prover-h100. Driver: the one the hosted H100
@@ -123,7 +123,7 @@ cost:
     - {provider: "CoreWeave", url: "https://www.coreweave.com/pricing", offer: "NVIDIA HGX H100 (8 GPUs), on-demand", list_price_usd_per_hour: 49.24, gpus: 8}
   priced: ["gpu"]
   not_priced: ["cpu", "host_memory", "disk", "network"]
-# RFC-0006 C7: the H200 basis, read on 2026-11-08 (Q1's rule C3 for the H200 SXM). Lambda listed
+# §4.6: the H200 basis, read on 2026-11-08 (median rule for the H200 SXM). Lambda listed
 # no H200 that day.
 costs:
   h200:

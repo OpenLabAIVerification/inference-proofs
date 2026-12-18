@@ -10,7 +10,6 @@ from iproofs.workloads import (
     asserted_inputs,
     load_workload,
     reference_role,
-    serving_system,
     weight_bits,
     workload_digest,
 )
@@ -90,7 +89,7 @@ TOKENIZER_SOURCE = (
 
 
 def test_tokenizer_from_second_source(tree: Path, registry: SchemaRegistry) -> None:
-    """RFC-0003: the tokenizer file may come from a second pinned repository; then
+    """§3: the tokenizer file may come from a second pinned repository; then
     tokenizer_file names that file and need not be among the weights' files."""
     edit(
         tree,
@@ -126,34 +125,16 @@ def reference(tree: Path, name: str, role: str) -> None:
 
 def test_srv7_two_plain_serving_systems(tree: Path, registry: SchemaRegistry) -> None:
     """TC-SRV-7: a workload naming two systems with reference_role serve fails config at load;
-    one serve and one recompute system load, and the one serve system is the one joined."""
+    one serve and one recompute system load."""
     for name, role in (("ref-a", "serve"), ("ref-b", "serve"), ("ref-c", "recompute")):
         reference(tree, name, role)
     edit(tree, 'systems: ["fake", "fake-broken"]', 'systems: ["fake", "ref-a", "ref-b"]')
     message = config_error(tree, registry)
     assert "SRV-7: systems names 2 production-serving systems ['ref-a', 'ref-b']" in message
     edit(tree, 'systems: ["fake", "ref-a", "ref-b"]', 'systems: ["fake", "ref-c", "ref-b"]')
-    wl = load_workload("fake-tiny-ci", root=tree, registry=registry)
-    assert serving_system(tree, wl.systems) == "ref-b"
+    load_workload("fake-tiny-ci", root=tree, registry=registry)
     assert reference_role(tree, "fake") is None  # not a reference system
     assert reference_role(tree, "gone") is None  # no system.yaml
-
-
-def test_srv7_none_named(tree: Path, registry: SchemaRegistry) -> None:
-    """A CI workload names no production-serving system and loads; nothing is joined."""
-    wl = load_workload("fake-tiny-ci", root=tree, registry=registry)
-    assert serving_system(tree, wl.systems) is None
-
-
-def test_srv7_repository_workloads(registry: SchemaRegistry) -> None:
-    """Each native workload names one production-serving system, ref-serve (RFC-0015 SRV-7)."""
-    named = {}
-    for path in sorted((ROOT / "workloads").glob("*.yaml")):
-        wl = load_workload(path.stem, root=ROOT, registry=registry)
-        named[wl.id] = serving_system(ROOT, wl.systems)
-    assert named["fp-maverick-w1024-b1"] == named["fp-maverick-w1024-b24"] == "ref-serve"
-    assert named["sash-l31-8b-c1024"] == named["sash-l31-8b-c4096"] == "ref-serve"
-    assert named["fake-tiny-ci"] is None
 
 
 def test_version_mismatch(tree: Path, registry: SchemaRegistry) -> None:
@@ -186,7 +167,7 @@ def file_size(files: str = '["weights.bin"]', bits: str = "") -> str:
 
 
 def test_weight_bits_stated(tree: Path, registry: SchemaRegistry) -> None:
-    """RFC-0003 WB-1: a stated width loads as written, with its basis, coverage and source."""
+    """§4.2 #20: a stated width loads as written, with its basis, coverage and source."""
     edit(tree, PRECISION, STATED)
     wl = load_workload("fake-tiny-ci", root=tree, registry=registry)
     wb = wl.precision.weight_bits
@@ -196,7 +177,7 @@ def test_weight_bits_stated(tree: Path, registry: SchemaRegistry) -> None:
 
 
 def test_weight_bits_absent(tree: Path, registry: SchemaRegistry) -> None:
-    """No weight bits is valid: D-SPAB-S is then null with `missing_input` (RFC-0004)."""
+    """No weight bits is valid: D-SPAB-S is then null with `missing_input` (§12)."""
     wl = load_workload("fake-tiny-ci", root=tree, registry=registry)
     assert wl.precision.weight_bits is None
     assert weight_bits(wl) is None
@@ -204,7 +185,7 @@ def test_weight_bits_absent(tree: Path, registry: SchemaRegistry) -> None:
 
 
 def test_weight_bits_file_size(tree: Path, registry: SchemaRegistry) -> None:
-    """RFC-0003 WB-2, hand-computed: weights.bin is 64 B over 16 parameters, so the loader
+    """§4.2 #20, hand-computed: weights.bin is 64 B over 16 parameters, so the loader
     computes 64 x 8 / 16 = 32; the record does not type it."""
     edit(tree, PRECISION, file_size())
     wl = load_workload("fake-tiny-ci", root=tree, registry=registry)
@@ -214,7 +195,7 @@ def test_weight_bits_file_size(tree: Path, registry: SchemaRegistry) -> None:
 
 
 def test_weight_bits_file_size_typed(tree: Path, registry: SchemaRegistry) -> None:
-    """WB-2 and AGENTS.md rule 3: a file_size width is computed, so typing it is an error."""
+    """§4.2 #20 and AGENTS.md rule 3: a file_size width is computed, so typing it is an error."""
     edit(tree, PRECISION, file_size(bits="bits: 32, "))
     assert "/precision/weight_bits" in config_error(tree, registry)
 
@@ -234,7 +215,7 @@ COMPUTED = (
 
 
 def test_weight_bits_computed(tree: Path, registry: SchemaRegistry) -> None:
-    """RFC-0003 WB-5: a computed width loads as typed; fetch-model, not the loader, reruns
+    """§4.2 #20: a computed width loads as typed; fetch-model, not the loader, reruns
     its method, because the files are not in the repository."""
     edit(tree, PRECISION, COMPUTED.replace("FILES", '["weights.bin"]'))
     wl = load_workload("fake-tiny-ci", root=tree, registry=registry)
@@ -258,7 +239,7 @@ def test_weight_bits_computed_unknown_file(tree: Path, registry: SchemaRegistry)
 
 
 def test_asserted_inputs(tree: Path, registry: SchemaRegistry) -> None:
-    """RFC-0003 WB-4: the inputs the runner copies into run.json are labelled asserted
+    """§4.2 #20: the inputs the runner copies into run.json are labelled asserted
     quantities that point at the workload record they were copied from."""
     edit(tree, PRECISION, STATED)
     inputs = asserted_inputs(load_workload("fake-tiny-ci", root=tree, registry=registry))
@@ -281,7 +262,7 @@ def test_weight_bits_file_size_needs_files(tree: Path, registry: SchemaRegistry)
 def test_closed_workload_loads(registry: SchemaRegistry) -> None:
     """#334: the shared Llama 3.1 8B workload is closed, fixes one claim class, and pins the
     model of sash-l31-8b-c1024 (same repository, revision, files and digest) at its shape and
-    precision (RFC-0003 §Closed workloads)."""
+    precision."""
     closed = load_workload("l31-8b-c1024", 1, root=ROOT, registry=registry)
     native = load_workload("sash-l31-8b-c1024", 1, root=ROOT, registry=registry)
     assert (closed.division, native.division) == ("closed", "native")
@@ -298,7 +279,7 @@ def test_closed_workload_loads(registry: SchemaRegistry) -> None:
 
 
 def test_closed_workload_needs_class(tree: Path, registry: SchemaRegistry) -> None:
-    """RFC-0003 §Workload file: `claim_class` is required exactly when the division is closed."""
+    """§3.1: `claim_class` is required exactly when the division is closed."""
     edit(tree, 'division: "open"', 'division: "closed"')
     assert "claim_class" in config_error(tree, registry)
     edit(tree, 'division: "closed"', 'division: "closed"\nclaim_class: "other/other/other"')

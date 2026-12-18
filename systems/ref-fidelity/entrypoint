@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""ref-fidelity: the fidelity reference of RFC-0018 (FI-1, FI-2, FI-7) in llama.cpp.
+"""ref-fidelity: the fidelity reference and controls of STANDARD.md §7.1 in llama.cpp.
 
 Usage: entrypoint <info|prove> /io/job.json /io/out.json
 
 `iproofs fidelity run` writes /io/job.json and calls `prove` once per model source: `reference`
 (the publisher's 16-bit files at /models: the reference and every control built from it),
-`other_model` (the smaller model of the same publisher at /models), `file` (a row's
-committed GGUF file at /models, KL only), and `controls` (RFC-0018 FI-9: the controls built
-from a 16-bit GGUF the harness names in `reference_gguf`, under /models; no conversion, no
+`other_model` (the smaller model of the same publisher at /models), and `controls` (§7.1: the
+controls built from a 16-bit GGUF the harness names in `reference_gguf`, under /models; no conversion, no
 reference replies, no KL base). Each call:
 
 1. converts the 16-bit release to GGUF with llama.cpp's `convert_hf_to_gguf.py` (`--outtype`
@@ -15,7 +14,7 @@ reference replies, no KL base). Each call:
 2. for each control (and for the reference itself) builds the model file (`rerun`: the
    reference GGUF again; `quantize`: `llama-quantize` from the 16-bit GGUF; `drop_blocks`:
    drop_blocks.py, then read back with llama.cpp's own `gguf` package; `other_model`: its own
-   conversion; `file`: the row's file), starts `llama-server` on it and asks `/completion` for
+   conversion), starts `llama-server` on it and asks `/completion` for
    each prompt (token ids in, `return_tokens`, greedy, 512 tokens),
    writing /io/fidelity/replies/<id>.jsonl, one reply per line in prompt order; an end token
    chosen greedily stays in the reply and generation goes on from prompt + reply so far, the
@@ -24,18 +23,18 @@ reference replies, no KL base). Each call:
    `--kl-divergence` on each control, logs in /io/fidelity/kl/<id>.log;
 4. deletes each built file once its replies and KL are written.
 
-A control that fails is recorded as failed with its cause and the call goes on (RFC-0018
-§Failure modes). /io/fidelity/status.json gathers every call's outcome; /io/commands.jsonl
+A control that fails is recorded as failed with its cause and the call goes on (§7.1). /io/fidelity/status.json gathers every call's outcome; /io/commands.jsonl
 logs every command. `commit` and `verify` do not exist for a reference job.
 
-With `teacher_forced` in the job (RFC-0018 FI-10 to FI-13) a call builds the same model files
-and, in place of steps 2 and 3, feeds each prompt followed by the stored reference reply: one
-`/completion` request per reply position, the prompt being the token ids up to that position,
-one token generated, `cache_prompt` on so only the newest token is evaluated. The generated
-token is the model's own top token there; with `top_k`, `n_probs` returns the most probable
-tokens with their log-probabilities. Token ids go in and come out: nothing is detokenized.
-Outputs: /io/fidelity/teacher-forced/top/<id>.jsonl (one list of top tokens per prompt) and
-raw/<id>/<prompt>.topk (the lists).
+With `"call": "top-token"` (`iproofs top-token`, §7.4) a call converts the reference as in
+step 1, records the converted file's sha256 in /io/top-token/status.json (and stops when the job
+names another, `expect_reference_gguf`: earlier runs of the same reference identity converted
+that one), then feeds each request of `requests_file` (JSON lines `{"key", "prompt", "reply"}`):
+one `/completion` per reply position, the prompt being the token ids up to that position, one
+token generated, `cache_prompt` on so only the newest token is evaluated; the token returned is
+the reference's top token after the prompt and the reply's first t tokens. Token ids go in and
+come out: nothing is detokenized. Each request's line `{"key", "top"}` is appended to
+/io/top-token/scores.jsonl as it finishes (§10.5).
 
 IPROOFS_IO and IPROOFS_MODELS map /io and /models to host directories when the tests or a
 hosted job run this file as a process; IPROOFS_LLAMA_BIN and IPROOFS_LLAMA_SRC name the
@@ -43,17 +42,16 @@ llama.cpp binaries and source tree outside the image.
 """
 
 import concurrent.futures
+import hashlib
 import json
 import os
 import socket
-import struct
 import subprocess
 import sys
 import threading
 import time
 import urllib.error
 import urllib.request
-from array import array
 from pathlib import Path
 
 CONVERT_DEPS = os.environ.get("IPROOFS_CONVERT_DEPS", "/opt/convert-deps")
@@ -65,7 +63,7 @@ BIN = Path(os.environ.get("IPROOFS_LLAMA_BIN", "/opt/llama.cpp/build/bin"))
 SRC = Path(os.environ.get("IPROOFS_LLAMA_SRC", "/opt/llama.cpp/src"))
 HERE = Path(__file__).resolve().parent
 SYSTEM_YAML = Path(os.environ.get("IPROOFS_SYSTEM_YAML", "/opt/iproofs/system.yaml"))
-INPUTS = Path("/opt/iproofs/inputs.json")  # written at build time (RFC-0014 B5)
+INPUTS = Path("/opt/iproofs/inputs.json")  # written at build time (§12)
 START_TIMEOUT_S = float(os.environ.get("IPROOFS_ENGINE_START_S", "7200"))
 REQUEST_TIMEOUT_S = float(os.environ.get("IPROOFS_REQUEST_S", "3600"))
 # Every layer on the GPUs (llama.cpp's -ngl takes a count; above the block count means all).
@@ -120,7 +118,7 @@ def completion_body(prompt: list[int], n_predict: int) -> dict[str, object]:
     (common/sampling.cpp L403 to L406); `cache_prompt` false evaluates every prompt from an
     empty cache. `ignore_eos` stays false: llama.cpp's would set the end-of-generation tokens'
     logit bias to -inf (tools/server/server-schema.cpp L442 to L452), while the request of
-    RFC-0018 keeps a greedily chosen end token in the reply and goes on (`greedy_reply`)."""
+    §7.1 keeps a greedily chosen end token in the reply and goes on (`greedy_reply`)."""
     return {"prompt": prompt, "n_predict": n_predict, "ignore_eos": False, "temperature": 0.0,
             "samplers": ["temperature"], "n_probs": 0, "cache_prompt": False,
             "return_tokens": True, "stream": False}  # fmt: skip
@@ -149,13 +147,11 @@ def greedy_reply(server: "LlamaServer", prompt: list[int], n: int) -> tuple[list
 class LlamaServer:
     """`llama-server` on one model file, bound to the container's loopback."""
 
-    def __init__(self, model: Path, slots: int, ctx_per_slot: int, log: Path,
-                 *extra: str) -> None:  # fmt: skip
+    def __init__(self, model: Path, slots: int, ctx_per_slot: int, log: Path) -> None:
         self.port = free_port()
         self.argv = [str(BIN / "llama-server"), "-m", str(model), "--host", "127.0.0.1",
                      "--port", str(self.port), "-c", str(ctx_per_slot * slots), "-np",
-                     str(slots), "-ngl", ALL_LAYERS, "--cache-ram", "0", "--no-webui",
-                     *extra]  # fmt: skip
+                     str(slots), "-ngl", ALL_LAYERS, "--cache-ram", "0", "--no-webui"]  # fmt: skip
         log.parent.mkdir(parents=True, exist_ok=True)
         self.log_path = log
         self.log = log.open("w")
@@ -221,7 +217,7 @@ make_server = LlamaServer  # the tests replace this with a replay
 
 
 def convert(model_dir: Path, out: Path, dtype: str) -> None:
-    """FI-1: the 16-bit release as GGUF, by llama.cpp's own converter at the pin, offline."""
+    """§7.1: the 16-bit release as GGUF, by llama.cpp's own converter at the pin, offline."""
     work = host("/io/work")
     run_tool(["python3", str(SRC / "convert_hf_to_gguf.py"), str(model_dir), "--outtype", dtype,
               "--outfile", str(out)], host(f"/io/fidelity/logs/convert-{out.stem}.log"),
@@ -230,7 +226,7 @@ def convert(model_dir: Path, out: Path, dtype: str) -> None:
 
 
 def drop_blocks(reference: Path, out: Path, every: int) -> dict[str, object]:
-    """FI-2 `drop_blocks`, then read back by llama.cpp's own `gguf` package: the block count it
+    """§7.1 `drop_blocks`, then read back by llama.cpp's own `gguf` package: the block count it
     reads must be the one drop_blocks wrote."""
     log = host(f"/io/fidelity/logs/build-{out.stem}.log")
     text = run_tool(["python3", str(HERE / "drop_blocks.py"), str(reference), str(out),
@@ -246,14 +242,6 @@ def drop_blocks(reference: Path, out: Path, every: int) -> dict[str, object]:
         raise ToolFailed(f"gguf reads {key} {read.strip()!r}, drop_blocks wrote "
                          f"{summary['new_block_count']}")  # fmt: skip
     return summary
-
-
-def model_file(model_dir: Path) -> Path:
-    """A row's committed GGUF: the first file of a split set loads the rest."""
-    found = sorted(model_dir.rglob("*.gguf"))
-    if not found:
-        raise ToolFailed(f"no .gguf file under {model_dir}")
-    return found[0]
 
 
 def read_jsonl(path: Path) -> list[list[int]]:
@@ -328,8 +316,6 @@ def build(control: dict, reference: Path | None, job: dict) -> tuple[Path, bool,
     if recipe == "other_model":
         convert(host(job["model_dir"]), out, job["dtype"])
         return out, True, {}
-    if recipe == "file":
-        return model_file(host(job["model_dir"])), False, {}
     raise ToolFailed(f"recipe {recipe!r} is not one this image builds")
 
 
@@ -362,12 +348,11 @@ def run_control(control: dict, reference: Path | None, job: dict, phases: list) 
         model, made, info = build(control, reference, job)
         built = model if made else None
         record["build"] = info
-        if job.get("replies", True):
-            record["replies"], record["continuations"] = generate(model, control["id"], job)
+        record["replies"], record["continuations"] = generate(model, control["id"], job)
         if host("/io/work/kl-base.kld").is_file():
             try:
                 record["kl_log"] = kl_of(model, control["id"], job)
-            except ToolFailed as e:  # KL never gates (FI-7): the replies still count
+            except ToolFailed as e:  # KL never gates (§4.8): the replies still count
                 record["kl_cause"] = str(e)
         else:
             record["kl_cause"] = "no KL base: the reference's llama-perplexity run failed"
@@ -381,178 +366,108 @@ def run_control(control: dict, reference: Path | None, job: dict, phases: list) 
     return record
 
 
-# ---------------------------------------------------------------- teacher-forced (FI-10 to FI-13)
+# ---------------------------------------------------------------- top-token agreement (§7.4)
 
-TF = "/io/fidelity/teacher-forced"
-# The llama-server options a teacher-forced pass may add, each documented in
-# tools/server/README.md at the pin. `--swa-full` ("use full-size SWA cache"): llama.cpp gives
-# some models (Llama 4 Maverick) a sliding-window attention cache that cannot drop only its
-# last token, so each one-token request restores an earlier state and evaluates several tokens;
-# with the full-size cache it evaluates one (README.md, the Maverick measurements).
-SERVER_ARGS = ("--swa-full",)
+TOP = "/io/top-token"
 
 
-def position_body(prefix: list[int], slot: int, k: int) -> dict[str, object]:
+def position_body(prefix: list[int], slot: int) -> dict[str, object]:
     """One reply position (tools/server/README.md at the pin): the prompt is the token ids up
     to the position, so no text is tokenized; one token is generated, greedily as in
     `completion_body`; `cache_prompt` true "re-use[s] KV cache from a previous request", so the
     prompt is evaluated once in a batch and each later position evaluates one token, as greedy
-    generation does; `id_slot` keeps a prompt on one slot. With k > 0, `n_probs` returns "the
-    probabilities of top N tokens for each generated token", computed "via a simple softmax of
-    the logits without considering any other sampler settings"."""
+    generation does; `id_slot` keeps a request on one slot."""
     return {"prompt": prefix, "n_predict": 1, "ignore_eos": False, "temperature": 0.0,
-            "samplers": ["temperature"], "n_probs": k, "cache_prompt": True, "id_slot": slot,
+            "samplers": ["temperature"], "n_probs": 0, "cache_prompt": True, "id_slot": slot,
             "return_tokens": True, "stream": False}  # fmt: skip
 
 
-def listed_row(entries: list[dict], top: int, k: int, where: str) -> tuple[list[int], list[float]]:
-    """`top_logprobs` of one position as k ids, most probable first and lower id first among
-    equal values, with their log-probabilities (a probability the server prints as 0 has none:
-    -inf). The generated token must hold the largest value."""
-    pairs = sorted((-(e["logprob"] if e["logprob"] is not None else float("-inf")), int(e["id"]))
-                   for e in entries)  # fmt: skip
-    if len(pairs) != k:
-        raise ToolFailed(f"llama-server listed {len(pairs)} tokens for n_probs {k} at {where}")
-    if top not in [i for neg, i in pairs if neg == pairs[0][0]]:
-        raise ToolFailed(f"llama-server's token {top} is not its most probable one at {where}")
-    return [i for _, i in pairs], [-neg for neg, _ in pairs]
-
-
-def forced_prompt(server: "LlamaServer", prompt: list[int], reply: list[int], slot: int, k: int,
-                  index: int) -> tuple[list[int], list[tuple[list[int], list[float]] | None]]:  # fmt: skip
-    """The model's top token at each position of `reply` after `prompt`, and with k > 0 its
-    list there. The server returns no list for a token that ends inside a UTF-8 character
-    (tools/server/server-context.cpp L2149 to L2177 at the pin: `add_token` runs only on a
-    complete character): that position's list is None, and its top token is still `tokens`."""
+def forced_prompt(server: "LlamaServer", prompt: list[int], reply: list[int], slot: int,
+                  index: int) -> list[int]:  # fmt: skip
+    """The reference's top token at each position of `reply` after `prompt`."""
     top: list[int] = []
-    rows: list[tuple[list[int], list[float]] | None] = []
     for t in range(len(reply)):
-        doc = server.post("/completion", position_body(prompt + reply[:t], slot, k))
+        doc = server.post("/completion", position_body(prompt + reply[:t], slot))
         tokens = doc.get("tokens") or []
         if not isinstance(tokens, list) or not tokens:
-            raise ToolFailed(f"llama-server returned no token at prompt {index}, position {t}")
+            raise ToolFailed(f"llama-server returned no token at request {index}, position {t}")
         top.append(int(tokens[0]))
-        if k > 0:
-            probs = doc.get("completion_probabilities") or []
-            listed = probs[0].get("top_logprobs") if isinstance(probs, list) and probs else None
-            rows.append(listed_row(listed, top[-1], k, f"prompt {index}, position {t}")
-                        if listed else None)  # fmt: skip
-    return top, rows
+    return top
 
 
-def write_topk(path: Path, rows: list[tuple[list[int], list[float]] | None], k: int) -> None:
-    """RFC-0018 AD-7's file: `TFK1`, the positions and k (uint32), the ids (int32) and the
-    log-probabilities (float32), each positions x k, little-endian; a position without a list
-    holds the id -1 throughout."""
-    ids = array("i", [t for row in rows for t in (row[0] if row else [-1] * k)])
-    lps = array("f", [x for row in rows for x in (row[1] if row else [0.0] * k)])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_bytes(b"TFK1" + struct.pack("<II", len(rows), k) + ids.tobytes() + lps.tobytes())
-    os.replace(tmp, path)
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(1 << 24):
+            digest.update(chunk)
+    return "sha256:" + digest.hexdigest()
 
 
-def teacher_forced(model: Path, ident: str, job: dict) -> dict[str, object]:
-    """One model's pass over every prompt and its reference reply; `slots` prompts at once,
-    each on a slot of its own."""
-    prompts = read_jsonl(host(job["prompts_file"]))
-    replies = read_jsonl(host(job["teacher_forced"]["replies_file"]))
-    if len(replies) != len(prompts):
-        raise ToolFailed(f"{len(replies)} reference replies for {len(prompts)} prompts")
-    k, slots = int(job["teacher_forced"].get("top_k", 0)), max(1, int(job.get("slots", 1)))
-    extra = [str(a) for a in job["teacher_forced"].get("server_args", [])]
-    if any(a not in SERVER_ARGS for a in extra):
-        raise ToolFailed(f"server_args {extra} are not all among {list(SERVER_ARGS)}")
-    ctx = max(len(p) for p in prompts) + max(len(r) for r in replies) + CTX_MARGIN
-    server = make_server(model, slots, ctx, host(f"/io/fidelity/logs/server-tf-{ident}.log"),
-                         *extra)  # fmt: skip
+def score_requests(model: Path, job: dict, requests: list[dict]) -> None:
+    """The reference's top token at each reply position of every request, `slots` requests at
+    once, each on a slot of its own; each request's line is appended to scores.jsonl as it
+    finishes, so a call stopped later keeps it (§10.5).
 
-    partial = host(f"{TF}/partial/{ident}.jsonl")  # each finished prompt, as it finishes
-    partial.parent.mkdir(parents=True, exist_ok=True)
-    partial.unlink(missing_ok=True)
+    §7.4 "ties to the lowest id": with `n_probs` 0 and `samplers` ["temperature"] at
+    temperature 0 the server samples with llama.cpp's greedy sampler (common/sampling.cpp L402
+    to L406 at the pin), over candidates in token-id order (L158 to L162). The temperature step
+    keeps the first highest logit and the greedy step selects the first maximum, both by a
+    strict `>` (src/llama-sampler.cpp L271 to L284 and L1054 to L1061): among equal logits the
+    lowest id."""
+    slots = max(1, int(job.get("slots", 1)))
+    ctx = max(len(r["prompt"]) + len(r["reply"]) for r in requests) + CTX_MARGIN
+    server = make_server(model, slots, ctx, host("/io/fidelity/logs/server-top-token.log"))
+    scores = host(f"{TOP}/scores.jsonl")
     wrote = threading.Lock()
 
-    def lane(slot: int) -> list[tuple[int, list[int], int]]:
-        done = []
-        for i in range(slot, len(prompts), slots):
-            top, rows = forced_prompt(server, prompts[i], replies[i], slot, k, i)
-            if k > 0:
-                write_topk(host(f"{TF}/raw/{ident}/{i}.topk"), rows, k)
-            done.append((i, top, sum(r is None for r in rows)))
-            with wrote, partial.open("a") as f:  # a pass stopped later keeps this prompt
-                f.write(json.dumps({"prompt": i, "top": top}, separators=(",", ":")) + "\n")
-        return done
+    def lane(slot: int) -> None:
+        for i in range(slot, len(requests), slots):
+            r = requests[i]
+            top = forced_prompt(server, r["prompt"], r["reply"], slot, i)
+            line = json.dumps({"key": r["key"], "top": top}, separators=(",", ":")) + "\n"
+            with wrote, scores.open("a") as f:
+                f.write(line)
 
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=slots) as pool:
-            done = sorted(x for part in pool.map(lane, range(slots)) for x in part)
+            list(pool.map(lane, range(slots)))
     finally:
         server.stop()
-    write_replies(host(f"{TF}/top/{ident}.jsonl"), [top for _, top, _ in done])
-    partial.unlink(missing_ok=True)  # the whole pass is stored
-    return {"top": f"fidelity/teacher-forced/top/{ident}.jsonl", "top_k": k,
-            "server_args": extra, "positions_without_list": [n for _, _, n in done]}  # fmt: skip
 
 
-def forced_control(control: dict, reference: Path | None, job: dict, phases: list) -> dict:
-    """Build one control and run its pass; a failure becomes its record."""
-    started = time.monotonic()
-    record: dict[str, object] = {"call": job["call"], "status": "failed", "cause": None,
-                                 "build": {}}  # fmt: skip
-    built: Path | None = None
-    try:
-        model, made, info = build(control, reference, job)
-        built = model if made else None
-        record["build"] = info
-        record.update(teacher_forced(model, control["id"], job))
-        record["status"] = "ok"
-    except ToolFailed as e:
-        record["cause"] = str(e)
-    finally:
-        if built is not None:
-            built.unlink(missing_ok=True)
-    phases.append({"name": phase(control["id"]), "seconds": time.monotonic() - started})
-    return record
-
-
-def prove_teacher_forced(job: dict) -> dict:
-    for sub in ("work", "fidelity/logs", "fidelity/teacher-forced/top"):
+def prove_top_token(job: dict) -> dict:
+    for sub in ("work", "fidelity/logs", "top-token"):
         host(f"/io/{sub}").mkdir(parents=True, exist_ok=True)
+    requests = [json.loads(line) for line in host(job["requests_file"]).read_text().splitlines()
+                if line.strip()]  # fmt: skip
+    if not requests:
+        raise SystemExit("ref-fidelity: a top-token call needs at least one request")
+    reference = host("/io/work/reference.gguf")
     phases: list[dict] = []
-    reference: Path | None = None
-    update: dict = {"controls": {}}
-    call = job["call"]
-    given = job.get("reference_gguf")
-    if call == "controls":
-        if not given or not host(given).is_file():
-            raise SystemExit(f"ref-fidelity: a controls call needs reference_gguf, not {given!r}")
-        reference = host(given)
-    if call == "reference":
-        reference = host("/io/work/reference.gguf")
+    started = time.monotonic()
+    try:
+        convert(host(job["model_dir"]), reference, job["dtype"])
+        found = sha256_file(reference)
+        status = {"reference_gguf": found}
+        host(f"{TOP}/status.json").write_text(json.dumps(status, sort_keys=True) + "\n")
+        expected = job.get("expect_reference_gguf")
+        if expected and found != expected:
+            raise ToolFailed(f"the converted reference is {found}; earlier runs of this "
+                             f"reference identity converted {expected}")  # fmt: skip
+        phases.append({"name": "convert", "seconds": time.monotonic() - started})
         started = time.monotonic()
-        try:
-            convert(host(job["model_dir"]), reference, job["dtype"])
-            phases.append({"name": "convert", "seconds": time.monotonic() - started})
-            started = time.monotonic()
-            update["reference"] = {"status": "ok", "cause": None,
-                                   **teacher_forced(reference, "reference", job)}  # fmt: skip
-        except ToolFailed as e:
-            save_status({"reference": {"status": "failed", "cause": str(e)}})
-            raise SystemExit(f"ref-fidelity: {e}") from e
-        phases.append({"name": "reference", "seconds": time.monotonic() - started})
-    for control in job["controls"]:
-        update["controls"][control["id"]] = forced_control(control, reference, job, phases)
-        save_status({"controls": dict(update["controls"]),
-                     **{k: v for k, v in update.items() if k != "controls"}})  # fmt: skip
-    if reference is not None and call == "reference":
+        score_requests(reference, job, requests)
+        phases.append({"name": "top_token", "seconds": time.monotonic() - started})
+    except ToolFailed as e:
+        raise SystemExit(f"ref-fidelity: {e}") from e
+    finally:
         reference.unlink(missing_ok=True)
-    save_status(update)
     return {**base("prove"), "proofs": [], "phases": phases}
 
 
 def prove(job: dict) -> dict:
-    if job.get("teacher_forced"):
-        return prove_teacher_forced(job)
+    if job.get("call") == "top-token":
+        return prove_top_token(job)
     for sub in ("work", "fidelity/replies", "fidelity/kl", "fidelity/logs"):
         host(f"/io/{sub}").mkdir(parents=True, exist_ok=True)
     phases: list[dict] = []
@@ -560,7 +475,7 @@ def prove(job: dict) -> dict:
     update: dict = {"controls": {}}
     call = job["call"]
     given = job.get("reference_gguf")  # a 16-bit GGUF the harness fetched and hashed
-    if call == "controls":  # RFC-0018 FI-9: the controls only, built from the given GGUF
+    if call == "controls":  # §7.1: the controls only, built from the given GGUF
         if not given:
             raise SystemExit("ref-fidelity: a controls call needs reference_gguf")
         reference = host(given)
@@ -610,7 +525,7 @@ def info(job: dict) -> dict:
            "image_inputs": json.loads(INPUTS.read_text())["inputs"] if INPUTS.is_file() else [],
            "workloads": sorted({w["id"] for w in doc["workloads"]}), "profile": "fidelity",
            "contract_versions": ["adapter/1"]}  # fmt: skip
-    if "IPROOFS_ADAPTER_COMMIT" in os.environ:  # baked in by the image build (B6)
+    if "IPROOFS_ADAPTER_COMMIT" in os.environ:  # baked in by the image build (§11.1)
         out["adapter_commit"] = os.environ["IPROOFS_ADAPTER_COMMIT"]
         out["adapter_dirty"] = os.environ.get("IPROOFS_ADAPTER_DIRTY", "true") != "false"
     return out

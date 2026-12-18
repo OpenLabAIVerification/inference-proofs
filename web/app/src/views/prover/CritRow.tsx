@@ -7,18 +7,18 @@ import { reveal } from '../../app/motion';
 import { ask } from '../../card';
 import { Html } from '../../frame/Html';
 import { A } from '../../frame/link';
-import { Grade } from '../../frame/pieces';
+import { Grade, gradeInk } from '../../frame/pieces';
 import { cx } from '../../lib/cx';
+import { AgreementBars } from './AgreementBars';
 import { html, ReadFrom, T, X } from './bits';
 import type { Ctx } from './ctx';
 import { Fold } from './Fold';
 import type { CritView, Step } from './grading';
 import { useLit } from './Sec';
-import { TokenBars } from './TokenBars';
 
 function Track({ v }: { v: CritView }) {
   return (
-    <div className="prover-track" role="img" aria-label={v.track}>
+    <div className={cx('prover-track', gradeInk(v.c))} role="img" aria-label={v.track}>
       {v.steps.map((st) => (
         <span key={st.key} className={cx('prover-tk', st.reached && 'is-has')}>
           <span className="label">{st.label}</span>
@@ -76,7 +76,7 @@ function Body({ c, v }: { c: Ctx; v: CritView }) {
           ))}
         </dl>
       ) : null}
-      <div className="prover-steps">
+      <div className={cx('prover-steps', gradeInk(v.c))}>
         {v.steps.map((st) => (
           <StepList key={st.key} st={st} id={s.id} />
         ))}
@@ -88,7 +88,7 @@ function Body({ c, v }: { c: Ctx; v: CritView }) {
         </p>
       ) : null}
       {x?.extra ? <X h={x.extra} id={s.id} /> : null}
-      {v.c.id === 'faithful_model' ? <TokenBars c={c} g={g} /> : null}
+      {v.c.id === 'faithful_model' ? <AgreementBars c={c} g={g} /> : null}
       {x?.evidence ? (
         <Fold
           at={`criteria/${v.slug}-evidence`}

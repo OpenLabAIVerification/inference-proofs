@@ -1,4 +1,4 @@
-"""RFC-0011 §Calibration self-test: `iproofs machine-record --selftest`.
+"""STANDARD.md §5.2 self-test: `iproofs machine-record --selftest`.
 
 Runs ST-CLOCK, ST-NVML, ST-SAMPLER and ST-JITTER on the bound GPU, and ST-CGROUP, ST-WATCH and
 ST-OOM with the `probe` subcommand of the pinned `systems/fake` image under a harness slice.
@@ -53,7 +53,7 @@ def run_selftest(
     hosted_probe: Path | None = None,
     cgroup_root: Path = Path("/sys/fs/cgroup"),
 ) -> list[SelfTestCheck]:
-    """`hosted_probe` (the fake system's entrypoint) selects hosted execution (RFC-0006): the
+    """`hosted_probe` (the fake system's entrypoint) selects hosted execution (§4.6): the
     probe runs as a process in this container, and ST-OOM is not run, since the container
     can set no memory limit to exceed."""
     reads = [time.monotonic_ns() for _ in range(100_000)]

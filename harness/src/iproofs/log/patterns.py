@@ -1,4 +1,4 @@
-"""Secret and host-identifier patterns shared by the redactor and gate G9 (RFC-0013 §G9).
+"""Secret and host-identifier patterns shared by the redactor and gate G9 (STANDARD.md §13).
 
 Layer 0, standard library only, so both iproofs.log and iproofs.validate can import it and
 what the redactor removes is exactly what the scanner looks for.
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class Pattern:
-    rule: str  # RFC-0013 rule id
+    rule: str  # gate rule label (SEC-n)
     kind: str  # class named in the replacement marker, <redacted:kind>
     regex: re.Pattern[str]
 

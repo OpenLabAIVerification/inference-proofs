@@ -16,6 +16,6 @@ test('on the axes, "On two axes" leads to the axes shown, from the first visit',
 
 test('before any axes are drawn, "On two axes" leads to the first axes', async ({ page, errors }) => {
   await visit(page, '/');
-  await expect(page.locator(axesLink)).toHaveAttribute('href', hrefOf('/axes/size/proving'));
+  await expect(page.locator(axesLink)).toHaveAttribute('href', hrefOf('/axes/size/total'));
   expect(errors).toEqual([]);
 });

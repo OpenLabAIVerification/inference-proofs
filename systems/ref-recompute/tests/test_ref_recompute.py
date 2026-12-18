@@ -1,6 +1,6 @@
 """ref-recompute on CPU (INV-ADAPTER-9): the teacher-forced outputs builder and the release
 protocol, against argmax tokens captured once on a GPU host (fixtures/capture, see its README),
-then the harness's comparison of those tokens with the claims (RC-3, RC-5)."""
+then the harness's comparison of those tokens with the claims."""
 
 import importlib.machinery
 import importlib.util
@@ -80,7 +80,7 @@ def run(adapter: ModuleType, doc: dict[str, Any]) -> dict[str, Any]:
 
 
 def test_out_json_fixture(adapter: ModuleType) -> None:
-    """The captured GPU run, replayed request by request (RC-2), released per request (RC-4)."""
+    """The captured GPU run, replayed request by request, released per request."""
     adapter.make_engine = Replay
     Replay.calls = []
     out = run(adapter, prove_job(1, 2))
@@ -93,7 +93,7 @@ def test_out_json_fixture(adapter: ModuleType) -> None:
 
 
 def test_captured_agreement() -> None:
-    """RC-3 and RC-7 on the captured run: request 0 claims the engine's own greedy output and
+    """On the captured run: request 0 claims the engine's own greedy output and
     every position agrees; request 1 claims it with token 5 changed. Position 5 disagrees, and
     so does position 6, because the claimed prefix it is fed now holds the changed token."""
     out = json.loads((CAPTURE / "out.json").read_text())["proofs"]
@@ -107,7 +107,7 @@ def test_captured_agreement() -> None:
 
 
 def test_batch_size_one_always(adapter: ModuleType) -> None:
-    """RC-2: a batch-24 workload is still checked one request at a time."""
+    """a batch-24 workload is still checked one request at a time."""
     adapter.make_engine = Replay
     Replay.calls = []
     run(adapter, prove_job(2, 1))
@@ -123,6 +123,6 @@ def test_claims_required(adapter: ModuleType) -> None:
 def test_dockerfile_rules() -> None:
     lock = (SYSTEM / "inputs.lock").read_text()
     assert dockerfile_problems((SYSTEM / "Dockerfile").read_text(), lock) == []
-    # the same engine image as ref-serve; the GGUF plugin is recompute's only (RFC-0015 SRV-6)
+    # the same engine image as ref-serve; the GGUF plugin is recompute's only (SRV-6)
     assert "vllm_gguf_plugin-0.0.5" in lock
     assert "vllm_gguf_plugin" not in (SYSTEM.parent / "ref-serve/inputs.lock").read_text()

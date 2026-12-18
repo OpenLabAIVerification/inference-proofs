@@ -25,7 +25,7 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "$comment": "void, not_applicable and error neither pass nor fail (RFC-0008 §Outcomes)",
+          "$comment": "void, not_applicable and error neither pass nor fail (STANDARD.md §6.1)",
           "else": {
             "properties": {
               "passed": {
@@ -93,7 +93,7 @@
           ]
         },
         "parts_not_read": {
-          "$comment": "RFC-0008 §Parts the verifier reads: on C5, C6 and C8, the target proof's parts the adapter declares its verify step does not read, which these controls never choose, each with the declared reason",
+          "$comment": "STANDARD.md §6.3: on C5, C6 and C8, the target proof's parts the adapter declares its verify step does not read, which these controls never choose, each with the declared reason",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -148,6 +148,39 @@
               "$ref": "#/$defs/twin"
             }
           ]
+        },
+        "identity": {
+          "$comment": "what this record was made at (STANDARD.md §11.1, §11.2): the session's identity digest, the prover base whose verifier build ran, the W' digest of C3 and P1, and the digest of the adapter's mutate_reply module for a C1 that called it",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "session",
+            "verifier",
+            "w_prime"
+          ],
+          "properties": {
+            "mutate_reply": {
+              "$ref": "../quantity/1.schema.json#/$defs/digest"
+            },
+            "session": {
+              "pattern": "^(legacy:)?sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "verifier": {
+              "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "w_prime": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "../quantity/1.schema.json#/$defs/digest"
+                }
+              ]
+            }
+          }
         }
       },
       "required": [
@@ -228,7 +261,7 @@
       "type": "object"
     },
     "trialDetail": {
-      "$comment": "RFC-0018 CH-1: a trial of a level suite. position: the C1 reply position; twin: the trial's own honest twin; verdicts: every verdict of a trial of several proofs (P1); decided_by: a C1 trial through mutate_reply whose verdict came from adapter code (RFC-0018 AD-6)",
+      "$comment": "STANDARD.md §6.2: a trial of a level suite. position: the C1 reply position; twin: the trial's own honest twin; verdicts: every verdict of a trial of several proofs (P1); decided_by: a C1 trial through mutate_reply whose verdict came from adapter code",
       "additionalProperties": false,
       "properties": {
         "decided_by": {
@@ -282,7 +315,8 @@
     },
     "image": {
       "minLength": 1,
-      "type": "string"
+      "type": "string",
+      "$comment": "recorded before STANDARD.md: the image the suite ran in; a record names its identity instead"
     },
     "perturbed_commitment": {
       "anyOf": [
@@ -308,6 +342,13 @@
         }
       ]
     },
+    "raw": {
+      "$comment": "upstream's raw output of the suite's calls (STANDARD.md §4.3), under controls-raw/; absent from records made before STANDARD.md",
+      "items": {
+        "$ref": "../manifest/1.schema.json#/$defs/rawFile"
+      },
+      "type": "array"
+    },
     "run_id": {
       "$ref": "../quantity/1.schema.json#/$defs/runId"
     },
@@ -315,7 +356,7 @@
       "const": "controls/1"
     },
     "summary": {
-      "$comment": "structural counts recomputed from controls by derive --check (INV-CTRL-5)",
+      "$comment": "structural counts recomputed from controls by derive --check (STANDARD.md §12)",
       "additionalProperties": false,
       "properties": {
         "accepted": {
@@ -381,13 +422,11 @@
     "schema",
     "run_id",
     "control_seed",
-    "image",
-    "verifier_profile",
     "perturbed_commitment",
     "controls",
     "summary",
     "disclosure_pending"
   ],
-  "title": "Negative-control results: results/.../<run-id>/controls.json (RFC-0008 §controls.json)",
+  "title": "Negative-control results: results/.../<run-id>/controls.json (STANDARD.md §6.2, §6.3)",
   "type": "object"
 }

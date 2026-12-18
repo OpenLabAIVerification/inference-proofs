@@ -1,10 +1,10 @@
-"""GGUF header reader and the mean bits per active weight (RFC-0003 WB-5, `gguf-active-mean/1`).
+"""GGUF header reader and mean bits per active weight (STANDARD.md §4.2 #20, gguf-active-mean/1).
 
 Reads only a GGUF file's header (metadata and tensor infos), through a `ByteSource`: a local
 file, or HTTP range requests on a pinned Hub revision. Nothing here reads tensor data.
 
 Format and constants as llama.cpp defines them at `cd959bae99ff4bed22bef2604f45241c09bbb8c8`
-(llama.cpp v0.9.0, the engine pin of RFC-0015 SRV-6): `ggml/include/gguf.h` and
+(llama.cpp v0.9.0, the engine pin of SRV-6, §7.1): `ggml/include/gguf.h` and
 `ggml/src/gguf.cpp` for the container, `ggml/include/ggml.h` L391 to L437 for the type ids,
 `ggml/src/ggml.c` `type_traits` (L639 onward: `blck_size`, `type_size`) and the
 `static_assert(sizeof(block_...))` lines of `ggml/src/ggml-common.h` for the block sizes. The
@@ -32,7 +32,7 @@ CHUNK = 1 << 20
 
 # ggml type id -> (name, elements per block, bytes per block). Bits per weight = bytes x 8 /
 # elements, block scales included (Q4_K: 144 x 8 / 256 = 4.5). A type outside this table stops
-# the method; a width is never guessed (RFC-0003 WB-3).
+# the method; a width is never guessed (§4.2 #20).
 GGML_TYPES: dict[int, tuple[str, int, int]] = {
     0: ("F32", 1, 4),
     1: ("F16", 1, 2),
@@ -337,7 +337,7 @@ def _meta_int(meta: dict[str, object], key: str) -> int | None:
 
 
 def active_mean_bits(headers: Sequence[Header]) -> ActiveWeights:
-    """The mean storage bits per active weight (RFC-0003 WB-5).
+    """The mean storage bits per active weight (§4.2 #20).
 
     Every tensor's bits are its elements x the bits per weight of its ggml type (block scales
     included). A token uses every tensor except the routed experts, of which it uses

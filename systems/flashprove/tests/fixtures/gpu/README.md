@@ -1,6 +1,6 @@
 # FlashProve GPU fixtures
 
-`commit.out.json`, `prove.out.json`, and `verify.out.json` are adapter outputs captured from a single `fp-maverick-w1024-b1` job on a rented H100 SXM (hosted execution, RFC-0006) on 2026-11-05.
+`commit.out.json`, `prove.out.json`, and `verify.out.json` are adapter outputs captured from a single `fp-maverick-w1024-b1` job on a rented H100 SXM (hosted execution, STANDARD.md §4.6) on 2026-11-05.
 
 - The image was an unpushed development build of `systems/flashprove/Dockerfile` at adapter commit `a03797986cd880e5d54508e200194768f105f8fc`, built in a Docker VM.
 - `setup` and `commit` ran through the harness. The fit matched both published digests, and `cp_commit` finished with "complete and can be handed out".

@@ -1,4 +1,4 @@
-"""RFC-0014: a proof changed on disk after its release is caught before it is used."""
+"""AGENTS.md hard rule 6: a proof changed on disk after its release is caught before it is used."""
 
 import json
 from pathlib import Path
@@ -15,16 +15,16 @@ ENV = {"IPROOFS_FAKE_UPSTREAM": "64168df9fd0706dfd955b6795fa6f535872dff78",
        "IPROOFS_FAKE_DELAY_S": "0"}  # fmt: skip
 
 
-def tamper_after(monkeypatch: pytest.MonkeyPatch, step: str) -> None:
-    """Flip one byte of the first proof's tag.bin right after `step` finishes."""
+def tamper_after(monkeypatch: pytest.MonkeyPatch, step: str, proofs: str = "req-0") -> None:
+    """Flip one byte of the tag.bin of each proof matching `proofs` right after `step`."""
     original = getattr(Runner, step)
 
     def wrapped(self: Runner, job: object, *args: object) -> None:
         original(self, job, *args)
-        part = job.staging / "io/proofs/req-0/tag.bin"  # type: ignore[attr-defined]
-        data = bytearray(part.read_bytes())
-        data[0] ^= 1
-        part.write_bytes(bytes(data))
+        for part in (job.staging / "io/proofs").glob(f"{proofs}/tag.bin"):  # type: ignore[attr-defined]
+            data = bytearray(part.read_bytes())
+            data[0] ^= 1
+            part.write_bytes(bytes(data))
 
     monkeypatch.setattr(Runner, step, wrapped)
 
@@ -40,13 +40,13 @@ def run(tmp_path: Path, control_suite: bool) -> dict[str, object]:
 def test_changed_part_detected_before_control(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tamper_after(monkeypatch, "_verify")
+    tamper_after(monkeypatch, "_verify", "req-*")  # whichever proof the controls take
     doc = run(tmp_path, control_suite=True)
     assert doc["status"] == "failed"
     failure = doc["failure"]
     assert isinstance(failure, dict)
     assert (failure["kind"], failure["step"]) == ("integrity", "controls")
-    assert "req-0 changed on disk after release" in failure["message"]
+    assert "changed on disk after release" in failure["message"]
 
 
 def test_changed_part_detected_before_verify(

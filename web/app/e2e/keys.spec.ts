@@ -11,7 +11,7 @@ import { at, expect, heading, settled, test, visit } from './site';
 const SCREENS: [string, string][] = [
   ['home', '/'],
   ['home, a hand open', '/?open=llama-4-maverick'],
-  ['axes', '/axes/size/proving'],
+  ['axes', '/axes/size/total'],
   ['side by side, empty', '/side'],
   ['side by side, two', '/side/flashprove/sash'],
   ['not run', '/not-run'],

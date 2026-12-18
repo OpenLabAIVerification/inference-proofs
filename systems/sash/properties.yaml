@@ -1,4 +1,4 @@
-# Statement facts of SASH's glyph (RFC-0018 GL-1), copied from sg-ai-safety-hub/zk-inference-prover at the pin
+# Statement facts of SASH's glyph (STANDARD.md §8.1), copied from sg-ai-safety-hub/zk-inference-prover at the pin
 # for the configuration the row runs (claim.yaml, `boundary-grid --verify`). Statements made only in the companion
 # results repository are not used (INV-CLAIM-3). No state is typed. Read by the integrator on 2026-11-13; not
 # reviewed by SASH's maintainers. First read at eb95bfa; the quoted files read the same at the pin, 4f41667
@@ -9,7 +9,7 @@ system: "sash"
 configuration: "sound-defaults"
 upstream: {repo: "sg-ai-safety-hub/zk-inference-prover", commit: "4f41667297430a598165c4a8604258fe37d952ae"}
 read: "2026-11-13"
-# RFC-0018 SI-4a, read 2026-11-15. No one sentence at the pin says that an accept is the committed model's own
+# STANDARD.md §1.4 reason 2, read 2026-11-15. No one sentence at the pin says that an accept is the committed model's own
 # greedy reply: boundary-grid's exit 0 says each position's id is the prompt's or the previous position's proved
 # argmax, the statement page says the argmax is the rule the model decodes by, and that each segment's matmuls
 # are bound to the pinned weights, whose root the verifier compares with the published manifest.
@@ -38,7 +38,7 @@ verifiers:
     check: "verify_composed"
     quotes: [{text: "`verify_composed` -- the only accept path, and what `boundary-grid --verify` runs on every chunk", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/README.md#L34-L35"}]
   stated: {value: null, quotes: []}
-# The number format of the copy the row proves (RFC-0018 SI-9, amended 2026-11-16), read 2026-11-16 in the numeric
+# The number format of the copy the row proves (STANDARD.md §4.2 #20), read 2026-11-16 in the numeric
 # contract of the attested computation at the pin; printed beside every Fidelity figure, it sets no state
 number_format:
   weights:
@@ -131,15 +131,15 @@ petals:
           - {text: "They are committed as a tree of their own, and what says they are the columns the public parameters give is that the verifier **builds that tree itself** and compares its root with the root the statement declares.", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/docs/statement.md#L127-L129"}
           - {text: "`security` (the FRI parameters and the hash)", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/README.md#L324"}
           - {text: "`Fixed` — produced at setup, trusted by the verifier: the shape and gadget parameters that determine every column size and selector, the security config, the tree column sizes, and the **pinned preprocessed root** (every table, selector, weight and scale column lives in tree 0, and B4 §3 / B5 / B6 all showed a corrupted table is invisible to everything else).", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/compose.rs#L7-L11"}
-        note: "Applying the same rule used for FlashProve, we read a petal as transparent when the quoted passages specify what soundness rests on and none of it involves a secret setup (GL-10, amended 2026-11-15). SASH bases soundness on stwo's conjectured FRI accounting (util.rs L9-L12) and two setup trees: a public shape tree the verifier rebuilds itself and a model tree checked against the published commitment (prover/README.md L117-L119, docs/statement.md L127-L129). The Fixed values described as trusted by the verifier are those public parameters and roots (compose.rs L7-L11). Because no sentence explicitly states that no setup secret exists, we grade this petal as Mostly met at most, just like FlashProve."
+        note: "Applying the same rule used for FlashProve, we read a petal as transparent when the quoted passages specify what soundness rests on and none of it involves a secret setup (§4.4, amended 2026-11-15). SASH bases soundness on stwo's conjectured FRI accounting (util.rs L9-L12) and two setup trees: a public shape tree the verifier rebuilds itself and a model tree checked against the published commitment (prover/README.md L117-L119, docs/statement.md L127-L129). The Fixed values described as trusted by the verifier are those public parameters and roots (compose.rs L7-L11). Because no sentence explicitly states that no setup secret exists, we grade this petal as Mostly met at most, just like FlashProve."
         plain: "SASH bases soundness on stwo's conjectured FRI estimate (see Integrity). Setup commits two trees: a shape tree whose root the verifier recomputes from public parameters, and a model tree whose root is checked against the published model commitment. The code labels certain setup values `Fixed` (\"produced at setup, trusted by the verifier\"), listing the model shape, circuit settings, security config, tree column sizes, and the pinned root of the table/weight/scale tree. We read \"trusted\" here as meaning the verifier takes those public inputs as given; they are parameters and roots rather than secrets."
       publicly_checkable:
         value: true
         quotes: [{text: "The **verifier** (`verify_composed`) takes those two byte strings and the //! serialized proof, and nothing else", url: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/compose.rs#L15-L16"}]
         plain: "The code states that the verifier takes only two byte strings and the serialized proof. We read this to mean anyone can verify a proof, though the publisher does not state that explicitly."
-# RFC-0018 SI-3 (amended 2026-11-15): the system page's Statement block, each row the fields of the
+# STANDARD.md §4.4: the system page's Statement block, each row the fields of the
 # claim card that say it (kept here: an edit to claim.yaml would change the digest the v1.0 runs
-# record, RFC-0014 §Eligibility). `boundary-grid` takes no claimed output, so the reply it checks is the proof's own
+# record, STANDARD.md §11.2). `boundary-grid` takes no claimed output, so the reply it checks is the proof's own
 # (the adapter's `verify`); the commitment's two files come from the harness record of `commit`.
 verifier_inputs:
   program: "boundary-grid --verify"
@@ -148,8 +148,8 @@ verifier_inputs:
   request: ["assumptions.3"]
   proof: ["assumptions.0", "coverage.tokens_covered"]
   # the Fixed statement carries the gadget switches (compose.rs L7-L8, "trusted by the verifier");
-  # controls.yaml registers the switched provers with `expected: ["accepted"]`, and the adapter's
-  # verdict reads the exit status, not `provenance.unsound_skips` (entrypoint verify)
+  # the adapter's verdict reads the exit status, not `provenance.unsound_skips` (entrypoint
+  # verify)
   proof_caveat: "because the proof's Fixed statement carries the gadget switches, a proof generated with an --unsound-skip- flag is expected to verify while reporting the skip, and our adapter does not yet reject that flag (no such proof has been tested yet)"
   decoding: ["coverage.policy.detail"]
   unchecked: "not stated"

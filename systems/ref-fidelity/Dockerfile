@@ -1,11 +1,11 @@
-# ref-fidelity (RFC-0018 FI-1, FI-2, FI-7): llama.cpp v0.9.0 built from source, built by the
-# RFC-0014 rules. The build follows upstream's .devops/cuda.Dockerfile at the pin (CUDA 12.8.1
+# ref-fidelity (STANDARD.md §7.1): llama.cpp v0.9.0 built from source, built by the image
+# rules of §11.1. The build follows upstream's .devops/cuda.Dockerfile at the pin (CUDA 12.8.1
 # on Ubuntu 24.04, GGML_CUDA=ON, GGML_NATIVE=OFF, linked with --allow-shlib-undefined so no GPU
 # is needed to build), for the H200's compute capability 9.0 only and only the three programs
 # the entrypoint runs; no UI and no HTTPS (the server listens on the container's loopback).
-# B1 every FROM by digest; B2 one `fetch` stage, every download in inputs.lock or in
-# convert-requirements.txt (hashes); B3 `RUN --network=none` after it; B4 no patch over upstream
-# source; B5 /opt/iproofs/inputs.json; B6 the adapter commit and dirty flag as build arguments.
+# Every FROM by digest; one `fetch` stage, every download in inputs.lock or in
+# convert-requirements.txt (hashes); `RUN --network=none` after it; no patch over upstream
+# source; /opt/iproofs/inputs.json; the adapter commit and dirty flag as build arguments.
 # Build with the systems/ directory as context:
 #   docker build --build-arg IPROOFS_ADAPTER_COMMIT=$(git rev-parse HEAD) \
 #     --build-arg IPROOFS_ADAPTER_DIRTY=$(test -z "$(git status --porcelain)" && echo false || echo true) \
@@ -13,7 +13,7 @@
 # nvidia/cuda:12.8.1-devel-ubuntu24.04 (manifest list digest, Docker Hub, read 2026-11-10)
 FROM docker.io/nvidia/cuda@sha256:520292dbb4f755fd360766059e62956e9379485d9e073bbd2f6e3c20c270ed66 AS fetch
 ENV DEBIAN_FRONTEND=noninteractive
-# Ubuntu 24.04 packages at exact versions (PIN-5; Launchpad's published versions on 2026-11-10).
+# Ubuntu 24.04 packages at exact versions (§11.1; Launchpad's published versions on 2026-11-10).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
     build-essential=12.10ubuntu1 cmake=3.28.3-1build7 git=1:2.43.0-1ubuntu7.4 \

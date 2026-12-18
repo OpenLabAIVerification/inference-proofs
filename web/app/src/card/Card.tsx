@@ -3,7 +3,7 @@
    of what the side up says (./control.ts); the print is seen, and that sentence is what assistive technology reads.
    Everything it prints is read from its record and the world above it (<CardWorld value={world(...)}>); what it does
    once drawn runs in its hooks (./motion): the turn when `side` changes, the roll of a numeral and the
-   change of ink when the record changes, the brackets around the part named by `mark`, the wipe of a part that `show`
+   change of ink when the record changes, the foil over the part named by `mark`, the wipe of a part that `show`
    prints again, the answer to the pointer and the part under it (`onPart`). */
 import { type ReactNode, useId, useImperativeHandle, useRef } from 'react';
 import { assertNever } from '../lib/assert';
@@ -11,12 +11,12 @@ import { cx } from '../lib/cx';
 import { vars } from '../lib/vars';
 import { useCardWorld } from './context';
 import { focusCard } from './control';
+import { Foil } from './Foil';
 import { Face } from './faces/Face';
 import type { Print } from './faces/Part';
 import { PileFront } from './faces/PileFront';
 import { SmallPrint } from './faces/Small';
-import { Key } from './Key';
-import { cardName, type Item, ink, label, type MarkLook, rungOf, type Side, small, type World } from './model';
+import { cardName, type Item, ink, label, rungOf, type Side, small, type World } from './model';
 import { useAnswer, useMotion } from './motion/hooks';
 import { partEl, useRecordChange } from './motion/print';
 import type { Flags } from './motion/registry';
@@ -90,25 +90,18 @@ function Body({ w, sheet }: { w: World; sheet: Sheet }) {
     case 'sided': {
       const { item, size, keep, mark } = sheet;
       const printOf = (side: Side): Print => ({ w, item, size, side, keep, mark });
-      const m = sheet.mark;
-      const lookOn = (s: Side): MarkLook | null => (m.at === 'part' && m.side === s ? m.look : null);
       return (
         <Layers>
           <Slabs />
-          {(['front', 'back'] as const).map((s) => {
-            const look = lookOn(s);
-            return (
-              <span key={s} className={`ipc-face ipc-${s}`}>
-                <span className="ipc-print">
-                  <Face p={printOf(s)} />
-                  {/* brackets slide from part to part; a foil is the part's own: it comes with the part and goes with it */}
-                  {look === 'key' ? <Key look="key" /> : null}
-                  {look === 'holo' && m.at === 'part' ? <Key key={m.part} look="holo" /> : null}
-                </span>
-                <Lights />
+          {(['front', 'back'] as const).map((s) => (
+            <span key={s} className={`ipc-face ipc-${s}`}>
+              <span className="ipc-print">
+                <Face p={printOf(s)} />
+                {mark.at === 'part' && mark.side === s ? <Foil key={mark.part} /> : null}
               </span>
-            );
-          })}
+              <Lights />
+            </span>
+          ))}
         </Layers>
       );
     }
@@ -149,7 +142,6 @@ export function Card(props: CardProps) {
     side,
     show,
     mark,
-    markLook,
     live = true,
     onPart,
     ref,
@@ -158,7 +150,7 @@ export function Card(props: CardProps) {
     'data-autofocus': autofocus,
     ...host
   } = props;
-  const sheet = sheetOf(w, props, { size, side, show, mark, markLook });
+  const sheet = sheetOf(w, props, { size, side, show, mark });
   const up: Side = sheet.form === 'sided' ? sheet.side : 'front';
   const color = inkOf(w, props);
   const el = useRef<HTMLSpanElement>(null);

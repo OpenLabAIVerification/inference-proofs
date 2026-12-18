@@ -59,7 +59,7 @@ def test_texts_joined_by_single_lf() -> None:
 
 
 def test_generator_only_random_method() -> None:
-    """RFC-0003 rule 1: only Random(seed).random() is called in the generator module."""
+    """§3.2: only Random(seed).random() is called in the generator module."""
     tree = ast.parse((ROOT / "harness/src/iproofs/workloads.py").read_text())
     called = {
         node.func.attr

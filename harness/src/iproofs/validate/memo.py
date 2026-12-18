@@ -6,7 +6,7 @@ bytes it read; the store as a whole is keyed by a salt: this package's source, t
 and the versions of the interpreter and the parsers. A change to any of them drops every entry.
 
 Only checks that are a function of one file's bytes go through a memo (G2 schema validation of
-a document, G3, G9). A check that reads a second file (cross-references, G4's inputs, claim
+a document, G9). A check that reads a second file (cross-references, G4's inputs, claim
 cards) is computed every time.
 
 The store lives in the user's cache folder, never in the repository, so a fresh checkout (CI

@@ -1,4 +1,4 @@
-"""RFC-0018 FI-9a: a copy of a GPT-2 release without its causal-mask buffers.
+"""STANDARD.md §7.1: a copy of a GPT-2 release without its causal-mask buffers.
 
 At the level's llama.cpp pin, `convert_hf_to_gguf.py` stops on GPT-2's `h.N.attn.bias` tensors
 (`ValueError: Can not map tensor 'h.0.attn.bias'`). They are the causal mask, a constant, and
@@ -106,7 +106,7 @@ def drop_mask_buffers(source: Path, copy: Path) -> dict[str, object] | None:
                 f.seek(start + begin)
                 if not _is_mask(entry, f.read(end - begin)):
                     raise IProofsError(ErrorKind.INTEGRITY, f"{path}: {name} is not the causal "
-                                       "mask (RFC-0018 FI-9a drops nothing else)")  # fmt: skip
+                                       "mask (STANDARD.md §7.1 drops nothing else)")  # fmt: skip
                 continue
             kept[name] = {**entry, "data_offsets": [at, at + end - begin]}
             spans.append((start + begin, end - begin))
@@ -124,6 +124,6 @@ def drop_mask_buffers(source: Path, copy: Path) -> dict[str, object] | None:
                         raise IProofsError(ErrorKind.INTEGRITY, f"{path}: ends before its data")
                     out.write(block)
                     left -= len(block)
-    return {"rule": "RFC-0018 FI-9a", "file": FILE, "dropped": names,
+    return {"file": FILE, "dropped": names,
             "release_sha256": file_digest(path),
             "copy_sha256": file_digest(copy / FILE)}  # fmt: skip

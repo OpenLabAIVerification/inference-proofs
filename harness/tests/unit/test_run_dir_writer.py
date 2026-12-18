@@ -83,12 +83,11 @@ def test_digests_txt_sorted(tmp_path: Path) -> None:
     assert [line for line in lines if line.startswith("proofs/")] == expected
     assert len(expected) == 6
     logs = [line.split("\t")[0] for line in lines if not line.startswith("proofs/")]
-    assert "logs/harness.jsonl" in logs  # every log's digest before any truncation (RFC-0009)
-    assert all(name.startswith(("logs/", "archive/")) for name in logs)
+    assert "logs/harness.jsonl" in logs  # every log's digest before any truncation (§12)
+    assert all(name.startswith(("logs/", "archive/", "raw/")) for name in logs)
 
 
 def test_verifier_record_per_proof(tmp_path: Path) -> None:
     run_dir = runner().run(spec(tmp_path))
     names = sorted(p.name for p in (run_dir / "verifier").iterdir())
-    assert names[:2] == ["req-0-1cpu.json", "req-0.json"]
-    assert len([n for n in names if not n.endswith("-1cpu.json")]) == 6
+    assert names == [f"req-{i}.json" for i in range(6)]

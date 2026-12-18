@@ -1,4 +1,4 @@
-"""Verifier trials (`verifier-trial/1`, RFC-0008 §Verifier trials): verify calls on stored proofs
+"""Verifier trials (`verifier-trial/1`, STANDARD.md §4.8): verify calls on stored proofs
 that no counted session or control suite makes. They gate nothing; this module only checks a
 record against the run records it names and counts what it shows, for a page to print."""
 

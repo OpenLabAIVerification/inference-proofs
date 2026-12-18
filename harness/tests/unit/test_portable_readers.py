@@ -1,4 +1,4 @@
-"""RFC-0011 §Portability: null readers on hosts without NVML or cgroup v2, never on a GPU
+"""Null readers (STANDARD.md §4.2 #12) on hosts without NVML or cgroup v2, never on a GPU
 profile."""
 
 import json

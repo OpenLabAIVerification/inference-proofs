@@ -1,7 +1,7 @@
 {
   "$defs": {
     "cost": {
-      "$comment": "RFC-0006 §Cost basis: one price basis (C2, C3); `cost` is the release's default basis, and a prover profile whose GPU model is priced apart names a basis of `costs` (C7)",
+      "$comment": "A price basis, held only by the reference files of releases before cost became held GPU-seconds (v0.1, v1.0), which stored runs priced themselves from. STANDARD.md §4.6 reads no price.",
       "additionalProperties": false,
       "properties": {
         "basis": {
@@ -42,7 +42,7 @@
               "const": "USD/gpu_hour"
             },
             "value": {
-              "$comment": "never below zero; 0 is the placeholder of a basis not yet priced, which release freeze refuses (RFC-0006 C6)",
+              "$comment": "never below zero; 0 is the placeholder of a basis not yet priced, which prices nothing on the board (§4.6)",
               "minimum": 0
             }
           }
@@ -69,7 +69,7 @@
           "uniqueItems": true
         },
         "readings": {
-          "$comment": "RFC-0006 C3: the archived price readings; the validator recomputes the median (COST-1)",
+          "$comment": "the archived price readings",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -117,7 +117,7 @@
       "type": "object"
     },
     "gpu": {
-      "$comment": "the GPUs a job binds and its cost counts (RFC-0006 R1, R6)",
+      "$comment": "the GPUs a job binds and its cost counts (§4.6)",
       "additionalProperties": false,
       "properties": {
         "count": {
@@ -149,7 +149,7 @@
       "additionalProperties": false,
       "properties": {
         "container_runtime": {
-          "$comment": "RFC-0006: docker on the host (anyOf/0), or a hosted container the provider starts from the adapter image, with the harness inside it (anyOf/1, §Hosted execution)",
+          "$comment": "§4.6: docker on the host (anyOf/0), or a hosted container the provider starts from the adapter image, with the harness inside it (anyOf/1)",
           "anyOf": [
             {
               "additionalProperties": false,
@@ -195,7 +195,7 @@
           ]
         },
         "cost": {
-          "$comment": "RFC-0006 C7: the basis in `costs` that prices this profile's GPU; absent, the profile uses `cost`",
+          "$comment": "the basis in `costs` that priced this profile's GPU, in the reference files of v0.1 and v1.0",
           "pattern": "^[a-z0-9][a-z0-9-]*$",
           "type": "string"
         },
@@ -245,7 +245,7 @@
               "type": "null"
             },
             {
-              "$comment": "RFC-0006 R1: a prover profile binds one GPU",
+              "$comment": "§4.6: a prover profile binds one GPU",
               "allOf": [
                 {
                   "$ref": "#/$defs/gpu"
@@ -306,7 +306,7 @@
       "additionalProperties": false,
       "properties": {
         "container_runtime": {
-          "$comment": "RFC-0006: docker on the host (anyOf/0), or a hosted container the provider starts from the adapter image, with the harness inside it (anyOf/1, §Hosted execution)",
+          "$comment": "§4.6: docker on the host (anyOf/0), or a hosted container the provider starts from the adapter image, with the harness inside it (anyOf/1)",
           "anyOf": [
             {
               "additionalProperties": false,
@@ -352,7 +352,7 @@
           ]
         },
         "cost": {
-          "$comment": "RFC-0006 C7: the basis in `costs` that prices this profile's GPU; absent, the profile uses `cost`",
+          "$comment": "the basis in `costs` that priced this profile's GPU, in the reference files of v0.1 and v1.0",
           "pattern": "^[a-z0-9][a-z0-9-]*$",
           "type": "string"
         },
@@ -397,7 +397,7 @@
           "type": "string"
         },
         "gpu": {
-          "$comment": "RFC-0006 R6: a serving profile always names its GPUs; its count is part of the profile",
+          "$comment": "§4.6: a serving profile always names its GPUs; its count is part of the profile",
           "$ref": "#/$defs/gpu"
         },
         "host_memory_gib_min": {
@@ -430,7 +430,7 @@
           "type": "object"
         },
         "pairs_with": {
-          "$comment": "RFC-0006 R6: the prover profiles whose rows this profile's rows may be divided against (same GPU model, form factor and runtime kind, checked by the validator)",
+          "$comment": "the prover profiles on this profile's GPU model; it tells a serving profile from a prover profile when the file is read, and sets nothing: multiples are taken in USD (§4.6)",
           "items": {
             "$ref": "../quantity/1.schema.json#/$defs/profileId"
           },
@@ -439,7 +439,7 @@
           "uniqueItems": true
         },
         "shm_gib_min": {
-          "$comment": "RFC-0006 PC-SHM: the /dev/shm size a hosted serving container needs",
+          "$comment": "§4.6 PC-SHM: the /dev/shm size a hosted serving container needs",
           "minimum": 1,
           "type": "integer"
         }
@@ -519,7 +519,7 @@
       "$ref": "#/$defs/cost"
     },
     "costs": {
-      "$comment": "RFC-0006 C7: further price bases, one per GPU model priced apart from `cost`, named by a prover profile's `cost`",
+      "$comment": "Further price bases of the same releases, named by a profile's `cost`",
       "additionalProperties": {
         "$ref": "#/$defs/cost"
       },
@@ -593,9 +593,8 @@
   "required": [
     "schema",
     "release",
-    "profiles",
-    "cost"
+    "profiles"
   ],
-  "title": "Reference profiles and cost basis: reference/<release>.yaml (RFC-0006 §Reference file)",
+  "title": "Reference profiles: reference/<release>.yaml (STANDARD.md §4.6)",
   "type": "object"
 }

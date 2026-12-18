@@ -1,6 +1,6 @@
 /* What stands under and over the drawing for a step: the times under the parts they measure (and the same times as a
    list, which the style sheet shows where two would meet), the replies one proof covers, what a check alters and its
-   caption, the cross over what it takes away, the line of leading tokens, the verifier's answer. */
+   caption, the cross over what it takes away, the line of the fidelity check's agreement, the verifier's answer. */
 import type { Place } from './draw';
 import type { Fx } from './drawModel';
 import { Figure } from './Figure';

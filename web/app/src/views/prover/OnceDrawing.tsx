@@ -72,7 +72,7 @@ function Scale({ t, reply }: { t: OnceScale; reply: Reply }) {
         <span className="label">
           <b>Once</b>
           {T(` ${t.once} `)}
-          <span className="u">GPU-h</span>
+          <span className="u">GPU-s</span>
         </span>
         <span className="label">
           {'then one tick per reply ('}
@@ -117,7 +117,7 @@ function Reply1({ t, reply }: { t: OnceWords; reply: Reply }) {
           ) : (
             <>
               {T(`one-time work: ${t.once.n} `)}
-              <span className="u">GPU-h</span>
+              <span className="u">GPU-s</span>
             </>
           )}
         </span>

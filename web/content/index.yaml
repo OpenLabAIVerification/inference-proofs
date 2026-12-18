@@ -34,8 +34,9 @@ tracks:
       - slug: method
         title: How we compare
         summary: >-
-          Every system runs the same request. Systems that pass all six checks and state a
-          security level are ranked by proving cost vs serving within each model rung.
+          Every system runs the same request. Systems that pass all six checks and hold every
+          required figure are ranked by proving vs serving within each model rung, the stated
+          security level printed beside them.
       - slug: statement
         title: The statement
         summary: >-

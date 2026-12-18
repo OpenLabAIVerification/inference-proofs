@@ -1,7 +1,7 @@
 {
   "$defs": {
     "cause": {
-      "$comment": "RFC-0018 §The six checks: the causes of an undecided check",
+      "$comment": "STANDARD.md §6.1: the causes of an undecided check",
       "enum": [
         "system limit",
         "not run",
@@ -13,7 +13,7 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "$comment": "a control that ran has scores and a mean; one that failed has its cause and neither (RFC-0018 failure modes)",
+          "$comment": "a control that ran has scores and a mean; one that failed has its cause and neither",
           "else": {
             "properties": {
               "cause": {
@@ -68,7 +68,7 @@
           ]
         },
         "kl": {
-          "$comment": "FI-7: mean KL divergence per token against the reference, measured by llama.cpp; never gating",
+          "$comment": "§7.5: mean KL divergence per token against the reference, measured by llama.cpp; never gating",
           "anyOf": [
             {
               "type": "null"
@@ -123,7 +123,7 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "$comment": "FI-6: held and failed carry no cause; undecided names one",
+          "$comment": "§7.3: held and failed carry no cause; undecided names one",
           "else": {
             "properties": {
               "cause": {
@@ -168,7 +168,7 @@
           ]
         },
         "kl": {
-          "$comment": "FI-7: on the file the system commits when llama.cpp loads it, else null with kl_note saying why",
+          "$comment": "§7.5: on the file the system commits when llama.cpp loads it, else null with kl_note saying why",
           "anyOf": [
             {
               "type": "null"
@@ -254,7 +254,7 @@
           ]
         },
         "tests": {
-          "$comment": "the two tests of FI-6: the row over the bar, then the bar over the row",
+          "$comment": "the two tests of §7.3: the row over the bar, then the bar over the row",
           "items": {
             "$ref": "#/$defs/test"
           },
@@ -276,7 +276,7 @@
       "type": "object"
     },
     "scores": {
-      "$comment": "FI-3: matched prefix per prompt, in prompt order",
+      "$comment": "§7.2: matched prefix per prompt, in prompt order",
       "items": {
         "minimum": 0,
         "type": "integer"
@@ -284,7 +284,7 @@
       "type": "array"
     },
     "step_test": {
-      "$comment": "FM-5, FM-6: the FI-4 one-sided paired sign-flip test of the row over the threshold `value`, run on the per-prompt differences d_i = 2*s_i - (a_i + b_i), a and b the two controls' scores on prompt i (amended 2026-11-15)",
+      "$comment": "§8.4: the §7.3 one-sided paired sign-flip test of the row over the threshold `value`, run on the per-prompt differences d_i = 2*s_i - (a_i + b_i), a and b the two controls' scores on prompt i",
       "additionalProperties": false,
       "properties": {
         "method": {
@@ -328,7 +328,7 @@
       "type": "object"
     },
     "test": {
-      "$comment": "FI-4: one paired one-sided sign-flip test of a over b",
+      "$comment": "§7.3: one paired one-sided sign-flip test of a over b",
       "additionalProperties": false,
       "properties": {
         "a": {
@@ -410,7 +410,7 @@
   "additionalProperties": false,
   "properties": {
     "bar": {
-      "$comment": "FI-5: the damaged control with the highest mean that every honest control beats; null when none qualifies",
+      "$comment": "§7.3: the damaged control with the highest mean that every honest control beats; null when none qualifies",
       "anyOf": [
         {
           "type": "null"
@@ -435,14 +435,14 @@
       ]
     },
     "bar_tests": {
-      "$comment": "FI-5: every honest control against every damaged control that ran",
+      "$comment": "§7.3: every honest control against every damaged control that ran",
       "items": {
         "$ref": "#/$defs/test"
       },
       "type": "array"
     },
     "controls": {
-      "$comment": "FI-2, in the level file's order",
+      "$comment": "§7.1, in the level file's order",
       "items": {
         "$ref": "#/$defs/control"
       },
@@ -464,7 +464,7 @@
           "type": "string"
         },
         "tool": {
-          "$comment": "RFC-0018 FI-9: vllm where the level's llama.cpp pin cannot run the 16-bit reference",
+          "$comment": "§7.1: vllm where the level's llama.cpp pin cannot run the 16-bit reference",
           "enum": ["llama.cpp", "vllm"]
         }
       },
@@ -477,21 +477,7 @@
       "type": "object"
     },
     "level": {
-      "additionalProperties": false,
-      "properties": {
-        "digest": {
-          "$ref": "../quantity/1.schema.json#/$defs/digest"
-        },
-        "id": {
-          "pattern": "^L[1-9][0-9]*$",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "digest"
-      ],
-      "type": "object"
+      "$ref": "../quantity/1.schema.json#/$defs/levelRef"
     },
     "n": {
       "$comment": "the rung's 3 N prompts",
@@ -509,7 +495,7 @@
           "$ref": "../quantity/1.schema.json#/$defs/digest"
         },
         "replies": {
-          "$comment": "FI-1: results/<release>/fidelity/<rung>/reference.jsonl",
+          "$comment": "§7.1: results/<release>/fidelity/<rung>/reference.jsonl",
           "pattern": "^results/v[0-9]+\\.[0-9]+/fidelity/[^/]+/reference\\.jsonl$",
           "type": "string"
         }
@@ -537,12 +523,12 @@
       "const": "fidelity/1"
     },
     "slots": {
-      "$comment": "FM-5: the highest slot count over the rung's fidelity run records; absent when a record's engine is vLLM; green needs 1",
+      "$comment": "Stored records only (no slot rule since STANDARD.md): the highest slot count over the rung's fidelity run records; absent when a record's engine is vLLM; green needs 1",
       "minimum": 1,
       "type": "integer"
     },
     "slots_cause": {
-      "$comment": "FM-5 (amended 2026-11-15): why the rung's fidelity runs give no slot count, e.g. a vLLM run, which sends every prompt in one generate call",
+      "$comment": "Stored records only: why the rung's fidelity runs give no slot count, e.g. a vLLM run, which sends every prompt in one generate call",
       "type": "string"
     },
     "steps": {
@@ -624,6 +610,6 @@
     "bar",
     "rows"
   ],
-  "title": "The fidelity gate of one rung: controls, bar and rows (RFC-0018 FI-1 to FI-8)",
+  "title": "The fidelity gate of one rung: controls, bar and rows (STANDARD.md §7; archived records)",
   "type": "object"
 }

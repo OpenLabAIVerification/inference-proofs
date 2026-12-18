@@ -2,7 +2,7 @@ import pytest
 
 from iproofs.errors import ErrorKind, Failure, IProofsError, exit_code
 
-# RFC-0010 §Error taxonomy, exit column.
+# Exit code per error kind and step.
 EXPECTED = {
     ("config", "validate"): 1,
     ("config", "preflight"): 2,

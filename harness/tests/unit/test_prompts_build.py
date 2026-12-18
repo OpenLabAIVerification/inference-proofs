@@ -1,4 +1,4 @@
-"""`iproofs prompts build` (RFC-0003 §Prompt generator corpus-window/1, CLI-3)."""
+"""`iproofs prompts build` (STANDARD.md §3.2, generator corpus-window/1)."""
 
 import dataclasses
 import json
@@ -86,7 +86,7 @@ def test_hub_tokenizer_fetched_alone_and_verified(tmp_path: Path) -> None:
 def test_tokenizer_from_second_source_fetched_alone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """RFC-0003: a tokenizer_source is fetched from its own repository and revision, checked
+    """§3.2: a tokenizer_source is fetched from its own repository and revision, checked
     against its own sha256, and used to build the prompts; the weights' repository is untouched."""
     wl = load_workload("fake-tiny-ci", root=ROOT, registry=REGISTRY)
     listed = next(f for f in wl.model.files if f.path == "tokenizer.json")

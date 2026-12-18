@@ -8,7 +8,6 @@ import pytest
 
 from iproofs import controls as ctl
 from iproofs.controls import HonestProof, NotApplicable
-from iproofs.errors import IProofsError
 
 ROOT = Path(__file__).resolve().parents[3]
 FAKE = ROOT / "systems/fake"
@@ -25,19 +24,6 @@ def proof_dir(tmp: Path, parts: dict[str, bytes]) -> Path:
     for name, data in parts.items():
         (d / name).write_bytes(data)
     return d
-
-
-def test_c1_changes_last_token_mod_vocab(tmp_path: Path) -> None:
-    target = HonestProof("p", (1, 2), (3, 9), "accept", 1, 0)
-    call = ctl.c1(target, "c", tmp_path, vocab_size=10)
-    assert call.claimed_output == (3, 0)
-    assert call.request == target.request
-
-
-def test_c1_identical_mutation_is_internal_error(tmp_path: Path) -> None:
-    target = HonestProof("p", (1,), (0,), "accept", 1, 0)
-    with pytest.raises(IProofsError, match="identical"):
-        ctl.c1(target, "c", tmp_path, vocab_size=1)
 
 
 def test_c2_changes_one_seeded_position(tmp_path: Path) -> None:
@@ -179,7 +165,7 @@ def test_controls_against_fake_verifier(tmp_path: Path) -> None:
     work = io / "mutations"
     a, b = ctl.c7_pair(proofs, batch_size=2)
     calls = [
-        ctl.c1(target, commit, dirs["req-0"], vocab_size=256),
+        ctl.c1_at(target, commit, dirs["req-0"], 256, SEED, "last", 0),
         ctl.c2(target, commit, dirs["req-0"], vocab_size=256, seed=SEED),
         ctl.c3(target, commit, "0" * 64, dirs["req-0"]),
         ctl.c4(target, other, commit, dirs["req-0"]),

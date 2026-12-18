@@ -1,4 +1,5 @@
-"""RFC-0008 §Split suites, the pure part: seeds, subsets, part names and the merge checks."""
+"""Split suites (STANDARD.md §10.5), the pure part: seeds, subsets, part names and the merge
+checks."""
 
 from typing import Any
 
@@ -7,13 +8,15 @@ import pytest
 from iproofs import controls as ctl
 from iproofs.errors import IProofsError
 
-SUITE = ["C1", "C2", "P1", "sys-a"]
+SUITE = ["C1", "C2", "C3", "P1"]
 SEED = "0x0123456789abcdef"
 HOST = {"machine": {"provider": "undeclared"}, "nonconforming": []}
+HARNESS = {"version": "0.1.0", "commit": "a" * 40, "dirty": False}
+IMAGE = "local/in-process@sha256:" + "0" * 64
 
 
 def record(cid: str, outcome: str = "rejected") -> dict[str, object]:
-    side = "prover" if cid in ("P1", "sys-a") else "verifier"
+    side = "prover" if cid == "P1" else "verifier"
     return {"id": cid, "side": side, "source": "shared", "expected": ["rejected"],
             "twin": {"verdict": "accept", "raw_exit_code": 0}, "trials": [],
             "outcome": outcome, "passed": outcome == "rejected", "note": None}  # fmt: skip
@@ -25,17 +28,10 @@ def part(*ids: str, **changes: object) -> dict[str, Any]:
         "run_manifest_digest": "sha256:" + "0" * 64,
         "control_seed": SEED,
         "seed_record_digest": "sha256:" + "1" * 64,
-        "suite": SUITE,
-        "image": "local/in-process@sha256:" + "0" * 64,
-        "verifier_profile": "ci-cpu",
-        "profile": "ci-cpu",
-        "verifier_cpus": 1,
         "perturbed_commitment": None,
-        "harness_version": "0.1.0",
-        "harness_commit": "a" * 40,
-        "harness_dirty": False,
     }
-    doc = ctl.part_document(same, HOST, ids, [record(cid) for cid in ids])
+    recorded = {"host": HOST, "harness": HARNESS, "image": IMAGE}
+    doc = ctl.part_document(same, recorded, ids, [record(cid) for cid in ids])
     return doc | changes
 
 
@@ -72,7 +68,7 @@ def test_seed_refused(text: str, message: str) -> None:
 
 
 def test_only_in_suite_order_across_repeats() -> None:
-    assert ctl.parse_only(["sys-a,C1", "C2"], SUITE) == ("C1", "C2", "sys-a")
+    assert ctl.parse_only(["P1,C1", "C2"], SUITE) == ("C1", "C2", "P1")
     assert ctl.parse_only([" P1 "], SUITE) == ("P1",)
 
 
@@ -81,7 +77,7 @@ def test_only_in_suite_order_across_repeats() -> None:
     [
         ([], "unknown control ''"),
         ([""], "unknown control ''"),
-        (["C1,C9"], "unknown control 'C9'; this suite is C1, C2, P1, sys-a"),
+        (["C1,C9"], "unknown control 'C9'; this suite is C1, C2, C3, P1"),
         (["C1", "C1,C2"], "names C1 twice"),
     ],
 )
@@ -105,15 +101,19 @@ def test_part_document_shape() -> None:
     assert doc["only"] == ["C1", "P1"]
     assert [r["id"] for r in doc["controls"]] == ["C1", "P1"]
     assert set(ctl.PART_KEYS) < set(doc)
-    assert doc["host"] == HOST
-    assert "host" not in ctl.PART_KEYS  # parts of one suite may run on different hosts
+    assert (doc["host"], doc["harness"], doc["image"]) == (HOST, HARNESS, IMAGE)
+    # parts of one run may run on different hosts, harness commits and images (§11.2)
+    assert {"host", "harness", "image"}.isdisjoint(ctl.PART_KEYS)
 
 
-def test_merge_ignores_the_host() -> None:
-    other = part("C2", "P1", "sys-a")
+def test_merge_ignores_the_host_harness_and_image() -> None:
+    other = part("C2", "C3", "P1")
     other["host"] = {"machine": {"provider": "elsewhere"}, "nonconforming": ["PC-MEM: low"]}
+    other["harness"] = {**HARNESS, "commit": "b" * 40, "dirty": True}
+    other["image"] = "ghcr.io/example/prover@sha256:" + "1" * 64
     merged = ctl.merge_parts({"a.json": part("C1"), "b.json": other})
-    assert "host" not in merged
+    assert {"host", "harness", "image"}.isdisjoint(merged)
+    assert [r["id"] for r in merged["controls"]] == SUITE  # type: ignore[attr-defined]
 
 
 def test_seed_document_shape() -> None:
@@ -123,26 +123,23 @@ def test_seed_document_shape() -> None:
                    "drawn_at": "2026-11-09T10:00:00Z"}  # fmt: skip
 
 
-def test_merge_restores_suite_order_and_recomputes() -> None:
-    a, b = part("sys-a", "C1"), part("P1", "C2")
-    a["controls"] = [record("sys-a", "accepted"), record("C1")]
-    a["only"] = ["sys-a", "C1"]
+def test_merge_restores_control_order_and_recomputes() -> None:
+    a, b = part("P1", "C1"), part("C3", "C2")
+    a["controls"] = [record("P1", "accepted"), record("C1")]
+    a["only"] = ["P1", "C1"]
     merged = ctl.merge_parts({"b.json": b, "a.json": a})
     assert [r["id"] for r in merged["controls"]] == SUITE  # type: ignore[attr-defined]
     assert merged["summary"] == ctl.summary(merged["controls"])  # type: ignore[arg-type]
     assert merged["disclosure_pending"] is True
-    assert set(merged) == {"schema", "run_id", "control_seed", "image", "verifier_profile",
-                           "perturbed_commitment", "controls", "summary",
-                           "disclosure_pending"}  # fmt: skip
-    single = ctl.controls_document(a["run_id"], SEED, a["image"], "ci-cpu", None,
-                                   [record("C1"), record("C2"), record("P1"),
-                                    record("sys-a", "accepted")])  # fmt: skip
+    single = ctl.controls_document(a["run_id"], SEED, None,
+                                   [record("C1"), record("C2"), record("C3"),
+                                    record("P1", "accepted")])  # fmt: skip
     assert merged == single
 
 
 @pytest.mark.parametrize("key", ctl.PART_KEYS)
 def test_merge_refuses_parts_that_differ(key: str) -> None:
-    other = part("C2", "P1", "sys-a", **{key: {"different": True}})
+    other = part("C2", "C3", "P1", **{key: {"different": True}})
     with pytest.raises(IProofsError, match=rf"b\.json differs from a\.json in {key}"):
         ctl.merge_parts({"a.json": part("C1"), "b.json": other})
 
@@ -154,12 +151,17 @@ def test_merge_refuses_records_other_than_the_subset() -> None:
         ctl.merge_parts({"a.json": bad})
 
 
-def test_merge_refuses_overlap_gap_and_strangers() -> None:
+def test_merge_refuses_overlap_and_strangers() -> None:
     with pytest.raises(IProofsError, match=r"C2 is in both a\.json and b\.json"):
-        ctl.merge_parts({"a.json": part("C1", "C2"), "b.json": part("C2", "P1", "sys-a")})
-    with pytest.raises(IProofsError, match="no part ran P1, sys-a"):
-        ctl.merge_parts({"a.json": part("C1"), "b.json": part("C2")})
-    with pytest.raises(IProofsError, match="C9 not in the suite"):
+        ctl.merge_parts({"a.json": part("C1", "C2"), "b.json": part("C2", "P1")})
+    with pytest.raises(IProofsError, match="C9: no such control"):
         ctl.merge_parts({"a.json": part(*SUITE), "b.json": part("C9")})
     with pytest.raises(IProofsError, match="no part given"):
         ctl.merge_parts({})
+
+
+def test_any_disjoint_set_of_parts_merges() -> None:
+    """§10.5: no part need cover the suite; the checks report a control no part ran as not
+    run. A part of C4 alone merges after the suite's own controls."""
+    merged = ctl.merge_parts({"a.json": part("C1"), "b.json": part("C4")})
+    assert [r["id"] for r in merged["controls"]] == ["C1", "C4"]  # type: ignore[attr-defined]

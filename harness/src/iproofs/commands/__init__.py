@@ -1,4 +1,4 @@
-"""Level 1 command groups (RFC-0018), each registered by its own module.
+"""Command groups, each registered by its own module.
 
 Every module here defines `register(sub, command)`, which adds its subcommands to the top-level
 parser. Handlers import their working modules lazily, as `iproofs.cli` does (INV-ARCH-6).
@@ -24,7 +24,15 @@ Register = Callable[["argparse._SubParsersAction[argparse.ArgumentParser]", Comm
 
 def registrars() -> list[Register]:
     """The modules' `register` functions, in a fixed order."""
-    from iproofs.commands import board, fidelity, level, proof_build, results  # noqa: PLC0415
+    from iproofs.commands import (  # noqa: PLC0415
+        board,
+        fidelity,
+        level,
+        plan,
+        proof_build,
+        results,
+        top_token,
+    )
 
-    return [level.register, fidelity.register, board.register, results.register,
-            proof_build.register]  # fmt: skip
+    return [level.register, fidelity.register, top_token.register, board.register,
+            results.register, proof_build.register, plan.register]  # fmt: skip

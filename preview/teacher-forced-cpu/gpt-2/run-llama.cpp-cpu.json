@@ -1,0 +1,143 @@
+{
+  "adapter": {
+    "adapter_commit": "a8ef068f564b098b9eebbb66620820ffa637c9c2",
+    "adapter_dirty": false
+  },
+  "calls": [
+    {
+      "call": "info",
+      "exit_code": 0,
+      "phases": [],
+      "seconds": 0.39073841692879796,
+      "stderr_tail": [],
+      "step": "info"
+    },
+    {
+      "call": "reference",
+      "exit_code": 0,
+      "phases": [
+        {
+          "name": "convert",
+          "seconds": 11.578141963000007
+        },
+        {
+          "name": "reference",
+          "seconds": 133.39730143600013
+        },
+        {
+          "name": "reference_2",
+          "seconds": 134.80974214499997
+        },
+        {
+          "name": "q8_0",
+          "seconds": 112.69515734399988
+        },
+        {
+          "name": "q4_k_m",
+          "seconds": 129.439432935
+        },
+        {
+          "name": "q3_k_s",
+          "seconds": 132.91814472800002
+        },
+        {
+          "name": "q2_k",
+          "seconds": 156.70606590500006
+        },
+        {
+          "name": "drop_every_4th_block",
+          "seconds": 110.71432542499997
+        }
+      ],
+      "seconds": 922.7703675839584,
+      "stderr_tail": [],
+      "step": "prove"
+    },
+    {
+      "call": "other_model",
+      "exit_code": 0,
+      "phases": [
+        {
+          "name": "smaller_model",
+          "seconds": 88.70821645700016
+        }
+      ],
+      "seconds": 89.13805274991319,
+      "stderr_tail": [],
+      "step": "prove"
+    }
+  ],
+  "engine": {
+    "commit": "cd959bae99ff4bed22bef2604f45241c09bbb8c8",
+    "image": "local/ref-fidelity-cpu@sha256:034f8130ebb6855b192ec60093f46541c63efb859756d5d2857c71328f15be6f",
+    "repo": "ggml-org/llama.cpp",
+    "tool": "llama.cpp"
+  },
+  "failed_prompts": [],
+  "gpus": [],
+  "harness": {
+    "git_commit": "a8ef068f564b098b9eebbb66620820ffa637c9c2",
+    "git_dirty": true
+  },
+  "ids": [
+    "drop-every-4th-block",
+    "q2_k",
+    "q3_k_s",
+    "q4_k_m",
+    "q8_0",
+    "reference-2",
+    "reference",
+    "smaller-model"
+  ],
+  "kind": "engine",
+  "level": {
+    "constants": {
+      "baseline": "sha256:b870e57771473be2b6eb6f5f67e135061c202ba6a854d89883cbfc08854d4b2c",
+      "fidelity": "sha256:78f44129bdbfc05ed89922e907a0eaf0d9fe2675556ca4ee5f28d630dcf63aca",
+      "prompts": "sha256:710f96c83324920705bcace22c51bfdad3880da45e3b9f67ef3bb9ad497c9eff",
+      "request": "sha256:b6ae878ed270bd05589628ed1d5b5351d23db14f19eac24b5e93b5b8aa661daf"
+    },
+    "digest": "sha256:085c4d549dd92adbbe91ab61aa679318b72dda69e4c79b9dc4958e3dac8a5acc",
+    "id": "L1",
+    "rung": "gpt-2"
+  },
+  "lists": {},
+  "model_files": {
+    "checked": "against the serving record",
+    "mask_buffers": {
+      "copy_sha256": "sha256:afd5453c97241646a28026cef423fe09b3cf0d84cc7877ead8f54e38cbe38d38",
+      "dropped": [
+        "h.0.attn.bias",
+        "h.1.attn.bias",
+        "h.10.attn.bias",
+        "h.11.attn.bias",
+        "h.2.attn.bias",
+        "h.3.attn.bias",
+        "h.4.attn.bias",
+        "h.5.attn.bias",
+        "h.6.attn.bias",
+        "h.7.attn.bias",
+        "h.8.attn.bias",
+        "h.9.attn.bias"
+      ],
+      "file": "model.safetensors",
+      "release_sha256": "sha256:248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    "serving": "gpt2-fp32"
+  },
+  "name": "llama.cpp-cpu",
+  "not_run": {},
+  "of": 15,
+  "offset": 0,
+  "prompts": 15,
+  "prompts_digest": "sha256:bd61e348490726b3418533c19a4a2539727fc6bcc0af05dd8905461aa9bb83a9",
+  "reference": {
+    "digest": "sha256:765bd1a99d3771b3ce43b7eae253951a1785b0bcec6be1b37198d53a6c933e49",
+    "replies": "results/v1.0/fidelity/gpt-2/reference.jsonl"
+  },
+  "release": "v1.0",
+  "rung": "gpt-2",
+  "schema": "teacher-forced-run/1",
+  "slots": 1,
+  "top_k": 0
+}

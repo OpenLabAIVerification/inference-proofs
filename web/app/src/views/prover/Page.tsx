@@ -1,6 +1,7 @@
 /* A prover's page: the card held beside a data sheet of six sections. The page's state is state.ts's (the address it
    stands for, what is open, the side of the card, its landing); where the reader is comes from dom.ts (the section
-   read, the rail stuck, the sections seen); the card and the page point at each other (mark.ts, and the part lit).
+   read, the rail stuck, the sections seen); a part of the card under the pointer is lit on the page, and pointing at
+   the page marks nothing on the card.
 
    A landing is done once the page has drawn it: an address with a section lands there (the faces in first), another
    prover's page opens at its section or its top, an address of this prover travels to what it names, a gesture writes
@@ -34,7 +35,6 @@ import { isSection, type ProverParams, type Section } from './def';
 import { atTop, focusHeading, landing, useHeight, useLines, useReading, useSeen, useStuck, whenFacesIn } from './dom';
 import { FoldsData } from './Fold';
 import { Held } from './Held';
-import { useMark } from './mark';
 import { partOn } from './pointing';
 import { RailData } from './Rail';
 import { LitData, SeenData } from './Sec';
@@ -101,10 +101,9 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
   const seen = useSeen(sheet, s.id);
   const stuck = useStuck(head, rail, ln, s.id);
   const actsH = useHeight(acts);
-  const { mark, letGo, on } = useMark(sheet);
   const [hover, setHover] = useState<string | null>(null);
   /* the part of the card under the pointer, kept only when a click on it leads somewhere on the page: the card lays a
-     foil over it and the page lights it. A part pointed at on the page is bracketed on the card instead. */
+     foil over it and the page lights it */
   const onPart = useCallback((part: string | null): void => {
     setHover(part && sheet.current && partOn(sheet.current, part) ? part : null);
   }, []);
@@ -121,7 +120,6 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
     if (!r || !sh || !rl) return 0;
     if (t.section) seen.see(t.section);
     setRail({ kind: 'travel', to: t.section ?? at, glide: smooth });
-    letGo();
     const took = scrollTo(landing(r, sh, rl, t), smooth);
     if (!took) stuck.settle();
     arrival.start(() => setRail(ARRIVED), took + 40);
@@ -151,7 +149,6 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
           else setRail((r) => (r.kind === 'address' ? LANDED : r));
         });
       case 'prover':
-        letGo();
         if (frame().how.y != null) return undefined;
         if (l.to.section) travel(l.to, false);
         else if (at != null) scrollTo(0);
@@ -215,7 +212,6 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
     let took: number;
     if (to.whole) took = travel({ section: to.section, item: null }, true);
     else {
-      letGo();
       setRail({ kind: 'travel', to: at, glide: false });
       took = scrollTo(to.el, true, { block: 'center' });
       arrival.start(() => setRail(ARRIVED), took + 40);
@@ -267,8 +263,7 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
             <Held
               s={s}
               back={st.back}
-              mark={mark ?? hover}
-              markLook={mark ? 'key' : 'holo'}
+              mark={hover}
               onPart={onPart}
               onCard={onCard}
               onTurn={onTurn}
@@ -276,7 +271,7 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
               any={b.systems.some((x) => x.id !== s.id)}
             />
           </aside>
-          <div className={cx('prover-sheet', seen.whole && 'is-whole')} ref={sheet} {...on}>
+          <div className={cx('prover-sheet', seen.whole && 'is-whole')} ref={sheet}>
             <FoldsData value={folds}>
               <SeenData value={seen.seen}>
                 <LitData value={lit}>

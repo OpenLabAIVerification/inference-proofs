@@ -6,15 +6,22 @@ import { describe, expect, it } from 'vitest';
 import { board } from '../../app/board';
 import { type Figure, IP } from '../../data/ip';
 import { line } from './fit';
-import { modelFront, type Sys, world } from './index';
+import { type Sys, world } from './index';
 import { proverBack, proverFront } from './prover';
 
 const dir = path.resolve(__dirname, '..', '..', '..', 'data');
 const ip = IP.parse(JSON.parse(readFileSync(path.join(dir, 'ip.json'), 'utf8')));
 const W = world({ ip });
 const B = board(ip);
-const fp = B.system('flashprove');
-if (!fp) throw new Error('no flashprove');
+const stored = B.system('flashprove');
+if (!stored) throw new Error('no flashprove');
+/* flashprove with every figure of its rows there: its verify time and its top-token agreement are missing in the
+   stored data, so they are given */
+const fp: Sys = {
+  ...stored,
+  verify_s: { v: 17.83, unit: 's/request', n: 3, min: 17.66, max: 18.07 },
+  fidelity: { ...stored.fidelity, percent: 86.4, interval: [85.9, 86.9], n: 360 },
+};
 
 /* a figure missing for a reason, in the site's words (draw/words.py NULL_WORD) */
 const none = (reason: string, why: string): Figure => ({
@@ -28,82 +35,27 @@ const none = (reason: string, why: string): Figure => ({
 });
 const MISSING = 'a number it is calculated from is missing';
 const FAILED = 'the step that records it failed';
-const NA = 'does not apply';
 /* the small size of a card in hand, in hundredths of its width (card.css --fd) */
 const SMALL_HAND = 4.1;
 
-describe('a row of figures with nothing missing', () => {
-  it('prints no cause, on every card of the board', () => {
-    for (const s of B.ip.rungs.flatMap((r) => r.systems)) {
-      expect(proverFront(W, s, 'hand').figs.cause, s.id).toBeNull();
-      expect(proverBack(W, s, 'table').figs.cause, s.id).toBeNull();
-    }
-    for (const r of B.ip.rungs) expect(modelFront(r, 'hand').sides?.cause ?? null, r.id).toBeNull();
-  });
-});
-
 describe('a row of figures with a figure missing', () => {
-  it('prints not measured in its column and its cause under the row', () => {
+  it('prints not measured in its column', () => {
     const s: Sys = { ...fp, proof_bytes: none('missing_input', MISSING) };
     const row = proverFront(W, s, 'hand').figs;
-    expect(row.items[0]?.value).toMatchObject({ at: 'nil', words: 'not measured', cause: MISSING });
-    expect(row.cause).toMatchObject({ parts: ['proof-size'], text: MISSING });
+    expect(row.items[0]?.value).toMatchObject({ at: 'nil', words: 'not measured' });
     /* the figures there keep the size they had */
     expect(row.size).toBe(proverFront(W, fp, 'hand').figs.size);
   });
-  it('prints one cause once for the figures it is for', () => {
-    const s: Sys = { ...fp, proof_bytes: none('step_failed', FAILED), verify_s: none('step_failed', FAILED) };
-    expect(proverFront(W, s, 'table').figs.cause).toMatchObject({ parts: ['proof-size', 'verify-time'], text: FAILED });
-  });
-  it('names the figures where their causes differ', () => {
-    const s: Sys = { ...fp, proof_bytes: none('not_applicable', NA), verify_s: none('step_failed', FAILED) };
-    expect(proverFront(W, s, 'hand').figs.cause?.text).toBe(`Proof size: ${NA}; Verify time: ${FAILED}`);
-  });
-  it('prints no cause the record does not name', () => {
-    const s: Sys = { ...fp, proof_bytes: null, fidelity: { ...fp.fidelity, percent: null } };
-    const row = proverFront(W, s, 'hand').figs;
-    expect(row.items.map((f) => f.value.at)).toEqual(['nil', 'figure', 'nil']);
-    expect(row.cause).toBeNull();
-  });
-  it('on the back: the one-time work says why; replies per proof missing are not stated', () => {
-    const s: Sys = { ...fp, replies_per_proof: null, once: { ...fp.once, gpu_s: none('step_failed', FAILED) } };
+  it('on the back: the one-time work is not measured; replies per proof missing are not stated', () => {
+    const s: Sys = { ...fp, replies_per_proof: null, once: { ...fp.once, seconds: none('step_failed', FAILED) } };
     const row = proverBack(W, s, 'hand').figs;
     expect(row.items.map((f) => (f.value.at === 'nil' ? f.value.words : null))).toEqual(['not stated', 'not measured']);
-    expect(row.cause).toMatchObject({ parts: ['one-time'], text: FAILED });
-  });
-  it("on a model's two sides of serving", () => {
-    const r = fp.rungRef;
-    if (!r) throw new Error('no model');
-    const prompt: Figure = { v: 0.02, unit: 's', n: null, min: null, max: null };
-    const sides = { prompt_gpu_s: prompt, reply_gpu_s: none('missing_input', MISSING) };
-    const row = modelFront({ ...r, serving: { ...r.serving, ...sides } }, 'hand').sides;
-    expect(row?.cause).toMatchObject({ parts: ['rs'], text: MISSING });
   });
 });
 
 describe('the fit of a row with a figure missing', () => {
-  const causes = [
-    MISSING,
-    FAILED,
-    NA,
-    'not observable from outside the system',
-    `Proof size: ${NA}; Verify time: ${FAILED}`,
-  ];
-  it('holds the cause on one line of the sheet, at the small size of a card in hand where it can', () => {
-    for (const why of causes) {
-      const s: Sys = { ...fp, proof_bytes: none('x', why) };
-      const c = proverFront(W, s, 'hand').figs.cause;
-      if (!c) throw new Error(why);
-      expect(c.size * line(c.text, 800, 0.035), why).toBeLessThanOrEqual(87);
-    }
-    /* every single cause the site words is set at the small size on a card in hand */
-    for (const why of causes.slice(0, 4))
-      expect(proverFront(W, { ...fp, proof_bytes: none('x', why) }, 'hand').figs.cause?.size).toBeGreaterThan(
-        SMALL_HAND,
-      );
-  });
   it('holds the words of a missing figure in their column, at the small size of a card in hand', () => {
-    const s: Sys = { ...fp, proof_bytes: none('x', MISSING), once: { ...fp.once, gpu_s: none('x', MISSING) } };
+    const s: Sys = { ...fp, proof_bytes: none('x', MISSING), once: { ...fp.once, seconds: none('x', MISSING) } };
     const front = proverFront(W, s, 'hand').figs.items[0]?.value;
     const back = proverBack(W, s, 'hand').figs.items[1]?.value;
     if (front?.at !== 'nil' || back?.at !== 'nil') throw new Error('not missing');

@@ -1,10 +1,17 @@
-# RFC-0014 B2: every external input the fetch stage downloads, one per line:
+# B2 (STANDARD.md §11.1): every external input the fetch stage downloads, one per line:
 # <name>	<url>	sha256:<hex>
 # The upstream source at the pin: the digest is of `git archive --format=tar HEAD`, which the
-# fetch stage recomputes after checking `git rev-parse HEAD` (INV-ADAPTER-2); recomputed with git
-# 2.43.0 in the base image on 2026-11-11. The Rust toolchain is upstream's rust-toolchain.toml
-# channel, nightly-2026-01-27, as the standalone tarball with the checksum static.rust-lang.org
-# publishes beside it (read 2026-11-11). Cargo crates come through upstream's Cargo.lock
-# (checksums for registry crates, full commit hashes for git crates).
-deep-prove	https://github.com/Lagrange-Labs/deep-prove.git#9d1a53e2ef49ffa2c902b8689cd3c58057a4e662	sha256:529ca268a995c1ec7601b670d2d5e15e3033d12afd64d7ca5c198b32ff60199b
+# fetch stage recomputes after checking `git rev-parse HEAD` (INV-ADAPTER-2); computed with git
+# 2.48.1 on 2026-12-15 (the fetch stage recomputes it with the base image's git 2.43.0; at the
+# previous pins both versions gave the same digest). The Rust toolchain is upstream's
+# rust-toolchain.toml channel, nightly-2026-01-27, as the standalone tarball with the checksum
+# static.rust-lang.org publishes beside it (read 2026-11-11). Cargo crates come through
+# upstream's Cargo.lock (checksums for registry crates, full commit hashes for git crates).
+# The ceremony file: PSE's Perpetual Powers of Tau transcript of power 20, 1,208,052,882 bytes.
+# PSE publishes no digest for these truncated files; its prepare-phase-2.md says the ptau format
+# embeds a verifiable contribution history. Its sha256 here and its BLAKE2b-512 (the entrypoint's
+# PTAU_B2, which upstream checks at setup and the fetch stage checks at build) were computed by
+# us from this URL on 2026-12-07.
+deep-prove	https://github.com/Lagrange-Labs/deep-prove.git#f79de4324971855517f98f1bad96be33ed87d058	sha256:32d421391491a9601d95512f5190ce290f1dc4341b40c71a0206bac4cf4c2d01
 rust-nightly-2026-01-27	https://static.rust-lang.org/dist/2026-01-27/rust-nightly-x86_64-unknown-linux-gnu.tar.xz	sha256:12d13a398249b6e26a5364d66299b1628b817ca93ddf3ad53e2b8d0803c0e3e5
+ppot-0080-20	https://pse-trusted-setup-ppot.s3.eu-central-1.amazonaws.com/pot28_0080/ppot_0080_20.ptau	sha256:560412532a1205145d5f21585274fb2cef61273496ddc7186aec855aab01a8cd

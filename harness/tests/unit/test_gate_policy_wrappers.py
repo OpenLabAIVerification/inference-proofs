@@ -1,13 +1,13 @@
-"""G6 (RFC-0013): forbidden flags inside shell scripts and in the adapter's command log
-(RFC-0005), interior wildcards in POL-3, control runs kept out of a release's tables (POL-2),
-and the Level 1 check reading flags by the same glob rule."""
+"""G6 (STANDARD.md §13): forbidden flags inside shell scripts and in the adapter's command log
+(§5.2), interior wildcards in POL-3, and the Level 1 check reading flags by the same glob
+rule."""
 
 import json
 import shutil
 from pathlib import Path
 
 from iproofs.checks import _weakened
-from iproofs.release import RunView
+from iproofs.runview import RunView
 from iproofs.validate.tree import g6_policy
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -53,17 +53,6 @@ def test_interior_wildcard_literal_is_found(tmp_path: Path) -> None:
     (root / "systems/fake/entrypoint").write_text('args = ["--skip-tag-check"]\n')
     found = g6_policy(root, ["systems/fake/entrypoint"])
     assert [(f.rule, f.path) for f in found] == [("POL-3", "systems/fake/entrypoint:1")]
-
-
-def test_control_run_in_a_release_table_fails(tmp_path: Path) -> None:
-    (tmp_path / RUN_DIR).mkdir(parents=True)
-    (tmp_path / RUN_DIR / "run.json").write_text(json.dumps({"control": True}))
-    (tmp_path / "releases/v0.1").mkdir(parents=True)
-    (tmp_path / "releases/v0.1/release.yaml").write_text(f"runs: [{RUN_DIR}]\n")
-    index = {"configurations": [{"runs": [RUN_DIR.rsplit("/", 1)[1]]}]}
-    (tmp_path / "releases/v0.1/index.json").write_text(json.dumps(index))
-    found = g6_policy(tmp_path, ["releases/v0.1/index.json"])
-    assert [(f.rule, f.pointer) for f in found] == [("POL-2", "/configurations/0/runs/0")]
 
 
 def test_level_check_reads_flags_as_globs() -> None:

@@ -1,5 +1,5 @@
-"""RFC-0003 WB-5: the GGUF header reader and `gguf-active-mean/1`, on hand-made headers and on the
-stored headers of the Maverick workloads' files (no network, no weights)."""
+"""STANDARD.md §4.2 #20: the GGUF header reader and `gguf-active-mean/1`, on hand-made headers and
+on the stored headers of the Maverick workloads' files (no network, no weights)."""
 
 import dataclasses
 import email.message
@@ -449,7 +449,7 @@ def test_computed_bits_needs_a_computed_record(tmp_path: Path) -> None:
 
 
 def test_fetch_model_rechecks_a_computed_width(tmp_path: Path) -> None:
-    """RFC-0003 WB-5: fetch-model recomputes the width from the verified files, on a fresh
+    """§4.2 #20: fetch-model recomputes the width from the verified files, on a fresh
     fetch and on a cached copy; a record that disagrees is a `config` error."""
     src = tmp_path / "src"
     src.mkdir()

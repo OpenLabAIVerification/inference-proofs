@@ -13,13 +13,7 @@ export function DrawText({ id, cls, toks }: Props) {
         {toks.map((t) => (
           <i
             key={t.id}
-            className={[
-              'learn-tok',
-              vars({ '--d': t.delay }),
-              t.miss ? 'is-miss' : '',
-              t.lead ? 'is-lead' : '',
-              t.alt >= 0 ? 'has-alt' : '',
-            ]
+            className={['learn-tok', vars({ '--d': t.delay }), t.miss ? 'is-miss' : '', t.alt >= 0 ? 'has-alt' : '']
               .filter(Boolean)
               .join(' ')}
             data-l={t.len}

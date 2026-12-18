@@ -1,21 +1,26 @@
-"""RFC-0018 §The six checks: states from synthetic stored records (CH-1 to CH-8)."""
+"""The six checks (STANDARD.md §6): states from synthetic stored records."""
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
+import yaml
 
 from fixtures.board import (
+    BASE,
+    IDENTITY,
     REJECT,
     RELEASE,
     RUNG,
     SYSTEM,
+    W_PRIME,
     Tree,
     controls,
     fidelity,
-    fidelity_row,
     session,
     three_sessions,
+    top_token,
     trace,
 )
 from iproofs.checks import CHECKS, CheckState, passed, row_checks, row_sessions
@@ -36,14 +41,15 @@ def states(tree: Tree) -> dict[str, tuple[str, str | None]]:
 
 def test_all_six_held(tree: Tree) -> None:
     three_sessions(tree)
-    fidelity(tree, {SYSTEM: fidelity_row()})
+    fidelity(tree)
+    top_token(tree)
     found = checks(tree)
     assert list(found) == list(CHECKS)
     assert {k: v.state for k, v in found.items()} == dict.fromkeys(CHECKS, "held")
     assert passed(found)
 
 
-# ---------------------------------------------------------------- RUN and sessions (SE-3)
+# ---------------------------------------------------------------- RUN and sessions (§5.1)
 
 
 def test_run_missing_slot_is_not_run(tree: Tree) -> None:
@@ -71,7 +77,7 @@ def test_run_five_incomplete_runs_in_a_slot_fail(tree: Tree) -> None:
 
 
 def test_run_refusal_record_fails_the_slot_at_once(tree: Tree) -> None:
-    """SE-5: one incomplete run with a refusal record makes RUN failed; a record naming a run
+    """§5.1: one incomplete run with a refusal record makes RUN failed; a record naming a run
     that is not an incomplete run of its slot is refused."""
     failure = {"exit_code": 1, "step": "prove", "message": "prove exited 1", "kind": "adapter",
                "last_lines": ["AssertionError: no fit"], "at": "2026-12-01T00:00:00Z"}  # fmt: skip
@@ -91,11 +97,11 @@ def test_run_refusal_record_fails_the_slot_at_once(tree: Tree) -> None:
 
 
 def test_a_refusal_at_another_upstream_commit_decides_nothing(tree: Tree) -> None:
-    """SE-5 (amended 2026-11-15): a refusal record made at another upstream commit (SASH's at
+    """§5.1: a refusal record made at another upstream commit (SASH's at
     eb95bfa, whose run was never imported) is a record of that pin; the row at its own commit
     is decided by its own sessions."""
     three_sessions(tree)
-    fidelity(tree, {SYSTEM: fidelity_row()})
+    fidelity(tree)
     folder = tree.root / "results" / RELEASE / SYSTEM / "refusals"
     folder.mkdir(parents=True)
     record = {"run_id": "2026-11-11-sash-not-imported", "upstream": {"commit": "e" * 40}}
@@ -108,7 +114,7 @@ def test_a_refusal_at_another_upstream_commit_decides_nothing(tree: Tree) -> Non
 
 def test_run_weakening_flag_fails(tree: Tree) -> None:
     three_sessions(tree, argv=["--unsound-skip-argmax"])
-    fidelity(tree, {SYSTEM: fidelity_row()})
+    fidelity(tree)
     assert states(tree)["run"] == ("failed", None)
 
 
@@ -123,9 +129,19 @@ def test_first_complete_session_by_start_time_counts(tree: Tree) -> None:
     assert sessions.incomplete[0].incomplete_tree()["cause"] == "cap"
 
 
-def test_other_level_digest_is_not_a_session(tree: Tree) -> None:
-    three_sessions(tree, digest="sha256:" + "00" * 32)
+def test_other_prompt_constants_are_not_a_session(tree: Tree) -> None:
+    """§3.1: a session counts while the request and prompt constants it used are the level's,
+    whatever the bytes of the level file it names."""
+    block = tree.level_block()
+    constants = dict(block["constants"])  # type: ignore[call-overload]
+    other = {**block, "constants": {**constants, "prompts": "sha256:" + "00" * 32}}
+    paths = three_sessions(tree, level=other)
     assert not row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM).all
+    for path in paths:  # the same constants under another file's digest still count
+        manifest = json.loads((path / "manifest.json").read_text())
+        manifest["level"] = {**block, "digest": "sha256:" + "11" * 32}
+        (path / "manifest.json").write_text(json.dumps(manifest))
+    assert len(row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM).counted) == 3
 
 
 def test_missing_request_makes_a_session_incomplete(tree: Tree) -> None:
@@ -140,7 +156,7 @@ def test_missing_request_makes_a_session_incomplete(tree: Tree) -> None:
 
 def test_void_trials_are_rerun_not_counted(tree: Tree) -> None:
     """C3 with one void and three refusals holds; with one void and two refusals it is not
-    resolved (3 counted trials are needed, CH-1)."""
+    resolved (3 counted trials are needed, §6.2)."""
     three_sessions(tree, control_doc=controls(c3=("void", REJECT, REJECT, REJECT)))
     assert states(tree)["model"] == ("held", None)
     other = Tree(tree.root / "second")
@@ -149,7 +165,7 @@ def test_void_trials_are_rerun_not_counted(tree: Tree) -> None:
 
 
 def test_accepted_trial_needs_a_reproduction(tree: Tree) -> None:
-    """CH-8: P1 accepted is `not reproduced` until results/<release>/<system>/reproductions/
+    """§6.5: P1 accepted is `not reproduced` until results/<release>/<system>/reproductions/
     model.json exists, then `failed`."""
     three_sessions(tree, control_doc=controls(p1=(REJECT, "accepted", REJECT)))
     assert states(tree)["model"] == ("undecided", "not reproduced")
@@ -164,7 +180,7 @@ def test_accepted_trial_needs_a_reproduction(tree: Tree) -> None:
 
 
 def test_unchanged_commitment_leaves_model_not_run(tree: Tree) -> None:
-    """CH-2: W' committed to the honest commitment, so MODEL tested nothing."""
+    """§6.2: W' committed to the honest commitment, so MODEL tested nothing."""
     three_sessions(tree, control_doc=controls(perturbed="honest", p1=("accepted",) * 3))
     assert states(tree)["model"] == ("undecided", "not run")
 
@@ -175,7 +191,7 @@ def test_prompt_control_absent_is_not_run(tree: Tree) -> None:
 
 
 def test_reply_interior_position_must_be_the_seeded_one(tree: Tree) -> None:
-    """CH-3: an interior trial at another index does not count."""
+    """§6.2: an interior trial at another index does not count."""
     three_sessions(tree, control_doc=controls(interior_index=5))
     assert states(tree)["reply"] == ("undecided", "not run")
 
@@ -186,12 +202,12 @@ def test_reply_last_position_accepted_is_not_reproduced(tree: Tree) -> None:
 
 
 def test_reply_short_coverage_fails(tree: Tree) -> None:
-    """RFC-0017 INV-REQ-2: a request whose proofs claim 511 of 512 reply tokens."""
+    """§6.1 REPLY: a request whose proofs claim 511 of 512 reply tokens."""
     three_sessions(tree, claimed=511)
     assert states(tree)["reply"] == ("failed", None)
 
 
-# ---------------------------------------------------------------- NO WEIGHT FILE (CH-4)
+# ---------------------------------------------------------------- NO WEIGHT FILE (§6.4)
 
 
 def test_trace_naming_a_model_file_fails(tree: Tree) -> None:
@@ -206,7 +222,7 @@ def test_trace_naming_a_model_file_fails(tree: Tree) -> None:
     ids=["tool", "gpu", "files"],
 )  # fmt: skip
 def test_trace_conditions_unmet(tree: Tree, doc: dict[str, object], cause: str) -> None:
-    """CH-4: no trace tool is `not run`; a traced verify with a GPU or a model file in reach ran
+    """§6.4: no trace tool is `not run`; a traced verify with a GPU or a model file in reach ran
     and decided nothing, `not resolved`."""
     three_sessions(tree, traces=doc)
     assert states(tree)["no_weight_file"] == ("undecided", cause)
@@ -214,27 +230,64 @@ def test_trace_conditions_unmet(tree: Tree, doc: dict[str, object], cause: str) 
 
 def test_missing_trace_is_not_run(tree: Tree) -> None:
     paths = three_sessions(tree)
-    (paths[1] / "verify-trace" / "req-3.json").unlink()
+    (paths[1] / "reverify" / "verify-trace" / "req-3.json").unlink()
     assert states(tree)["no_weight_file"] == ("undecided", "not run")
 
 
-# ---------------------------------------------------------------- FIDELITY and CH-5
+# ---------------------------------------------------------------- FIDELITY and §6.1
 
 
-def test_fidelity_from_the_rung_file(tree: Tree) -> None:
+def scores_again(tree: Tree, row: int) -> None:
+    shutil.rmtree(tree.root / "results" / RELEASE / "top-token")
+    top_token(tree, row=row)
+
+
+def test_fidelity_from_the_rung_records(tree: Tree) -> None:
+    """§7.3: the counted sessions' replies' top-token agreement against the bar's, Q3_K_S, the
+    first damaged control of the level file at the highest agreement (every damaged control
+    50 %): the row at 75 % on every prompt holds (p = 2^-15), at 25 % fails, at 50 % is level
+    with it. No top-token scores: not run; no damaged control ran: no bar."""
     three_sessions(tree)
     assert states(tree)["fidelity"] == ("undecided", "not run")
-    fidelity(tree, {SYSTEM: fidelity_row("failed")})
+    fidelity(tree)
+    assert states(tree)["fidelity"] == ("undecided", "not run")
+    assert checks(tree)["fidelity"].note == "no top-token scores stored for the rung"
+    top_token(tree)
+    assert states(tree)["fidelity"] == ("held", None)
+    scores_again(tree, row=1)
     assert states(tree)["fidelity"] == ("failed", None)
-    fidelity(tree, {SYSTEM: fidelity_row("undecided", "not resolved")}, bar=False)
+    scores_again(tree, row=2)
     assert states(tree)["fidelity"] == ("undecided", "not resolved")
+    damaged = ("q3_k_s", "q2_k", "drop-every-4th-block", "smaller-model")
+    fidelity(tree, prefix=dict.fromkeys(damaged))
+    assert states(tree)["fidelity"] == ("undecided", "not resolved")
+    assert checks(tree)["fidelity"].note == "no damaged control ran on the rung"
+
+
+def test_fidelity_needs_every_reply_scored(tree: Tree) -> None:
+    """§7.3: a row whose replies are not all scored is not run, with why."""
+    three_sessions(tree)
+    fidelity(tree)
+    top_token(tree, prompts=14)
+    found = checks(tree)["fidelity"]
+    assert (found.state, found.cause) == ("undecided", "not run")
+    assert found.note is not None
+    assert found.note.startswith("the row is not scored at reference sha256:")
+    assert found.note.endswith(": 14 of 15 replies")
+
+
+def test_fidelity_needs_a_session_in_every_slot(tree: Tree) -> None:
+    paths = three_sessions(tree)
+    fidelity(tree)
+    shutil.rmtree(paths[2])
+    assert states(tree)["fidelity"] == ("undecided", "not run")
 
 
 def test_system_limit_from_the_level_file(tree: Tree) -> None:
-    """CH-5: a limit recorded under systems.<id>.limits.<check> makes the check undecided,
+    """§6.1: a limit recorded under systems.<id>.limits.<check> makes the check undecided,
     `system limit`, with the publisher's sentence; the row cannot pass."""
     three_sessions(tree)
-    fidelity(tree, {SYSTEM: fidelity_row()})
+    fidelity(tree)
     systems = tree.level["systems"]
     assert isinstance(systems, dict)
     systems[SYSTEM]["limits"] = {"prompt": {"words": "the verifier takes no prompt",
@@ -246,7 +299,7 @@ def test_system_limit_from_the_level_file(tree: Tree) -> None:
 
 
 def test_error_trials_do_not_count(tree: Tree) -> None:
-    """CH-1: an `error` trial decided nothing, like a void one."""
+    """§6.2: an `error` trial decided nothing, like a void one."""
     three_sessions(tree, control_doc=controls(c2=("error", REJECT, REJECT)))
     assert states(tree)["prompt"] == ("undecided", "not resolved")
 
@@ -277,11 +330,9 @@ def p1_failed(tree: Tree, line: str) -> None:
 
 
 def test_p1_failed_prove_counts_only_a_declared_refusal(tree: Tree) -> None:
-    """CH-1a: a P1 `prover_failed` is a refusal only when its line names a stop the system's
+    """§6.2: a P1 `prover_failed` is a refusal only when its line names a stop the system's
     system.yaml lists under p1_refusals; a layout guard or a bare exit decides nothing."""
-    system = tree.root / "systems" / SYSTEM
-    system.mkdir(parents=True, exist_ok=True)
-    (system / "system.yaml").write_text('p1_refusals: {stops: ["hc-own-node"], source: "x"}\n')
+    declare(tree, 'p1_refusals: {stops: ["hc-own-node"], source: "x"}\n')
     p1_failed(tree, "adapter: prove exited 1: last line 'p258 end 1 hc-own-node'")
     assert states(tree)["model"] == ("held", None)
     lines = (
@@ -291,127 +342,66 @@ def test_p1_failed_prove_counts_only_a_declared_refusal(tree: Tree) -> None:
     )
     for k, line in enumerate(lines):
         other = Tree(tree.root / f"other-{k}")
-        (other.root / "systems" / SYSTEM).mkdir(parents=True, exist_ok=True)
-        (other.root / "systems" / SYSTEM / "system.yaml").write_text(
-            (system / "system.yaml").read_text()
-        )
+        declare(other, 'p1_refusals: {stops: ["hc-own-node"], source: "x"}\n')
         p1_failed(other, line)
         model = checks(other)["model"]
         assert model.state == "undecided", line
         assert model.note == "P1: no counted trial stored", line
 
 
-def control_run(tree: Tree, *, adapter: str | None = None) -> Path:
-    """A complete control run of slot 1 (CH-1b): run.json control true, P1 refused 3 of 3."""
-    path = session(tree, 1, 4, control_doc=controls(omit=("C1", "C2", "C3")))
-    run = json.loads((path / "run.json").read_text())
-    (path / "run.json").write_text(json.dumps({**run, "control": True}))
-    if adapter is not None:
-        manifest = json.loads((path / "manifest.json").read_text())
-        manifest["system"]["adapter_commit"] = adapter
-        (path / "manifest.json").write_text(json.dumps(manifest))
-    return path
-
-
-def test_p1_from_a_control_run_at_the_rows_pin(tree: Tree) -> None:
-    """CH-1b: MODEL takes P1 from a complete control run at the counted sessions' pin; one at
-    another pin decides nothing; a control run is never a session."""
-    three_sessions(tree, control_doc=controls(omit=("P1",)))
-    assert states(tree)["model"] == ("undecided", "not run")
-    control_run(tree)
-    assert states(tree)["model"] == ("held", None)
-    assert states(tree)["run"] == ("held", None)  # still three sessions, none incomplete
-    other = Tree(tree.root / "second")
-    three_sessions(other, control_doc=controls(omit=("P1",)))
-    control_run(other, adapter="b" * 40)
-    assert states(other)["model"] == ("undecided", "not run")
-
-
-def reverify(run_dir: Path, *, digest: str = "sha256:" + "ab" * 32) -> None:
-    """A reverify/ of every proof of `run_dir`, accepted, traced with no GPU (CH-4a); the
-    session's manifest records each proof's sha256 as `sha256:abab...`."""
-    run = json.loads((run_dir / "run.json").read_text())
-    manifest = json.loads((run_dir / "manifest.json").read_text())
-    shape = manifest["proofs"][0]
-    manifest["proofs"] = [{**shape, "proof_id": p["proof_id"], "digest": "sha256:" + "ab" * 32}
-                          for p in run["proofs"]]  # fmt: skip
-    (run_dir / "manifest.json").write_text(json.dumps(manifest))
-    (run_dir / "reverify" / "verify-trace").mkdir(parents=True)
-    rows = []
-    for p in run["proofs"]:
-        name = f"reverify/verify-trace/{p['proof_id']}.json"
-        (run_dir / name).write_text(json.dumps(trace()))
-        rows.append({"proof_id": p["proof_id"], "verdict": "accept", "trace": name,
-                     "proof_digest": digest})  # fmt: skip
-    doc = {"schema": "reverify/1", "run_id": run["run_id"],
-           "image": {"ref": manifest["system"]["image"]["ref"]}, "proofs": rows}  # fmt: skip
-    (run_dir / "reverify" / "reverify.json").write_text(json.dumps(doc))
-
-
-def test_a_reverify_on_a_gpu_less_host_stands_for_the_sessions_verdicts(tree: Tree) -> None:
-    """CH-4a: every verdict traced with a GPU visible holds once a re-verify of the same run
-    (same proof bytes by sha256) traced each proof with none; one of other bytes counts not."""
-    runs = three_sessions(tree, traces=trace(gpu=True))
+def test_a_traced_gpu_in_the_reverify_leaves_verify_without_weights_open(tree: Tree) -> None:
+    """§6.4: each verdict meets the check through the trace of the re-verify that reached it."""
+    three_sessions(tree, traces=trace(gpu=True))
     assert states(tree)["no_weight_file"] == ("undecided", "not resolved")
-    for run_dir in runs[:2]:
-        reverify(run_dir)
-    reverify(runs[2], digest="sha256:" + "0" * 64)
-    assert states(tree)["no_weight_file"] == ("undecided", "not resolved")
-    other = Tree(tree.root / "second")
-    for run_dir in three_sessions(other, traces=trace(gpu=True)):
-        reverify(run_dir)
-    assert states(other)["no_weight_file"] == ("held", None)
 
 
-def test_a_gpu_host_session_without_kept_proofs_gives_its_slot_to_a_later_one(tree: Tree) -> None:
-    """SE-3a: slot 1's session verified with a GPU visible and was never re-verified; the first
-    later complete session of slot 1 at the same pin whose verdicts meet CH-4 counts instead, and
-    the replaced one is listed. At another adapter commit it does not replace it."""
-    first = session(tree, 1, 1, traces=trace(gpu=True))
-    session(tree, 2, 2)
-    session(tree, 3, 3)
-    later = session(tree, 1, 4)
-    assert states(tree)["no_weight_file"] == ("held", None)
+def edit_reverify(run_dir: Path, edit: str) -> None:
+    path = run_dir / "reverify" / "reverify.json"
+    doc = json.loads(path.read_text())
+    if edit == "bytes":
+        doc["proofs"][0]["proof_digest"] = "sha256:" + "0" * 64
+    else:
+        doc["identity"]["verifier"] = "ghcr.io/other/prover@sha256:" + "0" * 64
+    path.write_text(json.dumps(doc))
+
+
+def test_a_session_has_the_verdicts_of_its_reverify_only(tree: Tree) -> None:
+    """§5.1, §6.4: a counted session never verifies in its job, so with no re-verify stored it
+    is not complete, whatever its run.json says; a re-verify counts for the proof bytes the
+    manifest records, under the verifier build of the session's base (§11.2)."""
+    runs = [session(tree, 1, k, day=k) for k in (1, 2, 3, 4)]
+    shutil.rmtree(runs[0] / "reverify")
+    edit_reverify(runs[1], "bytes")
+    edit_reverify(runs[2], "base")
     rows = row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM)
-    assert rows.counted[1].path.endswith(later.name)
-    assert [(a.path.split("/")[-1], b.path.split("/")[-1]) for a, b, _ in rows.replaced] == [
-        (first.name, later.name)
+    assert [s.cause for s in rows.incomplete] == [
+        "not verified on verifier-cpu-hosted yet",
+        "4 of 5 requests have accepted proofs",
+        "not verified on verifier-cpu-hosted yet",
     ]
-    other = Tree(tree.root / "second")
-    session(other, 1, 1, traces=trace(gpu=True))
-    session(other, 2, 2)
-    session(other, 3, 3)
-    moved = session(other, 1, 4)
-    manifest = json.loads((moved / "manifest.json").read_text())
-    manifest["system"]["adapter_commit"] = "b" * 40
-    (moved / "manifest.json").write_text(json.dumps(manifest))
-    assert states(other)["no_weight_file"] == ("undecided", "not resolved")
-    assert row_sessions(other.root, RELEASE, other.level, RUNG, SYSTEM).replaced == []
+    assert rows.counted[1].path.endswith(runs[3].name)
 
 
-# ---------------------------------------------------------------- eligibility (SE-3b, RFC-0014)
+# ---------------------------------------------------------------- eligibility and identity (§5.1)
 
 
-def failed_self_test(m: dict[str, object]) -> None:
-    failed = [{"name": "ST-SAMPLER", "passed": False}, {"name": "ST-JITTER", "passed": False}]
-    m["self_test"] = {"passed": False, "checks": failed}
+def local_base(m: dict[str, object]) -> None:
+    m["identity"] = {**m["identity"], "base": "local/prover@sha256:" + "ab" * 32}  # type: ignore[dict-item]
 
 
-def test_an_ineligible_session_never_counts_or_replaces(tree: Tree) -> None:
-    """SE-3b: SASH's case. Slot 2's first session verified with a GPU visible and kept no proofs;
-    the later session that met CH-4 failed the host's self-test, so RFC-0014 keeps it out of the
-    release: it does not replace the first (SE-3a), the first counts and Verify without weights
-    is undecided; the ineligible one is listed with its reason."""
+def test_an_ineligible_session_never_counts(tree: Tree) -> None:
+    """A later session of slot 2 whose base is not public is kept out of the release: the first
+    counts and Verify without weights stays undecided; the ineligible one is listed with its
+    reason."""
     session(tree, 1, 1, control_doc=controls())
     first = session(tree, 2, 2, traces=trace(gpu=True))
     session(tree, 3, 3)
-    later = session(tree, 2, 4, manifest_edit=failed_self_test)
-    fidelity(tree, {SYSTEM: fidelity_row()})
+    later = session(tree, 2, 4, manifest_edit=local_base)
+    fidelity(tree)
     rows = row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM)
     assert rows.counted[2].path.endswith(first.name)
-    assert rows.replaced == []
     assert [(s.path.split("/")[-1], r) for s, r in rows.ineligible] == [
-        (later.name, ("self_test_failed",))
+        (later.name, ("base_not_public",))
     ]
     found = states(tree)
     assert found["no_weight_file"] == ("undecided", "not resolved")
@@ -419,12 +409,12 @@ def test_an_ineligible_session_never_counts_or_replaces(tree: Tree) -> None:
 
 
 def test_ineligible_runs_are_no_attempts(tree: Tree) -> None:
-    """SE-3b: five runs of slot 3 kept out by RFC-0014 neither count nor fail RUN; RUN waits for
-    an eligible session. A first eligible session counts in place of an earlier ineligible one."""
+    """Five runs of slot 3 kept out of the release neither count nor fail RUN; RUN waits for an
+    eligible session. A first eligible session counts in place of an earlier ineligible one."""
     session(tree, 1, 1, control_doc=controls())
     session(tree, 2, 2)
     for k in range(4, 9):
-        session(tree, 3, k, manifest_edit=failed_self_test)
+        session(tree, 3, k, manifest_edit=local_base)
     assert states(tree)["run"] == ("undecided", "not run")
     good = session(tree, 3, 9)
     rows = row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM)
@@ -437,28 +427,101 @@ def test_ineligible_runs_are_no_attempts(tree: Tree) -> None:
     [
         (lambda m: m.update(release="v0.1"), "other_release"),
         (lambda m: m["harness"].update(git_commit="abc123"), "manifest_invalid"),
-        (lambda m: m["harness"].update(git_dirty=True), "harness_dirty"),
-        (lambda m: m["system"].update(adapter_dirty=True), "adapter_dirty"),
-        (lambda m: m["system"].update(claim_digest="sha256:" + "d" * 64), "claim_card_not_listed"),
+        (local_base, "base_not_public"),
     ],
 )
 def test_each_eligibility_reason_keeps_a_session_out(tree: Tree, edit: object, reason: str) -> None:
-    """RFC-0014 §Eligibility: each reason code alone keeps a complete session from counting."""
+    """Each reason code alone keeps a complete session from counting (§5.1)."""
     session(tree, 1, 1, control_doc=controls(), manifest_edit=edit)  # type: ignore[arg-type]
     rows = row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM)
     assert rows.counted == {}
     assert [r for _, r in rows.ineligible] == [(reason,)]
 
 
-def test_a_claim_card_edited_after_the_run_is_not_the_one_in_force(tree: Tree) -> None:
-    """RFC-0014: with no release record, the card a session names must be the repository's card
-    by digest; an edit after the run keeps every session out (a frozen release lists one)."""
-    three_sessions(tree)
-    card = tree.root / "systems" / SYSTEM / "claim.yaml"
-    card.write_text(card.read_text() + "relation: edited\n")
+OTHER = "sha256:" + "2e" * 32
+ADAPTER_EXIT = {"exit_code": 1, "step": "prove", "message": "prove exited 1", "kind": "adapter",
+                "last_lines": ["cuda error"], "at": "2026-12-01T00:00:00Z"}  # fmt: skip
+
+
+def test_a_session_at_another_identity_is_archived_and_no_attempt(tree: Tree) -> None:
+    """§5.1, §11.1: a session at another prover identity than system.yaml names is listed apart;
+    it never counts, and its failures are no attempts at the row's identity."""
+    session(tree, 1, 1, control_doc=controls())
+    session(tree, 2, 2)
+    moved = [session(tree, 3, k, failure=ADAPTER_EXIT, identity=OTHER) for k in range(4, 9)]
+    complete = session(tree, 3, 9, identity=OTHER)
     rows = row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM)
-    assert rows.counted == {}
-    assert {r for _, r in rows.ineligible} == {("claim_card_not_listed",)}
+    assert 3 not in rows.counted
+    assert rows.incomplete == []
+    assert [s.run_id for s in rows.archived] == [p.name for p in (*moved, complete)]
+    assert states(tree)["run"] == ("undecided", "not run")
+
+
+@pytest.mark.parametrize(
+    ("failure", "state"),
+    [
+        (ADAPTER_EXIT, ("failed", None)),
+        (
+            {
+                **ADAPTER_EXIT,
+                "kind": "resource",
+                "exit_code": None,
+                "message": "1 OOM kill(s) in prove",
+            },
+            ("failed", None),
+        ),
+        ({**ADAPTER_EXIT, "kind": "timeout", "exit_code": None}, ("undecided", "not run")),
+        ({**ADAPTER_EXIT, "kind": "environment", "exit_code": None}, ("undecided", "not run")),
+        (
+            {
+                **ADAPTER_EXIT,
+                "last_lines": [
+                    "Traceback (most recent call last):",
+                    '  File "/adapter/entrypoint", line 9, in <module>',
+                    "KeyError: 'x'",
+                ],
+            },
+            ("undecided", "not run"),
+        ),
+    ],
+)
+def test_only_the_systems_own_failures_are_attempts(
+    tree: Tree, failure: dict[str, object], state: tuple[str, str | None]
+) -> None:
+    """§5.1: five failures of the system's own code in a slot fail RUN (an adapter exit with no
+    traceback of ours, an out-of-memory kill); a timeout, the host or our adapter raising
+    never counts against the system."""
+    session(tree, 1, 1, control_doc=controls())
+    session(tree, 2, 2)
+    for k in range(4, 9):
+        session(tree, 3, k, failure=failure)
+    assert states(tree)["run"] == state
+
+
+def test_controls_of_a_later_session_at_the_identity_count(tree: Tree) -> None:
+    """§11.2: the controls of a complete session at the row's identity count though the session
+    does not (its slot is taken); a record made under another base's verifier counts for no
+    control, one at another W' digest for neither MODEL control."""
+    for slot in (1, 2, 3):
+        session(tree, slot, slot)
+    session(tree, 1, 4, control_doc=controls())
+    assert {k: states(tree)[k] for k in ("model", "prompt", "reply")} == {
+        "model": ("held", None), "prompt": ("held", None), "reply": ("held", None)}  # fmt: skip
+    for made_at, expected in (
+        ({"session": IDENTITY, "verifier": "ghcr.io/x/y@sha256:" + "ee" * 32, "w_prime": W_PRIME},
+         {"model": ("undecided", "not run"), "prompt": ("undecided", "not run")}),
+        ({"session": IDENTITY, "verifier": BASE, "w_prime": "sha256:" + "ee" * 32},
+         {"model": ("undecided", "not run"), "prompt": ("held", None)}),
+        ({"session": OTHER, "verifier": BASE, "w_prime": W_PRIME},
+         {"model": ("undecided", "not run"), "prompt": ("undecided", "not run")}),
+    ):  # fmt: skip
+        other = Tree(tree.root / f"other-{len(made_at['verifier'])}-{made_at['session'][7:9]}"
+                     f"-{made_at['w_prime'][7:9]}")  # fmt: skip
+        for slot in (1, 2, 3):
+            session(other, slot, slot)
+        session(other, 1, 4, control_doc=controls(made_at=made_at))
+        found = states(other)
+        assert {k: found[k] for k in expected} == expected, made_at
 
 
 FAILED_ANSWER = ("adapter: prove exited 1: flashprove: cp_prove exited 0, last line "
@@ -475,17 +538,18 @@ DECLARES_FAILED_ANSWER = (
 
 
 def declare(tree: Tree, text: str) -> None:
-    (tree.root / "systems" / SYSTEM).mkdir(parents=True, exist_ok=True)
-    (tree.root / "systems" / SYSTEM / "system.yaml").write_text(text)
+    """Add the fields of `text` to the system's system.yaml."""
+    path = tree.root / "systems" / SYSTEM / "system.yaml"
+    path.write_text(yaml.safe_dump({**yaml.safe_load(path.read_text()), **yaml.safe_load(text)}))
 
 
 def test_p1_failed_answer_with_the_honest_twin_accepted_is_refused(tree: Tree) -> None:
-    """CH-1a (owner, 2026-11-13): a prove that exits 0 and answers the request "failed", as the
+    """§6.2 (owner, 2026-11-13): a prove that exits 0 and answers the request "failed", as the
     system declares, counts as refused when the same run's honest proof of it was accepted."""
     declare(tree, DECLARES_FAILED_ANSWER)
     p1_failed(tree, FAILED_ANSWER)
     assert states(tree)["model"] == ("held", None)
-    # CH-1c: the prover refused by making no proof, so no verifier saw one; the page says which
+    # §6.2: the prover refused by making no proof, so no verifier saw one; the page says which
     p1 = next(t for t in checks(tree)["model"].trials if t["control"] == "P1")
     assert (p1["trials"], p1["refused"], p1["no_proof"]) == (3, 3, 3)
 
@@ -508,8 +572,33 @@ def test_p1_failed_answer_on_a_system_that_does_not_declare_it_decides_nothing(
     assert model.note == "P1: no counted trial stored"
 
 
+def test_p1_of_a_run_that_is_no_complete_session_counts_at_the_w_prime_digest(
+    tree: Tree,
+) -> None:
+    """§11.1, §11.2: P1 is keyed on the identity and the W' digest, so the trials of a run at
+    the row's identity that is no complete session (1 of 5 requests proved) count for the row,
+    with the honest twin of that run; at another W' digest they count for nothing. C1 and C2
+    come from complete sessions only (§6.2)."""
+    for w, model in ((W_PRIME, ("held", None)),
+                     ("sha256:" + "ee" * 32, ("undecided", "not run"))):  # fmt: skip
+        at = Tree(tree.root / w[7:9])
+        declare(at, DECLARES_FAILED_ANSWER)
+        three_sessions(at, control_doc=controls(omit=("P1",)))
+        doc = controls(p1=("prover_failed",) * 3, c2=("accepted",) * 3,
+                       made_at={"session": IDENTITY, "verifier": BASE, "w_prime": w})  # fmt: skip
+        for c in doc["controls"]:  # type: ignore[attr-defined]
+            for t in c["trials"] if c["id"] == "P1" else ():
+                t["raw_last_line"] = FAILED_ANSWER
+        session(at, 1, 4, groups=((100, 1),), control_doc=doc)
+        assert row_sessions(at.root, RELEASE, at.level, RUNG, SYSTEM).incomplete[0].cause == (
+            "1 of 5 requests have accepted proofs"
+        )
+        found = states(at)
+        assert (found["model"], found["prompt"]) == (model, ("held", None)), w
+
+
 def test_what_ran_counts_distinct_inputs(tree: Tree) -> None:
-    """CH-1c: the first and last C1 positions, C3 and P1 repeat one changed input three times;
+    """§6.2: the first and last C1 positions, C3 and P1 repeat one changed input three times;
     the seeded interior positions send three; a void trial is not counted. (The fixture's C2
     changes position 3 in every trial, so it sends one input too.)"""
     three_sessions(tree, control_doc=controls(c3=("void", REJECT, REJECT, REJECT)))

@@ -1,4 +1,4 @@
-"""G9 (RFC-0013): one byte that is not UTF-8 does not hide a text file's secrets, and a
+"""G9 (STANDARD.md §13): one byte that is not UTF-8 does not hide a text file's secrets, and a
 `version` field only excuses the address-like value it holds."""
 
 from pathlib import Path

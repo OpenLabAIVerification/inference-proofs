@@ -25,13 +25,14 @@ test('Next is a step of the history; Previous goes one step back', async ({ page
 });
 
 test('a step this prover has no figure for is passed over; its tab still opens it', async ({ page, errors }) => {
-  await visit(page, '/learn/proving?prover=flashprove');
+  /* FlashProve's verify time is not measured */
+  await visit(page, '/learn/proof-size?prover=flashprove');
   await expect(page.locator('#stage .learn-tab', { hasText: 'not measured' })).toHaveCount(1);
   await page.locator('#stage .learn-next').click();
-  await expect.poll(() => at(page)).toBe('/learn/writing?prover=flashprove');
+  await expect.poll(() => at(page)).toBe('/learn/fidelity?prover=flashprove');
   await settled(page, 500);
-  await page.locator('#stage .learn-tab', { hasText: 'Prompt and reply' }).click();
-  await expect.poll(() => at(page)).toBe('/learn/two-sides?prover=flashprove');
+  await page.locator('#stage .learn-tab', { hasText: 'Verify time' }).click();
+  await expect.poll(() => at(page)).toBe('/learn/checking?prover=flashprove');
   expect(errors).toEqual([]);
 });
 
@@ -91,8 +92,13 @@ test('a printed part of the card leads to its step', async ({ page, errors }) =>
 });
 
 test('the card is printed part by part: what a step has not reached is not printed', async ({ page, errors }) => {
-  await visit(page, '/learn/proving?prover=flashprove');
+  await visit(page, '/learn/request?prover=flashprove');
   const card = page.locator('#stage .learn-cardbox .ipc');
+  const field = card.locator('[data-part="proving"]');
+  await expect(field).toHaveClass(/is-unprinted/);
+  await expect(field.locator('[data-part="model"]')).not.toHaveClass(/is-unprinted/);
+  await expect(field.locator('.ipc-field-title')).toHaveCSS('opacity', '1');
+  await visit(page, '/learn/proving?prover=flashprove');
   await expect(card.locator('[data-part="proving"]')).not.toHaveClass(/is-unprinted/);
   await expect(card.locator('[data-part="proof-size"]')).toHaveClass(/is-unprinted/);
   await page.locator('#stage .learn-next').click();

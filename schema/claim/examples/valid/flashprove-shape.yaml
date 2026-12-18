@@ -1,4 +1,4 @@
-# Shape only, not a reviewed card (RFC-0002 §Example). Values come from docs/PRD.md.
+# Shape only, not a reviewed card (STANDARD.md §4.4).
 schema: "claim/1"
 system: "flashprove"
 configuration: "exact-match-lean"

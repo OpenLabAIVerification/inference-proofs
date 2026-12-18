@@ -1,4 +1,4 @@
-"""RFC-0018 SE-3c: what a run publishes so that anyone can verify its verdicts again.
+"""STANDARD.md §5.1: what a run publishes so that anyone can verify its verdicts again.
 
 A run's proofs and its commitment's verifier files are found by content among the files given
 (proof directories, a kept run's `io/proofs`, its commitment store, or `.archive/` tars): a

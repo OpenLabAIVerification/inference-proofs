@@ -110,7 +110,7 @@
           "$ref": "#/$defs/hubSource"
         },
         "type": {
-          "$comment": "a llama-quantize type name (RFC-0018 FI-2)",
+          "$comment": "a llama-quantize type name (STANDARD.md §7.1)",
           "pattern": "^[A-Z][A-Z0-9_]*$",
           "type": "string"
         }
@@ -133,7 +133,7 @@
           "type": "string"
         },
         "revision": {
-          "$comment": "null while the level is a draft; `iproofs level check --frozen` refuses null",
+          "$comment": "null until pinned; `iproofs level check` refuses null",
           "anyOf": [
             {
               "$ref": "../quantity/1.schema.json#/$defs/commit"
@@ -154,11 +154,6 @@
     "rung": {
       "additionalProperties": false,
       "properties": {
-        "cap_usd": {
-          "$comment": "RFC-0018 SE-4: this rung's cap per session, in place of sessions.cap_usd",
-          "exclusiveMinimum": 0,
-          "type": "number"
-        },
         "controls": {
           "items": {
             "$ref": "#/$defs/control"
@@ -187,7 +182,7 @@
           "type": "string"
         },
         "reference": {
-          "$comment": "RFC-0018 FI-1: the reference at the publisher's own precision (16 bits, or 32 for a release stored in F32), from a pinned source or from the serving record's own files",
+          "$comment": "STANDARD.md §7.1: the reference at the publisher's own precision (16 bits, or 32 for a release stored in F32), from a pinned source or from the serving record's own files",
           "oneOf": [
             {
               "additionalProperties": false,
@@ -269,7 +264,7 @@
       "additionalProperties": false,
       "properties": {
         "limits": {
-          "$comment": "RFC-0018 CH-5: a check the system's own design makes impossible, with the publisher's sentence",
+          "$comment": "STANDARD.md §6.1: a check the system's own design makes impossible, with the publisher's sentence",
           "additionalProperties": {
             "additionalProperties": false,
             "properties": {
@@ -301,37 +296,13 @@
           "type": "object"
         },
         "model_change": {
-          "$comment": "RFC-0018 CH-2: the one weight change the MODEL check commits as W'",
+          "$comment": "STANDARD.md §6.2: the one weight change the MODEL check commits as W'",
           "minLength": 1,
           "type": "string"
-        },
-        "security": {
-          "$comment": "RFC-0018 OR-2: the publisher's own words at the pin",
-          "additionalProperties": false,
-          "properties": {
-            "source": {
-              "minLength": 1,
-              "type": "string"
-            },
-            "stated": {
-              "type": "boolean"
-            },
-            "words": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          "required": [
-            "stated",
-            "words",
-            "source"
-          ],
-          "type": "object"
         }
       },
       "required": [
-        "model_change",
-        "security"
+        "model_change"
       ],
       "type": "object"
     }
@@ -341,7 +312,7 @@
   "additionalProperties": false,
   "properties": {
     "baseline": {
-      "$comment": "RFC-0018 CO-4",
+      "$comment": "STANDARD.md §4.5",
       "additionalProperties": false,
       "properties": {
         "ladder": {
@@ -359,7 +330,7 @@
           "type": "number"
         },
         "prompts": {
-          "$comment": "RFC-0018 PR-3: distinct ladder prompts drawn after the KL texts; at least (warmup_batches + timed_batches) x the largest concurrency",
+          "$comment": "STANDARD.md §3.2: distinct ladder prompts drawn after the KL texts; at least (warmup_batches + timed_batches) x the largest concurrency",
           "minimum": 1,
           "type": "integer"
         },
@@ -382,7 +353,7 @@
       "type": "object"
     },
     "fidelity": {
-      "$comment": "RFC-0018 FI-1 to FI-6",
+      "$comment": "STANDARD.md §7",
       "additionalProperties": false,
       "properties": {
         "alpha": {
@@ -394,7 +365,7 @@
           "additionalProperties": false,
           "properties": {
             "commit": {
-              "$comment": "null while the level is a draft; `iproofs level check --frozen` refuses null",
+              "$comment": "null until pinned; `iproofs level check` refuses null",
               "anyOf": [
                 {
                   "$ref": "../quantity/1.schema.json#/$defs/commit"
@@ -427,9 +398,6 @@
           "minimum": 1,
           "type": "integer"
         },
-        "score": {
-          "const": "matched_prefix"
-        },
         "test": {
           "const": "paired-sign-flip"
         }
@@ -439,29 +407,16 @@
         "engine",
         "exact_up_to",
         "resamples",
-        "score",
         "test"
       ],
       "type": "object"
-    },
-    "frozen": {
-      "$comment": "the date the level was frozen; null while it is a draft",
-      "anyOf": [
-        {
-          "format": "date",
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ]
     },
     "id": {
       "pattern": "^L[1-9][0-9]*$",
       "type": "string"
     },
     "kl": {
-      "$comment": "RFC-0018 FI-7, PR-3",
+      "$comment": "STANDARD.md §3.2, §4.8: the KL windows, drawn after the session prompts",
       "additionalProperties": false,
       "properties": {
         "texts": {
@@ -483,8 +438,14 @@
       "minLength": 1,
       "type": "string"
     },
+    "one_time_share": {
+      "$comment": "STANDARD.md §4.2 #8: the share of the total at or below which the one-time work stops mattering",
+      "exclusiveMaximum": 1,
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
     "order": {
-      "$comment": "RFC-0018 OR-3",
+      "$comment": "STANDARD.md §9",
       "additionalProperties": false,
       "properties": {
         "margin": {
@@ -498,27 +459,8 @@
       ],
       "type": "object"
     },
-    "price": {
-      "$comment": "a key of `costs` in the named reference file (RFC-0006 C7)",
-      "additionalProperties": false,
-      "properties": {
-        "cost": {
-          "pattern": "^[a-z0-9][a-z0-9-]*$",
-          "type": "string"
-        },
-        "reference": {
-          "pattern": "^reference/[A-Za-z0-9._-]+\\.yaml$",
-          "type": "string"
-        }
-      },
-      "required": [
-        "cost",
-        "reference"
-      ],
-      "type": "object"
-    },
     "prompts": {
-      "$comment": "RFC-0018 PR-1 to PR-3",
+      "$comment": "STANDARD.md §3.2",
       "additionalProperties": false,
       "properties": {
         "beacon": {
@@ -543,7 +485,7 @@
               "uniqueItems": true
             },
             "round": {
-              "$comment": "RFC-0018 PR-2; null while the level is a draft",
+              "$comment": "STANDARD.md §3.2: the first round after the commit that fixes the constants; null until that commit is made; `iproofs level check` refuses null",
               "anyOf": [
                 {
                   "minimum": 1,
@@ -576,6 +518,11 @@
         "generator"
       ],
       "type": "object"
+    },
+    "release": {
+      "$comment": "the release runs under this level belong to; reference/<release>.yaml holds the profiles of its rows (STANDARD.md §4.6)",
+      "pattern": "^v[0-9]+\\.[0-9]+$",
+      "type": "string"
     },
     "request": {
       "additionalProperties": false,
@@ -618,16 +565,12 @@
       "const": "level/1"
     },
     "sessions": {
-      "$comment": "RFC-0018 SE-1 to SE-4",
+      "$comment": "STANDARD.md §5.1",
       "additionalProperties": false,
       "properties": {
         "attempts_per_slot": {
           "minimum": 1,
           "type": "integer"
-        },
-        "cap_usd": {
-          "exclusiveMinimum": 0,
-          "type": "number"
         },
         "slots": {
           "minimum": 1,
@@ -636,33 +579,7 @@
       },
       "required": [
         "attempts_per_slot",
-        "cap_usd",
         "slots"
-      ],
-      "type": "object"
-    },
-    "steady": {
-      "$comment": "RFC-0018 CO-2, CO-3",
-      "additionalProperties": false,
-      "properties": {
-        "group_gap_s": {
-          "exclusiveMinimum": 0,
-          "type": "number"
-        },
-        "min_later_groups": {
-          "minimum": 1,
-          "type": "integer"
-        },
-        "tolerance": {
-          "exclusiveMaximum": 1,
-          "exclusiveMinimum": 0,
-          "type": "number"
-        }
-      },
-      "required": [
-        "group_gap_s",
-        "min_later_groups",
-        "tolerance"
       ],
       "type": "object"
     },
@@ -679,20 +596,19 @@
   "required": [
     "baseline",
     "fidelity",
-    "frozen",
     "id",
     "kl",
     "name",
+    "one_time_share",
     "order",
-    "price",
     "prompts",
+    "release",
     "request",
     "rungs",
     "schema",
     "sessions",
-    "steady",
     "systems"
   ],
-  "title": "Level: levels/L<k>.yaml (RFC-0018 §The level file)",
+  "title": "Level: levels/L<k>.yaml (STANDARD.md §3.1)",
   "type": "object"
 }

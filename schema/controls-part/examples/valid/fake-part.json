@@ -59,9 +59,11 @@
       }
     }
   ],
-  "harness_commit": "0000000000000000000000000000000000000000",
-  "harness_dirty": false,
-  "harness_version": "0.1.0",
+  "harness": {
+    "version": "0.1.0",
+    "commit": "0000000000000000000000000000000000000000",
+    "dirty": false
+  },
   "host": {
     "machine": {
       "cpu": {
@@ -106,21 +108,8 @@
     "C4"
   ],
   "perturbed_commitment": null,
-  "profile": "ci-cpu",
   "run_id": "2026-11-20-fake-fake-tiny-ci-ci-cpu-1",
   "run_manifest_digest": "sha256:abababababababababababababababababababababababababababababababab",
   "schema": "controls-part/1",
-  "seed_record_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
-  "suite": [
-    "C1",
-    "C2",
-    "C3",
-    "C4",
-    "C5",
-    "C6",
-    "C7",
-    "C8"
-  ],
-  "verifier_cpus": 1,
-  "verifier_profile": "ci-cpu"
+  "seed_record_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
 }

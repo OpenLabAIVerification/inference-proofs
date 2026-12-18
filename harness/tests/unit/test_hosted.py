@@ -1,11 +1,12 @@
-"""RFC-0006 §Hosted execution: the hosted runner, its machine-record probes, the hosted profile's
-conformance checks and the container cgroup reader."""
+"""Hosted execution (STANDARD.md §4.6): the hosted runner, its machine-record probes, the hosted
+profile's conformance checks and the container cgroup reader."""
 
 import copy
 import os
 import shutil
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -25,7 +26,7 @@ from iproofs.model import (
     ProverProfile,
 )
 from iproofs.provenance import Host, check_profile
-from iproofs.runner import GpuEnvironment
+from iproofs.runner import GpuEnvironment, Runner
 from iproofs.schema import SchemaRegistry
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -173,7 +174,7 @@ def test_hosted_runner_runs_the_fake_adapter(tmp_path: Path) -> None:
 
 
 def test_local_image() -> None:
-    """RFC-0014: --image is recorded under local/ (digest_kind config). An ID names a local
+    """§11.1: --image is recorded under local/ (digest_kind config). An ID names a local
     build of the system; in hosted mode a full reference names the image the provider started,
     with the adapter installed from the checkout, never an adapter image that was not built."""
     digest = "sha256:" + "a" * 64
@@ -198,44 +199,58 @@ def test_entrypoint_argv() -> None:
 
 
 def test_select_readers_hosted(tmp_path: Path) -> None:
+    """§4.2 #12: a hosted job reads its cgroup on every profile, a CPU one included."""
     yes = lambda: True  # noqa: E731
-    assert isinstance(select_readers(gpu_profile=False, hosted=True), NullCgroupReader)
-    with pytest.raises(IProofsError, match="no cgroup v2 counters"):
-        select_readers(gpu_profile=True, hosted=True, nvml=yes, cgroup_root=tmp_path)
+    for gpu in (True, False):
+        with pytest.raises(IProofsError, match="no cgroup v2 counters"):
+            select_readers(gpu_profile=gpu, hosted=True, nvml=yes, cgroup_root=tmp_path)
     (tmp_path / "cpu.stat").write_text("usage_usec 2500000\n")
     (tmp_path / "memory.stat").write_text("anon 4096\n")
     (tmp_path / "memory.events").write_text("oom_kill 0\n")
     (tmp_path / "memory.peak").write_text("9999\n")
-    reader = select_readers(gpu_profile=True, hosted=True, nvml=yes, cgroup_root=tmp_path)
-    assert isinstance(reader, ContainerCgroupReader)
-    assert (reader.cpu_usage_usec(), reader.memory_anon(), reader.oom_kills()) == (2500000, 4096, 0)
-    assert reader.memory_peak() is None  # the container's peak since it started, not a step's
+    for gpu in (True, False):
+        reader = select_readers(gpu_profile=gpu, hosted=True, nvml=yes, cgroup_root=tmp_path)
+        assert isinstance(reader, ContainerCgroupReader)
+        got = (reader.cpu_usage_usec(), reader.memory_anon(), reader.oom_kills())
+        assert got == (2500000, 4096, 0)
+        assert reader.memory_peak() is None  # the container's peak since it started
+    assert isinstance(select_readers(gpu_profile=False), NullCgroupReader)
     with pytest.raises(IProofsError, match="not implemented"):
         select_readers(gpu_profile=True, nvml=yes)
 
 
 def test_gpu_environment() -> None:
-    """The fixture host has four CPUs: one prover and one verifier CPU stand in for 24 and 8."""
+    """The fixture host has four CPUs: one prover CPU stands in for 24. A host holding a GPU
+    binds no verifier CPU, since no job that holds one verifies (§6.4)."""
     host = Host(FIXTURE, run=lambda _: None, nvml=lambda i: {"pci_bus_id": "00000000:17:00.0"})
-    env = GpuEnvironment(0, host, n_prover=1, n_verifier=1)
-    assert len(GpuEnvironment(0, host, n_prover=1, n_verifier=3).binding.verifier) == 3
-    with pytest.raises(IProofsError, match="CPUs"):
-        GpuEnvironment(0, host, n_prover=1)  # the default of 8 verifier CPUs: 4 on the fixture
-    prover, mems = env.cpus("prover")
-    assert prover == "0"
-    assert mems == "0"
-    assert env.gpu() == 0
-    assert env.host() is host
-    assert set(prover.split(",")).isdisjoint(env.cpus("verifier")[0].split(","))
+    env = GpuEnvironment(0, host, n_prover=1)
+    assert env.cpus("prover") == ("0", "0")
+    assert (env.gpu(), env.host()) == (0, host)
+    with pytest.raises(IProofsError, match="runs no verify"):
+        env.cpus("verifier")
     lost = Host(FIXTURE, run=lambda _: None, nvml=lambda i: {"pci_bus_id": "00000000:99:00.0"})
     with pytest.raises(IProofsError, match="no NUMA node"):
-        GpuEnvironment(0, lost, n_prover=1, n_verifier=1)
+        GpuEnvironment(0, lost, n_prover=1)
+
+
+def test_a_gpu_host_records_its_machine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """§4.6, §6.4: a job on a host holding a GPU records its machine with the prover's CPUs
+    only; it binds no verifier, so there is no overlap to refuse (the probe of 2026-12-09
+    failed here, asking the GPU host for verifier CPUs)."""
+    host = Host(FIXTURE, run=lambda _: None, nvml=lambda i: {"pci_bus_id": "00000000:17:00.0"})
+    monkeypatch.setattr("iproofs.runner.gpu_identifiers", lambda: [])
+    monkeypatch.setattr(Runner, "_record", lambda self, job: {"cpus": {"prover": [0]}})
+    runner = Runner(object(), root=ROOT, registry=REGISTRY,  # type: ignore[arg-type]
+                    env=GpuEnvironment(0, host, n_prover=1))  # fmt: skip
+    job: Any = SimpleNamespace(machine=None, spec=SimpleNamespace(profile="p"),
+                               reference=SimpleNamespace(profiles={"p": None}))  # fmt: skip
+    runner._machine(job)
+    assert job.machine == {"cpus": {"prover": [0]}}
 
 
 def test_serving_environment() -> None:
-    """RFC-0006 R6: a serving host binds every listed GPU and gives the server every CPU the
-    container may use (the fixture host's four), with no verifier CPUs: it needs none beside
-    the first GPU's node's `n_prover`."""
+    """§4.6: a serving host binds every listed GPU and gives the server every CPU the
+    container may use (the fixture host's four); it verifies nothing (§6.4)."""
     from iproofs import provenance, runner  # noqa: PLC0415
 
     host = Host(FIXTURE, run=lambda _: None, nvml=lambda i: {"pci_bus_id": "00000000:17:00.0"})
@@ -243,7 +258,8 @@ def test_serving_environment() -> None:
     assert (env.gpu(), env.gpus(), runner.bound_gpus(env)) == (0, (0, 1, 2, 3), (0, 1, 2, 3))
     prover, _ = env.cpus("prover")
     assert prover == ",".join(str(c.id) for c in provenance.read_topology(FIXTURE).cpus)
-    assert env.cpus("verifier")[0] == ""
+    with pytest.raises(IProofsError, match="runs no verify"):
+        env.cpus("verifier")
     with pytest.raises(IProofsError, match="distinct indices"):
         runner.ServingEnvironment([0, 0], host, n_prover=1)
 

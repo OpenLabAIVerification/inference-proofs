@@ -74,7 +74,7 @@ function faults(): string[] {
     if (r.left < edge.left - 8 || r.right > edge.right + 0.5 || r.top < edge.top || r.bottom > edge.bottom)
       out.push(`${said(e)} is outside the print's margins`);
   }
-  for (const row of root.querySelectorAll('.shr-hd, .shr-st, .shr-on, .shr-after, .shr-cr, .shr-gr, .shr-ft')) {
+  for (const row of root.querySelectorAll('.shr-hd, .shr-st, .shr-rank, .shr-after, .shr-cr, .shr-gr, .shr-ft')) {
     const kids = [...row.children].filter((k) => !k.matches('.shr-cell'));
     kids.forEach((k, i) => {
       const next = kids[i + 1];

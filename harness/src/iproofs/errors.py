@@ -1,4 +1,4 @@
-"""Error taxonomy: ErrorKind, IProofsError and failure records (RFC-0010 §Error taxonomy).
+"""Error taxonomy: ErrorKind, IProofsError and failure records.
 
 Verdicts (accept, reject, no_verdict, invalid_call) are results, never errors.
 """
@@ -58,7 +58,7 @@ _FIXED_EXIT = {
 
 
 def exit_code(kind: ErrorKind, phase: Phase) -> int:
-    """CLI exit code for an error kind, per the RFC-0010 §Error taxonomy table."""
+    """CLI exit code for an error kind."""
     if kind in _FIXED_EXIT:
         return _FIXED_EXIT[kind]
     if phase == "validate":
@@ -81,7 +81,7 @@ def utc_now() -> str:
 class Failure:
     kind: ErrorKind
     step: str  # state name at which the failure occurred
-    message: str  # <= 4096 bytes; redacted before writing (docs/spec/05 §Redaction)
+    message: str  # <= 4096 bytes; redacted before writing (iproofs.log.redact)
     exit_code: int | None  # container or process exit code, if any
     last_lines: tuple[str, ...]  # last 50 lines of adapter stderr
     at: str  # RFC 3339 UTC timestamp
@@ -108,7 +108,7 @@ class Failure:
         last_lines: tuple[str, ...] | list[str] = (),
         at: str | None = None,
     ) -> "Failure":
-        """Construct a failure with the RFC-0010 caps applied."""
+        """Construct a failure with the message and line caps applied."""
         return cls(
             kind=kind,
             step=step,
@@ -119,7 +119,7 @@ class Failure:
         )
 
     def to_json(self) -> dict[str, object]:
-        """The `failure` object of run.json (RFC-0010 §Failure record)."""
+        """The `failure` object of run.json (STANDARD.md §5.2)."""
         return {
             "kind": str(self.kind),
             "step": self.step,

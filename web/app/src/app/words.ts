@@ -68,8 +68,6 @@ const WORDS: ReadonlyArray<readonly [RegExp, string | ((...m: string[]) => strin
   [/\b([Aa]) passed row\b/g, '$1 passed card'],
   [/\bWhen a row has\b/g, 'When a card has'],
   [/\bOtherwise the row (is listed|prints)\b/g, 'Otherwise the card $1'],
-  [/\bRows with a steady state\b/g, 'Cards with a steady state'],
-  [/\brows without one compare\b/g, 'cards without one compare'],
   [/\bwithout a row on\b/g, 'without a card on'],
   [/\bEach row pairs\b/g, 'Each card pairs'],
   [/\b([Tt])he level's\b/g, "$1he benchmark's"],
@@ -80,16 +78,6 @@ const WORDS: ReadonlyArray<readonly [RegExp, string | ((...m: string[]) => strin
   [/\b([Tt])his row\b/g, '$1his prover'],
   [/\bthe row's (files|weights|proved)\b/g, "this prover's $1"],
   [/\bthe row (states|runs)\b/g, 'this prover $1'],
-  /* orphaned math variables from RFC formulas */
-  [
-    /\bA further proved reply['’]s GPU time c divided by serving baseline b on the same model\./g,
-    "A further proved reply's GPU time divided by the model's serving baseline.",
-  ],
-  [
-    /\bc converted to USD at the release['’]s hourly H200 price; the one-time work likewise, once\./g,
-    "Further-reply GPU time converted to USD at the release's hourly H200 price, plus one-time work once.",
-  ],
-  [/\bits highest session m falls strictly below\b/g, 'its highest session multiple falls strictly below'],
 ];
 
 export function words(text: string | null | undefined): string {

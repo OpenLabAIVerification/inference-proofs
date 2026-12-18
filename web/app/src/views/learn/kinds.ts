@@ -31,18 +31,8 @@ export const ctx = (s: BoardSystem): Ctx => ({
 
 export const has = (o: Figure | number | null | undefined): boolean => val(o) != null;
 
-/* the figures a step needs: by side, and of the whole */
-export function bySide(c: Ctx): boolean {
-  const sd = c.s.sides;
-  return !!(
-    sd &&
-    has(sd.prompt.proving_x) &&
-    has(sd.reply.proving_x) &&
-    has(sd.prompt.serving_gpu_s) &&
-    has(sd.reply.serving_gpu_s)
-  );
-}
-export const whole = (c: Ctx): boolean => has(c.s.total_x) && has(c.s.total_gpu_s) && has(c.sv.gpu_s);
+/* the figures a step needs of the whole reply */
+export const whole = (c: Ctx): boolean => has(c.s.total_x) && has(c.s.total_s) && has(c.sv.seconds);
 export const perProof = (n: number): string => (n === 1 ? '1 reply' : `${n} replies`);
 
 export type Draw = {
@@ -128,10 +118,7 @@ export const ALIAS0: Readonly<Record<string, string>> = {
   once: 'one-time-work',
   'one-time': 'one-time-work',
   total: 'writing',
-  cost: 'proving',
-  sides: 'two-sides',
-  'prompt-side': 'two-sides',
-  'reply-side': 'two-sides',
+  cost: 'writing',
   size: 'proof-size',
   verify: 'checking',
   'verify-time': 'checking',
@@ -145,7 +132,7 @@ export const ALIAS0: Readonly<Record<string, string>> = {
   position: 'models',
   sessions: 'proving',
   'fidelity-figure': 'fidelity',
-  multiple: 'proving',
+  multiple: 'writing',
   'replies-per-proof': 'proving',
   name: 'request',
   imprint: 'card',

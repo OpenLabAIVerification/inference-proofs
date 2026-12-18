@@ -1,13 +1,13 @@
-# Statement facts of FlashProve's glyph (RFC-0018 GL-1), copied from the documentation at the pin for the
+# Statement facts of FlashProve's glyph (STANDARD.md §8.1), copied from the documentation at the pin for the
 # configuration the row runs (cp_verify at exact match, claim.yaml). No state is typed: iproofs.glyph computes
 # each petal. Read by the integrator on 2026-11-13; not reviewed by FlashProve's maintainers. Values with a
-# `note` are the reader's reading, not words of the publisher (RFC-0018 §Conflicts of Interest).
+# `note` are the reader's reading, not words of the publisher (STANDARD.md §8.1).
 schema: "properties/2"
 system: "flashprove"
 configuration: "exact-match-cp-verify"
 upstream: {repo: "anthropics/FlashProve", commit: "9e2bdd8ff5bf9c62f18263d7dac189b0400b260c"}
 read: "2026-11-13"
-# RFC-0018 SI-4a, read 2026-11-15: one sentence says what an accept means, the committed model's top choice
+# STANDARD.md §1.4 reason 2, read 2026-11-15: one sentence says what an accept means, the committed model's top choice
 # at each checked position; the second says which positions a request checks (the adapter sends the reply's).
 level_statement:
   sources_read: ["guide/how-it-works.md"]
@@ -31,13 +31,13 @@ verifiers:
     quotes:
       - {text: "The Lean verifier accepts a proof of a false claim with probability at most about q/2^124 + 2^-101 after q hash queries (about 124 bits per query; not \"128 bits\")", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L46-L47"}
       - {text: "Neither figure, 124 bits per query or 128 bits per round, is claimed for the C++ programs.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L70"}
-# the publisher's name for its soundness notion, printed on the Stated security line (SI-3, amended
-# 2026-11-15); it sets no state
+# the publisher's name for its soundness notion, printed on the Stated security line (figure
+# 19, §4.2); it sets no state
 notion:
   quotes:
     - {text: "`Sound` is index-binding knowledge soundness, in its witness-free case, as defined in `lean/ZKCP/Defs.lean` (`HasIndexBinding`; the terms: [TERMS.md](TERMS.md)), for a claim (a prompt with an output that is said to be the model's)", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L352-L354"}
     - {text: "This is binding for the language, not knowledge soundness: the theorem does not show that the prover knows the weights or ran the model.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/LIMITS.md#L1155-L1157"}
-# The number format of the copy the row proves (RFC-0018 SI-9, amended 2026-11-16), read 2026-11-16 in the
+# The number format of the copy the row proves (STANDARD.md §4.2 #20), read 2026-11-16 in the
 # document that defines Model, the function FlashProve proves; printed beside every Fidelity figure, it sets no state
 number_format:
   weights:
@@ -249,14 +249,14 @@ petals:
           - {text: "the soundness theorem on `verify` has no hypothesis beyond those in its statement, so nothing more is assumed by that road.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L413-L414"}
           - {text: "**The random-oracle model** for the hash, with a second, fixed hash function, built on BLAKE2b's compression function, assumed independent of it, against classical adversaries.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L57-L58"}
           - {text: "the random oracle and the second hash function belong to the statement, not to the proof's axioms.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L159-L160"}
-        note: "The publisher proves soundness for every public setup of three public files against any committer and prover, assuming the random-oracle model. Because no single sentence states explicitly that no setup produced a secret, we read the petal as transparent and cap it at Mostly met (GL-10, amended 2026-11-15)."
+        note: "The publisher proves soundness for every public setup of three public files against any committer and prover, assuming the random-oracle model. Because no single sentence states explicitly that no setup produced a secret, we read the petal as transparent and cap it at Mostly met (§4.4, amended 2026-11-15)."
         plain: "The publisher proves its theorems for any public setup (three named public files) against any committer and prover. The proofs assume the random-oracle model (treating the hash function as ideal randomness) along with a second fixed BLAKE2b-based hash function treated as separate from the first, against classical adversaries only. These are cryptographic idealizations of hash functions rather than proved properties. Because none of them involves a trusted party or setup secret, we count them as cryptographic assumptions only. The precondition that the public files are fixed before hashing is tracked under Integrity."
       publicly_checkable:
         value: true
         quotes: [{text: "Anyone can check the proof on an ordinary CPU in seconds with `cp_verify`, without the weights.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/README.md#L15-L16"}]
-# RFC-0018 SI-3 (amended 2026-11-15): the system page's Statement block, each row the fields of the
+# STANDARD.md §4.4: the system page's Statement block, each row the fields of the
 # claim card that say it (kept here: an edit to claim.yaml would change the digest the v1.0 runs
-# record, RFC-0014 §Eligibility). `cp_verify` checks a token file the adapter writes from the claimed reply, which
+# record, STANDARD.md §11.2). `cp_verify` checks a token file the adapter writes from the claimed reply, which
 # the harness takes from its own record; the Lean verifier is not run or timed by any session.
 verifier_inputs:
   program: "cp_verify"

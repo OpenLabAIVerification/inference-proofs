@@ -4,7 +4,7 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "$comment": "GL-1: a stated petal carries its deciding quotes; silence names the documents read",
+          "$comment": "STANDARD.md §8.1: a stated petal carries its deciding quotes; silence names the documents read",
           "else": {
             "properties": {
               "quotes": {
@@ -84,7 +84,7 @@
   "$id": "https://inference-proofs.org/schema/properties/1.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "systems/<name>/properties.yaml: the statement petals of the glyph, read from the publisher's documents at the pin by a reviewer (RFC-0018 §The glyph, GL-1).",
+  "description": "systems/<name>/properties.yaml: the statement petals of the glyph, read from the publisher's documents at the pin by a reviewer (STANDARD.md §8.1).",
   "properties": {
     "configuration": {
       "$ref": "../quantity/1.schema.json#/$defs/configurationId"
@@ -145,6 +145,6 @@
     "read",
     "petals"
   ],
-  "title": "Glyph statements (RFC-0018 §The glyph)",
+  "title": "Glyph statements (STANDARD.md §8)",
   "type": "object"
 }

@@ -26,7 +26,7 @@
                 "type": "string"
               },
               "publisher_blob": {
-                "$comment": "the git blob id of the publisher's file at its pinned revision (RFC-0014 SM-1, SM-3)",
+                "$comment": "the git blob id of the publisher's file at its pinned revision (STANDARD.md §4.5, SM-1, SM-3)",
                 "pattern": "^[0-9a-f]{40}$",
                 "type": "string"
               },
@@ -35,7 +35,7 @@
                 "type": "string"
               },
               "source": {
-                "$comment": "mirror (default) or publisher: a file fetched from the publisher's gated repository with the runner's token (RFC-0015 Q7)",
+                "$comment": "mirror (default) or publisher: a file fetched from the publisher's gated repository with the runner's token",
                 "enum": [
                   "mirror",
                   "publisher"
@@ -160,7 +160,7 @@
       "additionalProperties": false,
       "properties": {
         "chosen_by": {
-          "$comment": "RFC-0015 SRV-6: who designated this release for serving",
+          "$comment": "STANDARD.md §4.5 (SRV-6): who designated this release for serving",
           "enum": [
             "publisher",
             "owner"
@@ -266,7 +266,7 @@
       "type": "integer"
     },
     "workloads": {
-      "$comment": "the workloads this record serves; the only workload-to-record mapping (RFC-0015 SRV-6)",
+      "$comment": "the workloads this record serves; the only workload-to-record mapping (STANDARD.md §4.5, SRV-6)",
       "items": {
         "$ref": "../quantity/1.schema.json#/$defs/workloadId"
       },
@@ -284,6 +284,6 @@
     "precision",
     "model"
   ],
-  "title": "Production-serving weights: workloads/serving/<id>.yaml (RFC-0015 SRV-6, RFC-0014 SM-1 to SM-3)",
+  "title": "Production-serving weights: workloads/serving/<id>.yaml (STANDARD.md §4.5; SRV-6, SM-1 to SM-3)",
   "type": "object"
 }

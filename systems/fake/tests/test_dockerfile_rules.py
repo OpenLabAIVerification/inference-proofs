@@ -1,4 +1,4 @@
-"""RFC-0014 §Adapter image build, B1 and B2, on the fake systems and a known-bad Dockerfile."""
+"""B1 and B2 (STANDARD.md §11.1), on the fake systems and a known-bad Dockerfile."""
 
 from pathlib import Path
 

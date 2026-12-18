@@ -4,31 +4,7 @@
   "additionalProperties": false,
   "allOf": [
     {
-      "$comment": "INV-ADAPTER-10: no incremental release means steady is not observable",
-      "if": {
-        "properties": {
-          "incremental_proofs": {
-            "const": false
-          }
-        },
-        "required": [
-          "proofs"
-        ]
-      },
-      "then": {
-        "properties": {
-          "proofs": {
-            "properties": {
-              "steady_boundary": {
-                "const": "not_observable"
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "$comment": "reference systems (RFC-0015) carry an engine and object workloads, and may pin their adapter image; others an upstream, an image and workload ids",
+      "$comment": "reference systems (STANDARD.md §4.5, §7.1) carry an engine and object workloads, and may pin their adapter image; others an upstream, an image and workload ids",
       "else": {
         "properties": {
           "engine": false,
@@ -83,7 +59,7 @@
       }
     },
     {
-      "$comment": "RFC-0015 SRV-3, SRV-6: a production-serving entry names its load point and GPU count, substitutes no precision, and passes only the three allowlisted engine options",
+      "$comment": "SRV-3, SRV-6 (STANDARD.md §4.5): a production-serving entry names its load point and GPU count, substitutes no precision, and passes only the three allowlisted engine options",
       "else": {
         "properties": {
           "workloads": {
@@ -115,7 +91,7 @@
               "properties": {
                 "engine_args": {
                   "items": {
-                    "pattern": "^(--tensor-parallel-size|--max-model-len|--max-num-seqs|[1-9][0-9]*)$"
+                    "pattern": "^(--tensor-parallel-size|--max-model-len|--max-num-seqs|--dtype|bfloat16|float16|float32|[1-9][0-9]*)$"
                   }
                 },
                 "precision_substitution": {
@@ -133,6 +109,24 @@
     }
   ],
   "properties": {
+    "base": {
+      "$comment": "STANDARD.md §11.1: the prover base image, the pushed public image holding upstream's build and every runtime dependency; the adapter image is FROM it",
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "$ref": "../quantity/1.schema.json#/$defs/digest"
+        },
+        "repository": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "digest"
+      ],
+      "type": "object"
+    },
     "contract": {
       "const": "adapter/1"
     },
@@ -143,7 +137,7 @@
       "additionalProperties": false,
       "properties": {
         "commit": {
-          "$comment": "RFC-0015 Q1: the engine's source commit at the pinned version (the image's VLLM_BUILD_COMMIT); a join key of D-OVERHEAD-S with the version (RFC-0004 INV-DERIVE-2 (e))",
+          "$comment": "STANDARD.md §4.5: the engine's source commit at the pinned version (the image's VLLM_BUILD_COMMIT); a join key of D-OVERHEAD-S with the version (INV-DERIVE-2 (e))",
           "pattern": "^[0-9a-f]{40}$",
           "type": "string"
         },
@@ -174,6 +168,25 @@
       },
       "type": "array",
       "uniqueItems": true
+    },
+    "generation_phase": {
+      "$comment": "STANDARD.md §4.3: the prove phase the adapter reports (run.json adapter_phases.prove.<phase>) as the generation of a reply's tokens, for a system that marks no generation phase of its own",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "type": "string"
+    },
+    "identity": {
+      "$comment": "STANDARD.md §5.1, §11.1: the prover identity the row is at, as `iproofs identity RUN_DIR` prints it (`legacy:` for records made before STANDARD.md)",
+      "additionalProperties": false,
+      "properties": {
+        "session": {
+          "pattern": "^(legacy:)?sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session"
+      ],
+      "type": "object"
     },
     "image": {
       "additionalProperties": false,
@@ -237,25 +250,12 @@
       "$ref": "../quantity/1.schema.json#/$defs/systemId"
     },
     "p1_refusals": {
-      "description": "RFC-0018 CH-1a: the prover's stop names that mean the weights are not the committed ones; a P1 prover_failed trial counts as refused only when its line names one",
       "additionalProperties": false,
+      "description": "STANDARD.md §6.2: the prover's stop names that mean the weights are not the committed ones; a P1 prover_failed trial counts as refused only when its line names one",
       "properties": {
-        "stops": {
-          "items": {
-            "minLength": 1,
-            "type": "string"
-          },
-          "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
-        },
-        "source": {
-          "format": "uri",
-          "type": "string"
-        },
         "failed_answer": {
-          "description": "RFC-0018 CH-1a: a prove that exits 0 and answers every request \"failed\", as the system documents it at its pin; `match` is a regular expression over a trial's line whose group `requests` holds the failed request indices",
           "additionalProperties": false,
+          "description": "STANDARD.md §6.2: a prove that exits 0 and answers every request \"failed\", as the system documents it at its pin; `match` is a regular expression over a trial's line whose group `requests` holds the failed request indices",
           "properties": {
             "match": {
               "minLength": 1,
@@ -271,6 +271,19 @@
             "source"
           ],
           "type": "object"
+        },
+        "source": {
+          "format": "uri",
+          "type": "string"
+        },
+        "stops": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
         }
       },
       "required": [
@@ -292,16 +305,6 @@
             "segment_grid"
           ]
         },
-        "steady_approximate": {
-          "type": "boolean"
-        },
-        "steady_boundary": {
-          "enum": [
-            "first_proof",
-            "first_complete_sequence",
-            "not_observable"
-          ]
-        },
         "tokens_covered": {
           "enum": [
             "window",
@@ -310,7 +313,7 @@
           ]
         },
         "verify_reads": {
-          "$comment": "RFC-0008 §Parts the verifier reads: the proof parts the adapter's verify step reads. \"all\" (also when absent): every part. Otherwise the parts read and each part not read with its reason; C5, C6 and C8 choose only among the parts read",
+          "$comment": "STANDARD.md §6.3: the proof parts the adapter's verify step reads. \"all\" (also when absent): every part. Otherwise the parts read and each part not read with its reason; C5, C6 and C8 choose only among the parts read",
           "else": {
             "additionalProperties": false,
             "properties": {
@@ -362,9 +365,7 @@
       },
       "required": [
         "granularity",
-        "tokens_covered",
-        "steady_boundary",
-        "steady_approximate"
+        "tokens_covered"
       ],
       "type": "object"
     },
@@ -377,32 +378,6 @@
     },
     "schema": {
       "const": "system/1"
-    },
-    "timeouts_s": {
-      "additionalProperties": false,
-      "properties": {
-        "commit": {
-          "exclusiveMinimum": 0,
-          "type": "number"
-        },
-        "info": {
-          "exclusiveMinimum": 0,
-          "type": "number"
-        },
-        "prove": {
-          "exclusiveMinimum": 0,
-          "type": "number"
-        },
-        "setup": {
-          "exclusiveMinimum": 0,
-          "type": "number"
-        },
-        "verify": {
-          "exclusiveMinimum": 0,
-          "type": "number"
-        }
-      },
-      "type": "object"
     },
     "upstream": {
       "additionalProperties": false,
@@ -430,6 +405,10 @@
       ],
       "type": "object"
     },
+    "w_prime": {
+      "$comment": "STANDARD.md §6.2: the digest of W', which `perturb` must reach",
+      "$ref": "../quantity/1.schema.json#/$defs/digest"
+    },
     "workloads": {
       "items": {
         "anyOf": [
@@ -450,12 +429,12 @@
             },
             "properties": {
               "batch_size": {
-                "$comment": "RFC-0015 SRV-1: the high-load batch (serve role, `high` only)",
+                "$comment": "STANDARD.md §4.5: the high-load batch (serve role, `high` only)",
                 "minimum": 1,
                 "type": "integer"
               },
               "batches_per_session_run": {
-                "$comment": "RFC-0015 SRV-1: batches per session of a serving run, when it differs from the workload's; null until the first capture sets it",
+                "$comment": "STANDARD.md §4.5: batches per session of a serving run, when it differs from the workload's; null until the first capture sets it",
                 "anyOf": [
                   {
                     "type": "null"
@@ -473,7 +452,7 @@
                 "type": "array"
               },
               "gpus": {
-                "$comment": "RFC-0015 SRV-6: the serving profile's GPU count this entry runs on (serve role only)",
+                "$comment": "SRV-6: the serving profile's GPU count this entry runs on (serve role only)",
                 "minimum": 1,
                 "type": "integer"
               },
@@ -481,7 +460,7 @@
                 "$ref": "../quantity/1.schema.json#/$defs/workloadId"
               },
               "load_point": {
-                "$comment": "RFC-0015 SRV-1: the production-serving load point (serve role only); RFC-0018 CO-4: `ladder`, the level's concurrency ladder in one prove call",
+                "$comment": "STANDARD.md §4.5: the production-serving load point (serve role only); `ladder`, the level's concurrency ladder in one prove call",
                 "enum": [
                   "matched",
                   "high",
@@ -525,7 +504,7 @@
               "engine_args"
             ],
             "then": {
-              "$comment": "RFC-0018 CO-4: a ladder entry takes its batches from the level file",
+              "$comment": "STANDARD.md §4.5: a ladder entry takes its batches from the level file",
               "properties": {
                 "batch_size": false,
                 "batches_per_session_run": false
@@ -549,6 +528,6 @@
     "incremental_proofs",
     "forbidden_flags"
   ],
-  "title": "System manifest: systems/<name>/system.yaml (RFC-0005 §system.yaml, RFC-0015 §Reference systems)",
+  "title": "System manifest: systems/<name>/system.yaml (STANDARD.md §5.2, §4.5)",
   "type": "object"
 }

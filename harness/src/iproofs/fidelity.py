@@ -1,13 +1,17 @@
-"""The fidelity gate of a rung (RFC-0018 FI-1 to FI-8), pure and CPU only.
+"""The FIDELITY check of a rung (STANDARD.md §7.1 to §7.3), the steps of §8.4 and matched
+leading tokens (§7.2, a detail), CPU only.
 
 `iproofs fidelity run` stores the reference's and the controls' greedy replies and llama.cpp's
-KL logs under `results/<release>/fidelity/<rung>/` (systems/ref-fidelity). This module turns
-those records and the rows' counted sessions into `fidelity.json` (schema `fidelity/1`):
+KL logs under `results/<release>/fidelity/<rung>/` (systems/ref-fidelity); `iproofs top-token run`
+stores the reference's top tokens on those replies and the rows' under `top-token/<rung>/`
+(§7.4, `iproofs.top_token`). `rung_bar` reads those records and `row_fidelity` scores a row's
+counted sessions against them, every time, in memory: nothing derived from them is stored, so a
+change of the counted sessions changes the state with no record rewritten (§12).
 
-- FI-3: a reply's score is its matched prefix, the number of leading tokens equal to the
-  reference reply (0 to 512).
-- FI-4: "A beats B" is a paired one-sided sign-flip test on the per-prompt score differences
-  A - B, statistic the mean difference, p < alpha. The p-value convention:
+- §7.2: a reply's matched leading tokens, the number of leading tokens equal to the reference
+  reply (0 to 512): a detail (§4.8).
+- §7.3: "A scores above B" is a paired one-sided sign-flip test on the per-prompt score
+  differences A - B, statistic the mean difference, p < alpha. The p-value convention:
   p = #{sign vectors s : sum(s_i d_i) >= sum(d_i)} / #{sign vectors counted}, ties counted as
   at least as extreme. With n <= `exact_up_to` every one of the 2^n sign vectors is counted
   (the count is computed by a subset-sum recursion, which gives the same integer as listing
@@ -17,57 +21,65 @@ those records and the rows' counted sessions into `fidelity.json` (schema `fidel
   r < 0.5 flips that difference's sign. Only `.random()` is called, as in `corpus_window_v1`,
   whose sequence CPython guarantees for a given seed. The seed of a pair is `pair_seed`.
   The mean and the sum order sign vectors the same way (n is fixed), so the test counts on
-  integer sums and no float rounding decides a tie.
-- FI-5: the bar is the damaged control with the highest mean score among those every honest
-  control that ran beats; a tie on the mean goes to the control listed first in the level
-  file. No honest control ran, or no damaged control qualifies: no bar.
-- FI-6: a row is `held` when it beats the bar, `failed` when the bar beats it, else
-  `undecided`, cause `not resolved` (also with no bar).
-- Close to the original's steps (RFC-0018 FM-4 to FM-7): T_green is the midpoint of the reference
-  rerun's and Q8_0's mean scores, T_upper of Q8_0's and Q4_K_M's. A row is shown above a
-  threshold T = (S_a + S_b) / (2n), S the two controls' score sums over the n prompts, when
-  FI-4's paired test on the per-prompt differences d_i = 2 s_i - (a_i + b_i) gives p < alpha,
-  a_i and b_i the two controls' scores on prompt i: the row's score against the two controls'
-  midpoint on the same prompt, doubled so the differences stay integers (exact count, no float
-  rounding). The mean of d is 2 (mean(s) - T), so the statistic is the row's distance to T;
-  pairing by prompt removes the prompt-to-prompt spread the row and the controls share.
-  Seeds: `pair_seed(randomness, system, "T_green" or "T_upper")` (amended 2026-11-15: the test
-  was on d_i = 2n s_i - (S_a + S_b), the row against a fixed T, which does not pair).
-- FI-7: KL figures are `quantity/1` values in nats per token, measured by llama.cpp
-  (`Mean    KLD:` of `llama-perplexity --kl-divergence`), never gating.
+  integer sums and no float rounding decides a tie: a reply's top-token agreement is an exact
+  fraction, and the differences are scaled to integers by one positive factor
+  (`integer_diffs`), which changes no sign vector's place.
+- §7.3: the bar is the damaged control with the highest top-token agreement (§7.4, pooled) on
+  the rung; a tie goes to the control listed first in the level file. No damaged control ran:
+  no bar, `not resolved`; a damaged control that ran and is not scored at the rung's reference
+  identity, or no scores stored: no bar, `not run`. A row is `held` when its per-reply
+  agreement scores above the bar's, paired by prompt, `failed` when the bar's scores above the
+  row's, else `undecided`, `not resolved`; a row whose replies are not all scored is
+  `undecided`, `not run`, with the cause.
+- §8.4: the scores are §7.3's, each reply's own top-token agreement, an exact fraction.
+  T_green is the midpoint of the reference rerun's and Q8_0's mean score over the n prompts,
+  T_upper of Q8_0's and Q4_K_M's: T = (S_a + S_b) / (2n), S the two controls' score sums. A
+  row is shown above T when the paired test on the per-prompt differences
+  d_i = 2 s_i - (a_i + b_i) gives p < alpha, a_i and b_i the two controls' scores on prompt i:
+  the row's score against the two controls' midpoint on the same prompt, doubled, then scaled
+  to integers by `integer_diffs` (exact count, no float rounding). The mean of d is
+  2 (mean(s) - T), so the statistic is the row's distance to T; pairing by prompt removes the
+  prompt-to-prompt spread the row and the controls share. Seeds:
+  `pair_seed(randomness, system, "T_green" or "T_upper")`. T and the means print in percent.
+- §4.8: each control's KL figure is a `quantity/1` value in nats per token, measured by
+  llama.cpp (`Mean    KLD:` of `llama-perplexity --kl-divergence`), never gating.
 """
 
 import dataclasses
 import hashlib
+import json
 import math
 import random
 import re
-import struct
 from bisect import bisect_right
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
+from iproofs.errors import ErrorKind, IProofsError
+from iproofs.level import beacon_file, constants_match
 from iproofs.quantity import Unit
+from iproofs.top_token import (
+    NO_ROW,
+    ReplyScore,
+    RungScores,
+    fresh_percent,
+    reply_agreement,
+    rung_scores,
+    top_token_dir,
+)
 
-SCHEMA = "fidelity/1"
-KL_UNIT = Unit.NAT_PER_TOKEN.value  # FI-7: mean KL divergence per token, in nats
-KL_NOTE = "computed by llama.cpp on the committed file, not the proved computation"
+KL_UNIT = Unit.NAT_PER_TOKEN.value  # §4.8: mean KL divergence per token, in nats
+KL_NOTE = "measured by llama.cpp on the control's own file over the rung's KL windows"
 NOT_RESOLVED = "not resolved"
 NOT_RUN = "not run"
-SEED_RULE = (
-    "first 8 bytes, big-endian, of sha256(randomness || 0x00 || utf8(a) || 0x00 || utf8(b)), "
-    "randomness the beacon round's 32 bytes, a beats b being tested"
-)
-STEP_SEED_IDS = ("T_green", "T_upper")
-STEPS_RULE = (
-    "T_green = (mean(rerun) + mean(Q8_0)) / 2 and T_upper = (mean(Q8_0) + mean(Q4_K_M)) / 2 "
-    "over the same n prompts; a row is shown above T when the FI-4 paired sign-flip test on "
-    "d_i = 2*s_i - (a_i + b_i), a and b the two controls' scores on prompt i, gives p < alpha"
-)
-STEPS_SEED_RULE = 'SEED_RULE with a = the row\'s system id and b = "T_green" or "T_upper"'
+NO_SCORES = "not scored: no top-token scores stored for the rung"
+RUN_RECORD = "fidelity-run.json"
+# The constants a fidelity record used and must share with the level to count (§3.1)
+FIDELITY_CONSTANTS = ("request", "prompts", "fidelity")
 # llama.cpp tools/perplexity/perplexity.cpp L1926 at cd959bae: `Mean    KLD: %10.6lf ± %10.6lf`
 _KLD = re.compile(r"^Mean\s+KLD:\s+([-+0-9.eE]+|nan|inf)\s+±", re.M)
 
@@ -75,7 +87,7 @@ State = Literal["held", "failed", "undecided"]
 
 
 def matched_prefix(reply: Sequence[int], reference: Sequence[int]) -> int:
-    """FI-3: the number of leading tokens of `reply` equal to `reference`."""
+    """§7.2: the number of leading tokens of `reply` equal to `reference`, a detail (§4.8)."""
     n = 0
     for a, b in zip(reply, reference, strict=False):
         if a != b:
@@ -96,7 +108,7 @@ def _exact_count(diffs: Sequence[int]) -> int:
         return 1 << len(diffs)
     # Flipping a subset of the observed signs subtracts twice its sum. Count pairs of
     # half-subsets whose sums add to at most zero, including distinct subsets tied at zero.
-    if len(diffs) <= 20 and limit > len(diffs):  # FI-4: at most 1,024 sums per half
+    if len(diffs) <= 20 and limit > len(diffs):  # at most 1,024 sums per half
 
         def sums(values: Sequence[int]) -> list[int]:
             found = [0]
@@ -118,7 +130,7 @@ def _exact_count(diffs: Sequence[int]) -> int:
 
 
 def sign_flip_p(diffs: Sequence[int], *, exact_up_to: int, resamples: int, seed: int) -> float:
-    """FI-4: the one-sided p-value of a mean difference above 0 (module docstring for the
+    """§7.3: the one-sided p-value of a mean difference above 0 (module docstring for the
     convention). `diffs` are integer score differences, one per prompt. No difference: 1.0."""
     n = len(diffs)
     if n == 0:
@@ -130,7 +142,7 @@ def sign_flip_p(diffs: Sequence[int], *, exact_up_to: int, resamples: int, seed:
     return _resampled_p(tuple(diffs), resamples, seed)
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=256)
 def _resampled_p(diffs: tuple[int, ...], resamples: int, seed: int) -> float:
     """Scoring and checking the same complete inputs share one deterministic draw sequence."""
     if max(diffs) <= 0:
@@ -149,7 +161,9 @@ def _resampled_p(diffs: tuple[int, ...], resamples: int, seed: int) -> float:
 
 
 def pair_seed(randomness_hex: str, a_id: str, b_id: str) -> int:
-    """FI-4: the seed of the test "a beats b" (`SEED_RULE`)."""
+    """§7.3: the seed of the test "a scores above b": the first 8 bytes, big-endian, of
+    sha256(randomness || 0x00 || utf8(a) || 0x00 || utf8(b)), randomness the beacon round's 32
+    bytes."""
     if not re.fullmatch(r"[0-9a-f]{64}", randomness_hex):
         raise ValueError("the beacon randomness is 32 bytes, 64 lowercase hex digits")
     data = bytes.fromhex(randomness_hex) + b"\x00" + a_id.encode() + b"\x00" + b_id.encode()
@@ -191,13 +205,29 @@ class PairTest:
         }
 
 
+def integer_diffs(a_scores: Sequence[Fraction], b_scores: Sequence[Fraction]) -> list[int]:
+    """§7.3: the paired differences a_i - b_i, exact, times the least common denominator over
+    the greatest common divisor: integers in the same ratios, so every sign vector keeps its
+    place and the test its p."""
+    diffs = [a - b for a, b in zip(a_scores, b_scores, strict=True)]
+    scale = math.lcm(*(d.denominator for d in diffs))
+    ints = [int(d * scale) for d in diffs]
+    common = math.gcd(*ints)
+    return [d // common for d in ints] if common > 1 else ints
+
+
 def beats(
-    a_id: str, a_scores: Sequence[int], b_id: str, b_scores: Sequence[int], rule: SignFlipRule
+    a_id: str,
+    a_scores: Sequence[Fraction],
+    b_id: str,
+    b_scores: Sequence[Fraction],
+    rule: SignFlipRule,
 ) -> PairTest:
-    """FI-4: the paired test of A over B on the same prompts, in the same order."""
+    """§7.3: the paired test of A over B on the same prompts, in the same order, each score a
+    reply's own top-token agreement."""
     if len(a_scores) != len(b_scores):
         raise ValueError(f"{a_id} has {len(a_scores)} scores, {b_id} {len(b_scores)}")
-    diffs = [a - b for a, b in zip(a_scores, b_scores, strict=True)]
+    diffs = integer_diffs(a_scores, b_scores)
     exact = len(diffs) <= rule.exact_up_to
     seed = None if exact else pair_seed(rule.randomness_hex, a_id, b_id)
     p = sign_flip_p(diffs, exact_up_to=rule.exact_up_to, resamples=rule.resamples, seed=seed or 0)
@@ -208,9 +238,16 @@ def mean(scores: Sequence[int]) -> float | None:
     return sum(scores) / len(scores) if scores else None
 
 
+def mean_percent(scores: Sequence[Fraction]) -> float | None:
+    """§8.4: the mean of per-reply agreements, in percent."""
+    return float(sum(scores, Fraction(0)) / len(scores) * 100) if scores else None
+
+
 @dataclass(frozen=True, slots=True)
 class ControlResult:
-    """One control of FI-2 as run: its scores against the reference, or why it has none."""
+    """One control of §7.1 as run: its matched leading tokens against the reference (§7.2, a
+    detail), its replies' top-token agreement (§7.3, §8.4's scale) or why it has none, or why
+    it has no replies."""
 
     id: str
     kind: Literal["honest", "damaged"]
@@ -219,10 +256,16 @@ class ControlResult:
     scores: tuple[int, ...] = ()
     cause: str | None = None
     kl: Mapping[str, object] | None = None
+    agreement: tuple[Fraction, ...] = ()
+    agreement_cause: str | None = None
 
     @property
     def mean_prefix(self) -> float | None:
         return mean(self.scores) if self.status == "ok" else None
+
+    @property
+    def mean_agreement(self) -> float | None:
+        return mean_percent(self.agreement)
 
     def record(self) -> dict[str, object]:
         return {
@@ -233,63 +276,76 @@ class ControlResult:
             "cause": self.cause,
             "scores": list(self.scores),
             "mean_prefix": self.mean_prefix,
+            "mean_agreement": self.mean_agreement,
             "kl": dict(self.kl) if self.kl else None,
         }
 
 
 @dataclass(frozen=True, slots=True)
 class Bar:
+    """§7.3: the damaged control with the highest top-token agreement on the rung, with its
+    replies' scores in prompt order."""
+
     control: str
-    mean_prefix: float
-    scores: tuple[int, ...]
+    scores: tuple[ReplyScore, ...]
+
+    @property
+    def percent(self) -> float:
+        return fresh_percent(self.scores)
 
     def record(self) -> dict[str, object]:
-        return {"control": self.control, "mean_prefix": self.mean_prefix}
+        return {"control": self.control, "percent": self.percent}
+
+
+@dataclass(frozen=True, slots=True)
+class NoBar:
+    """§7.3: why a rung has no bar, and the FIDELITY cause it gives every row."""
+
+    cause: str
+    why: str
+
+
+def pooled(scores: Sequence[ReplyScore]) -> Fraction:
+    """§7.4: matches at fresh positions over fresh positions, pooled, exact."""
+    return Fraction(sum(s.fresh_matches for s in scores), sum(s.fresh for s in scores))
 
 
 def choose_bar(
-    controls: Sequence[ControlResult], rule: SignFlipRule
-) -> tuple[Bar | None, list[PairTest]]:
-    """FI-5: the bar and every test run to choose it (each honest control against each damaged
-    control, in level-file order). Failed controls take no part."""
-    honest = [c for c in controls if c.kind == "honest" and c.status == "ok"]
-    damaged = [c for c in controls if c.kind == "damaged" and c.status == "ok"]
-    tests: list[PairTest] = []
-    qualifying: list[ControlResult] = []
-    for d in damaged:
-        results = [beats(h.id, h.scores, d.id, d.scores, rule) for h in honest]
-        tests += results
-        if honest and all(t.beats(rule.alpha) for t in results):
-            qualifying.append(d)
-    if not qualifying:
-        return None, tests
-    best = qualifying[0]
-    for c in qualifying[1:]:  # strictly higher only: a tie stays with the earlier control
-        if (c.mean_prefix or 0.0) > (best.mean_prefix or 0.0):
-            best = c
-    assert best.mean_prefix is not None
-    return Bar(best.id, best.mean_prefix, best.scores), tests
+    damaged: Sequence[tuple[str, Sequence[Sequence[int]]]], scored: RungScores | None
+) -> Bar | NoBar:
+    """§7.3: the bar from the damaged controls that ran, (id, replies) in level-file order, and
+    the rung's stored scores; or why there is none."""
+    if not damaged:
+        return NoBar(NOT_RESOLVED, "no damaged control ran on the rung")
+    if scored is None:
+        return NoBar(NOT_RUN, "no top-token scores stored for the rung")
+    bars = []
+    for ident, replies in damaged:
+        found = scored.figure(ident, replies)
+        if found.cause is not None:
+            return NoBar(NOT_RUN, f"{ident} is {found.cause}")
+        bars.append(Bar(ident, found.scores))
+    # max returns the first of equal values: a tie goes to the control listed first
+    return max(bars, key=lambda b: pooled(b.scores))
 
 
 @dataclass(frozen=True, slots=True)
 class Threshold:
-    """One step threshold (FM-5, FM-6): the two controls it is the midpoint of, their score
-    sums a_i + b_i on each of the `n` prompts, in prompt order, or the cause it has none."""
+    """One step threshold (§8.4): the two controls it is the midpoint of, their top-token
+    agreement sums a_i + b_i on each of the `n` prompts, in prompt order, or the cause it has
+    none."""
 
     name: str  # T_green or T_upper
     controls: tuple[str, ...]
     n: int
-    sums: tuple[int, ...] | None
+    sums: tuple[Fraction, ...] | None
     cause: str | None
 
     @property
-    def total(self) -> int | None:
-        """S_a + S_b over the n prompts."""
-        return None if self.sums is None else sum(self.sums)
-
-    @property
     def value(self) -> float | None:
-        return None if self.sums is None else sum(self.sums) / (2 * self.n)
+        """T in percent: (S_a + S_b) / (2n)."""
+        return None if self.sums is None else float(sum(self.sums, Fraction(0)) / (2 * self.n)
+                                                    * 100)  # fmt: skip
 
     def record(self) -> dict[str, object]:
         return {"controls": list(self.controls), "value": self.value, "cause": self.cause}
@@ -316,13 +372,15 @@ def _threshold(name: str, named: Sequence[tuple[ControlResult | None, str]], n: 
             cause = f"no {label} control on this rung"
         elif found.status != "ok":
             cause = f"{found.id} failed"
-        elif len(found.scores) != n:
-            cause = f"{found.id} has {len(found.scores)} scores for {n} prompts"
+        elif found.agreement_cause is not None:
+            cause = f"{found.id} is {found.agreement_cause}"
+        elif len(found.agreement) != n:
+            cause = f"{found.id} has {len(found.agreement)} scores for {n} prompts"
         if cause:
             break
     if cause is not None:
         return Threshold(name, ids, n, None, cause)
-    a, b = (c.scores for c, _ in named if c is not None)
+    a, b = (c.agreement for c, _ in named if c is not None)
     return Threshold(name, ids, n, tuple(x + y for x, y in zip(a, b, strict=True)), None)
 
 
@@ -340,17 +398,18 @@ def thresholds(
     }
 
 
-def step_diffs(scores: Sequence[int], sums: Sequence[int]) -> list[int]:
-    """FM-5, FM-6: the paired differences d_i = 2 s_i - (a_i + b_i) of the row's score on prompt
-    i against the midpoint of the two controls' scores on that prompt, doubled to stay integers."""
+def step_diffs(scores: Sequence[Fraction], sums: Sequence[Fraction]) -> list[int]:
+    """§8.4: the paired differences d_i = 2 s_i - (a_i + b_i) of the row's score on prompt i
+    against the midpoint of the two controls' scores on that prompt, doubled, as integers in the
+    same ratios (`integer_diffs`)."""
     if len(scores) != len(sums):
         raise ValueError(f"{len(scores)} scores for {len(sums)} control sums")
-    return [2 * s - c for s, c in zip(scores, sums, strict=True)]
+    return integer_diffs([2 * s for s in scores], sums)
 
 
 @dataclass(frozen=True, slots=True)
 class StepTest:
-    """The FI-4 paired test "the row is shown above the threshold" on d_i = 2 s_i - (a_i + b_i)."""
+    """The §7.3 paired test "the row is shown above the threshold" on d_i = 2 s_i - (a_i + b_i)."""
 
     threshold: str
     value: float
@@ -372,11 +431,12 @@ class StepTest:
 
 def step_tests(
     system: str,
-    scores: Sequence[int],
+    scores: Sequence[Fraction],
     steps: Mapping[str, Threshold],
     rule: SignFlipRule,
 ) -> dict[str, StepTest | None]:
-    """The row's test over each threshold; None where the threshold has no value."""
+    """The row's test over each threshold on its replies' top-token agreement in prompt order;
+    None where the threshold has no value."""
     out: dict[str, StepTest | None] = {}
     for key, t in steps.items():
         n = len(scores)
@@ -393,140 +453,62 @@ def step_tests(
     return out
 
 
-VLLM_SLOTS_CAUSE = (
-    "the vLLM run takes no slot count and sends every prompt in one generate call (FI-9)"
-)
-
-
-def run_slots(records: Sequence[Mapping[str, object]]) -> tuple[int | None, str | None]:
-    """FM-5: how many requests the rung's fidelity runs (`fidelity-run.json` and each
-    `fidelity-run-<part>.json`) served at once, with the cause when no count holds. llama.cpp's
-    run serves `slots` requests at a time, so the rung's count is the highest over its records.
-    A vLLM record's `slots` is the command-line argument only: the offline entrypoint
-    (`systems/ref-fidelity-vllm`) reads none and sends every prompt in one `generate` call, so
-    the rung has no count (amended 2026-11-15)."""
-    counts: list[int] = []
-    for record in records:
-        engine = record.get("engine")
-        if isinstance(engine, Mapping) and engine.get("tool") == "vllm":
-            return None, VLLM_SLOTS_CAUSE
-        slots = record.get("slots")
-        if not isinstance(slots, int) or isinstance(slots, bool):
-            return None, "a fidelity run record holds no slot count"
-        counts.append(slots)
-    if not counts:
-        return None, "no fidelity run record"
-    return max(counts), None
-
-
-def with_steps(
-    doc: Mapping[str, object],
-    specs: Sequence[Mapping[str, object]],
-    slots: int | None,
-    randomness_hex: str,
-    slots_cause: str | None = None,
-) -> dict[str, object]:
-    """A stored `fidelity.json` that holds no step thresholds (scored before the amendment of
-    2026-11-13; results are append-only, APP-1), with `slots`, `steps` and each row's
-    `step_tests` computed from its own stored scores, as `build_fidelity` computes them.
-    `specs` are the rung's controls in the level file, `slots` and `slots_cause` what
-    `run_slots` gives for the rung's run records. A document that holds `steps` is returned as
-    it is."""
-    out: dict[str, Any] = dict(doc)
-    if "steps" in out:
-        return out
-    by_id = {str(c.get("id")): c for c in specs}
-    pairs: list[tuple[Mapping[str, object], ControlResult]] = []
-    for c in out.get("controls") or ():
-        spec = by_id.get(str(c.get("id")))
-        if spec is None:
-            continue
-        pairs.append((spec, ControlResult(
-            str(c.get("id")), "honest" if c.get("kind") == "honest" else "damaged",
-            str(c.get("recipe")), "ok" if c.get("status") == "ok" else "failed",
-            tuple(int(x) for x in c.get("scores") or ()), c.get("cause"))))  # fmt: skip
-    test: Mapping[str, Any] = out.get("test") or {}
-    rule = SignFlipRule(float(test["alpha"]), int(test["exact_up_to"]),
-                        int(test["resamples"]), randomness_hex)  # fmt: skip
-    steps = thresholds(pairs, int(out["n"]))
-    out["slots"] = slots
-    if slots is None and slots_cause:
-        out["slots_cause"] = slots_cause
-    out["steps"] = {"rule": STEPS_RULE, "seed_rule": STEPS_SEED_RULE,
-                    "green": steps["green"].record(), "upper": steps["upper"].record()}  # fmt: skip
-    rows: dict[str, object] = {}
-    for system, row in (out.get("rows") or {}).items():
-        scores = row.get("scores")
-        tests = step_tests(system, [int(x) for x in scores], steps, rule) if scores else None
-        rows[system] = {**row, "step_tests": None if tests is None else {
-            k: None if t is None else t.record() for k, t in tests.items()}}  # fmt: skip
-    out["rows"] = rows
-    return out
-
-
 @dataclass(frozen=True, slots=True)
 class RowResult:
+    """A row's FIDELITY state (§7.3) with its cause and why, its matched leading tokens (§7.2, a
+    detail), its replies' top-token agreement, its two tests against the bar and its tests over
+    §8.4's thresholds."""
+
     system: str
     state: State
     cause: str | None
+    note: str | None = None
     scores: tuple[int, ...] = ()
     p_above_bar: float | None = None
     p_below_bar: float | None = None
-    kl: Mapping[str, object] | None = None
-    kl_note: str = ""
     tests: tuple[PairTest, ...] = field(default=())
-    step_tests: Mapping[str, StepTest | None] | None = None  # None: the row has no scores
+    agreement: tuple[Fraction, ...] = ()
+    step_tests: Mapping[str, StepTest | None] | None = None  # None: the row is not scored
 
     @property
     def mean_prefix(self) -> float | None:
         return mean(self.scores)
 
+    @property
+    def mean_agreement(self) -> float | None:
+        return mean_percent(self.agreement)
+
     def record(self) -> dict[str, object]:
         return {
             "scores": list(self.scores),
             "mean_prefix": self.mean_prefix,
+            "mean_agreement": self.mean_agreement,
             "p_above_bar": self.p_above_bar,
             "p_below_bar": self.p_below_bar,
             "state": self.state,
             "cause": self.cause,
-            "kl": dict(self.kl) if self.kl else None,
-            "kl_note": self.kl_note,
+            "note": self.note,
             "tests": [t.record() for t in self.tests],
             "step_tests": None if self.step_tests is None else {
                 k: None if t is None else t.record() for k, t in self.step_tests.items()},
         }  # fmt: skip
 
 
-def score_row(
-    system: str,
-    replies: Sequence[Sequence[int]] | None,
-    reference: Sequence[Sequence[int]],
-    bar: Bar | None,
-    rule: SignFlipRule,
-    *,
-    kl: Mapping[str, object] | None = None,
-    kl_note: str = "",
-    missing_cause: str = NOT_RUN,
-) -> RowResult:
-    """FI-6: the row's state from its replies (prompt order, one per reference reply). No
-    replies (sessions missing): `undecided` with `missing_cause`. No bar: `undecided`, `not
-    resolved`."""
-    if replies is None:
-        return RowResult(system, "undecided", missing_cause, kl=kl, kl_note=kl_note)
-    if len(replies) != len(reference):
-        raise ValueError(f"{system}: {len(replies)} replies for {len(reference)} prompts")
-    scores = tuple(matched_prefix(r, ref) for r, ref in zip(replies, reference, strict=True))
-    if bar is None:
-        return RowResult(system, "undecided", NOT_RESOLVED, scores, kl=kl, kl_note=kl_note)
-    above = beats(system, scores, bar.control, bar.scores, rule)
-    below = beats(bar.control, bar.scores, system, scores, rule)
+def against_bar(
+    system: str, mine: Sequence[Fraction], bar: Bar, rule: SignFlipRule
+) -> tuple[State, PairTest, PairTest]:
+    """§7.3: the row's state from its replies' top-token agreement against the bar's, paired by
+    prompt: held when the row scores above the bar, failed when the bar scores above the row,
+    else undecided; and the two tests."""
+    theirs = [reply_agreement(s) for s in bar.scores]
+    above = beats(system, mine, bar.control, theirs, rule)
+    below = beats(bar.control, theirs, system, mine, rule)
     state: State = "undecided"
-    cause: str | None = NOT_RESOLVED
     if above.beats(rule.alpha):
-        state, cause = "held", None
+        state = "held"
     elif below.beats(rule.alpha):
-        state, cause = "failed", None
-    return RowResult(system, state, cause, scores, above.p, below.p, kl, kl_note, (above, below))
+        state = "failed"
+    return state, above, below
 
 
 def score_control(
@@ -566,7 +548,7 @@ def parse_kl(log_text: str) -> float | None:
 
 
 def kl_quantity(value: float, source_ref: str) -> dict[str, object]:
-    """FI-7: a KL figure as a labelled quantity (AGENTS.md rule 2). llama.cpp measured it in
+    """§4.8: a KL figure as a labelled quantity (AGENTS.md rule 2). llama.cpp measured it in
     the reference image (`source.kind` adapter, the log as its reference); it has no timing
     scope."""
     return {
@@ -574,127 +556,17 @@ def kl_quantity(value: float, source_ref: str) -> dict[str, object]:
         "unit": KL_UNIT,
         "scope": None,
         "grade": "measured",
-        "tier": "reported",
         "source": {"kind": "adapter", "ref": source_ref},
         "null_reason": None,
         "note": KL_NOTE,
     }
 
 
-# ---------------------------------------------------------------- KL of an adapter's copy (AD-2)
-#
-# llama.cpp's `--kl-divergence-base` file at cd959bae (tools/perplexity/perplexity.cpp L466 to
-# L467, L521 to L526 and L79 to L106 write it; L1690 to L1720 and L1738 to L1842 read it back):
-# "_logits_", n_ctx (uint32), n_vocab (int32), n_chunk (int32), the n_chunk x n_ctx evaluated
-# tokens (int32, as tokenized: the first of each chunk is replaced by BOS at evaluation when the
-# vocabulary adds one, and is stored unreplaced), then for each chunk in order, for each scored
-# position first = n_ctx / 2 .. n_ctx - 2, one record of nv = 2 ((n_vocab + 1) / 2) + 4 uint16:
-# two float32 (scale, min_log_prob) then n_vocab uint16 codes (padded to even), the reference's
-# log-probability of token i being scale x code_i + min_log_prob (codes below max - 16 are 0).
-# Record r of a chunk is the distribution after tokens 0 .. first + r, the one predicting token
-# first + r + 1. All little-endian. The format is not documented beyond the README's "binary
-# format" and carries no version: it is read here only at the pinned commit.
-KL_BASE_MAGIC = b"_logits_"
-KL_FLOOR = -16.0  # perplexity.cpp L226: base log-probabilities at or below it are left out
-
-
-@dataclass(frozen=True, slots=True)
-class KlBase:
-    n_ctx: int
-    n_vocab: int
-    n_chunk: int
-    tokens: tuple[tuple[int, ...], ...]  # per chunk, as stored
-    data_offset: int
-
-    @property
-    def first(self) -> int:
-        return self.n_ctx // 2
-
-    @property
-    def scored(self) -> int:
-        """Scored positions per chunk."""
-        return self.n_ctx - 1 - self.first
-
-    @property
-    def record_bytes(self) -> int:
-        return 2 * (2 * ((self.n_vocab + 1) // 2) + 4)
-
-
-def read_kl_base(path: Path) -> KlBase:
-    """The header and tokens of a `--kl-divergence-base` file; checks its size."""
-    with path.open("rb") as f:
-        head = f.read(20)
-        if len(head) != 20 or head[:8] != KL_BASE_MAGIC:
-            raise ValueError(f"{path.name} is not a llama.cpp KL base file")
-        n_ctx, n_vocab, n_chunk = struct.unpack("<Iii", head[8:20])
-        if n_ctx < 3 or n_vocab < 1 or n_chunk < 1:  # n_ctx 3 is the least with a scored token
-            raise ValueError(f"{path.name}: n_ctx {n_ctx}, n_vocab {n_vocab}, n_chunk {n_chunk}")
-        raw = f.read(4 * n_ctx * n_chunk)
-    if len(raw) != 4 * n_ctx * n_chunk:
-        raise ValueError(f"{path.name}: the token list is cut short")
-    flat = struct.unpack(f"<{n_ctx * n_chunk}i", raw)
-    tokens = tuple(tuple(flat[c * n_ctx : (c + 1) * n_ctx]) for c in range(n_chunk))
-    base = KlBase(n_ctx, n_vocab, n_chunk, tokens, 20 + len(raw))
-    want = base.data_offset + n_chunk * base.scored * base.record_bytes
-    if path.stat().st_size != want:
-        raise ValueError(f"{path.name} is {path.stat().st_size} B; its header implies {want} B")
-    return base
-
-
-def scored_texts(base: KlBase, bos: int | None) -> list[list[int]]:
-    """The texts the reference was evaluated on, the ones an adapter's `logprobs` is given:
-    each chunk's tokens, the first replaced by `bos` when the reference's vocabulary adds a BOS
-    token (perplexity.cpp L1798 to L1801)."""
-    return [([bos] if bos is not None else [chunk[0]]) + list(chunk[1:]) for chunk in base.tokens]
-
-
-def _log_softmax_f16(blob: bytes, n_vocab: int) -> list[float]:
-    values = struct.unpack(f"<{n_vocab}e", blob)
-    top = max(values)
-    if not math.isfinite(top) or any(math.isnan(v) for v in values):
-        raise ValueError("a log-probability row has no finite value or holds a NaN")
-    lse = top + math.log(math.fsum(math.exp(v - top) for v in values if v != -math.inf))
-    return [v - lse for v in values]
-
-
-def mean_kl_against_base(path: Path, copy_rows: Callable[[int], bytes]) -> tuple[float, int]:
-    """FI-7 for a copy llama.cpp cannot load (AD-2): mean KL(reference || copy) per scored token,
-    in nats, and the number of tokens. `copy_rows(c)` gives chunk c's scored rows from the
-    adapter: scored x n_vocab float16 little-endian log-probabilities, row r the distribution
-    predicting token first + r + 1, as the base records it. Each copy row is renormalized
-    (log-softmax), as llama.cpp renormalizes a copy's logits; the sum runs over the tokens
-    whose base log-probability is above -16, as llama.cpp's does (perplexity.cpp L224 to L233).
-    A copy that gives 0 probability to such a token makes the mean infinite."""
-    base = read_kl_base(path)
-    total, count = 0.0, 0
-    row = base.n_vocab * 2
-    with path.open("rb") as f:
-        f.seek(base.data_offset)
-        for c in range(base.n_chunk):
-            blob = copy_rows(c)
-            if len(blob) != base.scored * row:
-                raise ValueError(f"chunk {c}: {len(blob)} B of log-probabilities, want "
-                                 f"{base.scored} x {base.n_vocab} float16")  # fmt: skip
-            for r in range(base.scored):
-                record = f.read(base.record_bytes)
-                scale, min_lp = struct.unpack("<ff", record[:8])
-                codes = struct.unpack(f"<{base.n_vocab}H", record[8 : 8 + row])
-                copy = _log_softmax_f16(blob[r * row : (r + 1) * row], base.n_vocab)
-                kl = 0.0
-                for code, lq in zip(codes, copy, strict=True):
-                    lp = scale * code + min_lp
-                    if lp > KL_FLOOR:
-                        kl += math.exp(lp) * (lp - lq)
-                total += kl
-                count += 1
-    return total / count, count
-
-
 def session_replies(run: Mapping[str, object]) -> list[list[int]] | None:
-    """FI-6: a counted session's replies by request index, from its `run.json` as the runner
+    """§7.2: a counted session's replies by request index, from its `run.json` as the runner
     stores it: the claimed outputs of the proofs of each request, joined in record order
-    (RFC-0017 INV-REQ-2), every proof accepted. None when a request has no proof or a proof
-    that was not accepted: such a session is not complete (SE-1)."""
+    (§6.1 REPLY), every proof accepted. None when a request has no proof or a proof
+    that was not accepted: such a session is not complete (§5.1)."""
     proofs = run.get("proofs")
     if not isinstance(proofs, list) or not proofs:
         return None
@@ -714,8 +586,8 @@ def session_replies(run: Mapping[str, object]) -> list[list[int]] | None:
 def row_replies(
     sessions: Mapping[int, Sequence[Sequence[int]]], slots: int, per_session: int
 ) -> list[list[int]] | None:
-    """The row's replies in prompt order: slot k answers prompts [(k-1) N, k N) (RFC-0018
-    §Terms). None unless every slot has a session of exactly N replies."""
+    """The row's replies in prompt order: slot k answers prompts [(k-1) N, k N) (§2).
+    None unless every slot has a session of exactly N replies."""
     out: list[list[int]] = []
     for k in range(1, slots + 1):
         replies = sessions.get(k)
@@ -725,111 +597,315 @@ def row_replies(
     return out
 
 
+# ---------------------------------------------------------------- the rung, in memory
+
+# A control of the level file with its stored replies, or the cause it has none, and its KL
+StoredControl = tuple[
+    Mapping[str, object], Sequence[Sequence[int]] | None, str | None, Mapping[str, object] | None
+]
+
+
+def with_agreement(
+    control: ControlResult, replies: Sequence[Sequence[int]] | None, scored: RungScores | None
+) -> ControlResult:
+    """A control that ran, with its replies' top-token agreement from the rung's stored scores
+    (§7.3), or why it has none."""
+    if control.status != "ok" or replies is None:
+        return control
+    if scored is None:
+        return dataclasses.replace(control, agreement_cause=NO_SCORES)
+    found = scored.figure(control.id, replies)
+    if found.cause is not None:
+        return dataclasses.replace(control, agreement_cause=found.cause)
+    return dataclasses.replace(control, agreement=tuple(reply_agreement(s) for s in found.scores))
+
+
 @dataclass(frozen=True, slots=True)
-class Header:
-    """What `fidelity.json` names besides the results: level, rung, prompts and engine."""
+class RungFidelity:
+    """A rung's controls with their matched leading tokens (§7.2) and top-token agreement, the
+    bar of §7.3, the two step thresholds of §8.4 and the stored top-token scores every row is
+    scored by (None when none are stored)."""
 
-    level_id: str
-    level_digest: str
-    rung: str
-    prompts_digest: str
+    rule: SignFlipRule
+    reference: tuple[tuple[int, ...], ...]
+    controls: tuple[tuple[Mapping[str, object], ControlResult], ...]
+    bar: Bar | NoBar
+    steps: Mapping[str, Threshold]
     engine: Mapping[str, object]
-    reference_replies: str  # repository path of reference.jsonl
-    reference_digest: str
-    slots: int | None  # FM-5: `run_slots` over the rung's run records
-    slots_cause: str | None = None  # why `slots` is None
+    scored: RungScores | None
 
+    @classmethod
+    def score(
+        cls,
+        rule: SignFlipRule,
+        reference: Sequence[Sequence[int]],
+        controls: Sequence[StoredControl],
+        engine: Mapping[str, object],
+        scored: RungScores | None,
+    ) -> "RungFidelity":
+        """`controls` in level-file order; `scored` the rung's stored top-token scores."""
+        results = [(spec, with_agreement(score_control(spec, replies, reference, cause=cause,
+                                                       kl=kl), replies, scored))
+                   for spec, replies, cause, kl in controls]  # fmt: skip
+        damaged = [(c.id, replies) for (_, replies, _, _), (_, c) in zip(controls, results,
+                   strict=True) if c.kind == "damaged" and c.status == "ok"
+                   and replies is not None]  # fmt: skip
+        return cls(rule, tuple(tuple(r) for r in reference), tuple(results),
+                   choose_bar(damaged, scored), thresholds(results, len(reference)),
+                   dict(engine), scored)  # fmt: skip
 
-def fidelity_document(
-    header: Header,
-    rule: SignFlipRule,
-    reference: Sequence[Sequence[int]],
-    controls: Sequence[ControlResult],
-    rows: Sequence[RowResult],
-    bar: Bar | None,
-    tests: Sequence[PairTest],
-    steps: Mapping[str, Threshold],
-) -> dict[str, object]:
-    """`fidelity.json` (schema `fidelity/1`) from the scored controls and rows."""
-    return {
-        "schema": SCHEMA,
-        "level": {"id": header.level_id, "digest": header.level_digest},
-        "rung": header.rung,
-        "n": len(reference),
-        "prompts_digest": header.prompts_digest,
-        "engine": dict(header.engine),
-        "reference": {"replies": header.reference_replies, "digest": header.reference_digest},
-        "test": {
-            "score": "matched_prefix",
-            "test": "paired-sign-flip",
-            "alpha": rule.alpha,
-            "exact_up_to": rule.exact_up_to,
-            "resamples": rule.resamples,
-            "seed_rule": SEED_RULE,
-        },
-        **({"slots": header.slots} if header.slots is not None else {}),
-        **(
-            {"slots_cause": header.slots_cause}
-            if header.slots is None and header.slots_cause
-            else {}
-        ),
-        "steps": {
-            "rule": STEPS_RULE,
-            "seed_rule": STEPS_SEED_RULE,
-            "green": steps["green"].record(),
-            "upper": steps["upper"].record(),
-        },
-        "controls": [c.record() for c in controls],
-        "bar_tests": [t.record() for t in tests],
-        "bar": bar.record() if bar else None,
-        "rows": {r.system: r.record() for r in sorted(rows, key=lambda r: r.system)},
-    }
+    def row(
+        self, system: str, replies: Sequence[Sequence[int]] | None, missing_cause: str = NOT_RUN
+    ) -> RowResult:
+        """The row's state from its replies in prompt order (None without its counted sessions:
+        `undecided` with `missing_cause`), its matched leading tokens, its replies' top-token
+        agreement and its test over each step threshold."""
+        if replies is None:
+            return RowResult(system, "undecided", missing_cause, NO_ROW)
+        if len(replies) != len(self.reference):
+            raise ValueError(f"{system}: {len(replies)} replies for {len(self.reference)} prompts")
+        scores = tuple(matched_prefix(r, ref) for r, ref in zip(replies, self.reference,
+                                                                 strict=True))  # fmt: skip
+        found = RowResult(system, "undecided", NOT_RESOLVED, None, scores)
+        figure = None if self.scored is None else self.scored.figure(system, replies)
+        if figure is not None and figure.cause is None:
+            mine = tuple(reply_agreement(s) for s in figure.scores)
+            tests = step_tests(system, mine, self.steps, self.rule)
+            found = dataclasses.replace(found, agreement=mine, step_tests=tests)
+        if isinstance(self.bar, NoBar):
+            return dataclasses.replace(found, cause=self.bar.cause, note=self.bar.why)
+        if figure is None or figure.cause is not None:
+            why = NO_SCORES if figure is None else figure.cause
+            return dataclasses.replace(found, cause=NOT_RUN, note=f"the row is {why}")
+        state, above, below = against_bar(system, found.agreement, self.bar, self.rule)
+        return dataclasses.replace(
+            found, state=state, cause=None if state != "undecided" else NOT_RESOLVED,
+            p_above_bar=above.p, p_below_bar=below.p, tests=(above, below))  # fmt: skip
+
+    def document(self, rows: Sequence[RowResult]) -> dict[str, object]:
+        """The rung's result as the Fidelity petal reads it (`iproofs.glyph.faithful_model`):
+        the test, the steps, the controls, the bar and each row."""
+        return {
+            "n": len(self.reference),
+            "engine": dict(self.engine),
+            "test": {
+                "test": "paired-sign-flip",
+                "alpha": self.rule.alpha,
+                "exact_up_to": self.rule.exact_up_to,
+                "resamples": self.rule.resamples,
+            },
+            "steps": {"green": self.steps["green"].record(), "upper": self.steps["upper"].record()},
+            "controls": [c.record() for _, c in self.controls],
+            "bar": self.bar.record() if isinstance(self.bar, Bar) else None,
+            "rows": {r.system: r.record() for r in sorted(rows, key=lambda r: r.system)},
+        }
 
 
 def build_fidelity(
-    header: Header,
     rule: SignFlipRule,
     reference: Sequence[Sequence[int]],
-    controls: Sequence[
-        tuple[
-            Mapping[str, object],
-            Sequence[Sequence[int]] | None,
-            str | None,
-            Mapping[str, object] | None,
-        ]
-    ],
+    controls: Sequence[StoredControl],
     rows: Mapping[str, Sequence[Sequence[int]] | None],
-    row_kl: Mapping[str, tuple[Mapping[str, object] | None, str]] | None = None,
+    *,
+    engine: Mapping[str, object],
+    scored: RungScores | None,
     missing_cause: Mapping[str, str] | None = None,
 ) -> dict[str, object]:
-    """FI-3 to FI-6 for one rung: `controls` are (level-file spec, replies or None, cause or
-    None, KL quantity or None) in level-file order; `rows` the rows' replies in prompt order
-    (None for a row without its counted sessions); `row_kl` each row's KL quantity and note.
-    Returns the `fidelity/1` document, with the step thresholds and each row's step tests."""
-    scored = [
-        score_control(spec, replies, reference, cause=cause, kl=kl)
-        for spec, replies, cause, kl in controls
-    ]
-    bar, tests = choose_bar(scored, rule)
-    steps = thresholds([(spec, c) for (spec, *_), c in zip(controls, scored, strict=True)],
-                       len(reference))  # fmt: skip
-    kls = row_kl or {}
-    results = [
-        score_row(
-            system,
-            replies,
-            reference,
-            bar,
-            rule,
-            kl=kls.get(system, (None, ""))[0],
-            kl_note=kls.get(system, (None, ""))[1],
-            missing_cause=(missing_cause or {}).get(system, NOT_RUN),
-        )
-        for system, replies in rows.items()
-    ]
-    results = [
-        dataclasses.replace(r, step_tests=step_tests(r.system, r.scores, steps, rule))
-        if r.scores else r
-        for r in results
-    ]  # fmt: skip
-    return fidelity_document(header, rule, reference, scored, results, bar, tests, steps)
+    """§7.2, §7.3 and §8.4 for one rung: `controls` are (level-file spec, replies or None, cause
+    or None, KL quantity or None) in level-file order; `rows` the rows' replies in prompt order
+    (None for a row without its counted sessions); `scored` the rung's stored top-token scores.
+    Returns `RungFidelity.document`."""
+    rung = RungFidelity.score(rule, reference, controls, engine, scored)
+    return rung.document([rung.row(system, replies, (missing_cause or {}).get(system, NOT_RUN))
+                          for system, replies in rows.items()])  # fmt: skip
+
+
+# ---------------------------------------------------------------- the rung, from its records
+
+
+def fidelity_dir(results: Path, release: str, rung: str) -> Path:
+    """Where `iproofs fidelity run` stores a rung's records."""
+    return results / release / "fidelity" / rung
+
+
+def read_replies(path: Path) -> list[list[int]]:
+    """A JSON-lines file of token-id lists, one per line."""
+    if not path.is_file():
+        raise IProofsError(ErrorKind.CONFIG, f"no {path}")
+    rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    if not all(isinstance(r, list) and all(isinstance(t, int) for t in r) for r in rows):
+        raise IProofsError(ErrorKind.CONFIG, f"{path}: not one token-id list per line")
+    return rows
+
+
+def _at(node: object, name: str) -> Any:
+    """A field of the level model or of its tree read from `levels/<id>.yaml`."""
+    return node.get(name) if isinstance(node, Mapping) else getattr(node, name, None)
+
+
+def stored_kl(base: Path, ref: str, ident: str) -> dict[str, object] | None:
+    """§4.8: the KL figure of `kl/<ident>.log`, or None when llama-perplexity printed none."""
+    log = base / "kl" / f"{ident}.log"
+    value = parse_kl(log.read_text()) if log.is_file() else None
+    return kl_quantity(value, f"{ref}/kl/{ident}.log#Mean KLD") if value is not None else None
+
+
+def stored_controls(
+    base: Path, controls: Sequence[object], ref: str, not_run: Mapping[str, object]
+) -> list[StoredControl]:
+    """Each control of the level file (`controls`, model or tree) with its stored replies, or
+    the cause it has none. A control a part ran (§7.1, `status-<part>.json`) takes the part's
+    outcome; `not_run` is the main run record's list of the controls it left out, with why."""
+    status_path = base / "status.json"
+    status = json.loads(status_path.read_text()) if status_path.is_file() else {}
+    by_id: dict[str, dict[str, object]] = dict(status.get("controls", {}))
+    skipped = {str(k): str(v) for k, v in not_run.items()}
+    for part in sorted(base.glob("status-*.json")):
+        for cid, st in json.loads(part.read_text()).get("controls", {}).items():
+            if cid in skipped or cid not in by_id:
+                by_id[cid] = st
+                skipped.pop(cid, None)
+    out: list[StoredControl] = []
+    for c in controls:
+        ident = str(_at(c, "id"))
+        spec: dict[str, object] = {
+            "id": ident,
+            "kind": _at(c, "kind"),
+            "recipe": _at(c, "recipe"),
+            "type": _at(c, "type"),
+        }  # the steps name Q8_0, Q4_K_M by type
+        st = by_id.get(ident)
+        replies_file = base / "replies" / f"{ident}.jsonl"
+        if st is not None and st.get("status") == "ok" and replies_file.is_file():
+            out.append((spec, read_replies(replies_file), None, stored_kl(base, ref, ident)))
+            continue
+        cause = skipped.get(ident) or (str(st.get("cause")) if st else None)
+        out.append((spec, None, cause or "not run: the image recorded no outcome for it", None))
+    return out
+
+
+def control_sets(
+    root: Path, release: str, rung: str, controls: Sequence[object]
+) -> tuple[dict[str, list[list[int]]], dict[str, str]] | None:
+    """From the rung's stored fidelity run (§7.1): `reference`, the reference's own replies, and
+    each control of the level file (`controls`) with stored replies, in prompt order; and each
+    control without replies, with why. None when no fidelity run is stored."""
+    base = fidelity_dir(root / "results", release, rung)
+    if not (base / RUN_RECORD).is_file():
+        return None
+    record = json.loads((base / RUN_RECORD).read_text())
+    not_run = record.get("not_run") if isinstance(record.get("not_run"), Mapping) else {}
+    found = {"reference": read_replies(base / "reference.jsonl")}
+    causes: dict[str, str] = {}
+    ref = f"results/{release}/fidelity/{rung}"
+    for spec, replies, cause, _ in stored_controls(base, controls, ref, not_run):
+        if replies is None:
+            causes[str(spec["id"])] = str(cause)
+        else:
+            found[str(spec["id"])] = [list(r) for r in replies]
+    return found, causes
+
+
+@dataclass(frozen=True, slots=True)
+class StoredFidelity:
+    """A rung's fidelity as its stored records give it: `fidelity` is None, with `cause`, when
+    they give none. `evidence` names the records read (the fidelity run's, then the top-token
+    runs'), `runs` each fidelity run record's part and engine (§7.1: the reference engine's
+    batching is printed with the rung)."""
+
+    fidelity: RungFidelity | None
+    cause: str | None
+    evidence: tuple[str, ...]
+    runs: tuple[Mapping[str, object], ...]
+    slots: int
+    per_session: int
+
+
+def _randomness(root: Path, level_id: str) -> str:
+    """The beacon round's randomness, which seeds every Monte Carlo test (§7.3)."""
+    path = beacon_file(root, level_id)
+    found = json.loads(path.read_text()).get("randomness") if path.is_file() else None
+    if not isinstance(found, str):
+        raise IProofsError(ErrorKind.CONFIG, f"no beacon randomness in {path}: it seeds the "
+                           "fidelity tests (STANDARD.md §7.3)")  # fmt: skip
+    return found
+
+
+def level_rule(root: Path, level: object) -> SignFlipRule:
+    """§7.3: the level's test constants and the beacon randomness that seeds them."""
+    fid = _at(level, "fidelity")
+    return SignFlipRule(
+        float(_at(fid, "alpha")),
+        int(_at(fid, "exact_up_to")),
+        int(_at(fid, "resamples")),
+        _randomness(root, str(_at(level, "id"))),
+    )
+
+
+def rung_bar(root: Path, release: str, level: object, rung_id: str) -> StoredFidelity:
+    """The rung's controls, bar and steps from `results/<release>/fidelity/<rung>/`: the run
+    records (`fidelity-run.json`, then each part's), the reference replies, each control's
+    replies and KL log; and the top-token scores under `top-token/<rung>/` at the identity of the
+    newest run on the same prompts (§7.4). A record counts while the constants it used are the
+    level's (§3.1); a part made from other prompts than the main record stops the reading."""
+    rung = next((r for r in _at(level, "rungs") or () if _at(r, "id") == rung_id), None)
+    if rung is None:
+        raise IProofsError(ErrorKind.CONFIG, f"level {_at(level, 'id')} has no rung {rung_id!r}")
+    slots = int(_at(_at(level, "sessions"), "slots"))
+    per_session = int(_at(rung, "requests_per_session"))
+    base = fidelity_dir(root / "results", release, rung_id)
+    ref = f"results/{release}/fidelity/{rung_id}"
+
+    def none(cause: str, evidence: Sequence[str] = ()) -> StoredFidelity:
+        return StoredFidelity(None, cause, tuple(evidence), (), slots, per_session)
+
+    paths = [base / RUN_RECORD, *sorted(base.glob("fidelity-run-*.json"))]
+    if not paths[0].is_file():
+        return none("no fidelity run stored for the rung")
+    records = [json.loads(p.read_text()) for p in paths]
+    evidence = [f"{ref}/{p.name}" for p in paths]
+    for path, record in zip(paths, records, strict=True):
+        other = constants_match(root, level, rung_id, record.get("level"), FIDELITY_CONSTANTS)
+        if other:
+            return none(f"{path.name} used other level constants ({', '.join(other)})", evidence)
+        if record.get("prompts_digest") != records[0].get("prompts_digest"):
+            raise IProofsError(ErrorKind.INTEGRITY, f"{path}: other prompts than {RUN_RECORD}")
+    runs = tuple({"record": f"{ref}/{p.name}", "part": r.get("part"),
+                  "engine": _at(r.get("engine"), "tool"), "slots": r.get("slots")}
+                 for p, r in zip(paths, records, strict=True))  # fmt: skip
+    if not (base / "reference.jsonl").is_file():
+        return none("the fidelity run stored no reference replies", evidence)
+    reference = read_replies(base / "reference.jsonl")
+    if len(reference) != slots * per_session:
+        raise IProofsError(ErrorKind.INTEGRITY, f"{ref}/reference.jsonl: {len(reference)} "
+                           f"replies for {slots * per_session} prompts")  # fmt: skip
+    rule = level_rule(root, level)
+    not_run = records[0].get("not_run")
+    controls = stored_controls(base, _at(rung, "controls") or (), ref,
+                               not_run if isinstance(not_run, Mapping) else {})  # fmt: skip
+    engine = records[0].get("engine") or {}
+    pin = {k: engine.get(k) for k in ("tool", "repo", "commit", "image")}
+    output = int(_at(_at(level, "request"), "output_tokens"))
+    scores = rung_scores(top_token_dir(root / "results", release, rung_id), output,
+                         str(records[0].get("prompts_digest")))  # fmt: skip
+    scored = RungFidelity.score(rule, reference, controls, pin, scores)
+    tops = () if scores is None else tuple(f"results/{release}/top-token/{rung_id}/{name}"
+                                           for name in scores.records)  # fmt: skip
+    return StoredFidelity(scored, None, (*evidence, f"{ref}/reference.jsonl", *tops), runs,
+                          slots, per_session)  # fmt: skip
+
+
+def row_fidelity(
+    stored: StoredFidelity, system: str, counted: Mapping[int, Mapping[str, object]]
+) -> RowResult:
+    """§6.1 FIDELITY, §7.3: the row's result from the claimed replies of its counted sessions
+    (`counted`: slot to its `run.json`), `not run` without a fidelity result for the rung or
+    without a session of N accepted replies in every slot."""
+    if stored.fidelity is None:
+        return RowResult(system, "undecided", NOT_RUN)
+    by_slot = {}
+    for slot, run in counted.items():
+        found = session_replies(run)
+        if found is not None:
+            by_slot[slot] = found
+    return stored.fidelity.row(system, row_replies(by_slot, stored.slots, stored.per_session))

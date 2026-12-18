@@ -1,10 +1,12 @@
-/* The head of a prover's page: the standing as the title, the card's own figure restated with what the card does not
-   print (its n, its range, the replies a proof covers), the other multiple one size down, then the facts. */
+/* The head of a prover's page: the standing as the title, the card's own figure (the total multiple, STANDARD.md §4.2
+   #4) restated with what the card does not print (its n, its range, its parts in GPU-seconds), the proving multiple one size
+   down with the replies a proof covers, the figures an incomplete row lacks, the stated security level beside the
+   position (§9), then the facts. */
 import type { BoardSystem } from '../../app/board';
 import { val } from '../../card/model';
-import type { Figure, Rung } from '../../data/ip';
+import type { Figure, Missing, Rung } from '../../data/ip';
 import { params as paramsWords } from '../../lib/format';
-import type { Ctx, VRow } from './ctx';
+import type { Ctx } from './ctx';
 import { num, plural, short, sig, span } from './figures';
 
 /* one shape for every prover: how many of our checks passed, then how many did not and why */
@@ -25,19 +27,17 @@ export function modelWords(r: Pick<Rung, 'publisher' | 'parameters_total' | 'par
   return `${r.publisher} · ${kind}`;
 }
 
-/* a position counts among the provers that have one; a prover that passed and is not ranked says so */
+/* a position counts among the ranked provers (§9); a prover that passed and lacks a required figure is incomplete and
+   has none (§4.1) */
 export type Rank = { kind: 'place'; position: number; of: string } | { kind: 'none'; words: string } | null;
-export function rankOf(s: BoardSystem, row: VRow | null): Rank {
-  const list = s.rungRef.systems;
-  const placed = list.filter((x) => x.position != null).length;
-  const all = list.filter((x) => x.passed).length;
-  if (s.position != null && placed < 2) return null;
-  if (s.position != null)
-    return { kind: 'place', position: s.position, of: `of ${placed} ${placed === all ? 'passed' : 'ranked'}` };
-  if (s.passed)
-    return { kind: 'none', words: `Passed, not ranked${row?.unranked_reason ? `: ${row.unranked_reason}` : ''}` };
+export function rankOf(s: BoardSystem): Rank {
+  const placed = s.rungRef.systems.filter((x) => x.position != null).length;
+  if (s.position != null) return placed < 2 ? null : { kind: 'place', position: s.position, of: `of ${placed} ranked` };
+  if (s.passed && s.incomplete.length) return { kind: 'none', words: 'Incomplete, not ranked' };
   return null;
 }
+/* each required figure the row lacks, by its number in §4.2, and why */
+export const missingWords = (m: Missing): string => `#${m.figure} ${m.name}: ${m.reason}`;
 
 /* a name with a hyphen stays whole on its line: the name in parts, each one whole or not, keyed by where it starts */
 export type NamePart = { at: number; text: string; whole: boolean };
@@ -61,31 +61,37 @@ const claimOf = (o: Figure | null): Claim => {
 export type HeadView = {
   standing: string;
   rank: Rank;
-  /* proving one reply against serving it, the card's own figure */
+  /* the figures the row lacks, each with why (§4.1) */
+  missing: string[];
+  /* the publisher's words on soundness at the pin, or none read (§4.2 #19) */
+  security: string | null;
+  /* proving one reply against serving it, the card's own figure and the headline, the one the order ranks by (§9) */
   lead: Claim;
-  /* writing a reply this prover's way then proving it, against serving it */
+  /* generating and proving one reply against serving it */
   total: Claim;
   /* why serving has no figure, under each multiple */
   cause: string | null;
   per: string;
-  /* the parts of the total, in GPU-s */
+  /* the parts of a further reply, in held GPU-seconds */
   sum: string | null;
   rate: string | null;
 };
 export function headView(c: Ctx): HeadView {
   const { s, gpu } = c;
   const r = s.rungRef;
-  const served = val(r.serving.gpu_s);
-  const gen = val(s.generation_gpu_s);
-  const prov = val(s.proving_gpu_s);
-  const tps = val(s.tokens_per_gpu_s);
+  const served = val(r.serving.seconds);
+  const gen = val(s.generation_s);
+  const prov = val(s.proving_s);
+  const tps = val(s.tokens_per_s);
   const parts =
     gen != null && prov != null && served != null
       ? `${num(gen, 'gpus')} GPU-s generation + ${num(prov, 'gpus')} GPU-s proving, vs. ${num(served, 'gpus')} GPU-s serving`
       : null;
   return {
     standing: standingWords(s),
-    rank: rankOf(s, c.row),
+    rank: rankOf(s),
+    missing: s.incomplete.map(missingWords),
+    security: s.security?.words ?? null,
     lead: claimOf(s.proving_x),
     total: claimOf(s.total_x),
     cause: served == null ? r.serving.cause : null,

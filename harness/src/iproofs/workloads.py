@@ -1,4 +1,4 @@
-"""Workload resolution, model fetch and prompt materialisation (RFC-0003)."""
+"""Workload resolution, model fetch and prompt materialisation (STANDARD.md §3)."""
 
 import dataclasses
 import functools
@@ -32,7 +32,7 @@ from iproofs.provenance import (
     model_digest,
     prompt_set_digest,
 )
-from iproofs.quantity import Grade, NullReason, SourceKind, Tier, Unit
+from iproofs.quantity import Grade, NullReason, SourceKind, Unit
 from iproofs.schema import SchemaRegistry
 from iproofs.serialize import write_jsonl
 
@@ -42,12 +42,12 @@ def workload_file(root: Path, workload_id: str) -> Path:
 
 
 def workload_digest(root: Path, workload_id: str) -> str:
-    """File digest of the workload YAML, recorded in the manifest (RFC-0014)."""
+    """File digest of the workload YAML, recorded in the manifest (§11.1)."""
     return file_digest(workload_file(root, workload_id))
 
 
 def check_workload(wl: Workload, root: Path) -> list[str]:
-    """Cross-field and cross-file rules the schema cannot express (RFC-0003 §Workload file)."""
+    """Cross-field and cross-file rules the schema cannot express (§3.1)."""
     problems = []
     shape = wl.shape
     if wl.prompts.count != shape.batch_size * shape.batches_per_session:
@@ -82,13 +82,13 @@ def check_workload(wl: Workload, root: Path) -> list[str]:
     if len(serving) > 1:
         problems.append(
             f"SRV-7: systems names {len(serving)} production-serving systems {serving}; a workload"
-            " names at most one with reference_role serve (RFC-0015)"
+            " names at most one with reference_role serve (§4.5)"
         )
     return problems
 
 
 def reference_role(root: Path, system: str) -> str | None:
-    """`reference_role` (serve, recompute) of a reference system's system.yaml (RFC-0015), read
+    """`reference_role` (serve, recompute) of a reference system's system.yaml (§4.5), read
     as written; None for a proving or test system, or a system without a system.yaml."""
     import yaml  # noqa: PLC0415
 
@@ -100,22 +100,16 @@ def reference_role(root: Path, system: str) -> str | None:
     return str(role) if role else None
 
 
-def serving_system(root: Path, systems: Sequence[str]) -> str | None:
-    """RFC-0015 SRV-7: the production-serving system a workload's `systems` names, the one
-    D-OVERHEAD-S joins; None when it names none (a CI workload). The loader refuses more."""
-    return next((s for s in systems if reference_role(root, s) == "serve"), None)
-
-
 def file_size_bits(wl: Workload, files: Sequence[str]) -> float:
-    """RFC-0003 WB-2: bytes of the listed weight files x 8 / `model.parameters.total`."""
+    """§4.2 #20: bytes of the listed weight files x 8 / `model.parameters.total`."""
     sizes = {f.path: f.bytes for f in wl.model.files}
     return sum(sizes[path] for path in files) * 8 / wl.model.parameters.total
 
 
 def weight_bits(wl: Workload) -> float | None:
-    """The workload's weight bits: typed for a `stated` basis (WB-1), computed from the listed
-    files for `file_size` (WB-2), typed for `computed` (WB-5: the files are not in the tree, so
-    fetch-model and CI recompute the typed value), None when the record has none (WB-3)."""
+    """The workload's weight bits (§4.2 #20): typed for a `stated` basis, computed from the listed
+    files for `file_size`, typed for `computed` (the files are not in the tree, so fetch-model and
+    CI recompute the typed value), None when the record has none."""
     wb = wl.precision.weight_bits
     if wb is None:
         return None
@@ -125,7 +119,7 @@ def weight_bits(wl: Workload) -> float | None:
 
 
 def _weight_bits_problems(wl: Workload) -> list[str]:
-    """WB-2 and WB-5: a `file_size` or `computed` basis lists weight files of `model.files`."""
+    """§4.2 #20: a `file_size` or `computed` basis lists weight files of `model.files`."""
     wb = wl.precision.weight_bits
     if wb is None or wb.files is None:
         return []
@@ -135,7 +129,7 @@ def _weight_bits_problems(wl: Workload) -> list[str]:
 
 
 def stated_tolerance(count: int) -> Fraction:
-    """RFC-0003 WB-5: half a unit of the last non-zero digit of a stated count, the precision
+    """§4.2 #20: half a unit of the last non-zero digit of a stated count, the precision
     the count is stated to: 17,000,000,000 ("17B") gives 500,000,000; an exact count gives 1/2."""
     unit = 1
     while count and count % (unit * 10) == 0:
@@ -144,7 +138,7 @@ def stated_tolerance(count: int) -> Fraction:
 
 
 def check_computed_bits(wl: Workload, result: ActiveWeights) -> list[str]:
-    """RFC-0003 WB-5: the record's `bits` equal the method's result in binary64, and the active
+    """§4.2 #20: the record's `bits` equal the method's result in binary64, and the active
     and total weights the method counts reproduce `model.parameters.active_per_token` and
     `model.parameters.total` within `stated_tolerance`, which checks the method against the
     model's own documentation."""
@@ -183,7 +177,7 @@ def _gguf_files(wl: Workload) -> list[ModelFile]:
 
 
 def computed_bits(wl: Workload, sources: Callable[[ModelFile], gguf.ByteSource]) -> ActiveWeights:
-    """Rerun the record's WB-5 method over the headers of its listed files and check the
+    """Rerun the record's `computed` method over the headers of its listed files and check the
     result (`check_computed_bits`); a difference is a `config` error. `sources` gives the bytes
     of one listed file: the verified local copy, or range reads on the pinned revision."""
     headers = [gguf.read_header(sources(f), f.bytes) for f in _gguf_files(wl)]
@@ -217,8 +211,8 @@ def inside(base: Path, rel: str) -> Path:
 
 
 def asserted_inputs(wl: Workload) -> dict[str, QuantityTree]:
-    """The workload record's inputs to RFC-0004 D-APT-S and D-SPAB-S as `asserted` quantities,
-    which the runner copies into run.json `inputs` (RFC-0003 WB-4): a later correction of the
+    """The workload record's inputs to D-APT-S and D-SPAB-S as `asserted` quantities,
+    which the runner copies into run.json `inputs` (§4.2 #20): a later correction of the
     workload file cannot change a stored run's inputs. No weight bits: null `missing_input`."""
     ref = f"workloads/{wl.id}.yaml#"
     bits = weight_bits(wl)
@@ -229,7 +223,6 @@ def asserted_inputs(wl: Workload) -> dict[str, QuantityTree]:
             "unit": str(unit),
             "scope": None,
             "grade": str(Grade.ASSERTED),
-            "tier": str(Tier.REPORTED),
             "source": {"kind": str(SourceKind.REFERENCE_FILE), "ref": ref + pointer},
             "null_reason": None if value is not None else str(NullReason.MISSING_INPUT),
         }
@@ -265,7 +258,7 @@ def load_workload(
     if problems:
         raise IProofsError(ErrorKind.CONFIG, "\n".join(f"{path}: {p}" for p in problems))
     wb = wl.precision.weight_bits
-    if wb is not None and wb.bits is None:  # WB-2: the loader computes a file_size width
+    if wb is not None and wb.bits is None:  # §4.2 #20: the loader computes a file_size width
         computed = dataclasses.replace(wb, bits=weight_bits(wl))
         wl = dataclasses.replace(
             wl, precision=dataclasses.replace(wl.precision, weight_bits=computed)
@@ -303,7 +296,7 @@ def corpus_window_v1(
     L: int,
     seed: int,
 ) -> list[list[int]]:
-    """Prompt generator `corpus-window/1` (RFC-0003). Any change is `corpus-window/2`.
+    """Prompt generator `corpus-window/1` (§3). Any change is `corpus-window/2`.
 
     Only `random.Random(seed).random()` is called: CPython guarantees that sequence
     across versions, not `randrange`, `choice` or `shuffle` (INV-WL-2).
@@ -319,7 +312,7 @@ def corpus_window_runs(
 ) -> list[list[int]]:
     """`corpus-window/1` drawn as one stream in runs of (count, L): one generator, one
     `random()` per window, each run's windows `L` tokens long. One run is `corpus_window_v1`;
-    RFC-0018 PR-3 draws a rung's prompts, then its KL windows, from one stream."""
+    §3.2 draws a rung's prompts, then its KL windows, from one stream."""
     ids = list(tokenizer.encode("\n".join(texts), add_special_tokens=False).ids)
     n = len(ids)
     for _, L in runs:
@@ -408,7 +401,7 @@ BEACON_WINDOW = "beacon-window/1"
 def generator_seed(wl: Workload, seed: int | Mapping[str, object]) -> int:
     """The integer seed of the workload's generator: `corpus-window/1` takes a seed;
     `beacon-window/1` takes the level's beacon record (`beacon/1`), whose randomness gives the
-    seed (RFC-0018 PR-1). A mismatch is a `config` error, so a beacon workload never runs on a
+    seed (§3.2). A mismatch is a `config` error, so a beacon workload never runs on a
     drawn seed."""
     if wl.prompts.generator == BEACON_WINDOW:
         if not isinstance(seed, Mapping) or not isinstance(seed.get("randomness"), str):
@@ -436,7 +429,7 @@ def materialise_prompts(
     """The job's prompt set: corpus-window/1 over the workload's corpus with its tokenizer.
     `seed` is the job's seed, or for `beacon-window/1` the level's beacon record
     (`generator_seed`). `count` draws more prompts from the same seeded generator, so the first
-    `prompts.count` are the workload's set (RFC-0015 SRV-8); `slot` k (RFC-0018 slots, from 1)
+    `prompts.count` are the workload's set (§3.2); `slot` k (§2, from 1)
     gives prompts [(k-1)·count, k·count) of the stream instead; `own_tokenizer` reads the
     workload's tokenizer file alone, for a job whose model directory holds other files
     (production serving)."""
@@ -460,7 +453,7 @@ def materialise_prompts(
     return corpus_window_v1(texts, tokenizer, count or n, length, seed)
 
 
-# ---------------------------------------------------------------- model fetch (RFC-0014)
+# ---------------------------------------------------------------- model fetch (§11.1)
 
 Download = Callable[[str, str, list[str], Path, str | None], None]
 
@@ -486,7 +479,7 @@ def hub_download(repo: str, revision: str, files: list[str], into: Path, token: 
 
 
 def _check_files(wl: Workload, directory: Path) -> None:
-    """RFC-0014 step 3 and 4: the exact file set, every digest, then the model digest."""
+    """§11.1: the exact file set, every digest, then the model digest."""
     want = {f.path: f.sha256 for f in wl.model.files}
     have = {
         p.relative_to(directory).as_posix(): p
@@ -516,11 +509,11 @@ def ensure_model(
 ) -> Path:
     """Return a read-only directory whose file set and digests equal `wl.model`.
 
-    Absent: download the exact file list into a temporary sibling (`retry` wraps the call,
-    RFC-0010), check it, rename it into place and drop write permission. Present: rehash it;
+    Absent: download the exact file list into a temporary sibling (`retry` wraps the call),
+    check it, rename it into place and drop write permission. Present: rehash it;
     a mismatch moves the entry to `quarantine/` and fails with `integrity`, never refetching.
     `token` is `HF_TOKEN`, passed to `download` and nowhere else. A `computed` weight width is
-    then recomputed from the verified files (RFC-0003 WB-5); a difference is `config`."""
+    then recomputed from the verified files (§4.2 #20); a difference is `config`."""
     target = cache / "models" / wl.model.digest.removeprefix("sha256:")
     if target.is_dir():
         try:
@@ -569,7 +562,7 @@ def _writable(directory: Path) -> None:
         p.chmod(p.stat().st_mode | stat.S_IWUSR)
 
 
-# ---------------------------------------------------------------- corpus fetch (RFC-0014)
+# ---------------------------------------------------------------- corpus fetch (§11.1)
 
 CORPUS_FILE = "workloads/prompts/corpus.yaml"
 
@@ -591,7 +584,7 @@ def ensure_corpus(
     get: Callable[[str], bytes] | None = None,
     retry: Callable[[Callable[[], bytes]], bytes] = lambda op: op(),
 ) -> dict[str, Path]:
-    """RFC-0014 §Corpus fetch: each text in `$IPROOFS_CACHE/corpus/<sha256 hex>`, downloaded
+    """§3.2: each text in `$IPROOFS_CACHE/corpus/<sha256 hex>`, downloaded
     once and checked every time; a mismatch is `integrity`. Returns id -> verified file."""
     fetch = get or http_get
     out: dict[str, Path] = {}
@@ -613,7 +606,7 @@ def ensure_corpus(
     return out
 
 
-CORPUS_FETCH_WAITS_S = (2.0, 8.0)  # RFC-0010 §Retry policy: three attempts
+CORPUS_FETCH_WAITS_S = (2.0, 8.0)  # three attempts
 
 
 def _corpus_retry(op: Callable[[], bytes]) -> bytes:
@@ -636,7 +629,7 @@ def fetch_corpus(root: Path, *, cache: Path | None = None) -> dict[str, Path]:
 
 
 def normalised(data: bytes) -> str:
-    """RFC-0003 normalisation: strip a BOM, LF newlines, Unicode NFC."""
+    """§3 normalisation: strip a BOM, LF newlines, Unicode NFC."""
     text = data.decode("utf-8").removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     return unicodedata.normalize("NFC", text)
 
@@ -645,7 +638,7 @@ def pinned_corpus(
     root: Path, digest: str, *, cache: Path | None = None, get: Callable[[str], bytes] | None = None
 ) -> list[str] | None:
     """The texts of `workloads/prompts/corpus.yaml` when its digest is `digest`, read only
-    from the verified cache, in id order (RFC-0003)."""
+    from the verified cache, in id order (§3)."""
     path = root / CORPUS_FILE
     if not path.is_file():
         return None
@@ -659,7 +652,7 @@ def pinned_corpus(
 
 
 def listed_digest(corpus: Corpus) -> str:
-    """RFC-0003: sha256 over `<id>\t<sha256>\n` sorted by id bytes, from the listing alone; it
+    """§3: sha256 over `<id>\t<sha256>\n` sorted by id bytes, from the listing alone; it
     equals `corpus_digest` of the verified files."""
     lines = sorted((f"{t.id}\t{t.sha256}\n" for t in corpus.texts), key=str.encode)
     return "sha256:" + hashlib.sha256("".join(lines).encode()).hexdigest()
@@ -713,7 +706,7 @@ def _matches(path: Path, listed: ModelFile) -> bool:
 
 def tokenizers_version() -> str | None:
     """The `tokenizers` library version: a different version can tokenize differently, which
-    shows as a different prompt-set digest (RFC-0003 §Failure modes)."""
+    shows as a different prompt-set digest (§3)."""
     try:
         import tokenizers  # noqa: PLC0415 (optional extra, INV-ARCH-6)
     except ImportError:

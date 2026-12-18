@@ -1,5 +1,5 @@
-"""INV-CLAIM-3 (RFC-0002): a source ending in `@<40 hex>` is at the card's pin only when that
-hash is the card's own upstream commit."""
+"""INV-CLAIM-3 (STANDARD.md §4.4): a source ending in `@<40 hex>` is at the card's pin only when
+that hash is the card's own upstream commit."""
 
 import shutil
 from pathlib import Path

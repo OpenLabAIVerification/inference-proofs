@@ -1,6 +1,6 @@
 # Known-bad gate fixtures
 
-Each file here must fail one CI gate with one rule id (RFC-0013 §Failure modes of the gates themselves). `iproofs validate` skips this directory when it scans the repository; the tests copy each fixture into a temporary repository and assert the rule.
+Each file here must fail one CI gate with one rule id (STANDARD.md §13). `iproofs validate` skips this directory when it scans the repository; the tests copy each fixture into a temporary repository and assert the rule.
 
 | Fixture | Gate | Rule |
 |---|---|---|

@@ -30,9 +30,7 @@ def example(name: str) -> dict[str, object]:
         (qty.Unit, "unit"),
         (qty.Scope, "scope"),
         (qty.Grade, "grade"),
-        (qty.Tier, "tier"),
         (qty.NullReason, "null_reason"),
-        (qty.ScopeMapping, "mapping"),
     ],
 )
 def test_enums_match_schema(enum: type[StrEnum], prop: str) -> None:
@@ -56,8 +54,9 @@ def test_time_units_match_schema() -> None:
         ("quantity.null-without-reason", "INV-QTY-2"),
         ("quantity.value-with-reason", "INV-QTY-2"),
         ("quantity.time-null-scope", "INV-QTY-3"),
-        ("quantity.external-no-upstream-scope", "INV-QTY-5"),
-        ("quantity.external-from-harness", "INV-QTY-5"),
+        ("quantity.per-weight-bit-null-scope", "INV-QTY-3"),
+        ("quantity.unknown-unit", "unit"),
+        ("quantity.inputs-on-harness", "INV-QTY-6"),
         ("quantity.derived-no-inputs", "INV-QTY-6"),
         ("quantity.measured-from-upstream", "INV-QTY-7"),
         ("statistic.n1-stdev", "INV-QTY-8"),

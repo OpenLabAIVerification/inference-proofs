@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "allOf": [
     {
-      "$comment": "RFC-0018 AD-5: W' from the adapter's perturb with the level's change; otherwise RFC-0008's perturb_model",
+      "$comment": "STANDARD.md §6.2: W' from the adapter's perturb with the level's change; a record made before STANDARD.md (§11.4) may lack the change",
       "else": {
         "properties": {
           "perturbation": {
@@ -50,7 +50,7 @@
       "then": {
         "properties": {
           "perturbation": {
-            "$comment": "RFC-0018 AD-5: the record the adapter's perturb returns",
+            "$comment": "§6.2: the record the adapter's perturb returns",
             "additionalProperties": false,
             "properties": {
               "digest_tool": {
@@ -98,10 +98,10 @@
       }
     }
   ],
-  "description": "The commitment of a workload's weights with one tensor element perturbed, made once per workload per release by `iproofs controls --prepare-perturbed` for controls C3 and P1 (RFC-0008). Stored as results/<release>/<system>/_controls/<workload>/perturbed.json; the perturbed weights never leave the runner's host.",
+  "description": "The commitment of a workload's weights with one tensor element perturbed, made once per workload per release by `iproofs controls --prepare-perturbed` for controls C3 and P1 (STANDARD.md §6.2); its model_digest is the W' system.yaml records. Stored as results/<release>/<system>/_controls/<workload>/perturbed.json; the perturbed weights never leave the runner's host.",
   "properties": {
     "change": {
-      "$comment": "RFC-0018 CH-2: the level's model_change the adapter's perturb applied; absent for RFC-0008's perturb_model",
+      "$comment": "§6.2: the level's model_change the adapter's perturb applied; absent from a record made before STANDARD.md (§11.4)",
       "minLength": 1,
       "type": "string"
     },
@@ -121,6 +121,13 @@
     },
     "perturbation": {
       "type": "object"
+    },
+    "raw": {
+      "$comment": "upstream's raw output of perturb and of W''s setup and commit (STANDARD.md §4.3), under raw/ beside this record; absent from records made before STANDARD.md",
+      "items": {
+        "$ref": "../manifest/1.schema.json#/$defs/rawFile"
+      },
+      "type": "array"
     },
     "release": {
       "$ref": "../quantity/1.schema.json#/$defs/releaseId"

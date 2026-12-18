@@ -111,7 +111,7 @@ def test_cli_derive_check_clean(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_derive_check_absent_weight_bits(tmp_path: Path) -> None:
-    """RFC-0004 D-SPAB-S null rule: an unresolvable weight-bits input (a run without
+    """D-SPAB-S null rule (STANDARD.md §12): an unresolvable weight-bits input (a run without
     `inputs.weight_bits`); a stored null `missing_input` recomputes as it is, a stored value
     fails DER-3."""
     name = "seconds_per_active_weight_bit_token_prove.steady"

@@ -1,6 +1,5 @@
 {
   "schema": "refusal/1",
-  "rule": "RFC-0018 SE-5",
   "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1",
   "slot": 1,
   "step": "prove",

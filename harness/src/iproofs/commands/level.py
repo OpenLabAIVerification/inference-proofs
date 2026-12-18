@@ -1,4 +1,4 @@
-"""`iproofs level` subcommands (RFC-0018): check, beacon, prompts.
+"""`iproofs level` subcommands (STANDARD.md §3): check, beacon, prompts.
 
 `level beacon` sits under `level` because `prompts` is already a group of `iproofs.cli`.
 """
@@ -12,14 +12,13 @@ from iproofs.commands import Command
 
 def register(sub: "argparse._SubParsersAction[argparse.ArgumentParser]", command: Command) -> None:
     """Add this module's subcommands to the top-level parser."""
-    level = sub.add_parser("level", help="level files, beacon rounds and rung prompts (RFC-0018)")
+    level = sub.add_parser(
+        "level", help="level files, beacon rounds and rung prompts (STANDARD.md §3)"
+    )
     level_sub = level.add_subparsers(dest="level_command", required=True, metavar="ACTION")
 
     p = command("check", "check a level file and the files it names", level_sub, "level check")
     p.add_argument("--level", default="L1", help="level id (default: L1)")
-    p.add_argument(
-        "--frozen", action="store_true", help="also refuse any value a frozen level needs"
-    )
     p.set_defaults(handler=level_check)
 
     p = command(
@@ -30,7 +29,6 @@ def register(sub: "argparse._SubParsersAction[argparse.ArgumentParser]", command
         "level beacon",
     )
     p.add_argument("--level", default="L1", help="level id (default: L1)")
-    p.add_argument("--round", type=int, help="the round; default: the level file's")
     p.set_defaults(handler=level_beacon)
 
     p = command(
@@ -46,27 +44,35 @@ def register(sub: "argparse._SubParsersAction[argparse.ArgumentParser]", command
 
 
 def level_check(args: argparse.Namespace) -> int:
-    """`iproofs level check [--frozen]`: prints the level's digest, or fails `config` with
-    every problem."""
+    """`iproofs level check`: prints the file's digest and each rung's constant digests (what a
+    change of the file would void, §3.1), or fails `config` with every problem."""
     from iproofs.errors import ErrorKind, IProofsError  # noqa: PLC0415
-    from iproofs.level import check_level, level_digest, level_file, load_level  # noqa: PLC0415
+    from iproofs.level import (  # noqa: PLC0415
+        check_level,
+        constant_digests,
+        level_digest,
+        level_file,
+        load_level,
+    )
     from iproofs.validate import repo_root  # noqa: PLC0415
 
     root = repo_root(Path.cwd())
     level = load_level(root, args.level)
-    problems = check_level(root, level, frozen=args.frozen)
+    problems = check_level(root, level)
     path = level_file(root, args.level)
     if problems:
         raise IProofsError(ErrorKind.CONFIG, "\n".join(f"{path.name}: {p}" for p in problems))
-    state = f"frozen {level.frozen}" if level.frozen else "draft"
-    print(f"{path.name}: ok ({state}) {level_digest(path)}")
+    print(f"{path.name}: ok {level_digest(path)}")
+    for rung in level.rungs:
+        for group, digest in constant_digests(root, level, rung.id).items():
+            print(f"  {rung.id} {group}: {digest}")
     return 0
 
 
 def level_beacon(args: argparse.Namespace) -> int:
-    """`iproofs level beacon [--round R]`: PR-2. Fetches the round (by default the first one after
-    the commit that froze the level file) from every relay of the level, checks it, and writes
-    levels/<id>-beacon.json; refuses to replace a stored record of another round."""
+    """`iproofs level beacon`: §3.2. Fetches the level's round (its file's `round`, or the first
+    one after the commit that fixes its constants) from every relay of the level, checks it,
+    and writes levels/<id>-beacon.json; refuses to replace a stored record of another round."""
     import json  # noqa: PLC0415
 
     from iproofs.errors import ErrorKind, IProofsError  # noqa: PLC0415
@@ -80,12 +86,7 @@ def level_beacon(args: argparse.Namespace) -> int:
     registry = SchemaRegistry.from_tree(root / "schema")
     level = load_level(root, args.level, registry=registry)
     beacon = level.prompts.beacon
-    rule = beacon_round(root, level) if level.frozen is not None else None
-    round_ = args.round if args.round is not None else rule
-    if round_ is None:
-        raise IProofsError(ErrorKind.CONFIG, f"{level.id} is a draft: pass --round for a probe")
-    if rule is not None and round_ != rule:
-        raise IProofsError(ErrorKind.CONFIG, f"{level.id} takes round {rule} (PR-2), not {round_}")
+    round_ = beacon_round(root, level)
     path = beacon_file(root, level.id)
     if path.is_file():
         stored = json.loads(path.read_text())
@@ -103,7 +104,7 @@ def level_beacon(args: argparse.Namespace) -> int:
 
 
 def level_prompts(args: argparse.Namespace) -> int:
-    """`iproofs level prompts RUNG --out DIR`: PR-3 from the stored beacon record. Writes
+    """`iproofs level prompts RUNG --out DIR`: §3.2 from the stored beacon record. Writes
     prompts.jsonl (slots·N), slot-<k>.jsonl, kl-texts.jsonl and baseline.jsonl; prints
     their digests as JSON."""
     from iproofs.errors import ErrorKind, IProofsError  # noqa: PLC0415
@@ -111,10 +112,9 @@ def level_prompts(args: argparse.Namespace) -> int:
         baseline_prompts,
         beacon_seed,
         kl_texts,
-        level_digest,
-        level_file,
         load_beacon,
         load_level,
+        record_level,
         rung_prompts,
         rung_stream,
         rung_tokenizer_workload,
@@ -153,7 +153,7 @@ def level_prompts(args: argparse.Namespace) -> int:
     files["kl-texts"] = write_jsonl(out / "kl-texts.jsonl", kl_texts(stream, level, rung))
     files["baseline"] = write_jsonl(out / "baseline.jsonl", baseline_prompts(stream, level, rung))
     result = {
-        "level": {"id": level.id, "digest": level_digest(level_file(root, level.id))},
+        "level": record_level(root, level, rung.id),
         "rung": rung.id,
         "tokenizer_workload": wl.id,
         "beacon": {"round": record["round"], "seed": f"0x{beacon_seed(randomness):016x}"},

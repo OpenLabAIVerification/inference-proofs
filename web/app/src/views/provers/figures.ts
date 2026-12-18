@@ -1,23 +1,23 @@
-/* A model's page of figures, read from the board: serving one reply and its two sides to scale, the replies served at
-   once, and the share of same tokens of its standard copies beside the provers run on it. */
+/* A model's page of figures, read from the board: serving one reply in held GPU-seconds (STANDARD.md §4.2 #9,
+   §4.6), the replies served at once, and the share of same tokens of its standard copies beside the provers run on
+   it. */
 import type { Board, BoardSystem } from '../../app/board';
 import { copies } from '../../card';
 import { val } from '../../card/model';
 import type { Rung } from '../../data/ip';
-import { params } from '../../lib/format';
+import { fmt, params } from '../../lib/format';
 
 export type Serving =
   /* no figure: the reason the board gives */
   | { kind: 'none'; cause: string }
-  /* one reply's GPU time; its two sides when the board holds them (each null when missing), and their flex weights when
-     both are there (to scale) */
-  | { kind: 'one'; gpu: number; prompt: number | null; reply: number | null; scale: { a: string; b: string } | null };
+  /* one reply's cost in held GPU-seconds */
+  | { kind: 'one'; held: string };
 export type FidRow = { key: string; name: string; pct: number; s: BoardSystem | null };
 export type Tick = { v: number; at: 'start' | 'mid' | 'end'; left: string; text: string };
 export type Figures = {
   meta: string;
   serving: Serving;
-  ladder: { concurrency: number; rps: number; f: number; on: boolean }[];
+  ladder: { concurrency: number; rps: number | null; f: number; on: boolean }[];
   ladderOn: string;
   /* the share of same tokens: the scale starts at lo % (60 % or lower) */
   fid: { title: string; lo: number; rows: FidRow[]; ticks: Tick[]; none: string | null } | null;
@@ -25,21 +25,11 @@ export type Figures = {
 
 export function figures(B: Board, r: Rung): Figures {
   const sv = r.serving;
-  const g = val(sv.gpu_s);
-  const pg = val(sv.prompt_gpu_s);
-  const rg = val(sv.reply_gpu_s);
+  const held = val(sv.seconds);
   const serving: Serving =
-    g == null
-      ? { kind: 'none', cause: sv.cause || 'not measured' }
-      : {
-          kind: 'one',
-          gpu: g,
-          prompt: pg,
-          reply: rg,
-          scale:
-            pg != null && rg != null ? { a: `${(pg * 1e4).toFixed(0)} 1 0`, b: `${(rg * 1e4).toFixed(0)} 1 0` } : null,
-        };
-  const mx = sv.ladder.length ? Math.max(...sv.ladder.map((l) => l.replies_per_gpu_s)) : 1;
+    held == null ? { kind: 'none', cause: sv.cause || 'not measured' } : { kind: 'one', held: fmt.gpus(held) };
+  const rates = sv.ladder.flatMap((l) => (l.replies_per_gpu_s == null ? [] : [l.replies_per_gpu_s]));
+  const mx = rates.length ? Math.max(...rates) : 1;
   const cps = copies(r);
   const provs = r.systems
     .map((s) => B.system(s.id))
@@ -62,7 +52,7 @@ export function figures(B: Board, r: Rung): Figures {
     ladder: sv.ladder.map((l) => ({
       concurrency: l.concurrency,
       rps: l.replies_per_gpu_s,
-      f: l.replies_per_gpu_s / mx,
+      f: (l.replies_per_gpu_s ?? 0) / mx,
       on: l.concurrency === sv.concurrency,
     })),
     ladderOn: `Replies per GPU-second${sv.gpus ? ` on ${sv.gpus} × ${sv.gpu_model}` : ''}`,

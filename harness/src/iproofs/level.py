@@ -1,24 +1,30 @@
-"""Levels (RFC-0018): the level file, its beacon round and the prompt stream of each rung.
+"""Levels (STANDARD.md §3): the level file, its beacon round and the prompt stream of each rung.
 
-A level file `levels/L<k>.yaml` (schema `level/1`) holds every constant a rule of RFC-0018 names.
-Its prompts are `beacon-window/1`: `corpus-window/1` (RFC-0003) seeded by a public randomness
-beacon round fetched after the level is frozen (PR-1, PR-2). Each rung draws one stream from that
-seed: its slots·N prompts, then its KL windows (PR-3).
+A level file `levels/L<k>.yaml` (schema `level/1`) holds the constants of §3 to §9. Its prompts
+are `beacon-window/1`: `corpus-window/1` seeded by a public randomness beacon round drawn after
+the commit that fixes the constants (§3.2). Each rung draws one stream from that seed: its
+slots·N prompts, then its KL windows, then the serving ladder's prompts.
+
+No record is checked against the digest of the whole file (§3.1). A record stores the digests of
+the constants it used (`constant_digests`) and counts while they equal the level file's
+(`constants_match`). A record made before this rule names only the file's sha256: its constants
+are computed from the copy of that file kept in `levels/archive/` under its digest.
 """
 
-import copy
 import dataclasses
 import datetime as dt
 import hashlib
 import json
+import re
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.model import Document, Workload
 from iproofs.provenance import file_digest
 from iproofs.schema import SchemaRegistry, load_document
+from iproofs.serialize import dumps, load_yaml
 from iproofs.workloads import (
     BEACON_WINDOW,
     Tokenizer,
@@ -27,8 +33,9 @@ from iproofs.workloads import (
     load_workload,
 )
 
-# drand chains whose round times `round_time` knows: chain hash -> (genesis unix time, period s),
-# read from https://api.drand.sh/<hash>/info on 2026-11-10 (quicknet, bls-unchained-g1-rfc9380).
+# drand chains whose round times `first_round_after` knows: chain hash -> (genesis unix time,
+# period s), read from https://api.drand.sh/<hash>/info on 2026-11-10 (quicknet,
+# bls-unchained-g1-rfc9380).
 CHAINS = {
     "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971": (1692803367, 3),
 }
@@ -62,14 +69,6 @@ class Prompts(Document):
 class Sessions(Document):
     slots: int
     attempts_per_slot: int
-    cap_usd: float
-
-
-@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class Steady(Document):
-    group_gap_s: float
-    min_later_groups: int
-    tolerance: float
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -95,7 +94,6 @@ class Engine(Document):
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class Fidelity(Document):
-    score: str
     test: str
     alpha: float
     exact_up_to: int
@@ -110,12 +108,6 @@ class Kl(Document):
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class Price(Document):
-    reference: str
-    cost: str
-
-
-@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class HubSource(Document):
     hub: str
     repo: str
@@ -124,7 +116,7 @@ class HubSource(Document):
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class SourceReference(Document):
-    """FI-1: the 16-bit reference from a pinned repository."""
+    """§7.1: the 16-bit reference from a pinned repository."""
 
     dtype: str
     source: HubSource
@@ -132,7 +124,7 @@ class SourceReference(Document):
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class ServingReference(Document):
-    """FI-1: the 16-bit reference from the serving record's own files."""
+    """§7.1: the 16-bit reference from the serving record's own files."""
 
     dtype: str
     serving_files: bool
@@ -140,7 +132,7 @@ class ServingReference(Document):
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class Control(Document):
-    """FI-2: one honest or damaged copy, by recipe."""
+    """§7.1: one honest or damaged copy, by recipe."""
 
     id: str
     kind: str
@@ -163,23 +155,11 @@ class Rung(Document):
     serving: str
     reference: SourceReference | ServingReference
     controls: tuple[Control, ...]
-    cap_usd: float | None = None
-
-    def session_cap_usd(self, level: "Level") -> float:
-        """SE-4: the rung's cap per session, else the level's."""
-        return self.cap_usd if self.cap_usd is not None else float(level.sessions.cap_usd)
-
-
-@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class Security(Document):
-    stated: bool
-    words: str
-    source: str
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class Limit(Document):
-    """CH-5: a check the system's own design makes impossible, in the publisher's words."""
+    """§6.1: a check the system's own design makes impossible, in the publisher's words."""
 
     words: str
     source: str
@@ -187,28 +167,26 @@ class Limit(Document):
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class LevelSystem(Document):
-    security: Security
     model_change: str
     limits: Mapping[str, Limit] = dataclasses.field(default_factory=dict)
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class Level(Document):
-    """`level/1`, field by field (RFC-0018 §The level file). `frozen` is None in a draft."""
+    """`level/1`, field by field (§3.1)."""
 
     schema: str
     id: str
     name: str
-    frozen: str | None
     request: Request
     prompts: Prompts
     sessions: Sessions
-    steady: Steady
     baseline: Baseline
     order: Order
+    one_time_share: float  # §4.2 #8
+    release: str  # its runs' release; reference/<release>.yaml holds their profiles (§4.6)
     fidelity: Fidelity
     kl: Kl
-    price: Price
     rungs: tuple[Rung, ...]
     systems: Mapping[str, LevelSystem]
 
@@ -231,8 +209,14 @@ def beacon_file(root: Path, level_id: str = "L1") -> Path:
     return root / "levels" / f"{level_id}-beacon.json"
 
 
+def archive_file(root: Path, level_id: str, digest: str) -> Path:
+    """`levels/archive/<id>-sha256-<hex>.yaml`: a level file as it was, named by its digest."""
+    return root / "levels" / "archive" / f"{level_id}-{digest.replace(':', '-')}.yaml"
+
+
 def level_digest(path: Path) -> str:
-    """Digest of the level file's bytes: the `level.digest` a counted run's manifest names."""
+    """sha256 of the level file's bytes: recorded in a record's `level.digest`, never compared
+    (§3.1)."""
     return file_digest(path)
 
 
@@ -240,50 +224,10 @@ def _registry(root: Path, registry: SchemaRegistry | None) -> SchemaRegistry:
     return registry or SchemaRegistry.from_tree(root / "schema")
 
 
-def joined_file(root: Path, level_id: str = "L1") -> Path:
-    return root / "levels" / f"{level_id}-systems.yaml"
-
-
-def with_joined(
-    root: Path, level_id: str, tree: Mapping[str, object], registry: SchemaRegistry
-) -> dict[str, object]:
-    """LV-1a: the level file's tree with the systems of `levels/<id>-systems.yaml` (schema
-    `level-systems/1`) added: a workload on a rung, an entry under `systems`. The level file's
-    bytes, and so its digest, are untouched. An entry never replaces one of the level file's."""
-    out = copy.deepcopy(dict(tree))
-    path = joined_file(root, level_id)
-    if not path.is_file():
-        return out
-    schema_id, side = load_document(path, registry)
-    if schema_id != "level-systems/1" or side["level"] != level_id:
-        raise IProofsError(ErrorKind.CONFIG, f"{path}: not the joined systems of {level_id}")
-    rungs = {r["id"]: r for r in cast("list[dict[str, Any]]", out["rungs"])}
-    systems = cast("dict[str, object]", out["systems"])
-    problems = []
-    for rung_id, added in cast("dict[str, dict[str, str]]", side["workloads"]).items():
-        if rung_id not in rungs:
-            problems.append(f"{path}: no rung {rung_id!r} in {level_id}")
-            continue
-        workloads = rungs[rung_id].setdefault("workloads", {})
-        for system, workload in added.items():
-            if system in workloads:
-                problems.append(f"{path}: rung {rung_id} of {level_id} already names {system}")
-            workloads[system] = workload
-    for system, entry in cast("dict[str, object]", side["systems"]).items():
-        if system in systems:
-            problems.append(f"{path}: {level_id} already has an entry for {system}")
-        systems[system] = entry
-    problems += [f"{path}: with {level_id}: {e}" for e in registry.errors("level/1", out)]
-    if problems:
-        raise IProofsError(ErrorKind.CONFIG, "\n".join(problems))
-    return out
-
-
 def load_level(
     root: Path, level_id: str = "L1", *, registry: SchemaRegistry | None = None
 ) -> Level:
-    """Load and validate `levels/<id>.yaml` (schema `level/1`), with the systems that joined
-    after its freeze (`with_joined`)."""
+    """Load and validate `levels/<id>.yaml` (schema `level/1`)."""
     path = level_file(root, level_id)
     if not path.is_file():
         raise IProofsError(ErrorKind.CONFIG, f"unknown level {level_id!r}: no {path}")
@@ -291,18 +235,166 @@ def load_level(
     schema_id, tree = load_document(path, registry)
     if schema_id != "level/1":
         raise IProofsError(ErrorKind.CONFIG, f"{path}: not a level document ({schema_id})")
-    tree = with_joined(root, level_id, tree, registry)  # validated again as `level/1`
     level = Level.from_tree(tree)
     if level.id != level_id:
         raise IProofsError(ErrorKind.CONFIG, f"{path}: id {level.id!r} does not match the name")
     return level
 
 
-# ---------------------------------------------------------------- prompts (PR-1, PR-3)
+# ---------------------------------------------------------------- constants (§3.1)
+
+# The constants a record can have used, each a digest over named fields only, so a comment, a
+# system's entry or a key no rule reads never changes one.
+CONSTANT_GROUPS = ("request", "prompts", "baseline", "fidelity")
+DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+
+
+def _at(node: object, name: str) -> Any:
+    """A field of the level model or of a level file's tree (an archived file is read as a tree,
+    never as the model, whose fields follow today's schema)."""
+    if isinstance(node, Mapping):
+        return node.get(name)
+    return getattr(node, name, None)
+
+
+def _fields(node: object, names: Sequence[str]) -> dict[str, Any]:
+    return {name: _plain(_at(node, name)) for name in names}
+
+
+def _plain(value: object) -> object:
+    if isinstance(value, list | tuple):
+        return [_plain(v) for v in value]
+    if isinstance(value, Mapping):
+        return {str(k): _plain(v) for k, v in value.items()}
+    return value
+
+
+def _hub(node: object) -> dict[str, Any] | None:
+    return None if node is None else _fields(node, ("hub", "repo", "revision"))
+
+
+def _digest(projection: Mapping[str, object]) -> str:
+    return "sha256:" + hashlib.sha256(dumps(projection)).hexdigest()
+
+
+def _round(root: Path, level: object) -> int:
+    """The beacon round the prompts come from: the level's own, else the stored record's (a
+    level file written before it named its round)."""
+    beacon = _at(_at(level, "prompts"), "beacon")
+    found = _at(beacon, "round")
+    if found is None:
+        path = beacon_file(root, str(_at(level, "id")))
+        found = json.loads(path.read_text()).get("round") if path.is_file() else None
+    if not isinstance(found, int):
+        raise IProofsError(ErrorKind.CONFIG, f"{_at(level, 'id')}: no beacon round, so no prompts")
+    return found
+
+
+def constant_digests(root: Path, level: object, rung_id: str) -> dict[str, str]:
+    """The digests of the constants a record of `rung_id` uses (§3.1), over the level model or a
+    level file's tree: the request shape; the prompt set (§3.2: generator, corpus, beacon round,
+    slots, N, window lengths, KL windows, serving prompts); the baseline ladder (§4.5); the
+    fidelity reference, controls and test (§7)."""
+    rung = next((r for r in _at(level, "rungs") or () if _at(r, "id") == rung_id), None)
+    if rung is None:
+        raise IProofsError(ErrorKind.CONFIG, f"{_at(level, 'id')}: no rung {rung_id!r}")
+    request, prompts, sessions = (
+        _at(level, "request"),
+        _at(level, "prompts"),
+        _at(level, "sessions"),
+    )
+    baseline, fidelity, kl = _at(level, "baseline"), _at(level, "fidelity"), _at(level, "kl")
+    beacon = _at(prompts, "beacon")
+    reference = _at(rung, "reference")
+    controls = [
+        {**_fields(c, ("id", "kind", "recipe", "type", "every", "model")),
+         "source": _hub(_at(c, "source"))}
+        for c in _at(rung, "controls") or ()
+    ]  # fmt: skip
+    projections = {
+        "request": _fields(request, ("prompt_tokens", "output_tokens", "decoding", "ignore_eos",
+                                     "every_reply_token_checked")),
+        "prompts": {
+            **_fields(prompts, ("generator", "corpus_digest")),
+            "chain_hash": _at(beacon, "chain_hash"),
+            "round": _round(root, level),
+            "slots": _at(sessions, "slots"),
+            "requests_per_session": _at(rung, "requests_per_session"),
+            "prompt_tokens": _at(request, "prompt_tokens"),
+            "kl_texts": _at(kl, "texts"),
+            "kl_tokens": _at(kl, "tokens"),
+            "serving_prompts": _at(baseline, "prompts"),
+        },
+        "baseline": _fields(baseline, ("ladder", "plateau", "warmup_batches", "timed_batches",
+                                       "prompts")),
+        "fidelity": {
+            **_fields(fidelity, ("test", "alpha", "exact_up_to", "resamples")),
+            "engine": _fields(_at(fidelity, "engine"), ("tool", "repo", "commit")),
+            "reference": {**_fields(reference, ("dtype", "serving_files")),
+                          "source": _hub(_at(reference, "source"))},
+            "controls": controls,
+        },
+    }  # fmt: skip
+    return {group: _digest(projections[group]) for group in CONSTANT_GROUPS}
+
+
+def _level_tree(root: Path, level_id: str, digest: str) -> dict[str, object]:
+    """The level file whose bytes have `digest`: today's `levels/<id>.yaml`, else its copy in
+    `levels/archive/`, whose name must be its digest."""
+    for path in (level_file(root, level_id), archive_file(root, level_id, digest)):
+        if not path.is_file():
+            continue
+        raw = path.read_bytes()
+        got = "sha256:" + hashlib.sha256(raw).hexdigest()
+        if got == digest:
+            return load_yaml(path, raw)
+        if path.parent.name == "archive":
+            raise IProofsError(ErrorKind.INTEGRITY, f"{path}: its bytes are {got}, not its name")
+    raise IProofsError(ErrorKind.CONFIG, f"{digest}: no level file with these bytes, so the "
+                       "record's constants are unknown")  # fmt: skip
+
+
+def record_constants(
+    root: Path, level_block: Mapping[str, object], rung_id: str
+) -> dict[str, str] | None:
+    """The constant digests a record used: its own `constants`, or, for a record made before
+    records stored them, those of the level file it names by digest (§3.1); None when the block
+    names neither."""
+    stored, digest = level_block.get("constants"), level_block.get("digest")
+    if isinstance(stored, Mapping):
+        return {str(k): str(v) for k, v in stored.items()}
+    if not isinstance(digest, str) or not DIGEST.fullmatch(digest):
+        return None
+    tree = _level_tree(root, str(level_block.get("id")), digest)
+    return constant_digests(root, tree, rung_id)
+
+
+def constants_match(
+    root: Path, level: object, rung_id: str, level_block: object, groups: Sequence[str]
+) -> list[str]:
+    """The groups among `groups` whose constants differ between a record's `level` block and
+    the level: [] when the record counts under the level (§3.1, §11.2). A record of another
+    level, or with no level block or no constants, matches none."""
+    if not isinstance(level_block, Mapping) or level_block.get("id") != _at(level, "id"):
+        return list(groups)
+    theirs = record_constants(root, level_block, rung_id)
+    if theirs is None:
+        return list(groups)
+    mine = constant_digests(root, level, rung_id)
+    return [g for g in groups if theirs.get(g) != mine[g]]
+
+
+def record_level(root: Path, level: "Level", rung_id: str) -> dict[str, object]:
+    """The `level` block a record made under `level` on `rung_id` stores (`levelRef`)."""
+    return {"id": level.id, "digest": level_digest(level_file(root, level.id)), "rung": rung_id,
+            "constants": constant_digests(root, level, rung_id)}  # fmt: skip
+
+
+# ---------------------------------------------------------------- prompts (§3.2)
 
 
 def beacon_seed(randomness_hex: str) -> int:
-    """PR-1: the first 8 bytes, big-endian, of the round's 32-byte randomness."""
+    """The first 8 bytes, big-endian, of the round's 32-byte randomness."""
     try:
         data = bytes.fromhex(randomness_hex)
     except ValueError as e:
@@ -320,8 +412,8 @@ def beacon_window_v1(
 
 
 def stream_runs(level: Level, rung: Rung) -> list[tuple[int, int]]:
-    """PR-3: a rung's stream as (count, window length) runs: slots·N prompts, then the KL
-    windows, then the serving ladder's prompts (CO-4)."""
+    """A rung's stream as (count, window length) runs: slots·N prompts, then the KL windows,
+    then the serving ladder's prompts (§4.5)."""
     prompts = level.sessions.slots * rung.requests_per_session
     return [
         (prompts, level.request.prompt_tokens),
@@ -333,7 +425,7 @@ def stream_runs(level: Level, rung: Rung) -> list[tuple[int, int]]:
 def rung_stream(
     texts: list[str], tokenizer: Tokenizer, level: Level, rung: Rung, randomness_hex: str
 ) -> list[list[int]]:
-    """PR-3: one stream from the beacon seed, the rung's prompts first, then its KL windows.
+    """One stream from the beacon seed, the rung's prompts first, then its KL windows.
     Its first slots·N windows equal `beacon_window_v1` of that count."""
     runs = stream_runs(level, rung)
     return corpus_window_runs(texts, tokenizer, runs, beacon_seed(randomness_hex))
@@ -357,7 +449,7 @@ def slot_prompts(prompts: Sequence[list[int]], slot: int, n: int) -> list[list[i
 
 
 def kl_texts(stream: Sequence[list[int]], level: Level, rung: Rung) -> list[list[int]]:
-    """PR-3: the KL windows, after the rung's prompts in the same stream."""
+    """The KL windows, after the rung's prompts in the same stream."""
     (prompts, _), (texts, _), _ = stream_runs(level, rung)
     if len(stream) < prompts + texts:
         raise IProofsError(
@@ -367,7 +459,7 @@ def kl_texts(stream: Sequence[list[int]], level: Level, rung: Rung) -> list[list
 
 
 def baseline_prompts(stream: Sequence[list[int]], level: Level, rung: Rung) -> list[list[int]]:
-    """CO-4: the serving ladder's distinct prompts, after the KL windows in the same stream."""
+    """§4.5: the serving ladder's distinct prompts, after the KL windows in the same stream."""
     (prompts, _), (texts, _), (ladder, _) = stream_runs(level, rung)
     start = prompts + texts
     if len(stream) < start + ladder:
@@ -377,21 +469,21 @@ def baseline_prompts(stream: Sequence[list[int]], level: Level, rung: Rung) -> l
     return list(stream[start : start + ladder])
 
 
-# ---------------------------------------------------------------- beacon (PR-2)
+# ---------------------------------------------------------------- beacon (§3.2)
 
 
 def first_round_after(chain_hash: str, when: dt.datetime) -> int | None:
-    """PR-2: the first round of a known drand chain produced after `when`; None for an
-    unknown chain. Round r is produced at genesis + (r - 1) * period."""
+    """The first round of a known drand chain produced after `when`; None for an unknown
+    chain. Round r is produced at genesis + (r - 1) * period."""
     if chain_hash not in CHAINS:
         return None
     genesis, period = CHAINS[chain_hash]
     return int((when.timestamp() - genesis) // period) + 2
 
 
-def freeze_time(root: Path, level_id: str = "L1") -> dt.datetime | None:
-    """PR-2: the commit time of the level file as committed, or None when git cannot say or the
-    file has changes not yet committed (it is not frozen in the repository yet)."""
+def commit_time(root: Path, level_id: str = "L1") -> dt.datetime | None:
+    """The commit time of the level file as committed, or None when git cannot say or the file
+    has changes not yet committed."""
     import subprocess  # noqa: PLC0415
 
     rel = f"levels/{level_id}.yaml"
@@ -403,7 +495,7 @@ def freeze_time(root: Path, level_id: str = "L1") -> dt.datetime | None:
 
     try:
         if git("rev-parse", "--is-shallow-repository") == "true":
-            return None  # a shallow clone (CI) lacks the history that dates the freeze
+            return None  # a shallow clone (CI) lacks the history that dates the file
         dirty = git("status", "--porcelain", "--", rel)
         stamp = git("log", "-1", "--format=%ct", "--", rel)
     except (OSError, subprocess.CalledProcessError):
@@ -414,33 +506,24 @@ def freeze_time(root: Path, level_id: str = "L1") -> dt.datetime | None:
 
 
 def beacon_round(root: Path, level: Level) -> int:
-    """PR-2: the round the prompts come from: the level file's own `round` if it names one, else
-    the first round after the commit that froze the level file."""
+    """The round the prompts come from (§3.2): the level file's own `round` if it names one,
+    else the first round after the commit of the level file that fixes its constants."""
     beacon = level.prompts.beacon
     if beacon.round is not None:
         return beacon.round
-    if level.frozen is None:
-        raise IProofsError(ErrorKind.CONFIG, f"{level.id} is a draft: freeze it first (PR-2)")
-    when = freeze_time(root, level.id)
+    when = commit_time(root, level.id)
     if when is None:
-        raise IProofsError(ErrorKind.CONFIG, f"levels/{level.id}.yaml is not committed as frozen")
+        raise IProofsError(ErrorKind.CONFIG, f"levels/{level.id}.yaml is not committed: commit "
+                           "the constants first")  # fmt: skip
     found = first_round_after(beacon.chain_hash, when)
     if found is None:
         raise IProofsError(ErrorKind.CONFIG, f"no round times known for chain {beacon.chain_hash}")
     return found
 
 
-def round_time(chain_hash: str, round_: int) -> dt.datetime | None:
-    """The time a round of a known drand chain is produced; None for an unknown chain."""
-    if chain_hash not in CHAINS:
-        return None
-    genesis, period = CHAINS[chain_hash]
-    return dt.datetime.fromtimestamp(genesis + (round_ - 1) * period, tz=dt.UTC)
-
-
 def beacon_problems(record: Mapping[str, object]) -> list[str]:
     """The checks the harness makes on one round: hex fields, and randomness = sha256 of the
-    signature bytes. The BLS signature is not checked here (PR-2)."""
+    signature bytes. The BLS signature is not checked here."""
     signature, randomness = record.get("signature"), record.get("randomness")
     if not isinstance(signature, str) or not isinstance(randomness, str):
         return ["signature and randomness must be hex strings"]
@@ -461,7 +544,7 @@ def fetch_beacon(
     chain_hash: str,
     fetched: dt.date | None = None,
 ) -> dict[str, object]:
-    """PR-2: fetch `/{chain_hash}/public/{round}` from every relay (at least two), require each
+    """Fetch `/{chain_hash}/public/{round}` from every relay (at least two), require each
     answer to be that round with randomness = sha256(signature) and all answers equal; return
     the `beacon/1` record. Any failure raises; nothing is written."""
     if len(relays) < 2:
@@ -526,13 +609,14 @@ def load_beacon(
 # ---------------------------------------------------------------- check
 
 
-def _frozen_problems(level: Level) -> list[str]:
-    """Every value a frozen level needs."""
+def _pin_problems(level: Level) -> list[str]:
+    """Every value a session needs pinned: the beacon round, the fidelity engine's commit, the
+    reference's and the controls' revisions (§3.2, §7.1)."""
     problems = []
-    if level.frozen is None:
-        problems.append("frozen is null: the level is a draft")
+    if level.prompts.beacon.round is None:
+        problems.append("prompts.beacon.round is null")
     if level.fidelity.engine.commit is None:
-        problems.append("fidelity.engine.commit is null (FI-1)")
+        problems.append("fidelity.engine.commit is null")
     for i, rung in enumerate(level.rungs):
         ref = rung.reference
         if isinstance(ref, SourceReference) and ref.source.revision is None:
@@ -567,55 +651,30 @@ def _workload_problems(wl: Workload, system: str, level: Level, rung: Rung) -> l
     return problems
 
 
-def _round_problems(root: Path, level: Level) -> list[str]:
-    """PR-2: a stored beacon record of a frozen level holds the first round after the commit
-    that froze the level file."""
-    when = freeze_time(root, level.id)
-    path = beacon_file(root, level.id)
-    if when is None or not path.is_file():
-        return []
-    rule = first_round_after(level.prompts.beacon.chain_hash, when)
-    stored = json.loads(path.read_text()).get("round")
-    if rule is not None and stored != rule:
-        return [f"{path.name} holds round {stored}; the first round after the freezing commit is "
-                f"{rule} (PR-2)"]  # fmt: skip
-    return []
-
-
-def check_level(
-    root: Path, level: Level, *, frozen: bool = False, registry: SchemaRegistry | None = None
-) -> list[str]:
+def check_level(root: Path, level: Level, *, registry: SchemaRegistry | None = None) -> list[str]:
     """Rules the schema cannot express, across the level, its workloads, serving records,
-    reference file and beacon record; with `frozen`, also every value a frozen level needs."""
+    reference file and beacon record, and every value a session needs pinned."""
     reg = _registry(root, registry)
-    problems = _frozen_problems(level) if frozen else []
-    if frozen and level.frozen is not None and level.prompts.beacon.round is None:
-        problems += _round_problems(root, level)
+    problems = _pin_problems(level)
     totals = [r.parameters_total for r in level.rungs]
     if totals != sorted(totals, reverse=True) or len(set(totals)) != len(totals):
-        problems.append("rungs are not in strictly decreasing parameters_total (OR-6)")
+        problems.append("rungs are not in strictly decreasing parameters_total (§3.1)")
     if len({r.id for r in level.rungs}) != len(level.rungs):
         problems.append("rung ids repeat")
     b = level.baseline
     if b.prompts < (b.warmup_batches + b.timed_batches) * max(b.ladder):
-        problems.append("baseline.prompts is below (warmup + timed) x the largest rung (CO-4)")
-    reference = root / level.price.reference
-    if not reference.is_file():
-        problems.append(f"price.reference: no {level.price.reference}")
-    else:
-        _, ref_tree = load_document(reference, reg)
-        costs = ref_tree.get("costs")
-        if not isinstance(costs, dict) or level.price.cost not in costs:
-            problems.append(f"price.cost: {level.price.reference} has no costs.{level.price.cost}")
+        problems.append("baseline.prompts is below (warmup + timed) x the largest rung (§4.5)")
+    if not (root / "reference" / f"{level.release}.yaml").is_file():
+        problems.append(f"release: no reference/{level.release}.yaml holds the level's profiles")
     for rung in level.rungs:
         problems += _rung_problems(root, level, rung, reg)
     path = beacon_file(root, level.id)
-    if path.is_file():
+    if path.is_file():  # the prompts come from the stored round (§3.2, §13)
         try:
             load_beacon(root, level, registry=reg)
         except IProofsError as e:
             problems.append(e.message)
-    elif frozen:  # a frozen level draws its prompts from a stored round (PR-2, round or not)
+    else:
         problems.append(f"no {path.name}: fetch the round with `iproofs level beacon`")
     return problems
 
@@ -629,7 +688,7 @@ def _rung_problems(root: Path, level: Level, rung: Rung, registry: SchemaRegistr
         problems.append(f"rung {rung.id}: control ids repeat")
     for kind in ("honest", "damaged"):
         if not any(c.kind == kind for c in rung.controls):
-            problems.append(f"rung {rung.id}: no {kind} control (FI-5)")
+            problems.append(f"rung {rung.id}: no {kind} control (§7.3)")
     if not (root / "workloads" / "serving" / f"{rung.serving}.yaml").is_file():
         problems.append(f"rung {rung.id}: no serving record workloads/serving/{rung.serving}.yaml")
     tokenizers = set()
@@ -645,79 +704,6 @@ def _rung_problems(root: Path, level: Level, rung: Rung, registry: SchemaRegistr
         tokenizers.add(_tokenizer_sha(wl))
     if len(tokenizers) > 1:
         problems.append(f"rung {rung.id}: its workloads name different tokenizer files")
-    return problems + _prompt_side_problems(root, level, rung, registry)
-
-
-# ---------------------------------------------------------------- request A (CO-10)
-
-# RFC-0018 CO-10 (proposed 2026-11-27, Q56): a rung's diagnostic request A is the level's prompt
-# with a one-token greedy reply, its workload's phase `prefill`. The level file names no such
-# workload (LV-1): the rung's serving record lists it beside the rung's own.
-PROMPT_SIDE_PHASE = "prefill"
-PROMPT_SIDE_OUTPUT_TOKENS = 1
-
-
-def _yaml(path: Path) -> object:
-    import yaml  # noqa: PLC0415
-
-    return yaml.safe_load(path.read_text()) if path.is_file() else None
-
-
-def prompt_side_workload(root: Path, serving: str, prompt_tokens: int) -> str | None:
-    """CO-10: the id of the rung's request A: the one workload its serving record
-    (`workloads/serving/<serving>.yaml` `workloads`) lists with the level's prompt tokens, a
-    one-token reply and phase `prefill`; None when the record lists none. Read as written (YAML,
-    no schema), so the board and the runner find the same one; `check_level` validates it."""
-    record = _yaml(root / "workloads" / "serving" / f"{serving}.yaml")
-    listed = record.get("workloads") if isinstance(record, dict) else None
-    found = []
-    for wid in listed if isinstance(listed, list) else []:
-        doc = _yaml(root / "workloads" / f"{wid}.yaml")
-        shape = doc.get("shape") if isinstance(doc, dict) else None
-        if (isinstance(doc, dict) and isinstance(shape, dict)
-                and doc.get("phase") == PROMPT_SIDE_PHASE
-                and shape.get("prompt_tokens") == prompt_tokens
-                and shape.get("output_tokens") == PROMPT_SIDE_OUTPUT_TOKENS):  # fmt: skip
-            found.append(str(wid))
-    if len(found) > 1:
-        raise IProofsError(ErrorKind.CONFIG, f"{serving} lists {len(found)} request A workloads "
-                           f"({', '.join(found)}); CO-10 takes one per rung")  # fmt: skip
-    return found[0] if found else None
-
-
-def _prompt_side_problems(root: Path, level: Level, rung: Rung,
-                          registry: SchemaRegistry) -> list[str]:  # fmt: skip
-    """CO-10: request A, where the rung's serving record lists one, is the rung's request with
-    a one-token reply: the level's prompts, decoding and tokens, the rung's tokenizer, and a
-    proving system of the rung beside ref-serve (REF-3)."""
-    try:
-        wid = prompt_side_workload(root, rung.serving, level.request.prompt_tokens)
-    except IProofsError as e:
-        return [f"rung {rung.id}: {e.message}"]
-    if wid is None:
-        return []
-    try:
-        wl = load_workload(wid, root=root, registry=registry)
-    except IProofsError as e:
-        return [f"rung {rung.id}, request A: {e.message}"]
-    where = f"rung {rung.id}, request A {wid}"
-    pairs = [
-        ("prompts.generator", wl.prompts.generator, level.prompts.generator),
-        ("prompts.corpus_digest", wl.prompts.corpus_digest, level.prompts.corpus_digest),
-        ("prompts.count", wl.prompts.count, rung.requests_per_session),
-        ("decoding.rule", wl.decoding.rule, level.request.decoding),
-        ("shape.context_window", wl.shape.context_window,
-         level.request.prompt_tokens + PROMPT_SIDE_OUTPUT_TOKENS),
-    ]  # fmt: skip
-    problems = [f"{where}: {f} {got!r} != {want!r}" for f, got, want in pairs if got != want]
-    if wid in rung.workloads.values():
-        problems.append(f"{where}: a rung's own workload is never its request A")
-    if not set(rung.workloads) & set(wl.systems):
-        problems.append(f"{where}: systems names no proving system of the rung (REF-3)")
-    if rung.workloads:
-        own = load_workload(sorted(rung.workloads.values())[0], root=root, registry=registry)
-        if _tokenizer_sha(wl) != _tokenizer_sha(own):
-            problems.append(f"{where}: its tokenizer file is not the rung's")
     return problems
 
 

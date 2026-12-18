@@ -1,0 +1,1418 @@
+{
+  "date": "2026-12-04",
+  "level": {
+    "digest": "sha256:085c4d549dd92adbbe91ab61aa679318b72dda69e4c79b9dc4958e3dac8a5acc",
+    "id": "L1"
+  },
+  "release": "v1.0",
+  "request": {
+    "decoding": "greedy",
+    "output_tokens": 512,
+    "prompt_tokens": 512
+  },
+  "rungs": [
+    {
+      "baseline": {
+        "cause": "no baseline run stored",
+        "concurrency": null,
+        "gpu_model": null,
+        "gpus": null,
+        "ladder": [],
+        "profile": null,
+        "run_id": null,
+        "seconds_per_reply": {
+          "grade": "derived",
+          "note": "no baseline run stored",
+          "null_reason": "missing_input",
+          "scope": "serve.full_load",
+          "source": {
+            "inputs": [
+              "levels/L1.yaml#/rungs"
+            ],
+            "kind": "derivation",
+            "ref": "derive:D-L1-BASELINE@1.0.0"
+          },
+          "unit": "gpu_s/request",
+          "value": null
+        },
+        "served_tokens_per_second": {
+          "grade": "derived",
+          "note": "no baseline run stored",
+          "null_reason": "missing_input",
+          "scope": "serve.full_load",
+          "source": {
+            "inputs": [
+              "releases/v1.0/board.json#/rungs/0/baseline/seconds_per_reply",
+              "levels/L1.yaml#/request/output_tokens"
+            ],
+            "kind": "derivation",
+            "ref": "derive:D-L1-SERVED-RATE@1.0.0"
+          },
+          "unit": "token/gpu_s",
+          "value": null
+        },
+        "serving": "llama-4-maverick-17b-128e-instruct-fp8"
+      },
+      "constants": {
+        "baseline": "sha256:b870e57771473be2b6eb6f5f67e135061c202ba6a854d89883cbfc08854d4b2c",
+        "fidelity": "sha256:5b608970ab8117ee715f7b43d2a4ecedf84bf4a6fd28c4117c0475f3edfe0cdb",
+        "prompts": "sha256:26c8086f5c5a35c9f8ea88d279419b9caa52d4b2238d8b7e0c80e3d0acb52360",
+        "request": "sha256:b6ae878ed270bd05589628ed1d5b5351d23db14f19eac24b5e93b5b8aa661daf"
+      },
+      "fidelity": {
+        "runs": [],
+        "bar": null,
+        "controls": [],
+        "cause": "no fidelity run stored for the rung"
+      },
+      "id": "llama-4-maverick",
+      "model": "Llama 4 Maverick 17B-128E Instruct",
+      "parameters_active": 17000000000,
+      "parameters_total": 400000000000,
+      "publisher": "Meta",
+      "requests_per_session": 120,
+      "rows": [],
+      "systems_run": 0
+    },
+    {
+      "baseline": {
+        "cause": null,
+        "concurrency": 64,
+        "gpu_model": null,
+        "gpus": 1,
+        "ladder": [],
+        "profile": "serving-h200x1-hosted",
+        "run_id": "2026-12-04-ref-serve-l1-l31-8b-p512-o512-serving-1",
+        "seconds_per_reply": {
+          "grade": "derived",
+          "null_reason": null,
+          "scope": "serve.full_load",
+          "source": {
+            "inputs": [
+              "x#/proofs"
+            ],
+            "kind": "derivation",
+            "ref": "derive:D-L1-BASELINE@0.1.0"
+          },
+          "unit": "gpu_s/request",
+          "value": 0.5
+        },
+        "served_tokens_per_second": {
+          "grade": "derived",
+          "note": "one serving run at full load: 3 timed batches of 64 replies on 1 GPU(s); one rate over the batches' span, no range",
+          "null_reason": null,
+          "scope": "serve.full_load",
+          "source": {
+            "inputs": [
+              "releases/v1.0/board.json#/rungs/1/baseline/seconds_per_reply",
+              "levels/L1.yaml#/request/output_tokens"
+            ],
+            "kind": "derivation",
+            "ref": "derive:D-L1-SERVED-RATE@1.0.0"
+          },
+          "unit": "token/gpu_s",
+          "value": 1024.0
+        },
+        "serving": "llama-3.1-8b-instruct-bf16"
+      },
+      "constants": {
+        "baseline": "sha256:b870e57771473be2b6eb6f5f67e135061c202ba6a854d89883cbfc08854d4b2c",
+        "fidelity": "sha256:63bcdb8017ca61a9555c98a97d29458923416dd9cf4134621879c9f7bb09bcaa",
+        "prompts": "sha256:710f96c83324920705bcace22c51bfdad3880da45e3b9f67ef3bb9ad497c9eff",
+        "request": "sha256:b6ae878ed270bd05589628ed1d5b5351d23db14f19eac24b5e93b5b8aa661daf"
+      },
+      "fidelity": {
+        "runs": [
+          {
+            "record": "results/v1.0/fidelity/llama-3.1-8b/fidelity-run.json",
+            "part": null,
+            "engine": "llama.cpp",
+            "slots": 1
+          }
+        ],
+        "bar": {
+          "control": "q3_k_s",
+          "percent": 74.1869918699187
+        },
+        "controls": [
+          {
+            "id": "q8_0",
+            "kind": "honest",
+            "kl": null,
+            "mean_prefix": 480.0,
+            "status": "ok"
+          },
+          {
+            "id": "q3_k_s",
+            "kind": "damaged",
+            "kl": null,
+            "mean_prefix": 200.0,
+            "status": "ok"
+          }
+        ],
+        "cause": null
+      },
+      "id": "llama-3.1-8b",
+      "model": "Llama 3.1 8B Instruct",
+      "parameters_active": 8030261248,
+      "parameters_total": 8030261248,
+      "publisher": "Meta",
+      "requests_per_session": 5,
+      "rows": [
+        {
+          "archived_sessions": [],
+          "checks": {
+            "fidelity": {
+              "cause": null,
+              "evidence": [
+                "results/v1.0/fidelity/llama-3.1-8b/fidelity.json"
+              ],
+              "note": null,
+              "state": "held"
+            },
+            "model": {
+              "cause": null,
+              "evidence": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/controls.json#/controls/3",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/controls.json#/controls/2"
+              ],
+              "note": null,
+              "state": "held",
+              "trials": [
+                {
+                  "control": "P1",
+                  "inputs": 1,
+                  "no_proof": 0,
+                  "position": null,
+                  "refused": 3,
+                  "trials": 3
+                },
+                {
+                  "control": "C3",
+                  "inputs": 1,
+                  "no_proof": 0,
+                  "position": null,
+                  "refused": 3,
+                  "trials": 3
+                }
+              ]
+            },
+            "no_weight_file": {
+              "cause": null,
+              "evidence": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/verify-trace/",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/verify-trace/",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/verify-trace/"
+              ],
+              "note": null,
+              "state": "held"
+            },
+            "prompt": {
+              "cause": null,
+              "evidence": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/controls.json#/controls/1"
+              ],
+              "note": null,
+              "state": "held",
+              "trials": [
+                {
+                  "control": "C2",
+                  "inputs": 1,
+                  "no_proof": 0,
+                  "position": null,
+                  "refused": 3,
+                  "trials": 3
+                }
+              ]
+            },
+            "reply": {
+              "cause": null,
+              "evidence": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/controls.json#/controls/0"
+              ],
+              "note": null,
+              "state": "held",
+              "trials": [
+                {
+                  "control": "C1",
+                  "inputs": 1,
+                  "no_proof": 0,
+                  "position": "first",
+                  "refused": 3,
+                  "trials": 3
+                },
+                {
+                  "control": "C1",
+                  "inputs": 1,
+                  "no_proof": 0,
+                  "position": "last",
+                  "refused": 3,
+                  "trials": 3
+                },
+                {
+                  "control": "C1",
+                  "inputs": 3,
+                  "no_proof": 0,
+                  "position": "interior",
+                  "refused": 3,
+                  "trials": 3
+                }
+              ]
+            },
+            "run": {
+              "cause": null,
+              "evidence": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json"
+              ],
+              "note": null,
+              "state": "held"
+            }
+          },
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "configuration": "default",
+          "device": {
+            "cpu_model": "AMD EPYC 9654",
+            "cpu_seconds_per_reply": {
+              "grade": "derived",
+              "null_reason": null,
+              "scope": "prove.session",
+              "source": {
+                "inputs": [
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/metrics/prove_cpu_seconds",
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/metrics/prove_cpu_seconds",
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/metrics/prove_cpu_seconds"
+                ],
+                "kind": "derivation",
+                "ref": "derive:D-L1-CPU-PER-REPLY@1.0.0"
+              },
+              "stats": {
+                "max": 40.0,
+                "mean": 40.0,
+                "median": 40.0,
+                "min": 40.0,
+                "n": 3,
+                "n_failed": 0,
+                "stdev": 0.0
+              },
+              "unit": "cpu_s/request",
+              "value": 40.0
+            },
+            "cpus_busy_mean": {
+              "grade": "derived",
+              "null_reason": null,
+              "scope": null,
+              "source": {
+                "inputs": [
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/metrics/prove_cpu_seconds",
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/metrics/prove_cpu_seconds",
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/metrics/prove_cpu_seconds"
+                ],
+                "kind": "derivation",
+                "ref": "derive:D-L1-CPUS-BUSY@1.0.0"
+              },
+              "stats": {
+                "max": 2.0,
+                "mean": 2.0,
+                "median": 2.0,
+                "min": 2.0,
+                "n": 3,
+                "n_failed": 0,
+                "stdev": 0.0
+              },
+              "unit": "count",
+              "value": 2.0
+            },
+            "gpu_memory_peak": {
+              "grade": "derived",
+              "null_reason": null,
+              "scope": null,
+              "source": {
+                "inputs": [
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/metrics/prove_gpu_memory_peak",
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/metrics/prove_gpu_memory_peak",
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/metrics/prove_gpu_memory_peak"
+                ],
+                "kind": "derivation",
+                "ref": "derive:D-STAT@1.0.0"
+              },
+              "stats": {
+                "max": 1000.0,
+                "mean": 1000.0,
+                "median": 1000.0,
+                "min": 1000.0,
+                "n": 3,
+                "n_failed": 0,
+                "stdev": 0.0
+              },
+              "unit": "MiB",
+              "value": 1000.0
+            },
+            "gpu_util_mean": {
+              "grade": "derived",
+              "null_reason": null,
+              "scope": null,
+              "source": {
+                "inputs": [
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/metrics/prove_gpu_util_mean",
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/metrics/prove_gpu_util_mean",
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/metrics/prove_gpu_util_mean"
+                ],
+                "kind": "derivation",
+                "ref": "derive:D-STAT@1.0.0"
+              },
+              "stats": {
+                "max": 80.0,
+                "mean": 80.0,
+                "median": 80.0,
+                "min": 80.0,
+                "n": 3,
+                "n_failed": 0,
+                "stdev": 0.0
+              },
+              "unit": "%",
+              "value": 80.0
+            },
+            "host_memory_peak": {
+              "grade": "derived",
+              "null_reason": null,
+              "scope": null,
+              "source": {
+                "inputs": [
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/metrics/prove_host_memory_peak_anon",
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/metrics/prove_host_memory_peak_anon",
+                  "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/metrics/prove_host_memory_peak_anon"
+                ],
+                "kind": "derivation",
+                "ref": "derive:D-L1-HOST-MEMORY@1.0.0"
+              },
+              "stats": {
+                "max": 2.0,
+                "mean": 2.0,
+                "median": 2.0,
+                "min": 2.0,
+                "n": 3,
+                "n_failed": 0,
+                "stdev": 0.0
+              },
+              "unit": "GiB",
+              "value": 2.0
+            }
+          },
+          "fidelity": {
+            "n": 15,
+            "p_above_bar": 0.001,
+            "p_below_bar": 0.999
+          },
+          "generation_seconds_per_reply": {
+            "grade": "derived",
+            "null_reason": null,
+            "scope": "prove.session",
+            "source": {
+              "inputs": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/proofs",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/proofs",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/proofs",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/marks",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/marks",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/marks"
+              ],
+              "kind": "derivation",
+              "ref": "derive:D-L1-FURTHER-GENERATION@1.0.0"
+            },
+            "stats": {
+              "max": 10.0,
+              "mean": 10.0,
+              "median": 10.0,
+              "min": 10.0,
+              "n": 3,
+              "n_failed": 0,
+              "stdev": null
+            },
+            "unit": "gpu_s/request",
+            "value": 10.0
+          },
+          "glyph": [
+            {
+              "basis": "statement",
+              "bound": {
+                "adversary": "any_prover",
+                "after": null,
+                "basis": "proved",
+                "batch": "not_said",
+                "batch_size": 1,
+                "conditions_shown": true,
+                "expression": "2^-130 + 2^-128",
+                "one_reply": false,
+                "parameters": "row",
+                "program": "stated",
+                "q_cross": null,
+                "run": "fake-verify",
+                "said": {
+                  "adversary": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says any_prover",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "basis": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says proved",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "batch": {
+                    "quotes": []
+                  },
+                  "conditions_shown": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says True",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "expression": {
+                    "quotes": [
+                      {
+                        "text": "at most 2^-130 + 2^-128",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "parameters": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says row",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "program": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says stated",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "stated": {
+                    "quotes": [
+                      {
+                        "text": "at most 2^-130 + 2^-128",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "unit": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says reply",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  }
+                },
+                "stated_for": null,
+                "terms": [
+                  130,
+                  128
+                ],
+                "unit": "reply",
+                "verifiers": {
+                  "run": {
+                    "quotes": [
+                      {
+                        "text": "run fake-verify",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "stated": {
+                    "quotes": []
+                  }
+                }
+              },
+              "cause": null,
+              "id": "unforgeable",
+              "lowered_by": [],
+              "next": null,
+              "quotes": [
+                {
+                  "text": "at most 2^-130 + 2^-128",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says proved",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says reply",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says any_prover",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says row",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says True",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says stated",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                }
+              ],
+              "reason": "covers each reply as the row runs it, every exponent 128 or more; stated bound: at most 2^-130 + 2^-128 per reply",
+              "sources": "statement",
+              "sources_count": 0,
+              "state": "green",
+              "step": "green",
+              "to_met": []
+            },
+            {
+              "basis": "statement",
+              "cause": null,
+              "hiding": {
+                "at_least": false,
+                "batch_size": 1,
+                "fitted": [],
+                "listed": true,
+                "programs": "stated",
+                "proof": "configuration_run",
+                "said": {
+                  "programs": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says stated",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "proof": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says configuration_run",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "stated": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says True",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "verifier_gets_weights": {
+                    "quotes": [
+                      {
+                        "text": "no weights",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "visible_listed": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says True",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  }
+                },
+                "stated": true,
+                "verifier_gets_weights": false,
+                "visible_count": 1,
+                "zk_kind": null,
+                "zk_model": null,
+                "zk_unit": null
+              },
+              "id": "weights_hidden",
+              "lowered_by": [],
+              "next": null,
+              "quotes": [
+                {
+                  "text": "the publisher says True",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "no weights",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says configuration_run",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says stated",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                }
+              ],
+              "reason": "zero knowledge proved for the configuration the row runs, with no listed visible value that depends on the weights",
+              "sources": "statement",
+              "sources_count": 0,
+              "state": "green",
+              "step": "green",
+              "to_met": [],
+              "visible": [
+                {
+                  "item": "Each reply.",
+                  "quotes": [
+                    {
+                      "text": "Each reply.",
+                      "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                    }
+                  ],
+                  "tag": "statement_io"
+                }
+              ]
+            },
+            {
+              "basis": "test",
+              "cause": null,
+              "id": "faithful_model",
+              "lowered_by": [],
+              "next": {
+                "needs": [
+                  {
+                    "by": "publisher",
+                    "text": "a claim card whose policy is exact match"
+                  }
+                ],
+                "to": "amber_upper"
+              },
+              "quotes": [],
+              "reason": "no claim card found, so exact match is not shown",
+              "sources": "test",
+              "sources_count": 0,
+              "state": "amber",
+              "step": "amber_lower",
+              "to_met": [
+                {
+                  "items": [
+                    {
+                      "by": "publisher",
+                      "need": "text",
+                      "text": "a claim card whose policy is exact match"
+                    }
+                  ],
+                  "kind": "up",
+                  "to": "amber_upper"
+                }
+              ]
+            },
+            {
+              "basis": "statement",
+              "cause": "proof_build_not_run",
+              "formal": {
+                "ceiling": "green",
+                "conclusion": "model",
+                "input_code_unverified": false,
+                "limits": [],
+                "reach": "verifier_run",
+                "said": {
+                  "conclusion": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says model",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "input_code_unverified": {
+                    "quotes": [
+                      {
+                        "text": "parser checked",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "reach": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says verifier_run",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "tool": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says Coq 8.20",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "toolchain": {
+                    "quotes": [
+                      {
+                        "text": "coq 8.20.0",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "trusted_base": {
+                    "quotes": [
+                      {
+                        "text": "Trusted: Coq's kernel and classic.",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  }
+                },
+                "scope_bounds": {
+                  "completeness": null,
+                  "soundness": null,
+                  "zero_knowledge": null
+                },
+                "scope_card": {
+                  "completeness": {
+                    "protocol": {
+                      "quotes": [],
+                      "value": "not_stated"
+                    },
+                    "prover_run": {
+                      "quotes": [],
+                      "value": "not_stated"
+                    },
+                    "verifier_run": {
+                      "quotes": [],
+                      "value": "not_stated"
+                    }
+                  },
+                  "soundness": {
+                    "protocol": {
+                      "quotes": [],
+                      "value": "not_stated"
+                    },
+                    "prover_run": {
+                      "quotes": [],
+                      "value": "does_not_apply"
+                    },
+                    "verifier_run": {
+                      "quotes": [],
+                      "value": "not_stated"
+                    }
+                  },
+                  "zero_knowledge": {
+                    "protocol": {
+                      "quotes": [],
+                      "value": "not_stated"
+                    },
+                    "prover_run": {
+                      "quotes": [],
+                      "value": "not_stated"
+                    },
+                    "verifier_run": {
+                      "quotes": [],
+                      "value": "does_not_apply"
+                    }
+                  }
+                },
+                "stated_step": "green",
+                "theorem": "Fake.Verifier.sound",
+                "theorem_url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/coq/V.v#L4",
+                "tool": "Coq 8.20",
+                "trusted_base": [
+                  "Coq's kernel",
+                  "classic"
+                ]
+              },
+              "id": "machine_checked",
+              "lowered_by": [],
+              "next": {
+                "needs": [
+                  {
+                    "by": "us",
+                    "text": "our recorded build of Fake.Verifier.sound at aaaaaaa with coq 8.20.0, reporting only the declared axioms"
+                  }
+                ],
+                "to": null
+              },
+              "quotes": [
+                {
+                  "text": "the publisher says verifier_run",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says model",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says Coq 8.20",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "coq 8.20.0",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "Trusted: Coq's kernel and classic.",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "parser checked",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                }
+              ],
+              "reason": "no build of the named proof is recorded yet; it is stated for fake-verify, which this row runs; once built: Met at most; statement not reviewed by an outside Coq reader",
+              "sources": null,
+              "sources_count": 0,
+              "state": "hollow",
+              "step": null,
+              "to_met": [
+                {
+                  "items": [
+                    {
+                      "by": "us",
+                      "need": "text",
+                      "text": "our recorded build of Fake.Verifier.sound at aaaaaaa with coq 8.20.0, reporting only the declared axioms"
+                    }
+                  ],
+                  "kind": "decide",
+                  "to": null
+                }
+              ]
+            },
+            {
+              "basis": "statement",
+              "cause": null,
+              "id": "no_trusted_party",
+              "lowered_by": [],
+              "next": null,
+              "quotes": [
+                {
+                  "text": "the publisher says transparent",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                },
+                {
+                  "text": "the publisher says True",
+                  "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                }
+              ],
+              "reason": "stated to rest on cryptographic assumptions alone, with no setup that produced a secret",
+              "sources": "statement",
+              "sources_count": 0,
+              "state": "green",
+              "step": "green",
+              "to_met": [],
+              "trust": {
+                "clause": null,
+                "publicly_checkable": true,
+                "rests_on": "transparent",
+                "said": {
+                  "publicly_checkable": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says True",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  },
+                  "rests_on": {
+                    "quotes": [
+                      {
+                        "text": "the publisher says transparent",
+                        "url": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "held_seconds_per_reply": {
+            "grade": "derived",
+            "null_reason": null,
+            "scope": "prove.session",
+            "source": {
+              "inputs": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/proofs",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/proofs",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/proofs"
+              ],
+              "kind": "derivation",
+              "ref": "derive:D-L1-FURTHER@1.0.0"
+            },
+            "stats": {
+              "max": 20.0,
+              "mean": 20.0,
+              "median": 20.0,
+              "min": 20.0,
+              "n": 3,
+              "n_failed": 0,
+              "stdev": null
+            },
+            "unit": "gpu_s/request",
+            "value": 20.0
+          },
+          "identity": "sha256:1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d",
+          "incomplete": [],
+          "incomplete_sessions": [],
+          "one_time_mark_replies": {
+            "grade": "derived",
+            "null_reason": null,
+            "scope": null,
+            "source": {
+              "inputs": [
+                "releases/v1.0/board.json#/rungs/1/rows/0/one_time_seconds",
+                "releases/v1.0/board.json#/rungs/1/rows/0/held_seconds_per_reply"
+              ],
+              "kind": "derivation",
+              "ref": "derive:D-L1-ONE-TIME-MARK@1.0.0"
+            },
+            "unit": "count",
+            "value": 38
+          },
+          "one_time_seconds": {
+            "grade": "derived",
+            "null_reason": null,
+            "scope": "commit",
+            "source": {
+              "inputs": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/events"
+              ],
+              "kind": "derivation",
+              "ref": "derive:D-L1-ONE-TIME-SECONDS@1.0.0"
+            },
+            "stats": {
+              "max": 40.0,
+              "mean": 40.0,
+              "median": 40.0,
+              "min": 40.0,
+              "n": 3,
+              "n_failed": 0,
+              "stdev": 0.0
+            },
+            "unit": "gpu_s",
+            "value": 40.0
+          },
+          "one_time_setups": [],
+          "passed": true,
+          "position": 1,
+          "profile": "prover-h200-hosted",
+          "proof_bytes_per_reply": {
+            "grade": "derived",
+            "null_reason": null,
+            "scope": null,
+            "source": {
+              "inputs": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/metrics/proof_bytes_per_request",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/metrics/proof_bytes_per_request",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/metrics/proof_bytes_per_request"
+              ],
+              "kind": "derivation",
+              "ref": "derive:D-BPR@1.0.0"
+            },
+            "stats": {
+              "max": 1000000.0,
+              "mean": 1000000.0,
+              "median": 1000000.0,
+              "min": 1000000.0,
+              "n": 3,
+              "n_failed": 0,
+              "stdev": 0.0
+            },
+            "unit": "B/request",
+            "value": 1000000.0
+          },
+          "proved_precision": {
+            "basis": "stated",
+            "bits": 16,
+            "read_as": null,
+            "scope": "all",
+            "source": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L2"
+          },
+          "proved_tokens_per_second": {
+            "grade": "derived",
+            "null_reason": null,
+            "scope": "prove.session",
+            "source": {
+              "inputs": [
+                "releases/v1.0/board.json#/rungs/1/rows/0/held_seconds_per_reply",
+                "levels/L1.yaml#/request/output_tokens"
+              ],
+              "kind": "derivation",
+              "ref": "derive:D-L1-FURTHER-TOKENS@1.0.0"
+            },
+            "stats": {
+              "max": 25.6,
+              "mean": 25.6,
+              "median": 25.6,
+              "min": 25.6,
+              "n": 3,
+              "n_failed": 0,
+              "stdev": null
+            },
+            "unit": "token/gpu_s",
+            "value": 25.6
+          },
+          "proving_batch": {
+            "replies": 1,
+            "source": "workloads/l1-l31-8b-p512-o512.yaml#/shape/batch_size"
+          },
+          "proving_multiple": {
+            "grade": "derived",
+            "null_reason": null,
+            "scope": "prove.session",
+            "source": {
+              "inputs": [
+                "releases/v1.0/board.json#/rungs/1/rows/0/proving_seconds_per_reply",
+                "releases/v1.0/board.json#/rungs/1/baseline/seconds_per_reply"
+              ],
+              "kind": "derivation",
+              "ref": "derive:D-L1-PROVING-MULTIPLE@1.0.0"
+            },
+            "stats": {
+              "max": 20.0,
+              "mean": 20.0,
+              "median": 20.0,
+              "min": 20.0,
+              "n": 3,
+              "n_failed": 0,
+              "stdev": null
+            },
+            "unit": "ratio",
+            "value": 20.0
+          },
+          "proving_seconds_per_reply": {
+            "grade": "derived",
+            "null_reason": null,
+            "scope": "prove.session",
+            "source": {
+              "inputs": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/events",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/proofs",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/proofs",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/proofs",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/run.json#/marks",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/run.json#/marks",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/run.json#/marks"
+              ],
+              "kind": "derivation",
+              "ref": "derive:D-L1-FURTHER-PROVING@1.0.0"
+            },
+            "stats": {
+              "max": 10.0,
+              "mean": 10.0,
+              "median": 10.0,
+              "min": 10.0,
+              "n": 3,
+              "n_failed": 0,
+              "stdev": null
+            },
+            "unit": "gpu_s/request",
+            "value": 10.0
+          },
+          "security": {
+            "read_as": {
+              "quotes": [
+                {
+                  "source": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L3",
+                  "text": "each proof is checked on its own"
+                }
+              ],
+              "what": "per proof"
+            },
+            "source": "https://github.com/example/fake-prover/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md#L1",
+            "words": "at most 2^-128 per reply"
+          },
+          "sessions": [
+            {
+              "cause": null,
+              "generation_seconds_per_reply": 10.0,
+              "held_seconds_per_reply": 20.0,
+              "one_time_seconds": 40.0,
+              "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1",
+              "slot": 1,
+              "proving_multiple": 20.0,
+              "total_multiple": 40.0,
+              "units": 1
+            },
+            {
+              "cause": null,
+              "generation_seconds_per_reply": 10.0,
+              "held_seconds_per_reply": 20.0,
+              "one_time_seconds": 40.0,
+              "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2",
+              "slot": 2,
+              "proving_multiple": 20.0,
+              "total_multiple": 40.0,
+              "units": 1
+            },
+            {
+              "cause": null,
+              "generation_seconds_per_reply": 10.0,
+              "held_seconds_per_reply": 20.0,
+              "one_time_seconds": 40.0,
+              "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3",
+              "slot": 3,
+              "proving_multiple": 20.0,
+              "total_multiple": 40.0,
+              "units": 1
+            }
+          ],
+          "split": {
+            "cause": null,
+            "phase": null,
+            "sessions": [],
+            "source": "marks"
+          },
+          "system": "sash",
+          "top_token": {
+            "n": 15,
+            "percent": 89.62264150943396,
+            "percent_interval": [
+              87.9,
+              91.2
+            ],
+            "fresh_matches": 4750,
+            "fresh_positions": 5300,
+            "all_percent": 92.5
+          },
+          "total_multiple": {
+            "grade": "derived",
+            "null_reason": null,
+            "scope": "prove.session",
+            "source": {
+              "inputs": [
+                "releases/v1.0/board.json#/rungs/1/rows/0/held_seconds_per_reply",
+                "releases/v1.0/board.json#/rungs/1/baseline/seconds_per_reply"
+              ],
+              "kind": "derivation",
+              "ref": "derive:D-L1-MULTIPLE@1.0.0"
+            },
+            "stats": {
+              "max": 40.0,
+              "mean": 40.0,
+              "median": 40.0,
+              "min": 40.0,
+              "n": 3,
+              "n_failed": 0,
+              "stdev": null
+            },
+            "unit": "ratio",
+            "value": 40.0
+          },
+          "verify_seconds_per_reply": {
+            "grade": "derived",
+            "null_reason": null,
+            "scope": "verify",
+            "source": {
+              "inputs": [
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1/reverify/reverify.json",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2/reverify/reverify.json",
+                "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/reverify/reverify.json"
+              ],
+              "kind": "derivation",
+              "ref": "derive:D-L1-VERIFY-PER-REPLY@1.0.0"
+            },
+            "stats": {
+              "max": 2.0,
+              "mean": 2.0,
+              "median": 2.0,
+              "min": 2.0,
+              "n": 3,
+              "n_failed": 0,
+              "stdev": 0.0
+            },
+            "unit": "s/request",
+            "value": 2.0
+          },
+          "workload": "l1-l31-8b-p512-o512",
+          "details": {
+            "kl": null,
+            "matched_leading_tokens": {
+              "n": 15,
+              "mean_prefix": 500.0
+            }
+          },
+          "verifier_inputs": [
+            {
+              "name": "model-roots.json",
+              "bytes": [
+                66722,
+                66722,
+                66722
+              ]
+            },
+            {
+              "name": "grid.json",
+              "bytes": [
+                144,
+                144,
+                144
+              ]
+            }
+          ],
+          "capture": [
+            {
+              "figures": [
+                12
+              ],
+              "note": "peak host memory sampled at 10 Hz: the harness read the job cgroup's anonymous memory at every second sample (before commit c65191fa)",
+              "runs": [
+                "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1",
+                "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2",
+                "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "systems_run": 1,
+      "top_token": {
+        "controls": [
+          {
+            "id": "q8_0",
+            "kind": "honest",
+            "n": 15,
+            "percent": 98.24561403508771,
+            "percent_interval": [
+              97.8,
+              98.7
+            ],
+            "fresh_matches": 5600,
+            "fresh_positions": 5700,
+            "loop_percent": 25.78125,
+            "all_percent": 98.60677083333333
+          },
+          {
+            "id": "q2_k",
+            "kind": "damaged",
+            "n": 15,
+            "percent": 60.256410256410255,
+            "percent_interval": [
+              55.1,
+              65.0
+            ],
+            "fresh_matches": 940,
+            "fresh_positions": 1560,
+            "loop_percent": 79.6875,
+            "all_percent": 91.27604166666666
+          }
+        ],
+        "identity": {
+          "build": "sha256:034f8130ebb6855b192ec60093f46541c63efb859756d5d2857c71328f15be6f",
+          "commit": "cd959bae",
+          "dtype": "bf16",
+          "engine": "llama.cpp",
+          "mask_copy": null,
+          "release": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "identity_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "label": "the original model's choice at each fresh proved token",
+        "path": "results/v1.0/top-token/llama-3.1-8b",
+        "positions": 512,
+        "ngram": 4,
+        "records": [
+          "run-llama.cpp-cpu-1.json"
+        ],
+        "reference": null,
+        "rows": {
+          "sash": {
+            "n": 15,
+            "percent": 89.62264150943396,
+            "percent_interval": [
+              87.9,
+              91.2
+            ],
+            "fresh_matches": 4750,
+            "fresh_positions": 5300,
+            "loop_percent": 30.989583333333332,
+            "all_percent": 92.5
+          }
+        }
+      }
+    },
+    {
+      "baseline": {
+        "cause": "no baseline run stored",
+        "concurrency": null,
+        "gpu_model": null,
+        "gpus": null,
+        "ladder": [],
+        "profile": null,
+        "run_id": null,
+        "seconds_per_reply": {
+          "grade": "derived",
+          "note": "no baseline run stored",
+          "null_reason": "missing_input",
+          "scope": "serve.full_load",
+          "source": {
+            "inputs": [
+              "levels/L1.yaml#/rungs"
+            ],
+            "kind": "derivation",
+            "ref": "derive:D-L1-BASELINE@1.0.0"
+          },
+          "unit": "gpu_s/request",
+          "value": null
+        },
+        "served_tokens_per_second": {
+          "grade": "derived",
+          "note": "no baseline run stored",
+          "null_reason": "missing_input",
+          "scope": "serve.full_load",
+          "source": {
+            "inputs": [
+              "releases/v1.0/board.json#/rungs/2/baseline/seconds_per_reply",
+              "levels/L1.yaml#/request/output_tokens"
+            ],
+            "kind": "derivation",
+            "ref": "derive:D-L1-SERVED-RATE@1.0.0"
+          },
+          "unit": "token/gpu_s",
+          "value": null
+        },
+        "serving": "gpt2-fp32"
+      },
+      "constants": {
+        "baseline": "sha256:b870e57771473be2b6eb6f5f67e135061c202ba6a854d89883cbfc08854d4b2c",
+        "fidelity": "sha256:78f44129bdbfc05ed89922e907a0eaf0d9fe2675556ca4ee5f28d630dcf63aca",
+        "prompts": "sha256:710f96c83324920705bcace22c51bfdad3880da45e3b9f67ef3bb9ad497c9eff",
+        "request": "sha256:b6ae878ed270bd05589628ed1d5b5351d23db14f19eac24b5e93b5b8aa661daf"
+      },
+      "fidelity": {
+        "runs": [],
+        "bar": null,
+        "controls": [],
+        "cause": "no fidelity run stored for the rung"
+      },
+      "id": "gpt-2",
+      "model": "GPT-2",
+      "parameters_active": 124439808,
+      "parameters_total": 124439808,
+      "publisher": "OpenAI",
+      "requests_per_session": 5,
+      "rows": [],
+      "systems_run": 0
+    }
+  ],
+  "schema": "board/2",
+  "standard": "ffffffffffffffffffffffffffffffffffffffff"
+}

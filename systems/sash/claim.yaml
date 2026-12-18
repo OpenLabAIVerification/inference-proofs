@@ -1,7 +1,7 @@
-# SASH claim card (RFC-0002), draft. Every value is copied from sg-ai-safety-hub/zk-inference-prover
+# SASH claim card (STANDARD.md §4.4), draft. Every value is copied from sg-ai-safety-hub/zk-inference-prover
 # at the pinned commit, or is "not stated" where that repository is silent (INV-CLAIM-2).
 # Unreviewed: no SASH team member has been reached (see the comment at the top of system.yaml), so
-# reviewed_by is empty and rows carry "card not reviewed by system maintainers" (RFC-0002 §Rules 5).
+# reviewed_by is empty and rows carry "card not reviewed by system maintainers" (STANDARD.md §4.4).
 # Facts stated only in the companion results repository (zk-inference-results) are not used here,
 # because every source must sit at the card's upstream commit (INV-CLAIM-3). One such fact a reviewer
 # should weigh: "The commitment is a function of the weights as this harness loads and quantizes
@@ -27,10 +27,23 @@ security:
   notion:
     kind: "not_stated"
     verifier: "verify_composed, the only accept path, which boundary-grid --verify runs on every segment proof"
+  # verbatim, util.rs L9-L12 at the pin; that it is each segment proof's level is our reading
   level: >-
-    100 conjectured bits for each segment proof, by stwo's own conjectured-soundness accounting
-    security_bits = pow_bits + log_blowup_factor * n_queries, with blowup 2 (log_blowup_factor = 1),
-    100 FRI queries and no grinding (pow_bits = 0). A level for the whole grid of segments is not stated.
+    stwo's own conjectured-soundness accounting is security_bits = pow_bits + log_blowup_factor *
+    n_queries so blowup 2 (log_blowup_factor = 1) at 100 conjectured bits means exactly 100 FRI
+    queries and no grinding.
+  read_as:
+    what: >-
+      the level of each segment proof: every proof is made under the one PCS configuration the
+      assertion pins at 100 bits, and the verifier checks each chunk's proof on its own; a level
+      for the whole grid of segments is not stated
+    quotes:
+      - text: 'assert_eq!(cfg.security_bits(), 100, "security parameter drifted");'
+        source: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L26"
+      - text: >-
+          `verify_composed` -- the only accept path, and what `boundary-grid --verify` runs on
+          every chunk --
+        source: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/README.md#L34-L35"
   model: {assumption: "not stated", adversary: "not_stated"}
   setup: "not_stated"
 zero_knowledge: {claimed: "not stated", hidden: "not stated", not_hidden: "not stated", status: "not_stated"}
@@ -86,12 +99,37 @@ binding:
     - {edge: "15 embedding row into the first segment's residual stream (bound on layer 0, absent elsewhere)", state: "bound", switch: "--unsound-skip-embedding", source: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/docs/statement.md#L35"}
     - {edge: "16 logits into the emitted token (bound on the head segment, absent elsewhere; weakened past bound by --unsound-argmax-lax)", state: "bound", switch: "--unsound-skip-argmax", source: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/docs/statement.md#L36"}
 residual: ["not stated"]
+# STANDARD.md §4.2 #20: the int8 code of the weight matmuls' matrices, as stated; its bf16 scale, one
+# per output channel (L20), is not counted in it, and no width is stated for the embedding table or
+# the RMSNorm weights. Scope part: the matmuls also take int8 activations, but "every value flowing
+# between ops is a bf16 value" (quant.py L5), so the 8 is the weights' width alone.
+precision:
+  scope: "part"
+  bits: 8
+  read_as:
+    what: >-
+      scope part: the 8 bits are the weights' width alone, since the int8 activations of the
+      weight matmuls are quantized from bf16 values, the width of every value between ops
+    quotes:
+      - text: "every value flowing between ops is a bf16 value."
+        source: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/harness/witness/quant.py#L5"
+      - text: >-
+          weight matmuls are exact int8 x int8 -> int32 accumulations; the dequant acc * s_x *
+          s_w (+ bias) is evaluated in fp32 and rounded once to bf16. Quantization is symmetric
+          everywhere: per-output-channel for weights, per-token (per row) dynamic for
+          activations, round-half-away-from-zero, clamp to +-127.
+        source: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/harness/witness/quant.py#L15-L19"
+  quote: >-
+    weight matmuls are exact int8 x int8 -> int32 accumulations; [...] Quantization is symmetric
+    everywhere: per-output-channel for weights, per-token (per row) dynamic for activations,
+    round-half-away-from-zero, clamp to +-127.
+  source: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/harness/witness/quant.py#L15-L19"
 availability: "available"
 sources:
   relation: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/boundary.rs#L1120-L1124"
   relation.segment: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/docs/statement.md#L3-L6"
   security.notion: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/README.md#L34-L35"
-  security.level: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L7-L28"
+  security.level: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/util.rs#L9-L12"
   assumptions: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/docs/statement.md#L124-L136"
   assumptions.0: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/src/compose.rs#L5-L11"
   assumptions.1: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/4f41667297430a598165c4a8604258fe37d952ae/prover/README.md#L56-L59"

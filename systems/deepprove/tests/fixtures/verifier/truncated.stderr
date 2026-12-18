@@ -1,0 +1,5 @@
+Error: reading `proof.bin`
+
+Caused by:
+    0: decoding proof
+    1: UnexpectedEnd { additional: 1 }

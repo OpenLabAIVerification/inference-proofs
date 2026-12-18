@@ -1,7 +1,7 @@
 /* The drawing of one request, laid out by the style sheet, against the hand-written app that laid it out in script from
    the window: at every 10 px of window width from 320 to 2560, at heights where its forms and its height change, every
-   part of the drawing, every token of its texts, its labels, brackets, times and captions, the sides under it and the
-   prover field stand in the same boxes, within a pixel (no eye tells 1 px apart in a box's place).
+   part of the drawing, every token of its texts, its labels, brackets, times and captions and the prover field stand in
+   the same boxes, within a pixel (no eye tells 1 px apart in a box's place).
 
    One choice of words is not compared where it is a tie: the unlit model is named under its outline where its name
    fits the room to the next label, else it is labelled Model. Where the name and the room are within a pixel of each
@@ -24,7 +24,6 @@ const ADDRESSES = [
   '/learn/proving?prover=flashprove',
   '/learn/proving?prover=sash',
   '/learn/writing?prover=sash',
-  '/learn/two-sides?prover=sash',
   '/learn/one-time-work?prover=sash',
   '/learn/model-check?prover=sash',
   '/learn/prompt-check?prover=sash',
@@ -182,8 +181,6 @@ function grab(): Geo {
       else if (sel === '.learn-lab') what = `${e.getAttribute('data-it')}|${words}|${cs.visibility}`;
       add(sel, `${r2(e.getBoundingClientRect())} ${what}`);
     }
-  for (const e of document.querySelectorAll('.learn-sides > div, .learn-len'))
-    add('sides', r2(e.getBoundingClientRect()));
   for (const e of document.querySelectorAll('.learn-pick')) {
     if (!e.getClientRects().length) continue;
     const r = e.getBoundingClientRect();

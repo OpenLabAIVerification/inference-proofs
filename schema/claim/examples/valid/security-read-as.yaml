@@ -1,0 +1,31 @@
+schema: "claim/1"
+system: "fake"
+configuration: "default"
+card_version: 1
+upstream: {repo: "OpenLabAIVerification/inference-proofs", commit: "0123456789abcdef0123456789abcdef01234567"}
+claim_class: "other/other/other"
+relation: "not stated"
+security:
+  notion: {kind: "not_stated", verifier: "not stated"}
+  level: "100 conjectured bits"
+  read_as:
+    what: "for each segment proof"
+    quotes:
+      - text: "runs on every chunk"
+        source: "https://github.com/OpenLabAIVerification/inference-proofs/blob/0123456789abcdef0123456789abcdef01234567/README.md#L1"
+  model: {assumption: "not stated", adversary: "not_stated"}
+  setup: "not_stated"
+zero_knowledge: {claimed: "not stated", hidden: "not stated", not_hidden: "not stated", status: "not_stated"}
+assumptions: []
+assumptions_not_stated: true
+coverage:
+  phase: "not_stated"
+  unit: "other"
+  tokens_covered: "not stated"
+  operations: "not stated"
+  policy: {kind: "not_stated", detail: "not stated"}
+binding: "not stated"
+residual: ["not stated"]
+availability: "available"
+sources: {}
+reviewed_by: []

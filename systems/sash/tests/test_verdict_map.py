@@ -1,4 +1,4 @@
-"""RFC-0005 §Verdict normalisation for SASH: `boundary-grid --verify`'s exit status and JSON
+"""STANDARD.md §6.1 verdicts for SASH: `boundary-grid --verify`'s exit status and JSON
 (prover/src/boundary.rs at the pin) onto the four verdicts. The JSON documents below are built
 by hand from the fields that source names; none is a captured upstream output."""
 

@@ -5,7 +5,7 @@
    Text: each text node the code writes goes through `T` (app/words.ts `words`: the retired words changed, a number
    joined to its unit); markup the data holds goes through `html()`, which resolves its links (resolve.ts) and retires
    its words, and is drawn by <Html>, the one element written with raw markup. */
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, Fragment, type ReactNode, useContext } from 'react';
 import { term as termAddr } from '../../app/addr';
 import { url } from '../../app/nav';
 import { retireHtml, words } from '../../app/words';
@@ -126,6 +126,22 @@ export function ReadFrom({ path }: { path: string | null | undefined }) {
   );
 }
 /* a line of a list of a fold: printed when it says something */
+/* a value read from the publisher's words: "Read as" what we read, then the quotes it rests on, each linked */
+export function ReadAsLine({ r }: { r: { words: string; quotes: { url: string; text: string }[] } | null }) {
+  if (!r) return null;
+  return (
+    <>
+      {T(r.words)}
+      {r.quotes.map((q, i) => (
+        <Fragment key={q.url}>
+          {i ? ' ' : null}
+          <Out href={q.url} cls="ext prover-qt">{`“${q.text}”`}</Out>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 export function Kv({ k, children }: { k: ReactNode; children: ReactNode }) {
   if (children == null || children === '' || children === false) return null;
   return (

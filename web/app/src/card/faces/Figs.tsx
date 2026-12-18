@@ -1,12 +1,12 @@
 /* A row of figures, three or two: a value and its name each, at the one size of the row (--fs). A value that changes
-   on a card already drawn rolls to its new numeral. Under the row, why the figures missing are, on one line (set as
-   the field's cause). */
+   on a card already drawn rolls to its new numeral. A figure missing says so in its
+   place. */
 
 import { cx } from '../../lib/cx';
 import { vars } from '../../lib/vars';
-import type { Fig, FigRow, RowCause } from '../model/row';
+import type { Fig, FigRow } from '../model/row';
 import { Roll } from '../Roll';
-import { Part, type Print, usePrinted } from './Part';
+import { Part, type Print } from './Part';
 
 function Figure({ p, fig }: { p: Print; fig: Fig }) {
   const v = fig.value;
@@ -28,26 +28,12 @@ function Figure({ p, fig }: { p: Print; fig: Fig }) {
   );
 }
 
-function Cause({ p, cause }: { p: Print; cause: RowCause }) {
-  const { ref, on } = usePrinted(p, cause.parts);
-  return (
-    <span
-      ref={ref}
-      className={cx('ipc-lab ipc-cause', vars({ '--cs': cause.size }), !on && 'is-unprinted')}
-      data-k="cause"
-    >
-      {cause.text}
-    </span>
-  );
-}
-
 export function Figs({ p, row, two }: { p: Print; row: FigRow; two: boolean }) {
   return (
     <span className={cx('ipc-figs', two && 'is-2', vars({ '--fs': row.size }))}>
       {row.items.map((f) => (
         <Figure key={f.k} p={p} fig={f} />
       ))}
-      {row.cause ? <Cause p={p} cause={row.cause} /> : null}
     </span>
   );
 }

@@ -46,7 +46,7 @@ const SURFACES: readonly Surface[] = [
   },
   {
     name: 'the axes, by model size: the plots',
-    address: '/axes/size/proving',
+    address: '/axes/size/total',
     heights: [600, 800, 1000, 1200],
     boxes: '.provers-plot, .provers-ch, .provers-off',
   },

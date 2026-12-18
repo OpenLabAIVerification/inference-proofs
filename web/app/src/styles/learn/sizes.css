@@ -338,38 +338,7 @@
   .learn-hero {
     margin: 6px 0 9px -2px;
   }
-  .learn-sides {
-    gap: var(--spacing-s3);
-  }
-  .learn-sides > div {
-    flex: 1 1 0;
-  }
-  .learn-sides p {
-    min-height: 30px;
-    gap: 5px;
-    font-size: var(--text-m-s);
-  }
-  .learn-sides p .fig {
-    font-size: var(--text-d-s);
-  }
-  .learn-sides em {
-    font-size: var(--text-d-xs);
-    width: 13px;
-  }
-  .learn-sides .is-res {
-    min-width: 0;
-  }
-  .learn-sides .is-res .fig {
-    font-size: var(--text-d-m);
-  }
-  .learn-sides .is-res em {
-    font-size: var(--text-d-s);
-  }
-  .learn-len {
-    margin-left: 18px;
-    margin-bottom: 9px;
-    --bar: 96px;
-  }
+
   .learn-five {
     margin-top: var(--spacing-s4);
   }

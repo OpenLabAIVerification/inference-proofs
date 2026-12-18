@@ -1,12 +1,12 @@
-"""The replies of a serving ladder run beside its run.json (RFC-0013 SIZE-1, RFC-0018 CO-4).
+"""The replies of a serving ladder run beside its run.json (STANDARD.md §4.5).
 
 A ladder run serves every prompt of the rung's ladder (4,096 timed replies and their warm-ups)
 and its run.json would hold every reply's token ids: about 60 MB for 512-token replies, above
-the 10 MiB a run directory may take in git. The baseline reads only release times, so the
+what a run directory should hold in git. The baseline reads only release times, so the
 token ids go to `replies.jsonl` in the run directory, one line per output in record order, and
 each proof entry keeps `claimed_tokens`, their count. run.json names the file by sha256. The
 file travels with the run to the bucket and is not committed (`.gitignore`); a run that reads
-the replies (a ref-recompute replay, RFC-0015 RC-1) checks the digest first.
+the replies (a ref-recompute replay) checks the digest first.
 """
 
 import json

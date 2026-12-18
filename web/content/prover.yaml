@@ -1,10 +1,10 @@
 # The words a prover's page prints about its Cost and Fidelity figures, which the cards print
-# too (iproofs.site.notes): what a figure means under it, the two routes of use (CO-9), the
-# prompt and reply sides (CO-10), and the Fidelity block's notes (SI-9, FI-16). {tol},
-# {p}, {r} and {name} are filled from the row.
+# too (iproofs.site.notes): what a figure means under it, the two routes of use (STANDARD.md §4.2,
+# the total and the proving multiple), the adapter-reported split (§4.3), and the Fidelity block's
+# notes (§7.3, §7.4). {tol} is filled from the row.
 cost:
-  summary: "GPU time, hardware and serving"
-  # CO-4: the GPU the serving baseline runs on, where its record names none
+  summary: "Held time, hardware and serving"
+  # §4.5: the GPU the serving baseline runs on, where its record names none
   serving_gpu: "H200"
   routes: "Letting the system write the reply costs about the total; serving with another engine and proving afterwards costs about the proving part, a route no run of this release measures."
   head:
@@ -14,25 +14,10 @@ cost:
     parts: "Further reply, in two parts"
   mean:
     rate: "served over proved is the cost vs serving"
-    parts: "each over a served reply's GPU time, as the whole is"
     check-time: "verifier wall time"
     proof-size: "every proof file, as written"
   adapter_split: "generation as the adapter reports it, its phases within {tol} of the prove call"
-  sides:
-    name:
-      prompt: "Prompt side"
-      reply: "Reply side"
-    gloss:
-      prompt: "prefill"
-      reply: "decode"
-    whole: "whole reply"
-    by_position: "proving apportioned by position: {p:,} prompt, {r:,} reply"
-    core: "proving of each side as the adapter reports it, the rest apportioned by position: {p:,} prompt, {r:,} reply"
-    table: "Prompt side and reply side"
 fidelity:
   summary: "The copies, the tests and the sources"
-  proofs_head: "Against the proofs"
-  proved_mean: "wherever a proof fixes the model's token, {name}'s scoring code matched it"
-  not_proved: "this row does not have a proved reply for every prompt"
   check_head: "Fidelity check"
-  check_mean: "matched leading tokens, mean"
+  check_mean: "top-token agreement at fresh positions"

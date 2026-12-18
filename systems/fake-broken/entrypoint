@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fake-broken: the fake prover with a verifier that accepts every proof (RFC-0005).
+"""fake-broken: the fake prover with a verifier that accepts every proof (systems/README.md).
 
 It reuses systems/fake/entrypoint unchanged and only switches its accept-all mode on, so the
 two systems cannot drift apart. In the image the fake entrypoint sits beside this file.

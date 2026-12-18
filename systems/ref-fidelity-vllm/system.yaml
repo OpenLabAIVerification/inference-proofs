@@ -1,4 +1,4 @@
-# RFC-0018 FI-9: the fidelity reference in vLLM, for a rung whose 16-bit reference llama.cpp at
+# STANDARD.md §7.1: the fidelity reference in vLLM, for a rung whose 16-bit reference llama.cpp at
 # the level's pin cannot run (Llama 4 Maverick: llama.cpp v0.9.0 stops on MUL_MAT_ID with an
 # illegal memory access on the 16-bit file, README.md). It is a reference job, not a row:
 # `iproofs fidelity run --engine vllm` drives it (info, then one prove call per model source).
@@ -14,12 +14,19 @@ engine:
   version: 0.32.0
   image: docker.io/vllm/vllm-openai@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34
   commit: 5df63a7203cdb9328d824a27b682e77c7b9928be  # the image ENV VLLM_BUILD_COMMIT (ref-serve)
-# RFC-0014 B7: built by the images workflow (run 43453880303) from the teacher-forced branch at
+# STANDARD.md §11.1: built by the images workflow (run 43453880303) from the teacher-forced branch at
 # fb54cdd6e6b555238d2e4833cbf2b4fe36238295 (adapter_dirty false), with the teacher-forced pass
-# (RFC-0018 FI-10 to FI-13). The Llama 4 Maverick fidelity run of 2026-11-12 ran the previous
+# (STANDARD.md §7.4, §7.5). The Llama 4 Maverick fidelity run of 2026-11-12 ran the previous
 # build, sha256:ec5a43a4..., from c3b65ba2, whose entrypoint differs only by that pass.
+# The image below adds the entrypoint and system.yaml of 8280a6c1 over that build
+# (Dockerfile.adapter, images workflow run 48305555790; adapter_dirty false): the top-token pass
+# of §7.4.
 image:
-  repository: "ghcr.io/ai-verification-observatory/ref-fidelity-vllm"
+  repository: "ghcr.io/openlabaiverification/ref-fidelity-vllm"
+  digest: "sha256:eb047b0c425db65bdbaed4593ba38ab02d65f769ea90a47ddb6a8017c821dad2"
+# §11.1: the image Dockerfile.adapter builds over (the run 43453880303 build above).
+base:
+  repository: "ghcr.io/openlabaiverification/ref-fidelity-vllm"
   digest: "sha256:cff50bee049bbe1388213a5f7469f9621bcec720986d1bdd59919d4d9cb77194"
 workloads:
 - id: l1-maverick-p512-o512

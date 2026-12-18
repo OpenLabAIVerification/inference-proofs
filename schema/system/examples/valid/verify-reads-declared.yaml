@@ -1,4 +1,4 @@
-# Shape only, with the parts verify reads and the one it does not (RFC-0008 §Parts the verifier reads).
+# Shape only, with the parts verify reads and the one it does not (STANDARD.md §6.2).
 schema: "system/1"
 name: "flashprove"
 kind: "prover"
@@ -8,7 +8,7 @@ upstream:
   url: "https://github.com/anthropics/FlashProve"
   commit: "9e2bdd8ff5bf9c62f18263d7dac189b0400b260c"
   tag: "v0.16.0"
-image: {repository: "ghcr.io/ai-verification-observatory/iproofs-flashprove", digest: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+image: {repository: "ghcr.io/openlabaiverification/iproofs-flashprove", digest: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
 maintainers:
   - {handle: "example-handle", organisation: "Example Organisation"}
 workloads: ["fp-maverick-w1024-b1", "fp-maverick-w1024-b24"]
@@ -20,8 +20,6 @@ max_proof_bytes: 68719476736
 proofs:
   granularity: "request"
   tokens_covered: "window"
-  steady_boundary: "first_proof"
-  steady_approximate: false
   verify_reads:
     read: ["response.proof"]
     not_read:

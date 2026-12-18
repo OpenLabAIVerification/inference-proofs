@@ -74,7 +74,7 @@ test.describe('the title follows the h1', () => {
   const FOLLOW = [
     '/',
     '/?order=verify',
-    '/axes/size/proving',
+    '/axes/size/total',
     '/axes/proof/verify',
     '/learn',
     '/nothing-here',

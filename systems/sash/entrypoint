@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""SASH zk-inference-prover adapter (RFC-0005), standard library only.
+"""SASH zk-inference-prover adapter (systems/README.md), standard library only.
 
-Usage: entrypoint <info|setup|commit|prove|verify|score> /io/job.json /io/out.json
+Usage: entrypoint <info|setup|commit|prove|verify|perturb|mutate_reply> /io/job.json /io/out.json
 
 Every upstream step below is the one upstream's own recorded sequence job runs, at the pins
 README.md names: `tools/drivers/lib/sequence-job.sh` and `tools/drivers/headline-c4096.sh`
@@ -19,17 +19,16 @@ each argument to its upstream source.
 - `prove` decodes the prompt greedily (`gen_ids`), extracts the witnesses, writes the plan,
   emits the kernels for the plan's shapes into the same store, rebuilds only when that added a
   kernel, proves the grid with `compose-chunks` on that backend, and releases one directory per
-  sequence. Its `prove` phase is also reported in three parts (RFC-0018 CO-10, proposed): the
-  proving of the prompt's blocks and of the reply's block, summed from compose-chunks' own chunk
-  rows (`block_seconds`), and the rest of the phase.
+  sequence.
 - `verify` runs `boundary-grid --verify` on the SIMD backend; its verdict alone is the verdict.
   The claimed output, which the grid does not take, is compared with the ids the proof states
-  for the reply block and a difference is recorded as a note, never a verdict (RFC-0018 AD-6).
-- `perturb` (RFC-0018 AD-5) writes W' with weight_change.py's change; `mutate_reply` (AD-6)
-  changes one reply token in a proof where the grid reads it.
-- `score` (RFC-0018 AD-7) runs the head pass of `prove`'s extraction on ids it is given (a
-  prompt and a reply written by another engine) and reads the token each row emits and the
-  logits' order keys from the dump: the extractor that writes the prover's input, not a proof.
+  for the reply block and a difference is recorded as a note, never a verdict (STANDARD.md §6.2).
+- `perturb` (STANDARD.md §6.2) writes W' with weight_change.py's change; `mutate_reply` (§6.2)
+  changes one reply token in a proof where the grid reads it (mutate_reply.py).
+
+Every upstream process leaves its whole stdout and stderr in /io/raw/<call>.{out,err} and one
+line in /io/commands.jsonl (STANDARD.md §4.3, §5.2), whose `request_args` mark the arguments
+that carry a request (§11.1).
 
 IPROOFS_IO and IPROOFS_MODELS map /io and /models to host directories when the tests run
 this file in process. IPROOFS_SASH_EXEC names a program every upstream process is run
@@ -41,26 +40,23 @@ import fcntl
 import hashlib
 import importlib.util
 import json
-import math
 import os
 import re
 import shlex
 import shutil
-import struct
 import subprocess
 import sys
 import time
 from array import array
-from collections import Counter
 from pathlib import Path
 from typing import Any
 
 UPSTREAM_COMMIT = "4f41667297430a598165c4a8604258fe37d952ae"  # INV-ADAPTER-2
 WORKLOADS = ["sash-l31-8b-c4096", "sash-l31-8b-c1024", "l1-l31-8b-p512-o512"]
 INPUTS = Path(os.environ.get("IPROOFS_INPUTS", "/opt/iproofs/inputs.json"))  # B5
-FORBIDDEN_FLAGS = ["--unsound-skip-", "--unsound-argmax-lax"]  # README.md, system.yaml values
 STUB = os.environ.get("IPROOFS_SASH_EXEC")
-OPTIONAL = ["perturb", "mutate_reply", "score"]  # RFC-0018 AD-5, AD-6, AD-7
+OPTIONAL = ["perturb", "mutate_reply"]  # STANDARD.md §6.2
+HERE = Path(__file__).resolve().parent  # weight_change.py and mutate_reply.py lie beside this file
 # levels/L1.yaml systems.sash.model_change: a block-0 projection other than q_proj, which is
 # rescaled before quantization (U/harness/witness/model.py L439, L468-L470)
 PERTURB_TENSOR = "model.layers.0.self_attn.o_proj.weight"
@@ -127,18 +123,12 @@ SHARED = ("--round even --numbits 9 --z-hi-bits 7 --variants intexp --head-group
 GKR = "--gkr-key-tiles --gkr-dequant --gkr-residual-stream --gkr-freivalds --gkr-attnout"
 LAYER_FLAGS = "--round even --diagonal-block " + GKR
 HEAD_LAYER = 16
-# a segment's tag in the plan and in compose-chunks' chunk rows: `B<block>L<layer>` or
-# `B<block>head` (U/harness/witness/plan.py L22, L166, L210; U/prover/src/chunks.rs L744)
-SER_TAG = re.compile(r"B(\d+)(?:L\d+|head)")
-# RFC-0018 CO-10 (proposed): a part of a phase is named `<phase>__<part>`; the board reads the
-# `__prompt` and `__reply` parts of `prove` as the proving's measured core on each side
-PROVE_PARTS = ("prove__prompt", "prove__reply", "prove__rest")
 KERNEL_FAMILIES = ("zk_chan_eval,zk_key_eval,zk_row_eval,zk_attn_out_eval,zk_dequant_eval,"
                    "zk_freivalds_eval,zk_exp_table_eval,zk_table_eval,zk_residual_stream_eval,"
                    "zk_residual_stream_table_eval")  # fmt: skip
 SLICE = 64  # segments per compose-chunks process
 # claim.yaml binding.edges, in upstream's order (compose.rs EDGES, numbered from 1): the binding
-# report names each edge as the claim card does, so controls.yaml's requires_unbound_edge matches
+# report names each edge as the claim card does
 CARD_EDGES = (
     "1 residual stream into the first norm's reduction",
     "2 first norm's output into the q, k, v matmul inputs",
@@ -188,6 +178,8 @@ np.savez(sys.argv[1], eval=np.array(ids, dtype=np.int64), calib=z["calib"])
 
 
 Done = subprocess.CompletedProcess[str]
+CALLS = {"sub": "", "next": 0}  # set by main(): the subcommand, the next command-log line
+REQUEST: list[str] = []  # the paths of the request being run for (`per_request`), §11.1
 
 
 def host(container_path: str) -> Path:
@@ -224,27 +216,53 @@ def mapped(arg: str) -> str:
     return arg
 
 
+def per_request(*paths: str) -> None:
+    """The upstream calls from here on run for one request (none, given no path): an argument
+    that is one of `paths`, or a path below one, carries it and is marked in `request_args`
+    (STANDARD.md §11.1)."""
+    REQUEST[:] = paths
+
+
+def request_args(argv: list[str], values: tuple[str, ...]) -> list[int]:
+    """The indices of the arguments that carry a request: one of `values` or of the request's
+    paths (`per_request`), or a path below one of the paths."""
+    return [i for i, a in enumerate(argv)
+            if a in values or any(a == r or a.startswith(r + "/") for r in REQUEST)]  # fmt: skip
+
+
 def run(argv: list[str], *, cwd: str = "/io", env: dict[str, str] | None = None,
-        out: str | None = None, check: bool = True) -> "Done":  # fmt: skip
-    """One upstream process, logged to /io/commands.jsonl (RFC-0005 §Command log)."""
+        out: str | None = None, check: bool = True, inputs: tuple[str, ...] = (),
+        request: tuple[str, ...] = ()) -> "Done":  # fmt: skip
+    """One upstream process (STANDARD.md §4.3, §5.2): its stdout and stderr whole in
+    /io/raw/<call>.{out,err} (and the stdout copied to `out` when given), and its line in
+    /io/commands.jsonl: `raw` the call, `env` the variables set for it, `inputs` the
+    configuration files the adapter wrote for it by sha256 (the model is the workload's, by
+    digest), `request_args` the arguments that carry a request (`request`, `per_request`)."""
     started = time.monotonic_ns()
+    program = re.sub(r"[^A-Za-z0-9_.-]", "_", Path(argv[0]).name)
+    call = f"{CALLS['sub']}-{CALLS['next']:03d}-{program}"
+    CALLS["next"] += 1
+    raw = host("/io/raw")
+    raw.mkdir(exist_ok=True)
     real = [STUB, *argv] if STUB else argv
-    stdout = host(out).open("w") if out else subprocess.PIPE
-    try:
-        p = subprocess.run([*map(mapped, real)], cwd=None if STUB else mapped(cwd),
-                           env={**os.environ, **{k: mapped(v) for k, v in (env or {}).items()}},
-                           stdout=stdout, stderr=subprocess.PIPE, text=True,
-                           check=False)  # fmt: skip
-    finally:
-        if out:
-            stdout.close()  # type: ignore[union-attr]
-    line = {"argv": argv, "cwd": cwd, "started_mono_ns": started, "exit_code": p.returncode}
+    with (raw / f"{call}.out").open("wb") as o, (raw / f"{call}.err").open("wb") as e:
+        code = subprocess.run([*map(mapped, real)], cwd=None if STUB else mapped(cwd),
+                              env={**os.environ, **{k: mapped(v) for k, v in (env or {}).items()}},
+                              stdout=o, stderr=e, check=False).returncode  # fmt: skip
+    if out:
+        shutil.copyfile(raw / f"{call}.out", host(out))
+    line = {"argv": argv, "cwd": cwd, "started_mono_ns": started, "exit_code": code, "raw": call,
+            "env": dict(env or {}),
+            "inputs": {f: "sha256:" + file_digest(host(f)) for f in inputs},
+            "request_args": request_args(argv, request)}  # fmt: skip
     with host("/io/commands.jsonl").open("a") as f:
         f.write(json.dumps(line, sort_keys=True) + "\n")
-    if check and p.returncode != 0:
+    p = subprocess.CompletedProcess(argv, code, (raw / f"{call}.out").read_text(errors="replace"),
+                                    (raw / f"{call}.err").read_text(errors="replace"))  # fmt: skip
+    if check and code != 0:
         tail = "\n".join(p.stderr.splitlines()[-50:])
         raise SystemExit(f"sash: {argv[0]} {argv[1] if len(argv) > 1 else ''} exited "
-                         f"{p.returncode}\n{tail}")  # fmt: skip
+                         f"{code}\n{tail}")  # fmt: skip
     return p
 
 
@@ -332,7 +350,8 @@ def info(job: dict) -> dict:
     out = {**base("info"), "system": "sash", "upstream_commit": UPSTREAM_COMMIT,
            "image_inputs": json.loads(INPUTS.read_text())["inputs"] if INPUTS.is_file() else [],
            "workloads": WORKLOADS, "profile": "prover-h100",
-           "contract_versions": ["adapter/1"], "optional_subcommands": OPTIONAL}  # fmt: skip
+           "contract_versions": ["adapter/1"], "optional_subcommands": OPTIONAL,
+           "mutate_reply_digest": "sha256:" + file_digest(HERE / "mutate_reply.py")}  # fmt: skip
     if "IPROOFS_ADAPTER_COMMIT" in os.environ:  # baked in by the image build (B6)
         out["adapter_commit"] = os.environ["IPROOFS_ADAPTER_COMMIT"]
         out["adapter_dirty"] = os.environ.get("IPROOFS_ADAPTER_DIRTY", "true") != "false"
@@ -376,7 +395,7 @@ def commit(job: dict) -> dict:
     store from that sequence's witness and the sweep, and one CUDA build (README.md §Kernels);
     the commitment covers the verifier files alone, as before. With `setup_state`, the state a
     setup run's commit left is restored under /io/state and is checked, not made again. A MODEL
-    control's commit (W' at /models, RFC-0008 C3) makes the commitment only: no proof is ever
+    control's commit (W' at /models, §6.2 C3) makes the commitment only: no proof is ever
     made from W' state (P1 proves from the session's own), so it emits and builds nothing."""
     if "setup_state" in job:
         return reuse(job)
@@ -489,7 +508,7 @@ def pinned(argv: list[str], flag: str) -> int | None:
     return int(argv[at[-1] + 1]) if at else None
 
 
-def emit(lines: list[tuple[str, ...]], pins: str, flags: list[str],
+def emit(lines: list[tuple[str, ...]], pins: str,
          sweep: tuple[str, int] | None = None) -> tuple[int, list[str]]:  # fmt: skip
     """`cudaemit` and `genemit` over `lines` into the one kernel store, as sequence-job.sh step 5
     runs them. With `sweep` = (flag, value), each line is emitted with that pin set to `value`
@@ -499,7 +518,7 @@ def emit(lines: list[tuple[str, ...]], pins: str, flags: list[str],
     (sequence-job.sh); a shape left without its kernel then panics in the proof."""
     runs, refused = 0, []
     for args in lines:
-        argv = [*SHARED.split(), *pins.split(), *flags, *args]
+        argv = [*SHARED.split(), *pins.split(), *args]
         if sweep is not None:
             flag, value = sweep
             own = pinned(argv, flag)
@@ -715,13 +734,14 @@ def emit_fold(lines: list[tuple[str, ...]], pins: str) -> tuple[int, list[str], 
     per_row = sorted({pinned([*SHARED.split(), *pins.split(), *a], "--deq-per-row") or 16
                       for a in lines})  # fmt: skip
     params = fold_dump(FOLD_DUMP)
+    dump = tuple(f"{FOLD_DUMP}/{p.name}" for p in sorted(host(FOLD_DUMP).iterdir()))
     refused, runs = [], 0
     for rows in per_row:
         for value in range(1, FOLD_REM_CAP + 1):
             flags = ["--deq-per-row", str(rows), "--fold-rem-bits", str(value)]
             p = run([SIMD, "genemit", *FOLD_DUMP_ARGS.split(), "--witness", FOLD_DUMP,
                      "--weights-only", "--params", params, *flags, "--families",
-                     "zk_dequant_eval", "--out", GEN], check=False)  # fmt: skip
+                     "zk_dequant_eval", "--out", GEN], check=False, inputs=dump)  # fmt: skip
             runs += 1
             if p.returncode != 0:
                 refused.append(f"genemit zk_dequant_eval `{shlex.join(flags)}`: "
@@ -751,17 +771,17 @@ def prepare_kernels(plan: str, emit_txt: str, pins: str) -> dict[str, object]:
         report(what, lines, runs, refused, quiet)
 
     reps = emit_lines(plan, emit_txt)
-    done("(a) commitment plan, the lines a reply emits", len(reps), *emit(reps, pins, []))
+    done("(a) commitment plan, the lines a reply emits", len(reps), *emit(reps, pins))
     log(f"kernels: store after (a): {store_line(store())}")
     known = set(reps)
     rest = [a for a in plan_lines(plan) if a not in known]
-    done("(b) commitment plan, every other line", len(rest), *emit(rest, pins, []))
+    done("(b) commitment plan, every other line", len(rest), *emit(rest, pins))
     for flag, cap in (("--ao-rem-bits", AO_REM_CAP), ("--fold-rem-bits", FOLD_REM_CAP)):
         owns = [v for a in reps if (v := pinned([*pins.split(), *a], flag)) is not None]
         start = min(owns, default=cap) + 1
         runs, refused = 0, []
         for value in range(start, cap + 1):
-            r, f = emit(reps, pins, [], sweep=(flag, value))
+            r, f = emit(reps, pins, sweep=(flag, value))
             runs, refused = runs + r, refused + f
         values = f"{start}..{cap}" if start <= cap else "none above the pins"
         done(f"(c) {flag} {values} on the lines a reply emits", len(reps), runs, refused,
@@ -824,7 +844,8 @@ def build() -> None:
         os.symlink("/opt/cargo/registry", host(cargo + "/registry"))
     run(["cargo", "build", "--release", "--locked", "--offline", "-p", "zk-prover", "--features",
          "cuda"], cwd=src, env={"CARGO_HOME": cargo, "CARGO_TARGET_DIR": BUILD + "/t-cuda",
-                                "CUDAARCHS": arch})  # fmt: skip
+                                "CUDAARCHS": arch},
+        inputs=(src + "/.source-commit",))  # fmt: skip
     check_arch(arch)
 
 
@@ -885,19 +906,19 @@ def stored_shapes() -> dict[str, tuple[str, str, str]]:
     return out
 
 
-def reply_kernels(name: str, plan: str, emit_txt: str, pins: str, flags: list[str],
+def reply_kernels(name: str, plan: str, emit_txt: str, pins: str,
                   control: bool = False) -> tuple[dict[str, float], dict | None]:  # fmt: skip
     """sequence-job.sh step 5 for one reply into the session's store, and a rebuild only when
     that changed the store. Returns the two phases' seconds (`kernels_build` is 0 when no build
     ran) and, when the reply had to build, what it added: the setup's emission is meant to
     hold every kernel a reply of this request can need (README.md §Kernels), so a reply that
-    adds one shows a shape the setup missed. In a control job (`control`: other weights, or a
-    flag that changes the statement) the setup never emitted for what is proved, so a build
-    there says nothing about the setup. The reply still builds and goes on."""
+    adds one shows a shape the setup missed. In a control job (`control`: other weights) the
+    setup never emitted for what is proved, so a build there says nothing about the setup. The
+    reply still builds and goes on."""
     t = time.monotonic()
     before, shapes = store(), stored_shapes()
     lines = emit_lines(plan, emit_txt)
-    runs, refused = emit(lines, pins, flags)
+    runs, refused = emit(lines, pins)
     after = store()
     seconds = time.monotonic() - t
     report(f"{name}, the reply's own emission", len(lines), runs, refused)
@@ -919,46 +940,7 @@ def reply_kernels(name: str, plan: str, emit_txt: str, pins: str, flags: list[st
     return {"kernels_emit": seconds, "kernels_build": build_seconds}, defect
 
 
-def block_seconds(docs: list[dict], plan: str, reply_block: int) -> tuple[float, float] | str:
-    """RFC-0018 CO-10 (proposed): one reply's proving seconds on the prompt side and on the reply
-    side, from the chunk rows its compose-chunks processes print (`result.chunks[]`, one per
-    segment: `ser_tag` and `chunk_secs`, U/prover/src/chunks.rs L744-L746). A row's chunk_secs is
-    the prove thread's time on that segment, from taking its generated witness to its files written
-    (chunks.rs L641-L651), while the next segment's witness is generated on another thread. The
-    prompt side is the rows of every block before `reply_block`, its head included (the head of the
-    last prompt block emits the reply's first token, boundary.rs L1148-L1156); the reply side is
-    the rows of `reply_block`. Returns why instead when the rows do not name each segment of the
-    plan exactly once or a row's seconds are not a number of seconds."""
-    tagged = (re.search(r"--ser-tag (\S+)", ln) for ln in host(plan).read_text().splitlines()
-              if not ln.startswith("#"))  # fmt: skip
-    want = sorted(m.group(1) for m in tagged if m)
-    rows = [c for d in docs for c in ((d.get("result") or {}).get("chunks") or [])]
-    if sorted(str(r.get("ser_tag")) for r in rows) != want:
-        return f"its chunk rows name {len(rows)} segments, not the plan's {len(want)} each once"
-    prompt, reply = [], []
-    for r in rows:
-        tag, secs = SER_TAG.fullmatch(str(r["ser_tag"])), r.get("chunk_secs")
-        if tag is None or isinstance(secs, bool) or not isinstance(secs, int | float) \
-                or not 0 <= secs < math.inf:  # fmt: skip
-            return f"its chunk row {r['ser_tag']!r} has chunk_secs {secs!r}"
-        (reply if int(tag.group(1)) == reply_block else prompt).append(float(secs))
-    return math.fsum(prompt), math.fsum(reply)
-
-
-def prove_parts(seconds: float, split: tuple[float, float] | str) -> dict[str, float] | str:
-    """The three parts of one reply's `prove` phase (PROVE_PARTS): the prompt's blocks, the
-    reply's block, and the rest of the phase, what no chunk row times (the processes' start and
-    plan read, the first witness of each process, which nothing overlaps, the proving thread's
-    waits for a witness, the copy and the rename). Returns why there are none."""
-    if isinstance(split, str):
-        return split
-    if sum(split) > seconds:
-        return f"its blocks' proving ({sum(split):.1f} s) exceeds its prove phase ({seconds:.1f} s)"
-    return dict(zip(PROVE_PARTS, (*split, seconds - sum(split)), strict=True))
-
-
 def prove(job: dict) -> dict:
-    flags = list(job.get("control_flags", []))  # only from control_flags (RFC-0005)
     g = geometry(job["shape"], model_layers())
     env = harness_env()
     prompts = host(job["prompts_file"]).read_text().splitlines()
@@ -971,24 +953,23 @@ def prove(job: dict) -> dict:
     host(out).mkdir(parents=True, exist_ok=True)
     phases: dict[str, float] = {}
     proofs, slices, warnings, defects = [], [], [], []
-    control, built = bool(job.get("control")) or bool(flags), 0
-    sides: list[dict[str, float]] = []  # each reply's PROVE_PARTS
-    unsplit: list[str] = []
+    control, built = bool(job.get("control")), 0
     cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else 16
     for i in range(count):
         if len(json.loads(prompts[i])) != p:
             raise SystemExit(f"sash: prompt {i} is not {p} tokens")
         t = time.monotonic()
-        wit = f"{STATE}/witness-{i}"
+        wit, tmp = f"{STATE}/witness-{i}", f"/io/proofs/.tmp-req-{i}"
+        per_request(wit, tmp)
         host(wit).mkdir(parents=True, exist_ok=True)
         # the greedy continuation, decoded one token past the block and shifted (shift_ids.py)
         run([*UV, "-c", PROMPT_PY, ZK_OUT + "/tokens.npz", job["prompts_file"], str(i)],
-            cwd=HSRC, env=env)  # fmt: skip
+            cwd=HSRC, env=env, request=(job["prompts_file"], str(i)))  # fmt: skip
         decoded = run([*UV, "-m", "harness.witness.gen_ids", "--prefix", str(p), "--offset", "0",
                        "--new", str(s + 1), "--spec", SPEC, "--out", f"{wit}/ids_long.npy"],
                       cwd=HSRC, env=env)  # fmt: skip
         # gen_ids' progress, in whole seconds from after its model load (gen_ids.py L62-L67,
-        # L83-L84, L101-L102): logged only, never a phase (README.md §Prompt side and reply side)
+        # L83-L84, L101-L102): logged only, never a phase
         said = [ln.strip() for ln in decoded.stdout.splitlines()]
         if progress := [ln for ln in said if ln.startswith(("prefilled ", "decoded ", "wrote "))]:
             log(f"req-{i}: gen_ids: " + "; ".join(progress))
@@ -999,10 +980,10 @@ def prove(job: dict) -> dict:
         extra = ["--ids", f"{wit}/ids.npy", "--attn-ranges", ZK_OUT + "/attn_ranges.json"]
         plan, emit_txt, pins = witness_and_plan(g, wit, extra)
         one["witness"] = time.monotonic() - t
-        kernel_phases, defect = reply_kernels(f"req-{i}", plan, emit_txt, pins, flags, control)
+        kernel_phases, defect = reply_kernels(f"req-{i}", plan, emit_txt, pins, control)
         one.update(kernel_phases)
         built += defect is not None
-        if defect and control:  # the setup emitted for the level's weights and no control flag
+        if defect and control:  # the setup emitted for the level's weights
             warnings.append(f"control build: req-{i}'s emission added "
                             f"{defect['constraint_kernels_added']} constraint kernels and "
                             f"{defect['generation_shapes_added']} generation shapes, so the "
@@ -1016,13 +997,12 @@ def prove(job: dict) -> dict:
                             f" so the backend was rebuilt in {defect['build_seconds']:.1f} s")
         t = time.monotonic()
         proof_id = f"req-{i}"
-        tmp = f"/io/proofs/.tmp-{proof_id}"
         host(tmp).mkdir()
         n = sum(1 for ln in host(plan).read_text().splitlines() if ln and not ln.startswith("#"))
         docs = []
         for lo in range(0, n, SLICE):
             hi, tag = min(lo + SLICE, n), f"{out}/req{i}_slice_{lo:04d}.json"
-            r = run([CUDA, "compose-chunks", *SHARED.split(), *pins.split(), *flags, "--plan", plan,
+            r = run([CUDA, "compose-chunks", *SHARED.split(), *pins.split(), "--plan", plan,
                      "--plan-slice", f"{lo}:{hi}", "--ser-dir", tmp], out=tag,
                     env={"ZK_PIPELINE": "1", "ZK_KERNEL_STORE": GEN,
                          "RAYON_NUM_THREADS": str(min(16, cpus))})  # fmt: skip
@@ -1033,31 +1013,16 @@ def prove(job: dict) -> dict:
         shutil.copyfile(host(plan), host(tmp) / "plan.txt")  # the grid the segments form
         last = json.loads((host(tmp) / f"B{nb - 1}L0.fixed.json").read_text())
         claimed = [int(x) for x in last["tok_in"]]
-        os.rename(host(tmp), proofs_dir / proof_id)  # atomic release (RFC-0005)
+        os.rename(host(tmp), proofs_dir / proof_id)  # atomic release (systems/README.md)
         one["prove"] = time.monotonic() - t
-        try:  # the proof is released: a row of an unexpected form costs the split, no more
-            split = block_seconds(docs, plan, nb - 1)
-        except (AttributeError, KeyError, TypeError, ValueError) as e:
-            split = f"its chunk rows could not be read ({type(e).__name__})"
-        part = prove_parts(one["prove"], split)
-        if isinstance(part, str):
-            unsplit.append(f"req-{i}: {part}")
-            part = {}
-        else:
-            sides.append(part)
-        log(f"req-{i}: seconds " + ", ".join(f"{k} {v:.1f}" for k, v in {**one, **part}.items()))
+        log(f"req-{i}: seconds " + ", ".join(f"{k} {v:.1f}" for k, v in one.items()))
         for name, seconds in one.items():
             phases[name] = phases.get(name, 0.0) + seconds
         parts = sorted(f.name for f in (proofs_dir / proof_id).iterdir())
         proofs.append({"proof_id": proof_id, "request_index": i, "claimed_output": claimed,
                        "parts": parts})  # fmt: skip
         shutil.rmtree(host(wit))
-    if unsplit:  # parts summed over some replies only would misstate the session
-        warnings.append("prove is not reported by side (RFC-0018 CO-10): " + "; ".join(unsplit))
-    else:
-        for part in sides:
-            for name, seconds in part.items():
-                phases[name] = phases.get(name, 0.0) + seconds
+    per_request()
     write_json("/io/binding.json", fold_binding(slices))
     kernels = {**store_facts(store()), "replies_built": built, "setup_defects": defects}
     return {**base("prove"), "proofs": proofs, "binding_report": "/io/binding.json",
@@ -1066,10 +1031,10 @@ def prove(job: dict) -> dict:
 
 
 def verdict_of(code: int, stdout: str, stderr: str) -> tuple[str, str]:
-    """RFC-0005 §Verdict normalisation for SASH, from `boundary-grid`'s exit status and JSON
+    """STANDARD.md §6.1 verdicts for SASH, from `boundary-grid`'s exit status and JSON
     (boundary.rs: exit 0 only when every link chained, every id checked and every segment
     proof verified; 1 otherwise, after the JSON is written). Upstream's verifier alone decides:
-    it takes no claimed output (README.md §Level 1; RFC-0018 AD-6)."""
+    it takes no claimed output (README.md §Level 1; STANDARD.md §6.2)."""
     line = last_line(stderr) or last_line(stdout)
     try:
         r = json.loads(stdout)["result"]
@@ -1100,7 +1065,8 @@ def verify(job: dict) -> dict:
              "--expect-layer-links", str(g["expect_layer_links"]), "--expect-token-links",
              str(g["expect_token_links"]), "--verify", "--prompt", "/io/verify/prompt.json",
              "--verify-calibration", roots, "--expect-model-roots", roots],
-            out="/io/verify/grid.json", check=False)  # fmt: skip
+            out="/io/verify/grid.json", check=False,
+            request=("/io/verify/prompt.json",))  # fmt: skip
     seconds = time.monotonic() - started
     try:
         tok = json.loads(host(f"{proof}/B{g['blocks'] - 1}L0.fixed.json").read_text())["tok_in"]
@@ -1109,7 +1075,7 @@ def verify(job: dict) -> dict:
         proved = None
     stdout = host("/io/verify/grid.json").read_text()
     verdict, line = verdict_of(p.returncode, stdout, p.stderr)
-    # a note, never a verdict (RFC-0018 AD-6): does the claim equal the reply the proof states?
+    # a note, never a verdict (STANDARD.md §6.2): does the claim equal the reply the proof states?
     notes = [] if proved == job["claimed_output"] else [
         "note: claimed_output is not the reply block's ids the proof states (tok_in of "
         f"B{g['blocks'] - 1}L0); boundary-grid takes no claimed output, so this decides nothing"]
@@ -1127,25 +1093,25 @@ def clone(src: Path, dst: Path) -> None:
             shutil.copyfileobj(i, o, 64 << 20)
 
 
-def weight_change() -> object:
-    """weight_change.py, which lies beside this file (in the image: /opt/sash)."""
-    spec = importlib.util.spec_from_file_location(
-        "weight_change", Path(__file__).resolve().parent / "weight_change.py")
+def adapter_module(name: str) -> object:
+    """weight_change.py or mutate_reply.py, which lie beside this file (in the image:
+    /opt/sash)."""
+    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
     if spec is None or spec.loader is None:
-        raise SystemExit("sash: no weight_change.py beside the entrypoint")
+        raise SystemExit(f"sash: no {name}.py beside the entrypoint")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 def perturb(job: dict) -> dict:
-    """RFC-0018 AD-5 on a CPU: W' is the model directory with one BF16 weight of layer 0's o_proj
+    """STANDARD.md §6.2 on a CPU: W' is the model directory with one BF16 weight of layer 0's o_proj
     changed by the fewest BF16 steps that move its int8 code and not its channel's scale, the
     first row that has one (weight_change.py; SASH's load-time quantization, quant.py). SASH has
     no weight digest tool of its own: the digests are of the changed file."""
     if "BF16" not in job["change"]:
         raise SystemExit(f"sash: perturb changes a BF16 weight, not {job['change']!r}")
-    wc: Any = weight_change()
+    wc: Any = adapter_module("weight_change")
     src, out = host(job["model_dir"]), host(job["out_dir"])
     shards = []
     for path in sorted(src.glob("*.safetensors")):
@@ -1182,202 +1148,12 @@ def perturb(job: dict) -> dict:
         "digest_tool": None}}
 
 
-def edit_item(text: str, key: str, index: int, old: int, new: int) -> str:
-    """`text` with element `index` of the top-level list `key` changed from old to new, every
-    other byte as it was; checked by parsing both."""
-    m = re.search(rf'"{re.escape(key)}"\s*:\s*\[', text)
-    if m is None:
-        raise SystemExit(f"sash: no list {key!r}")
-    items = list(re.finditer(r"-?\d+", text[m.end() : text.index("]", m.end())]))
-    if not 0 <= index < len(items) or int(items[index].group()) != old:
-        raise SystemExit(f"sash: {key}[{index}] is not {old}")
-    a, b = m.end() + items[index].start(), m.end() + items[index].end()
-    edited = text[:a] + str(new) + text[b:]
-    want = json.loads(text)
-    want[key][index] = new
-    if json.loads(edited) != want:
-        raise SystemExit(f"sash: editing {key}[{index}] changed more than that value")
-    return edited
-
-
 def mutate_reply(job: dict) -> dict:
-    """RFC-0018 AD-6 on a CPU: the proof with reply token `position` changed where boundary-grid
-    reads it, and in the field the proof pairs with it, byte for byte otherwise. The reply is
-    `tok_in` of the last block's layer-0 statement; each of its ids is checked against the
-    argmax the head proved for the position before (`tok_out` of that block's head, or the last
-    of the previous block's head at position 0) (U/prover/src/boundary.rs L1148-L1156,
-    L1562-L1601; both pinned to their proofs, compose.rs L7845-L7857). Decides nothing."""
-    src, out = host(job["proof_dir"]), host(job["out_dir"])
-    blocks = sorted(int(m.group(1)) for p in src.glob("B*L0.fixed.json")
-                    if (m := re.fullmatch(r"B(\d+)L0\.fixed\.json", p.name))
-                    and json.loads(p.read_text()).get("tok_in"))  # fmt: skip
-    if not blocks:
-        raise SystemExit(f"sash: {src} has no statement with tok_in")
-    b, t, token = blocks[-1], int(job["position"]), int(job["token"])
-    reply = f"B{b}L0.fixed.json"
-    tok_in = json.loads((src / reply).read_text())["tok_in"]
-    if not 0 <= t < len(tok_in):
-        raise SystemExit(f"sash: position {t} is outside the reply's {len(tok_in)} tokens")
-    old = int(tok_in[t])
-    head, at = (f"B{b}head.fixed.json", t - 1) if t > 0 else (f"B{b - 1}head.fixed.json", -1)
-    if not (src / head).is_file():
-        raise SystemExit(f"sash: {src} has no {head}, which emits reply position {t}")
-    tok_out = json.loads((src / head).read_text()).get("tok_out") or []
-    at = at % len(tok_out) if tok_out else 0
-    if not tok_out or int(tok_out[at]) != old:
-        raise SystemExit(f"sash: {head} tok_out[{at}] is not reply position {t}'s id {old}")
-    out.mkdir(parents=True, exist_ok=True)
-    for p in sorted(src.iterdir()):
-        if p.is_file():
-            shutil.copyfile(p, out / p.name)
-    (out / reply).write_text(edit_item((src / reply).read_text(), "tok_in", t, old, token))
-    (out / head).write_text(edit_item((src / head).read_text(), "tok_out", at, old, token))
-    return {**base("mutate_reply"), "mutated": {
-        "parts": [reply, head], "fields": [f"{reply} tok_in[{t}]", f"{head} tok_out[{at}]"]}}
-
-
-def write_npy(path: Path, ids: list[int]) -> None:
-    """The ids as a NumPy file of int64 (format 1.0: magic, version, header length, a header
-    padded to a multiple of 64 bytes, then the values little-endian), which `--ids` loads."""
-    head = f"{{'descr': '<i8', 'fortran_order': False, 'shape': ({len(ids)},), }}".encode()
-    head += b" " * (-(10 + len(head) + 1) % 64) + b"\n"
-    path.write_bytes(b"\x93NUMPY\x01\x00" + struct.pack("<H", len(head)) + head
-                     + struct.pack(f"<{len(ids)}q", *ids))  # fmt: skip
-
-
-def bf16_of_key() -> list[float]:
-    """The bf16 logit each order key stands for. extract.py writes `key_head.u16` as
-    `sign ? 0x7FFF - mag : 0x8000 + mag` of the logit's bf16 pattern (U/harness/witness/
-    extract.py L1187-L1193), so the key orders the logits and the map is inverted here."""
-    out = []
-    for key in range(1 << 16):
-        sign, mag = (0, key - 0x8000) if key >= 0x8000 else (1, 0x7FFF - key)
-        out.append(struct.unpack("<f", struct.pack("<I", ((sign << 15) | mag) << 16))[0])
-    return out
-
-
-def head_rows(dump: Path, rows: list[int], k: int, value: list[float]
-              ) -> tuple[list[int], list[list[int]], list[list[float]]]:  # fmt: skip
-    """For each row of a head dump: the token it emits (`tok_head.i32`, the lowest id among the
-    largest logits, U/harness/witness/extract.py L1194-L1195) and, with k > 0, its k largest
-    logits' ids (lower id first among equal logits) with their log-probabilities in nats: the
-    log-softmax of the row's bf16 logits, computed in float64."""
-    tok = array("i")
-    tok.frombytes((dump / "tok_head.i32").read_bytes())
-    s = len(tok)
-    keys = dump / "key_head.u16"
-    vocab, rest = divmod(keys.stat().st_size, 2 * s)
-    if rest or vocab < max(1, k):
-        raise SystemExit(f"sash: {keys} is not {s} rows of at least {max(1, k)} order keys")
-    top, ids, lps = [], [], []
-    with keys.open("rb") as f:
-        for r in rows:
-            top.append(int(tok[r]))
-            if k <= 0:
-                continue
-            f.seek(2 * vocab * r)
-            row = array("H")
-            row.frombytes(f.read(2 * vocab))
-            count = Counter(row)
-            ordered = sorted(count, reverse=True)
-            if value[ordered[0]] != value[ordered[0]] or value[ordered[0]] in (
-                    float("inf"), float("-inf")):  # fmt: skip
-                raise SystemExit(f"sash: row {r} of {keys} holds a logit that is not finite")
-            peak = value[ordered[0]]
-            lse = peak + math.log(math.fsum(n * math.exp(value[key] - peak)
-                                            for key, n in count.items()))  # fmt: skip
-            taken, floor = 0, ordered[-1]
-            for key in ordered:  # the lowest key that the k largest logits reach
-                taken += count[key]
-                floor = key
-                if taken >= k:
-                    break
-            best = sorted((-key, i) for i, key in enumerate(row) if key >= floor)[:k]
-            if best[0][1] != top[-1]:
-                raise SystemExit(f"sash: tok_head row {r} is not the lowest id among the "
-                                 "largest logits of key_head")  # fmt: skip
-            ids.append([i for _, i in best])
-            lps.append([value[-key] - lse for key, _ in best])
-    return top, ids, lps
-
-
-def write_topk(path: Path, ids: list[list[int]], lps: list[list[float]]) -> None:
-    """RFC-0018 AD-7: `TFK1`, the positions and k (uint32), then the ids (int32) and the
-    log-probabilities (float32), each positions x k, row by row, little-endian."""
-    flat_i = array("i", [t for row in ids for t in row])
-    flat_f = array("f", [x for row in lps for x in row])
-    path.write_bytes(b"TFK1" + struct.pack("<II", len(ids), len(ids[0])) + flat_i.tobytes()
-                     + flat_f.tobytes())  # fmt: skip
-
-
-def score(job: dict) -> dict:
-    """RFC-0018 AD-7. For each request, `prove`'s own head extraction (the one command of
-    `witness_and_plan` that passes `--head`) on prompt + reply as `--ids`, with the attention
-    calibration `commit` kept. Row t of a head block predicts the token after its position t
-    (U/harness/witness/extract.py L1217-L1228), so the reply's position 0 is the last row of
-    the last prompt block's dump and positions 1 to S - 1 are rows 0 to S - 2 of the reply
-    block's. A request the extractor refuses with an assertion (its no-wrap and fold checks,
-    L992, L1017, L1111-L1124) is recorded as failed with that line; any other failure of the
-    extraction stops the call, since it says nothing about the model."""
-    g = geometry(job["shape"], model_layers())
-    env, p, s, k = harness_env(), g["prompt"], g["s"], int(job.get("top_k", 0))
-    ranges = ZK_OUT + "/attn_ranges.json"
-    for given in job.get("prover_files", []):  # commit's files, from the harness's record
-        kept = host(ZK_OUT) / Path(given).name
-        if host(given).resolve() != kept.resolve():
-            kept.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(host(given), kept)
-    if not host(ranges).is_file():
-        raise SystemExit(f"sash: no {ranges}: score needs the calibration commit kept")
-    lines = host(job["requests_file"]).read_text().splitlines()
-    requests = [json.loads(ln) for ln in lines if ln.strip()]
-    out = job["out_dir"].rstrip("/")
-    host(out).mkdir(parents=True, exist_ok=True)
-    first, last = g["head_blocks"]  # type: ignore[misc]
-    value = bf16_of_key() if k > 0 else []
-    failed: list[int] = []
-    seconds = 0.0
-    for i, r in enumerate(requests):
-        ids = [int(t) for t in [*r["prompt"], *r["reply"]]]
-        if len(r["prompt"]) != p or len(r["reply"]) != s:
-            raise SystemExit(f"sash: request {i} is not {p} prompt and {s} reply tokens")
-        t0 = time.monotonic()
-        wit = f"{STATE}/score-{i}"
-        shutil.rmtree(host(wit), ignore_errors=True)
-        host(wit).mkdir(parents=True)
-        write_npy(host(f"{wit}/ids.npy"), ids)
-        done = run([*UV, "-m", "harness.witness.extract", "--tokens", str(p + s), "--chunk", str(s),
-                    "--layer", str(HEAD_LAYER), "--spec", SPEC, "--head", "--slim",
-                    "--diagonal-block", "--blocks", f"{first},{last}", "--ids", f"{wit}/ids.npy",
-                    "--attn-ranges", ranges, "--out", f"{wit}/head"],
-                   cwd=HSRC, env=env, check=False)  # fmt: skip
-        if done.returncode != 0:
-            line = last_line(done.stderr)
-            if not line.startswith("AssertionError"):
-                tail = "\n".join(done.stderr.splitlines()[-50:])
-                raise SystemExit(f"sash: the head extraction of request {i} exited "
-                                 f"{done.returncode}\n{tail}")  # fmt: skip
-            failed.append(i)
-            write_json(f"{out}/{i}.json", {"failed": f"the extractor refused the ids: {line}"})
-        else:
-            a = head_rows(host(f"{wit}/head_B{first}"), [s - 1], k, value)
-            b = head_rows(host(f"{wit}/head_B{last}"), list(range(s - 1)), k, value)
-            top = a[0] + b[0]
-            # the extractor's own count of rows that emit the next id (manifest `head`)
-            manifest = json.loads(host(f"{wit}/head_B{last}/manifest.json").read_text())
-            counted = (manifest.get("head") or {}).get("emits_next_token")
-            if counted is not None and counted != sum(
-                    x == y for x, y in zip(b[0], ids[p + 1:], strict=True)):  # fmt: skip
-                raise SystemExit(f"sash: request {i}: the rows read here are not aligned as "
-                                 f"the extractor counts them (emits_next_token {counted})")  # fmt: skip
-            write_json(f"{out}/{i}.json", {"top": top})
-            if k > 0:
-                write_topk(host(f"{out}/{i}.topk"), a[1] + b[1], a[2] + b[2])
-        shutil.rmtree(host(wit))
-        seconds += time.monotonic() - t0
-    return {**base("score"), "scores": {"dir": out, "requests": len(requests), "positions": s,
-                                        "top_k": k, "failed": failed},
-            "phases": [{"name": "score", "seconds": seconds}]}  # fmt: skip
+    """STANDARD.md §6.2 on a CPU: mutate_reply.py's change of one reply token where the grid
+    reads it. Decides nothing."""
+    mutated = adapter_module("mutate_reply").mutate(  # type: ignore[attr-defined]
+        host(job["proof_dir"]), host(job["out_dir"]), int(job["position"]), int(job["token"]))
+    return {**base("mutate_reply"), "mutated": mutated}
 
 
 def main() -> int:
@@ -1385,14 +1161,12 @@ def main() -> int:
     job = json.loads(host(job_path).read_text())
     if job.get("subcommand") != sub:
         raise SystemExit(f"sash: job.json is for {job.get('subcommand')!r}, not {sub!r}")
-    weakening = [f for f in job.get("control_flags", [])
-                 if any(f.startswith(p) for p in FORBIDDEN_FLAGS)]  # fmt: skip
-    if weakening and job.get("control") is not True:  # INV-ADAPTER-10, before any process
-        raise SystemExit(f"sash: refusing {weakening} outside a control job")
     handlers = {"info": info, "setup": setup, "commit": commit, "prove": prove, "verify": verify,
-                "perturb": perturb, "mutate_reply": mutate_reply, "score": score}  # fmt: skip
+                "perturb": perturb, "mutate_reply": mutate_reply}  # fmt: skip
     if sub not in handlers:
         raise SystemExit(f"sash: no subcommand {sub!r}")
+    lines = host("/io/commands.jsonl")
+    CALLS.update(sub=sub, next=len(lines.read_bytes().splitlines()) if lines.is_file() else 0)
     host(out_path).write_text(json.dumps(handlers[sub](job), sort_keys=True, indent=2) + "\n")
     return 0
 

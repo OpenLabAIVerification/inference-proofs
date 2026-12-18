@@ -24,7 +24,7 @@
           "type": "integer"
         },
         "reference_rest_mass": {
-          "$comment": "mean probability the reference gives to the tokens pooled into one outcome (FI-12)",
+          "$comment": "mean probability the reference gives to the tokens pooled into one outcome (STANDARD.md §7.5)",
           "type": [
             "number",
             "null"
@@ -65,7 +65,6 @@
         "unit",
         "scope",
         "grade",
-        "tier",
         "source",
         "null_reason",
         "note",
@@ -173,7 +172,7 @@
             "type": "array"
           },
           "scores": {
-            "$comment": "FI-10: per prompt, the reply positions whose top token is the reference token; a failed prompt scores 0",
+            "$comment": "STANDARD.md §7.4: per prompt, the reply positions whose top token is the reference token; a failed prompt scores 0",
             "items": {
               "minimum": 0,
               "type": "integer"
@@ -214,7 +213,7 @@
       "type": "array"
     },
     "gating": {
-      "$comment": "FI-10: this measure sets no check and no petal",
+      "$comment": "STANDARD.md §7.4: this measure sets no check and no petal",
       "const": false
     },
     "kl": {
@@ -251,22 +250,7 @@
       "type": "object"
     },
     "level": {
-      "additionalProperties": false,
-      "properties": {
-        "digest": {
-          "pattern": "^sha256:[0-9a-f]{64}$",
-          "type": "string"
-        },
-        "id": {
-          "type": "string",
-          "minLength": 1
-        }
-      },
-      "required": [
-        "id",
-        "digest"
-      ],
-      "type": "object"
+      "$ref": "../quantity/1.schema.json#/$defs/levelRef"
     },
     "measure": {
       "additionalProperties": false,
@@ -398,7 +382,7 @@
           "type": "array"
         },
         "scores": {
-          "$comment": "FI-10: per prompt, the reply positions whose top token is the reference token; a failed prompt scores 0",
+          "$comment": "STANDARD.md §7.4: per prompt, the reply positions whose top token is the reference token; a failed prompt scores 0",
           "items": {
             "minimum": 0,
             "type": "integer"
@@ -428,7 +412,7 @@
       ]
     },
     "replaces": {
-      "$comment": "FI-15, APP-1: a later scoring (teacher-forced-K.json) names the one it replaces; the replaced document stays",
+      "$comment": "STANDARD.md §12: a later scoring (teacher-forced-K.json) names the one it replaces; the replaced document stays",
       "additionalProperties": false,
       "properties": {
         "document": {
@@ -457,7 +441,7 @@
             ]
           },
           "computed_by": {
-            "$comment": "FI-13: whose computation these figures are",
+            "$comment": "STANDARD.md §7.4: whose computation these figures are",
             "minLength": 1,
             "type": "string"
           },
@@ -509,7 +493,7 @@
             "type": "array"
           },
           "scores": {
-            "$comment": "FI-10: per prompt, the reply positions whose top token is the reference token; a failed prompt scores 0",
+            "$comment": "STANDARD.md §7.4: per prompt, the reply positions whose top token is the reference token; a failed prompt scores 0",
             "items": {
               "minimum": 0,
               "type": "integer"
@@ -614,6 +598,6 @@
     "controls",
     "rows"
   ],
-  "title": "teacher-forced/1: teacher-forced top-token agreement and KL of a rung, printed beside fidelity.json and gating nothing (RFC-0018 FI-10 to FI-15)",
+  "title": "teacher-forced/1: teacher-forced top-token agreement and KL of a rung, printed beside fidelity.json and gating nothing (STANDARD.md §7.4, §7.5)",
   "type": "object"
 }

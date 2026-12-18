@@ -1,9 +1,9 @@
-# FlashProve claim card (RFC-0002), draft: not reviewed by FlashProve's maintainers (none reached).
+# FlashProve claim card (STANDARD.md §4.4), draft: not reviewed by FlashProve's maintainers (none reached).
 # Every value copies FlashProve's documentation at the pinned commit (AGENTS.md rule 9); quoted
 # text is upstream's own wording. The configuration is the one the adapter's `verify` runs: the C++
 # verifier `cp_verify` under the published commitment's exact-match policy (systems/flashprove/
 # README.md). Upstream proves soundness for its Lean verifier `verify`, not for `cp_verify`, so a
-# Lean-verifier configuration would be a second card (RFC-0002 §Configuration identity 5).
+# Lean-verifier configuration would be a second card (STANDARD.md §4.7).
 # Sources keyed `<field>.<n>` give the link for one item of a list field.
 schema: "claim/1"
 system: "flashprove"

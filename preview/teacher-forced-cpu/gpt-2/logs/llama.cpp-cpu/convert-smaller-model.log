@@ -1,0 +1,115 @@
+INFO:hf-to-gguf:Loading model: models
+INFO:hf-to-gguf:Model architecture: GPT2LMHeadModel
+INFO:hf-to-gguf:gguf: indexing model part 'model.safetensors'
+INFO:gguf.gguf_writer:gguf: This GGUF file is for Little Endian only
+INFO:hf-to-gguf:Exporting model...
+INFO:hf-to-gguf:blk.0.attn_qkv.bias,      torch.float32 --> F32, shape = {2304}
+INFO:hf-to-gguf:blk.0.attn_qkv.weight,    torch.float32 --> F32, shape = {768, 2304}
+INFO:hf-to-gguf:blk.0.attn_output.bias,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.0.attn_output.weight, torch.float32 --> F32, shape = {768, 768}
+INFO:hf-to-gguf:blk.0.attn_norm.bias,     torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.0.attn_norm.weight,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.0.ffn_norm.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.0.ffn_norm.weight,    torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.0.ffn_up.bias,        torch.float32 --> F32, shape = {3072}
+INFO:hf-to-gguf:blk.0.ffn_up.weight,      torch.float32 --> F32, shape = {768, 3072}
+INFO:hf-to-gguf:blk.0.ffn_down.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.0.ffn_down.weight,    torch.float32 --> F32, shape = {3072, 768}
+INFO:hf-to-gguf:blk.1.attn_qkv.bias,      torch.float32 --> F32, shape = {2304}
+INFO:hf-to-gguf:blk.1.attn_qkv.weight,    torch.float32 --> F32, shape = {768, 2304}
+INFO:hf-to-gguf:blk.1.attn_output.bias,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.1.attn_output.weight, torch.float32 --> F32, shape = {768, 768}
+INFO:hf-to-gguf:blk.1.attn_norm.bias,     torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.1.attn_norm.weight,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.1.ffn_norm.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.1.ffn_norm.weight,    torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.1.ffn_up.bias,        torch.float32 --> F32, shape = {3072}
+INFO:hf-to-gguf:blk.1.ffn_up.weight,      torch.float32 --> F32, shape = {768, 3072}
+INFO:hf-to-gguf:blk.1.ffn_down.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.1.ffn_down.weight,    torch.float32 --> F32, shape = {3072, 768}
+INFO:hf-to-gguf:blk.2.attn_qkv.bias,      torch.float32 --> F32, shape = {2304}
+INFO:hf-to-gguf:blk.2.attn_qkv.weight,    torch.float32 --> F32, shape = {768, 2304}
+INFO:hf-to-gguf:blk.2.attn_output.bias,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.2.attn_output.weight, torch.float32 --> F32, shape = {768, 768}
+INFO:hf-to-gguf:blk.2.attn_norm.bias,     torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.2.attn_norm.weight,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.2.ffn_norm.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.2.ffn_norm.weight,    torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.2.ffn_up.bias,        torch.float32 --> F32, shape = {3072}
+INFO:hf-to-gguf:blk.2.ffn_up.weight,      torch.float32 --> F32, shape = {768, 3072}
+INFO:hf-to-gguf:blk.2.ffn_down.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.2.ffn_down.weight,    torch.float32 --> F32, shape = {3072, 768}
+INFO:hf-to-gguf:blk.3.attn_qkv.bias,      torch.float32 --> F32, shape = {2304}
+INFO:hf-to-gguf:blk.3.attn_qkv.weight,    torch.float32 --> F32, shape = {768, 2304}
+INFO:hf-to-gguf:blk.3.attn_output.bias,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.3.attn_output.weight, torch.float32 --> F32, shape = {768, 768}
+INFO:hf-to-gguf:blk.3.attn_norm.bias,     torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.3.attn_norm.weight,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.3.ffn_norm.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.3.ffn_norm.weight,    torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.3.ffn_up.bias,        torch.float32 --> F32, shape = {3072}
+INFO:hf-to-gguf:blk.3.ffn_up.weight,      torch.float32 --> F32, shape = {768, 3072}
+INFO:hf-to-gguf:blk.3.ffn_down.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.3.ffn_down.weight,    torch.float32 --> F32, shape = {3072, 768}
+INFO:hf-to-gguf:blk.4.attn_qkv.bias,      torch.float32 --> F32, shape = {2304}
+INFO:hf-to-gguf:blk.4.attn_qkv.weight,    torch.float32 --> F32, shape = {768, 2304}
+INFO:hf-to-gguf:blk.4.attn_output.bias,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.4.attn_output.weight, torch.float32 --> F32, shape = {768, 768}
+INFO:hf-to-gguf:blk.4.attn_norm.bias,     torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.4.attn_norm.weight,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.4.ffn_norm.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.4.ffn_norm.weight,    torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.4.ffn_up.bias,        torch.float32 --> F32, shape = {3072}
+INFO:hf-to-gguf:blk.4.ffn_up.weight,      torch.float32 --> F32, shape = {768, 3072}
+INFO:hf-to-gguf:blk.4.ffn_down.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.4.ffn_down.weight,    torch.float32 --> F32, shape = {3072, 768}
+INFO:hf-to-gguf:blk.5.attn_qkv.bias,      torch.float32 --> F32, shape = {2304}
+INFO:hf-to-gguf:blk.5.attn_qkv.weight,    torch.float32 --> F32, shape = {768, 2304}
+INFO:hf-to-gguf:blk.5.attn_output.bias,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.5.attn_output.weight, torch.float32 --> F32, shape = {768, 768}
+INFO:hf-to-gguf:blk.5.attn_norm.bias,     torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.5.attn_norm.weight,   torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.5.ffn_norm.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.5.ffn_norm.weight,    torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.5.ffn_up.bias,        torch.float32 --> F32, shape = {3072}
+INFO:hf-to-gguf:blk.5.ffn_up.weight,      torch.float32 --> F32, shape = {768, 3072}
+INFO:hf-to-gguf:blk.5.ffn_down.bias,      torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:blk.5.ffn_down.weight,    torch.float32 --> F32, shape = {3072, 768}
+INFO:hf-to-gguf:output_norm.bias,         torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:output_norm.weight,       torch.float32 --> F32, shape = {768}
+INFO:hf-to-gguf:position_embd.weight,     torch.float32 --> F32, shape = {768, 1024}
+INFO:hf-to-gguf:token_embd.weight,        torch.float32 --> F32, shape = {768, 50257}
+INFO:hf-to-gguf:Set meta model
+INFO:hf-to-gguf:Set model parameters
+INFO:hf-to-gguf:Set model quantization version
+INFO:hf-to-gguf:Set model tokenizer
+INFO:gguf.vocab:Adding 50000 merge(s).
+INFO:gguf.vocab:Setting special token type bos to 50256
+INFO:gguf.vocab:Setting special token type eos to 50256
+INFO:gguf.vocab:Setting add_bos_token to False
+INFO:gguf.vocab:Setting add_eos_token to False
+INFO:gguf.gguf_writer:Writing the following files:
+INFO:gguf.gguf_writer:/io/work/smaller-model.gguf: n_tensors = 76, total_size = 327.7M
+
+Writing:   0%|          | 0.00/328M [00:00<?, ?byte/s]
+Writing:   2%|▏         | 7.09M/328M [00:00<00:07, 41.0Mbyte/s]
+Writing:   6%|▌         | 18.9M/328M [00:00<00:07, 42.2Mbyte/s]
+Writing:   9%|▊         | 28.4M/328M [00:00<00:07, 42.1Mbyte/s]
+Writing:  11%|█         | 35.4M/328M [00:00<00:06, 42.4Mbyte/s]
+Writing:  14%|█▍        | 47.3M/328M [00:01<00:06, 42.9Mbyte/s]
+Writing:  17%|█▋        | 56.7M/328M [00:01<00:06, 42.9Mbyte/s]
+Writing:  19%|█▉        | 63.8M/328M [00:01<00:06, 42.6Mbyte/s]
+Writing:  23%|██▎       | 75.6M/328M [00:01<00:05, 42.7Mbyte/s]
+Writing:  26%|██▌       | 85.1M/328M [00:01<00:05, 43.0Mbyte/s]
+Writing:  28%|██▊       | 92.1M/328M [00:02<00:05, 42.7Mbyte/s]
+Writing:  32%|███▏      | 104M/328M [00:02<00:05, 42.9Mbyte/s] 
+Writing:  35%|███▍      | 113M/328M [00:02<00:04, 43.0Mbyte/s]
+Writing:  37%|███▋      | 120M/328M [00:02<00:04, 43.5Mbyte/s]
+Writing:  40%|████      | 132M/328M [00:03<00:04, 43.3Mbyte/s]
+Writing:  43%|████▎     | 142M/328M [00:03<00:04, 42.9Mbyte/s]
+Writing:  45%|████▌     | 149M/328M [00:03<00:04, 43.5Mbyte/s]
+Writing:  49%|████▉     | 161M/328M [00:03<00:03, 43.3Mbyte/s]
+Writing:  52%|█████▏    | 170M/328M [00:03<00:03, 42.4Mbyte/s]
+Writing: 100%|██████████| 328M/328M [00:04<00:00, 252Mbyte/s] 
+Writing: 100%|██████████| 328M/328M [00:04<00:00, 78.7Mbyte/s]
+INFO:hf-to-gguf:Model successfully exported to /io/work/smaller-model.gguf

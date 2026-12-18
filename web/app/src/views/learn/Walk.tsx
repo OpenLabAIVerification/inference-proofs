@@ -212,7 +212,6 @@ export function Walk() {
           <StepText
             ref={below}
             body={body}
-            drawCls={D.cls}
             open={open}
             onRule={(op) => go(H.same(sys.id, mv.side, op), { replace: true })}
           />

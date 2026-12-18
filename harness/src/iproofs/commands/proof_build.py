@@ -1,12 +1,12 @@
-"""`iproofs proof-build record FOLDER --system NAME --release RELEASE` (RFC-0018 MC-4a, MC-5).
+"""`iproofs proof-build record FOLDER --system NAME --release RELEASE` (STANDARD.md §8.5).
 
 Writes `results/<release>/proof-build/<system>/proof-build.json` from the folder a
 `docs/runbooks/proof-build.sh` job wrote, checked against `proof-build/1`. The theorem and its
 link are the system's properties file's (`formal.theorem`, `formal.theorem_url`), the build's
-named theorem; every other value comes from what the job recorded. One record per system (MC-5):
+named theorem; every other value comes from what the job recorded. One record per system:
 with `--replace`, the publisher's full check replaces a stored targeted build when it reached a
 verdict (built or failed); a stopped build, a targeted build over a full check, or a second full
-check replaces none (RFC-0018 Q43, owner decision 2026-11-16).
+check replaces none (owner decision 2026-11-16).
 """
 
 import argparse
@@ -16,7 +16,7 @@ from iproofs.commands import Command
 
 
 def register(sub: "argparse._SubParsersAction[argparse.ArgumentParser]", command: Command) -> None:
-    group = sub.add_parser("proof-build", help="proof-build records (RFC-0018 MC-5)")
+    group = sub.add_parser("proof-build", help="proof-build records (STANDARD.md §8.5)")
     actions = group.add_subparsers(dest="proof_build_command", required=True, metavar="ACTION")
     p = command("record", "write a proof-build/1 record from a build job's folder", actions,
                 "proof-build record")  # fmt: skip

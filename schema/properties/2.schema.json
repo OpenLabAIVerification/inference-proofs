@@ -54,7 +54,7 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "$comment": "GL-1: a fact that says something carries its deciding quotes; a silent value (false, not_said, not_stated, null, an empty list) may carry none",
+          "$comment": "STANDARD.md \u00a78.1: a fact that says something carries its deciding quotes; a silent value (false, not_said, not_stated, null, an empty list) may carry none",
           "else": {
             "properties": {
               "quotes": {
@@ -82,7 +82,7 @@
       ],
       "properties": {
         "note": {
-          "$comment": "the reviewer's reading when the value is read rather than said in words; printed nowhere (RFC-0018 \u00a7Conflicts of Interest)",
+          "$comment": "the reviewer's reading when the value is read rather than said in words; printed nowhere (STANDARD.md \u00a74.4)",
           "minLength": 1,
           "type": "string"
         },
@@ -157,7 +157,7 @@
       "type": "object"
     },
     "form_item": {
-      "$comment": "a form of the stated property, printed as the publisher's words with its link; sets no step (RFC-0018 WH, amended 2026-11-15). `item` is a substring of its first quote, checked offline",
+      "$comment": "a form of the stated property, printed as the publisher's words with its link; sets no step (STANDARD.md \u00a78.3). `item` is a substring of its first quote, checked offline",
       "additionalProperties": false,
       "properties": {
         "item": {
@@ -179,7 +179,7 @@
       "type": "object"
     },
     "quote": {
-      "$comment": "a deciding passage: `text` is a substring of the file at `url`, read at the pin, after each run of whitespace in both is collapsed to one space; markup and comment markers are kept (RFC-0018 GL-1). The pin and the substring are checked outside the schema.",
+      "$comment": "a deciding passage: `text` is a substring of the file at `url`, read at the pin, after each run of whitespace in both is collapsed to one space; markup and comment markers are kept (STANDARD.md \u00a74.4). The pin and the substring are checked outside the schema.",
       "additionalProperties": false,
       "properties": {
         "text": {
@@ -290,13 +290,13 @@
   "$id": "https://inference-proofs.org/schema/properties/2.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "systems/<name>/properties.yaml: the facts each statement petal of the glyph is computed from, copied by a reviewer from the publisher's documents at the pin with their deciding quotes (RFC-0018 \u00a7The glyph, GL-1). No state, step or reason is typed: iproofs.glyph computes them. Faithful model is measured and has no entry here.",
+  "description": "systems/<name>/properties.yaml: the facts each statement petal of the glyph is computed from, copied by a reviewer from the publisher's documents at the pin with their deciding quotes (STANDARD.md \u00a78.1). No state, step or reason is typed: iproofs.glyph computes them. Faithful model is measured and has no entry here.",
   "properties": {
     "configuration": {
       "$ref": "../quantity/1.schema.json#/$defs/configurationId"
     },
     "level_statement": {
-      "$comment": "RFC-0018 SI-4a (2026-11-15): whether the publisher states, at the pin, that an accept means the reply is the committed model's own computation, decoded greedily, on the prompt the verifier is given. A row whose file does not state it takes no position. A `note` marks the value as the reader's reading of several sentences, not one sentence that says it.",
+      "$comment": "STANDARD.md \u00a71.4 reason 2: whether the publisher states, at the pin, that an accept means the reply is the committed model's own computation, decoded greedily, on the prompt the verifier is given. A row whose file does not state it takes no position. A `note` marks the value as the reader's reading of several sentences, not one sentence that says it.",
       "additionalProperties": false,
       "properties": {
         "accept_is_model_reply": {
@@ -500,7 +500,7 @@
                   }
                 },
                 "conclusion": {
-                  "$comment": "MC-7 (amended 2026-11-15): what the named theorem's conclusion is about: `model` (a reference definition of the model's computation), `other` (anything else, for example a hash) or `not_stated`. A step above amber in lesser part needs `model`",
+                  "$comment": "STANDARD.md \u00a78.5: what the named theorem's conclusion is about: `model` (a reference definition of the model's computation), `other` (anything else, for example a hash) or `not_stated`. A step above amber in lesser part needs `model`",
                   "$ref": "#/$defs/fact",
                   "properties": {
                     "value": {
@@ -1151,7 +1151,7 @@
       "type": "object"
     },
     "verifier_inputs": {
-      "$comment": "RFC-0018 SI-3 (amended 2026-11-15): the system page's Statement block. Each row names the fields of the claim card that say it; the page prints their text, linked to their source, or \"not stated\". `program` is the verifier this configuration runs and times; `untimed` names the publisher's other verifiers, which no session times; `reply` says where that verifier takes the reply from: the harness record (the adapter passes the claimed reply) or the proof itself. It lives here, not in the claim card, because the v1.0 runs record the card's digest (RFC-0014 \u00a7Eligibility)",
+      "$comment": "STANDARD.md \u00a74.4: the system page's Statement block. Each row names the fields of the claim card that say it; the page prints their text, linked to their source, or \"not stated\". `program` is the verifier this configuration runs and times; `untimed` names the publisher's other verifiers, which no session times; `reply` says where that verifier takes the reply from: the harness record (the adapter passes the claimed reply) or the proof itself. It lives here, not in the claim card, because the v1.0 runs record the card's digest (STANDARD.md \u00a711.2)",
       "additionalProperties": false,
       "properties": {
         "architecture": {
@@ -1176,7 +1176,7 @@
           "$ref": "#/$defs/cardRefs"
         },
         "proof_caveat": {
-          "$comment": "RFC-0018 SI-3 (amended 2026-11-15): our line on what the proof carries that no verdict of ours refuses yet, printed on the From the proof row; it sets no state",
+          "$comment": "STANDARD.md \u00a74.4: our line on what the proof carries that no verdict of ours refuses yet, printed on the From the proof row; it sets no state",
           "minLength": 1,
           "type": "string"
         },
@@ -1213,7 +1213,7 @@
       "type": "object"
     },
     "verifiers": {
-      "$comment": "the verifier program the row runs (`run`) and the verifier the publisher's bound and machine-checked theorem are stated for (`stated`, null when the documents name none), each named as the publisher names it; read into the reasons of Unforgeable and Machine-checked (RFC-0018 GL-5, amended 2026-11-15)",
+      "$comment": "the verifier program the row runs (`run`) and the verifier the publisher's bound and machine-checked theorem are stated for (`stated`, null when the documents name none), each named as the publisher names it; read into the reasons of Unforgeable and Machine-checked (STANDARD.md \u00a78.2, \u00a78.5)",
       "additionalProperties": false,
       "properties": {
         "run": {
@@ -1247,7 +1247,7 @@
       "type": "object"
     },
     "notion": {
-      "$comment": "the publisher's own name for its soundness notion, as quotes at the pin, printed on the system page's Stated security line; it sets no state (RFC-0018 SI-3, amended 2026-11-15)",
+      "$comment": "the publisher's own name for its soundness notion, as quotes at the pin, printed on the system page's Stated security line; it sets no state (STANDARD.md \u00a74.2 #19)",
       "additionalProperties": false,
       "properties": {
         "quotes": {
@@ -1260,11 +1260,11 @@
       "type": "object"
     },
     "number_format": {
-      "$comment": "the number format of the copy the row proves, its weights and its activations, each with the publisher's words at the pin (RFC-0018 SI-9, amended 2026-11-16, Q37); printed beside every Fidelity figure, it sets no state: iproofs.glyph does not read it",
+      "$comment": "the number format of the copy the row proves, its weights and its activations, each with the publisher's words at the pin (STANDARD.md \u00a74.2 #20); printed beside every Fidelity figure, it sets no state: iproofs.glyph does not read it",
       "additionalProperties": false,
       "properties": {
         "weights": {
-          "$comment": "one part of the proved copy's number format, as the publisher states it at the pin: `integer`, `fixed_point` (integers with a fixed scale) or `floating_point`, or `not_stated`; never inferred from a construction's or a format's name (RFC-0018 SI-9, amended 2026-11-16)",
+          "$comment": "one part of the proved copy's number format, as the publisher states it at the pin: `integer`, `fixed_point` (integers with a fixed scale) or `floating_point`, or `not_stated`; never inferred from a construction's or a format's name (STANDARD.md \u00a74.4)",
           "$ref": "#/$defs/fact",
           "properties": {
             "value": {
@@ -1278,7 +1278,7 @@
           }
         },
         "activations": {
-          "$comment": "one part of the proved copy's number format, as the publisher states it at the pin: `integer`, `fixed_point` (integers with a fixed scale) or `floating_point`, or `not_stated`; never inferred from a construction's or a format's name (RFC-0018 SI-9, amended 2026-11-16)",
+          "$comment": "one part of the proved copy's number format, as the publisher states it at the pin: `integer`, `fixed_point` (integers with a fixed scale) or `floating_point`, or `not_stated`; never inferred from a construction's or a format's name (STANDARD.md \u00a74.4)",
           "$ref": "#/$defs/fact",
           "properties": {
             "value": {
@@ -1307,6 +1307,6 @@
     "read",
     "petals"
   ],
-  "title": "Glyph facts (RFC-0018 \u00a7The glyph)",
+  "title": "Glyph facts (STANDARD.md \u00a78)",
   "type": "object"
 }

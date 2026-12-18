@@ -1,4 +1,4 @@
-# The v0.1 prompt corpus (RFC-0003 §Prompt corpus): eight Project Gutenberg plain-text eBooks,
+# The v0.1 prompt corpus (STANDARD.md §11.4): eight Project Gutenberg plain-text eBooks,
 # public domain in the United States. Hashes are of the bytes downloaded from source_url on
 # 2026-11-03. The texts are not in this repository; `iproofs prompts build` fetches and checks
 # them. Corpus digest: sha256:cedd5c414e7c70b99348140c4ddfde8754446c3d3085f77d5d29a4e7324f639a

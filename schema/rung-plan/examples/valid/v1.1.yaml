@@ -1,0 +1,120 @@
+# A release's rung plan, as reference/v1.1-plan.yaml at this commit (STANDARD.md §10).
+schema: "rung-plan/1"
+release: "v1.1"
+standard: null
+campaign: {release: "v1.1", in_flight: null, bucket_quota_bytes: null, platform_max_timeout_s: null, round_trip: null, anonymous_pull: null}
+jobs:
+  - id: "ladder-4-maverick"
+    system: "ref-serve"
+    rung: "llama-4-maverick"
+    kind: "ladder"
+    computes: "the serving ladder of llama-4-maverick up to the engine's KV capacity: the baseline b and the served rate (§4.5)"
+    mode: "run"
+    args: ["ref-serve", "l1-maverick-p512-o512:1:level=L1:ladder"]
+    flavor: "h200x4"
+    profile: "serving-h200x4-hosted"
+    image: null
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null
+  - id: "reference-4-maverick"
+    system: "ref-fidelity"
+    rung: "llama-4-maverick"
+    kind: "reference"
+    computes: "the 16-bit reference replies of llama-4-maverick and its quantized controls, which set the rung's fidelity bar (§7.3)"
+    mode: "fidelity"
+    args: ["llama-4-maverick"]
+    flavor: null
+    profile: "fidelity-h200x8-hosted"
+    image: null
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: null
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null
+  - id: "ladder-31-8b"
+    system: "ref-serve"
+    rung: "llama-3.1-8b"
+    kind: "ladder"
+    computes: "the serving ladder of llama-3.1-8b up to the engine's KV capacity: the baseline b and the served rate (§4.5)"
+    mode: "run"
+    args: ["ref-serve", "l1-l31-8b-p512-o512:1:level=L1:ladder"]
+    flavor: "h200"
+    profile: "serving-h200x1-hosted"
+    image: null
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null
+  - id: "reference-31-8b"
+    system: "ref-fidelity"
+    rung: "llama-3.1-8b"
+    kind: "reference"
+    computes: "the 16-bit reference replies of llama-3.1-8b and its quantized controls, which set the rung's fidelity bar (§7.3)"
+    mode: "fidelity"
+    args: ["llama-3.1-8b"]
+    flavor: null
+    profile: "fidelity-h200x8-hosted"
+    image: null
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: null
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null
+  - id: "ladder-gpt-2"
+    system: "ref-serve"
+    rung: "gpt-2"
+    kind: "ladder"
+    computes: "the serving ladder of gpt-2 up to the engine's KV capacity: the baseline b and the served rate (§4.5)"
+    mode: "run"
+    args: ["ref-serve", "l1-gpt2-p512-o512:1:level=L1:ladder"]
+    flavor: "h200"
+    profile: "serving-h200x1-hosted"
+    image: null
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null
+  - id: "reference-gpt-2"
+    system: "ref-fidelity"
+    rung: "gpt-2"
+    kind: "reference"
+    computes: "the 16-bit reference replies of gpt-2 and its quantized controls, which set the rung's fidelity bar (§7.3)"
+    mode: "fidelity"
+    args: ["gpt-2"]
+    flavor: null
+    profile: "fidelity-h200x8-hosted"
+    image: null
+    call_limit_s: null
+    timeout_s: null
+    estimate_s: null
+    saves_partial: null
+    counted: false
+    probe: false
+    expected_bytes: null
+    rate_check: null
+    repeats: null

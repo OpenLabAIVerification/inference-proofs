@@ -78,7 +78,7 @@
           ]
         },
         "generation": {
-          "$comment": "how the system generates its replies where it does so in a phase of its own (RFC-0018 AD-4), the cause line under Cost (CO-7, amended 2026-11-15)",
+          "$comment": "how the system generates its replies where it does so in a phase of its own (STANDARD.md §4.3), the cause line under Cost",
           "additionalProperties": false,
           "properties": {
             "quote": {
@@ -102,7 +102,7 @@
         },
         "kind_words": {
           "$ref": "#/$defs/text",
-          "description": "a reference row's role, in plain words (RFC-0015)"
+          "description": "a reference row's role, in plain words (STANDARD.md §4.5)"
         },
         "licence": {
           "additionalProperties": false,
@@ -132,7 +132,7 @@
           "$ref": "#/$defs/text"
         },
         "overview_workload": {
-          "description": "the workload id of the system's one row on the overview, when it runs more than one (owner decision, RFC-0009 S6)",
+          "description": "the workload id of the system's one row on the overview, when it runs more than one (owner decision)",
           "pattern": "^[a-z0-9][a-z0-9-]*$",
           "type": "string"
         },
@@ -141,7 +141,7 @@
           "$ref": "#/$defs/url"
         },
         "pin": {
-          "$comment": "where the row's version is not the publisher's own: the change it runs, printed in the band at depth 2 (RFC-0018 SI-3, amended 2026-11-15)",
+          "$comment": "where the row's version is not the publisher's own: the change it runs, printed in the band at depth 2 (STANDARD.md §12)",
           "additionalProperties": false,
           "properties": {
             "by_owner": {
@@ -184,8 +184,86 @@
           ],
           "type": "object"
         },
+        "publisher": {
+          "$comment": "who publishes the system, printed on its card under its name (web/DEPTH.md): an organisation by its name and its mark, or one person by their GitHub account",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/text"
+            },
+            "kind": {
+              "enum": [
+                "organisation",
+                "person"
+              ]
+            },
+            "handle": {
+              "description": "a person's GitHub account, as the repository's path names it",
+              "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$",
+              "type": "string"
+            },
+            "mark": {
+              "description": "an organisation's mark, a file under web/app/public/, drawn in the card's ink",
+              "pattern": "^[a-z0-9-]+/[a-z0-9.-]+\\.(svg|png)$",
+              "type": "string"
+            },
+            "mark_source": {
+              "$ref": "#/$defs/url",
+              "description": "where the mark was taken from"
+            }
+          },
+          "required": [
+            "name",
+            "kind"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "person"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "handle"
+                ],
+                "not": {
+                  "required": [
+                    "mark"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "organisation"
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "handle"
+                  ]
+                }
+              }
+            },
+            {
+              "dependentRequired": {
+                "mark": [
+                  "mark_source"
+                ]
+              }
+            }
+          ],
+          "type": "object"
+        },
         "reason": {
-          "description": "RFC-0018 SI-4: the one fixed reason a system has no row on the board",
+          "description": "STANDARD.md §1.4: the one fixed reason a system has no row on the board",
           "enum": [
             "a different statement",
             "licence",
@@ -197,7 +275,7 @@
         },
         "reason_source": {
           "additionalProperties": false,
-          "description": "RFC-0018 SI-4b: the fact that sets `reason`, in words (a quoted phrase is the publisher's own), and the link where it is read",
+          "description": "STANDARD.md §1.4: the fact that sets `reason`, in words (a quoted phrase is the publisher's own), and the link where it is read",
           "properties": {
             "url": {
               "$ref": "#/$defs/url"
@@ -354,6 +432,6 @@
     "models",
     "rows"
   ],
-  "title": "Display facts the site prints and no harness record holds: web/content/facts.json (RFC-0009 §Site). Every value is text.",
+  "title": "Display facts the site prints and no harness record holds: web/content/facts.json (STANDARD.md §12). Every value is text.",
   "type": "object"
 }

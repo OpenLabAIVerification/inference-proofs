@@ -1,4 +1,4 @@
-# RFC-0014 B2: every external input the fetch stage downloads, one per line:
+# STANDARD.md §11.1: every external input the fetch stage downloads, one per line:
 # <name>	<url>	sha256:<hex>
 # llama.cpp v0.9.0 (GitHub release of 2026-11-04, the newest non-prerelease on 2026-11-10; tag
 # object c4261a74 points at this commit). The digest is of `git archive --format=tar HEAD`,

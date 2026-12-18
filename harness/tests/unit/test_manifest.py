@@ -107,10 +107,12 @@ def test_manifest_passes_g9(run: tuple[Capturing, Path]) -> None:
 def test_manifest_schema_lists_every_optional_subcommand() -> None:
     """A subcommand the adapter contract allows must be recordable: as a command step when the
     harness calls it, and in `system.optional_subcommands` when the adapter's info lists it.
-    Either enum falling behind `OPTIONAL_SUBCOMMANDS` fails an honest run at its manifest."""
+    Either enum falling behind `OPTIONAL_SUBCOMMANDS` fails an honest run at its manifest. The
+    listed enum also holds `score`, which stored manifests of adapters before §7.4's top-token
+    definition list."""
     schema = json.loads((ROOT / "schema/manifest/1.schema.json").read_text())
     props = schema["properties"]
     steps = props["commands"]["items"]["properties"]["step"]["enum"]
     listed = props["system"]["properties"]["optional_subcommands"]["items"]["enum"]
     assert set(OPTIONAL_SUBCOMMANDS) <= set(steps)
-    assert set(listed) == set(OPTIONAL_SUBCOMMANDS)
+    assert set(listed) == {*OPTIONAL_SUBCOMMANDS, "score"}

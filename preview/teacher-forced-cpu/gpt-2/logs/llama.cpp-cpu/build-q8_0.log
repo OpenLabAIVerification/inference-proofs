@@ -1,0 +1,180 @@
+version: 0.9.0-dev (build 1, commit cd959ba)
+built with GNU 13.3.0 for Linux x86_64
+llama_quantize: quantizing '/io/work/reference.gguf' to '/io/work/q8_0.gguf' as Q8_0
+llama_model_loader: loaded meta data with 21 key-value pairs and 148 tensors from /io/work/reference.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = gpt2
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                               general.name str              = Models
+llama_model_loader: - kv   3:                         general.size_label str              = 124M
+llama_model_loader: - kv   4:                           gpt2.block_count u32              = 12
+llama_model_loader: - kv   5:                        gpt2.context_length u32              = 1024
+llama_model_loader: - kv   6:                      gpt2.embedding_length u32              = 768
+llama_model_loader: - kv   7:                   gpt2.feed_forward_length u32              = 3072
+llama_model_loader: - kv   8:                  gpt2.attention.head_count u32              = 12
+llama_model_loader: - kv   9:          gpt2.attention.layer_norm_epsilon f32              = 0.000010
+llama_model_loader: - kv  10:                          general.file_type u32              = 0
+llama_model_loader: - kv  11:               general.quantization_version u32              = 2
+llama_model_loader: - kv  12:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  13:                         tokenizer.ggml.pre str              = gpt-2
+llama_model_loader: - kv  14:                      tokenizer.ggml.tokens arr[str,50257]   = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  15:                  tokenizer.ggml.token_type arr[i32,50257]   = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  16:                      tokenizer.ggml.merges arr[str,50000]   = ["Ġ t", "Ġ a", "h e", "i n", "r e",...
+llama_model_loader: - kv  17:                tokenizer.ggml.bos_token_id u32              = 50256
+llama_model_loader: - kv  18:                tokenizer.ggml.eos_token_id u32              = 50256
+llama_model_loader: - kv  19:               tokenizer.ggml.add_bos_token bool             = false
+llama_model_loader: - kv  20:               tokenizer.ggml.add_eos_token bool             = false
+llama_model_loader: - type  f32:  148 tensors
+[   1/ 148] output_norm.bias                     - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[   2/ 148] output_norm.weight                   - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[   3/ 148] position_embd.weight                 - [   768,   1024,      1,      1], type =    f32, size =    3.000 MiB
+[   4/ 148] token_embd.weight                    - [   768,  50257,      1,      1], type =    f32, converting to q8_0 .. size =   147.24 MiB ->    39.11 MiB
+[   5/ 148] blk.0.attn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[   6/ 148] blk.0.attn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[   7/ 148] blk.0.attn_output.bias               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[   8/ 148] blk.0.attn_output.weight             - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[   9/ 148] blk.0.attn_qkv.bias                  - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[  10/ 148] blk.0.attn_qkv.weight                - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[  11/ 148] blk.0.ffn_down.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  12/ 148] blk.0.ffn_down.weight                - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  13/ 148] blk.0.ffn_norm.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  14/ 148] blk.0.ffn_norm.weight                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  15/ 148] blk.0.ffn_up.bias                    - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[  16/ 148] blk.0.ffn_up.weight                  - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  17/ 148] blk.1.attn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  18/ 148] blk.1.attn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  19/ 148] blk.1.attn_output.bias               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  20/ 148] blk.1.attn_output.weight             - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[  21/ 148] blk.1.attn_qkv.bias                  - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[  22/ 148] blk.1.attn_qkv.weight                - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[  23/ 148] blk.1.ffn_down.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  24/ 148] blk.1.ffn_down.weight                - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  25/ 148] blk.1.ffn_norm.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  26/ 148] blk.1.ffn_norm.weight                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  27/ 148] blk.1.ffn_up.bias                    - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[  28/ 148] blk.1.ffn_up.weight                  - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  29/ 148] blk.2.attn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  30/ 148] blk.2.attn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  31/ 148] blk.2.attn_output.bias               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  32/ 148] blk.2.attn_output.weight             - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[  33/ 148] blk.2.attn_qkv.bias                  - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[  34/ 148] blk.2.attn_qkv.weight                - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[  35/ 148] blk.2.ffn_down.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  36/ 148] blk.2.ffn_down.weight                - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  37/ 148] blk.2.ffn_norm.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  38/ 148] blk.2.ffn_norm.weight                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  39/ 148] blk.2.ffn_up.bias                    - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[  40/ 148] blk.2.ffn_up.weight                  - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  41/ 148] blk.3.attn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  42/ 148] blk.3.attn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  43/ 148] blk.3.attn_output.bias               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  44/ 148] blk.3.attn_output.weight             - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[  45/ 148] blk.3.attn_qkv.bias                  - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[  46/ 148] blk.3.attn_qkv.weight                - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[  47/ 148] blk.3.ffn_down.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  48/ 148] blk.3.ffn_down.weight                - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  49/ 148] blk.3.ffn_norm.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  50/ 148] blk.3.ffn_norm.weight                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  51/ 148] blk.3.ffn_up.bias                    - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[  52/ 148] blk.3.ffn_up.weight                  - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  53/ 148] blk.4.attn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  54/ 148] blk.4.attn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  55/ 148] blk.4.attn_output.bias               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  56/ 148] blk.4.attn_output.weight             - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[  57/ 148] blk.4.attn_qkv.bias                  - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[  58/ 148] blk.4.attn_qkv.weight                - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[  59/ 148] blk.4.ffn_down.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  60/ 148] blk.4.ffn_down.weight                - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  61/ 148] blk.4.ffn_norm.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  62/ 148] blk.4.ffn_norm.weight                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  63/ 148] blk.4.ffn_up.bias                    - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[  64/ 148] blk.4.ffn_up.weight                  - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  65/ 148] blk.5.attn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  66/ 148] blk.5.attn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  67/ 148] blk.5.attn_output.bias               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  68/ 148] blk.5.attn_output.weight             - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[  69/ 148] blk.5.attn_qkv.bias                  - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[  70/ 148] blk.5.attn_qkv.weight                - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[  71/ 148] blk.5.ffn_down.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  72/ 148] blk.5.ffn_down.weight                - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  73/ 148] blk.5.ffn_norm.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  74/ 148] blk.5.ffn_norm.weight                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  75/ 148] blk.5.ffn_up.bias                    - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[  76/ 148] blk.5.ffn_up.weight                  - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  77/ 148] blk.6.attn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  78/ 148] blk.6.attn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  79/ 148] blk.6.attn_output.bias               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  80/ 148] blk.6.attn_output.weight             - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[  81/ 148] blk.6.attn_qkv.bias                  - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[  82/ 148] blk.6.attn_qkv.weight                - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[  83/ 148] blk.6.ffn_down.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  84/ 148] blk.6.ffn_down.weight                - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  85/ 148] blk.6.ffn_norm.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  86/ 148] blk.6.ffn_norm.weight                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  87/ 148] blk.6.ffn_up.bias                    - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[  88/ 148] blk.6.ffn_up.weight                  - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  89/ 148] blk.7.attn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  90/ 148] blk.7.attn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  91/ 148] blk.7.attn_output.bias               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  92/ 148] blk.7.attn_output.weight             - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[  93/ 148] blk.7.attn_qkv.bias                  - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[  94/ 148] blk.7.attn_qkv.weight                - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[  95/ 148] blk.7.ffn_down.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  96/ 148] blk.7.ffn_down.weight                - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[  97/ 148] blk.7.ffn_norm.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  98/ 148] blk.7.ffn_norm.weight                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[  99/ 148] blk.7.ffn_up.bias                    - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[ 100/ 148] blk.7.ffn_up.weight                  - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[ 101/ 148] blk.8.attn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 102/ 148] blk.8.attn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 103/ 148] blk.8.attn_output.bias               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 104/ 148] blk.8.attn_output.weight             - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[ 105/ 148] blk.8.attn_qkv.bias                  - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[ 106/ 148] blk.8.attn_qkv.weight                - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[ 107/ 148] blk.8.ffn_down.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 108/ 148] blk.8.ffn_down.weight                - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[ 109/ 148] blk.8.ffn_norm.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 110/ 148] blk.8.ffn_norm.weight                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 111/ 148] blk.8.ffn_up.bias                    - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[ 112/ 148] blk.8.ffn_up.weight                  - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[ 113/ 148] blk.9.attn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 114/ 148] blk.9.attn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 115/ 148] blk.9.attn_output.bias               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 116/ 148] blk.9.attn_output.weight             - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[ 117/ 148] blk.9.attn_qkv.bias                  - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[ 118/ 148] blk.9.attn_qkv.weight                - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[ 119/ 148] blk.9.ffn_down.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 120/ 148] blk.9.ffn_down.weight                - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[ 121/ 148] blk.9.ffn_norm.bias                  - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 122/ 148] blk.9.ffn_norm.weight                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 123/ 148] blk.9.ffn_up.bias                    - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[ 124/ 148] blk.9.ffn_up.weight                  - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[ 125/ 148] blk.10.attn_norm.bias                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 126/ 148] blk.10.attn_norm.weight              - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 127/ 148] blk.10.attn_output.bias              - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 128/ 148] blk.10.attn_output.weight            - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[ 129/ 148] blk.10.attn_qkv.bias                 - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[ 130/ 148] blk.10.attn_qkv.weight               - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[ 131/ 148] blk.10.ffn_down.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 132/ 148] blk.10.ffn_down.weight               - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[ 133/ 148] blk.10.ffn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 134/ 148] blk.10.ffn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 135/ 148] blk.10.ffn_up.bias                   - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[ 136/ 148] blk.10.ffn_up.weight                 - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[ 137/ 148] blk.11.attn_norm.bias                - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 138/ 148] blk.11.attn_norm.weight              - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 139/ 148] blk.11.attn_output.bias              - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 140/ 148] blk.11.attn_output.weight            - [   768,    768,      1,      1], type =    f32, converting to q8_0 .. size =     2.25 MiB ->     0.60 MiB
+[ 141/ 148] blk.11.attn_qkv.bias                 - [  2304,      1,      1,      1], type =    f32, size =    0.009 MiB
+[ 142/ 148] blk.11.attn_qkv.weight               - [   768,   2304,      1,      1], type =    f32, converting to q8_0 .. size =     6.75 MiB ->     1.79 MiB
+[ 143/ 148] blk.11.ffn_down.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 144/ 148] blk.11.ffn_down.weight               - [  3072,    768,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+[ 145/ 148] blk.11.ffn_norm.bias                 - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 146/ 148] blk.11.ffn_norm.weight               - [   768,      1,      1,      1], type =    f32, size =    0.003 MiB
+[ 147/ 148] blk.11.ffn_up.bias                   - [  3072,      1,      1,      1], type =    f32, size =    0.012 MiB
+[ 148/ 148] blk.11.ffn_up.weight                 - [   768,   3072,      1,      1], type =    f32, converting to q8_0 .. size =     9.00 MiB ->     2.39 MiB
+llama_model_quantize_impl: model size  =   474.70 MiB (32.00 BPW)
+llama_model_quantize_impl: quant size  =   128.64 MiB (8.67 BPW)
+
+llama_quantize: quantize time =   541.86 ms
+llama_quantize:    total time =   541.86 ms

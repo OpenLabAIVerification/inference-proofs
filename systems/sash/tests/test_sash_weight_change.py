@@ -1,4 +1,4 @@
-"""weight_change.py against hand-computed cases (RFC-0018 CH-2). One output channel of BF16
+"""weight_change.py against hand-computed cases (STANDARD.md §6.2). One output channel of BF16
 weights: 2.0, 1.0, 0.25, -0.5 (patterns 0x4000, 0x3F80, 0x3E80, 0xBF00).
 
 By hand: max |w| = 2.0, 2/127 = 0.015748..., the BF16 values around it are 129/8192 =

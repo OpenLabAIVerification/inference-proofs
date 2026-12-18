@@ -1,7 +1,7 @@
-"""RFC-0018 SE-3c: a run's proofs and verifier files are found by content and published with a
+"""STANDARD.md §5.1: a run's proofs and verifier files are found by content and published with a
 record that matches its manifest; nothing of the prover's is published; a level session enters
-results/ only with its record, whose dataset path the import leaves as it is. Every value is a
-fixture value, not a result."""
+results/ only with its record (G2 PUBLISHED), whose dataset path the import leaves as it is.
+Every value is a fixture value, not a result."""
 
 import hashlib
 import json
@@ -16,6 +16,7 @@ from iproofs.provenance import file_digest, proof_digest
 from iproofs.published import PUBLISHED, plan, problems, record, write_record
 from iproofs.schema import SchemaRegistry
 from iproofs.serialize import write_json
+from iproofs.validate.tree import g2_published
 
 ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = SchemaRegistry.from_tree(ROOT / "schema")
@@ -123,21 +124,25 @@ def test_record_checks_catch_a_wrong_digest_a_missing_proof_and_another_run(
     assert any("not_kept" in m for m in problems(run_dir, bad))
 
 
-def test_a_level_session_is_imported_only_with_its_record_and_keeps_its_path(
+def test_a_level_session_enters_results_only_with_its_record_and_keeps_its_path(
     tmp_path: Path,
 ) -> None:
     run_dir, held = run(tmp_path)
-    results = tmp_path / "results"
+    root = tmp_path / "repo"
+    results = root / "results"
     (results / "v1.0" / "fake" / RUN_ID).mkdir(parents=True)  # session 1, already imported
-    with pytest.raises(IProofsError, match="publish its proofs first"):
-        import_run(run_dir, results, "v1.0")
-    serving = tmp_path / "serving"  # a serving baseline's outputs are not proofs
+    target = import_run(run_dir, results, "v1.0")
+    rel = str(target.relative_to(root) / "manifest.json")
+    [found] = g2_published(root, [rel])
+    assert (found.rule, found.path) == ("PUBLISHED", rel)
+    assert "no published.json" in found.message
+    serving = target.parent / (RUN_ID[:-1] + "7")  # a serving baseline's outputs are not proofs
     serving.mkdir()
     for name in ("manifest.json", "run.json"):
-        doc = json.loads((run_dir / name).read_text())
+        doc = json.loads((target / name).read_text())
         doc |= {"system_kind": "reference"} if name == "run.json" else {}
         write_json(serving / name, doc)
-    assert import_run(serving, results, "v1.0").is_dir()
+    assert g2_published(root, [str(serving.relative_to(root) / "manifest.json")]) == []
     path = "runs/job/fake/" + RUN_ID
     write_record(run_dir, record(run_dir, plan(run_dir, [held], tmp_path), REPO, REVISION,
                                  path), REGISTRY)  # fmt: skip
@@ -146,3 +151,5 @@ def test_a_level_session_is_imported_only_with_its_record_and_keeps_its_path(
     assert doc["run_id"] == target.name != RUN_ID
     assert doc["path"] == path  # the dataset folder, as published
     assert problems(target, doc) == []  # run id and manifest digest name the imported run
+    rels = [str(target.relative_to(root) / n) for n in ("manifest.json", PUBLISHED)]
+    assert g2_published(root, rels) == []

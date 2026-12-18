@@ -51,11 +51,12 @@ def at_root(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_control_suite_fake_passes_once_per_configuration(tmp_path: Path) -> None:
     assert cli_run("fake", tmp_path, "--control-suite", "--repetitions", "2") == 0
     docs = controls(tmp_path)
-    assert len(docs) == 1  # on the first successful repetition only (RFC-0008)
+    assert len(docs) == 1  # on the first successful repetition only
     summary = docs[0]["summary"]
     assert isinstance(summary, dict)
     assert summary["accepted"] == 0
-    assert summary["passed"] == 7  # C3 and P1 need --prepare-perturbed first
+    # C2 passes; the one-token reply has no interior position for C1, and C3 and P1 need W'
+    assert (summary["passed"], summary["not_applicable"]) == (1, 3)
     assert docs[0]["disclosure_pending"] is False
     assert REGISTRY.errors("controls/1", docs[0]) == []
     run = json.loads(next((tmp_path / "v0.1/fake").glob("*-1/run.json")).read_text())
@@ -64,7 +65,7 @@ def test_control_suite_fake_passes_once_per_configuration(tmp_path: Path) -> Non
 
 
 def test_control_suite_fake_broken_all_accepted(tmp_path: Path) -> None:
-    """RFC-0008 test_fake_broken_all_accepted, through the CLI."""
+    """A verifier that accepts everything, through the CLI (§6.5)."""
     assert cli_run("fake-broken", tmp_path, "--control-suite", "--repetitions", "1") == 0
     doc = controls(tmp_path, "fake-broken")[0]
     records = doc["controls"]
@@ -74,7 +75,8 @@ def test_control_suite_fake_broken_all_accepted(tmp_path: Path) -> None:
     assert doc["disclosure_pending"] is True
     log = (next((tmp_path / "v0.1/fake-broken").iterdir()) / "logs/harness.jsonl").read_text()
     assert '"event":"control.disclosure_pending"' in log
-    assert log.count('"event":"control.trial"') == 11  # 7 single trials + C6's 5 - C3
+    # C1's first and last positions and C2, 3 trials each (§6.2); C3 and P1 have no W'
+    assert log.count('"event":"control.trial"') == 9
 
 
 class FailSecondControlCall:
@@ -85,7 +87,7 @@ class FailSecondControlCall:
 
     def run(self, image: str, subcommand: str, io_dir: Path, **kw: object) -> StepResult:
         result = self.inner.run(image, subcommand, io_dir, **kw)  # type: ignore[arg-type]
-        if io_dir.name == "call-2":
+        if io_dir.name == "verify-C1-2":
             return StepResult(subcommand, result.started_mono_ns, result.ended_mono_ns, 9, None, ())
         return result
 

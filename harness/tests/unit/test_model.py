@@ -39,7 +39,7 @@ def test_optional_fields_default_to_none() -> None:
     tree = json.loads((EXAMPLES / "quantity.measured-time.json").read_text())
     q = Quantity.from_tree(tree)
     assert q.quality is None
-    assert q.upstream_scope is None
+    assert q.note is None
 
 
 def test_load_without_document_model_is_internal_error(tmp_path: Path) -> None:

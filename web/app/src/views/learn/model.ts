@@ -60,14 +60,14 @@ export function learnModel(b: Board, T: Texts, S: Steps, W: Words, w: World): Mo
     serving: (c) => ({
       ...empty,
       call: figure(
-        'Serving one reply takes',
+        'Serving one reply costs',
         serveOf(c),
         '',
-        'Baseline serving time per reply',
-        causeOf(c.sv.gpu_s, c.sv.cause),
+        'Baseline serving cost per reply',
+        causeOf(c.sv.seconds, c.sv.cause),
       ),
       terms: ['Serving baseline'],
-      mean: [textOf('Every cost multiple below is divided by this baseline time.')],
+      mean: [textOf('Every cost multiple below is divided by this baseline cost.')],
       deep: [{ label: c.model, to: modelAddr(c.r.id) }],
     }),
     statement: (c) => ({
@@ -110,7 +110,7 @@ export function learnModel(b: Board, T: Texts, S: Steps, W: Words, w: World): Mo
       if (f == null)
         return {
           ...empty,
-          call: [...pre('Reply positions where the proved model matches the original'), ...nil],
+          call: [...pre('Fresh reply positions where the proved model matches the original'), ...nil],
           terms: ['Quantization'],
           deep,
         };
@@ -122,7 +122,7 @@ export function learnModel(b: Board, T: Texts, S: Steps, W: Words, w: World): Mo
         call: [
           ...pre('The proved model matches the original token at'),
           ...hero(fmt.pct(f)),
-          ...post('of reply positions'),
+          ...post('of fresh reply positions'),
           ...pair,
         ],
         terms: ['Quantization'],
@@ -151,16 +151,16 @@ export function learnModel(b: Board, T: Texts, S: Steps, W: Words, w: World): Mo
     models: (c) => {
       const others: Other[] = b.rungs
         .filter((r) => r.id !== c.r.id)
-        .map((r) => ({ id: r.id, name: shortModel(r.model), serve: shown(r.serving.gpu_s, fmt.gpus) }));
+        .map((r) => ({ id: r.id, name: shortModel(r.model), serve: shown(r.serving.seconds, fmt.gpus) }));
       const sv = serveOf(c);
       const lead: Line[] =
         sv == null
           ? [
-              ...pre(`${c.name}’s multiples would be divided by the time to serve one reply on ${c.model}`),
+              ...pre(`${c.name}’s multiples would be divided by the cost to serve one reply on ${c.model}`),
               ...nil,
-              ...post(causeOf(c.sv.gpu_s, c.sv.cause)),
+              ...post(causeOf(c.sv.seconds, c.sv.cause)),
             ]
-          : [...pre(`${c.name}’s multiples are all divided by`), ...hero(sv), ...post(`${c.model}’s serving time`)];
+          : [...pre(`${c.name}’s multiples are all divided by`), ...hero(sv), ...post(`${c.model}’s serving cost`)];
       return {
         ...empty,
         call: [...lead, { k: 'others', models: others }],

@@ -1,0 +1,368 @@
+{
+  "$id": "https://inference-proofs.org/schema/top-token-run/1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One `iproofs top-token` run of a rung: the reference identity it scored at, the keys it was asked for, what it stored, and each call's outcome (STANDARD.md §7.4)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "level",
+    "rung",
+    "release",
+    "started",
+    "identity",
+    "identity_digest",
+    "reference",
+    "reference_gguf",
+    "prompts_digest",
+    "image",
+    "adapter",
+    "harness",
+    "gpus",
+    "slots",
+    "limit",
+    "sets",
+    "requested",
+    "stored",
+    "scores",
+    "logs",
+    "stopped",
+    "calls"
+  ],
+  "properties": {
+    "schema": {
+      "const": "top-token-run/1"
+    },
+    "name": {
+      "$comment": "the run's name: its scores are scores-<name>.jsonl beside run-<name>.json",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "type": "string"
+    },
+    "level": {
+      "$ref": "../quantity/1.schema.json#/$defs/levelRef"
+    },
+    "rung": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "release": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "started": {
+      "$comment": "UTC, when the run began; the newest run of a rung names the rung's reference identity (§7.4: one identity per rung)",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "type": "string"
+    },
+    "identity": {
+      "$comment": "STANDARD.md §7.4: what a score keys on besides the prompt and the reply",
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "enum": [
+            "llama.cpp",
+            "vllm"
+          ]
+        },
+        "commit": {
+          "$ref": "../quantity/1.schema.json#/$defs/commit"
+        },
+        "build": {
+          "$comment": "the digest of the image that holds the engine build: the base system.yaml names under an adapter stage (§11.1), else the image",
+          "$ref": "../quantity/1.schema.json#/$defs/digest"
+        },
+        "dtype": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "release": {
+          "$comment": "the reference files: the serving record's digest, or the listing digest of the files given",
+          "$ref": "../quantity/1.schema.json#/$defs/digest"
+        },
+        "mask_copy": {
+          "$comment": "the copy without causal-mask buffers that was converted in place of the release (§7.1), or null",
+          "anyOf": [
+            {
+              "$ref": "../quantity/1.schema.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "engine",
+        "commit",
+        "build",
+        "dtype",
+        "release",
+        "mask_copy"
+      ],
+      "type": "object"
+    },
+    "identity_digest": {
+      "$ref": "../quantity/1.schema.json#/$defs/digest"
+    },
+    "reference": {
+      "$comment": "the reference files and how they were checked, as `iproofs fidelity run` records them (§7.1)",
+      "$ref": "../fidelity-run/1.schema.json#/properties/reference"
+    },
+    "reference_gguf": {
+      "$comment": "llama.cpp: the sha256 of the converted reference, recorded and required equal across runs of one identity; null for vLLM or a run that converted nothing",
+      "anyOf": [
+        {
+          "$ref": "../quantity/1.schema.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "prompts_digest": {
+      "$comment": "the rung's prompt set, the same as its fidelity run's",
+      "$ref": "../quantity/1.schema.json#/$defs/digest"
+    },
+    "image": {
+      "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "adapter": {
+      "$comment": "what the image's info call said; null when not baked in",
+      "additionalProperties": false,
+      "properties": {
+        "adapter_commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "adapter_dirty": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "adapter_commit",
+        "adapter_dirty"
+      ],
+      "type": "object"
+    },
+    "harness": {
+      "additionalProperties": false,
+      "properties": {
+        "git_commit": {
+          "type": "string"
+        },
+        "git_dirty": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "git_commit",
+        "git_dirty"
+      ],
+      "type": "object"
+    },
+    "gpus": {
+      "$comment": "the GPUs the engine call got; empty for a CPU run",
+      "items": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "type": "array"
+    },
+    "slots": {
+      "$comment": "llama-server slots: the reference engine's batching (§7.1)",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "limit": {
+      "$comment": "--limit: the first keys only; its scores count",
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sets": {
+      "$comment": "each set of replies asked for (a control, a row, or the reference's own replies): the key of each reply in prompt order",
+      "additionalProperties": {
+        "items": {
+          "$ref": "../quantity/1.schema.json#/$defs/digest"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "type": "object"
+    },
+    "requested": {
+      "$comment": "the distinct keys not stored before that this run asked the engine for",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "stored": {
+      "$comment": "the keys whose scores this run stored",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "scores": {
+      "$comment": "scores-<name>.jsonl and its digest; null when the run stored none",
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "pattern": "^scores-[A-Za-z0-9][A-Za-z0-9._-]*\\.jsonl$",
+              "type": "string"
+            },
+            "digest": {
+              "$ref": "../quantity/1.schema.json#/$defs/digest"
+            }
+          },
+          "required": [
+            "file",
+            "digest"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "logs": {
+      "$comment": "each log stored, by its path in the rung folder, with the digest of the bytes stored (host names redacted); a server's log, large, goes under raw/",
+      "additionalProperties": {
+        "$ref": "../quantity/1.schema.json#/$defs/digest"
+      },
+      "type": "object"
+    },
+    "stopped": {
+      "$comment": "why the run stopped before its call ended (the job's deadline, the rate check), or null",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rate_check": {
+      "$comment": "STANDARD.md §10, iproofs.rate_check: the estimate the call was held to and its first two saves (seconds from the call's start, replies saved by then); null without a check. Records made before it have none.",
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "load_s": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "unit_s": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "saves": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "seconds": {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "replies": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "seconds",
+                  "replies"
+                ],
+                "type": "object"
+              },
+              "maxItems": 2,
+              "type": "array"
+            }
+          },
+          "required": [
+            "load_s",
+            "unit_s",
+            "saves"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "calls": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "call": {
+            "enum": [
+              "info",
+              "top-token"
+            ]
+          },
+          "step": {
+            "enum": [
+              "info",
+              "prove"
+            ]
+          },
+          "exit_code": {
+            "type": "integer"
+          },
+          "seconds": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "stderr_tail": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "phases": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "seconds": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "name",
+                "seconds"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "call",
+          "step",
+          "exit_code",
+          "seconds",
+          "stderr_tail",
+          "phases"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  }
+}

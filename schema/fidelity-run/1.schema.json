@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "properties": {
     "adapter": {
-      "$comment": "what the image's info call said (RFC-0014 B6); null when not baked in",
+      "$comment": "what the image's info call said (STANDARD.md §12); null when not baked in",
       "additionalProperties": false,
       "properties": {
         "adapter_commit": {
@@ -35,7 +35,6 @@
               "info",
               "reference",
               "other_model",
-              "file",
               "controls"
             ]
           },
@@ -107,7 +106,7 @@
           "type": "string"
         },
         "tool": {
-          "$comment": "RFC-0018 FI-9: vllm where the level's llama.cpp pin cannot run the 16-bit reference",
+          "$comment": "STANDARD.md §7.1: vllm where the level's llama.cpp pin cannot run the 16-bit reference",
           "enum": [
             "llama.cpp",
             "vllm"
@@ -123,11 +122,11 @@
       "type": "object"
     },
     "gpus": {
+      "$comment": "the GPUs the engine calls got; empty for a CPU run",
       "items": {
         "minimum": 0,
         "type": "integer"
       },
-      "minItems": 1,
       "type": "array"
     },
     "harness": {
@@ -150,21 +149,7 @@
       "$ref": "../quantity/1.schema.json#/$defs/digest"
     },
     "level": {
-      "additionalProperties": false,
-      "properties": {
-        "digest": {
-          "$ref": "../quantity/1.schema.json#/$defs/digest"
-        },
-        "id": {
-          "pattern": "^L[1-9][0-9]*$",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "digest"
-      ],
-      "type": "object"
+      "$ref": "../quantity/1.schema.json#/$defs/levelRef"
     },
     "not_run": {
       "$comment": "control id -> why the run did not run it",
@@ -204,7 +189,7 @@
       "$ref": "../quantity/1.schema.json#/$defs/digest"
     },
     "reference": {
-      "$comment": "FI-1: the serving record's files, checked against it, or a repository the level names with each file's sha256",
+      "$comment": "STANDARD.md §7.1: the serving record's files, checked against it, or a repository the level names with each file's sha256",
       "anyOf": [
         {
           "additionalProperties": false,
@@ -266,7 +251,7 @@
       "type": "integer"
     },
     "part": {
-      "$comment": "RFC-0018 FI-9: the quantized controls, run in llama.cpp apart from a vLLM reference (fidelity-run-controls.json)",
+      "$comment": "STANDARD.md §7.1: the quantized controls, run in llama.cpp apart from a vLLM reference (fidelity-run-controls.json)",
       "enum": [
         "controls"
       ]
@@ -289,7 +274,7 @@
     "not_run",
     "calls"
   ],
-  "title": "One `iproofs fidelity run` of a rung: what ran, on what, and each call's outcome (RFC-0018 FI-8)",
+  "title": "One `iproofs fidelity run` of a rung: what ran, on what, and each call's outcome (STANDARD.md §7.1)",
   "type": "object",
   "$defs": {
     "model_source": {
@@ -322,7 +307,7 @@
       "type": "object"
     },
     "mask_buffers": {
-      "$comment": "FI-9a: the copy converted in place of a GPT-2 release, without its causal-mask buffers",
+      "$comment": "STANDARD.md §7.1: the copy converted in place of a GPT-2 release, without its causal-mask buffers",
       "additionalProperties": false,
       "properties": {
         "copy_sha256": {
@@ -344,11 +329,11 @@
           "$ref": "../quantity/1.schema.json#/$defs/digest"
         },
         "rule": {
-          "const": "RFC-0018 FI-9a"
+          "$comment": "the rule a record made before STANDARD.md names; new records name none",
+          "type": "string"
         }
       },
       "required": [
-        "rule",
         "file",
         "dropped",
         "release_sha256",

@@ -1,9 +1,9 @@
 /* Fidelity, one fold down (copies.ts): the proved copy, the copies and this prover in one table, the original weights,
-   the engines, the prompts, and the tests on top-token agreement. */
+   the engines and the prompts. */
 import { Fragment } from 'react';
 import { term as termAddr } from '../../app/addr';
 import { A } from '../../frame/link';
-import { Kv, Out, ReadFrom, Rec, T, Term } from './bits';
+import { Kv, Out, ReadAsLine, ReadFrom, Rec, T, Term } from './bits';
 import { type Agree, type CopyRow, copiesView, type Kl, type MeRow, type Proved } from './copies';
 import type { Ctx } from './ctx';
 import type { PWords } from './scale';
@@ -35,12 +35,9 @@ const klUnit = (k: Kl): string | undefined => (k == null ? undefined : 'nats/tok
 function AgreeCell({ a }: { a: Agree }) {
   if (!a) return <span className="muted">none</span>;
   return (
-    <>
-      <span className="prover-nw">
-        <b className="data">{a.pct}</b> <span className="muted">%</span>
-      </span>
-      {a.median ? <span className="prover-sub prover-nw">{T(a.median)}</span> : null}
-    </>
+    <span className="prover-nw">
+      <b className="data">{a.pct}</b> <span className="muted">%</span>
+    </span>
   );
 }
 
@@ -55,6 +52,7 @@ function ProvedCopy({ p }: { p: Proved }) {
         </>
       ) : null}
       {'.'}
+      <ReadAsLine r={p.readAs} />
       {p.format ? (
         <>
           {T(p.format.words)}
@@ -192,33 +190,6 @@ export function CopiesFold({ c }: { c: Ctx }) {
         <Kv k="Engines">{v.engines ? T(v.engines) : null}</Kv>
         <Kv k="Prompts">{v.prompts ? T(v.prompts) : null}</Kv>
       </dl>
-      {v.tests ? (
-        <>
-          <h3 className="d prover-h4">{T(v.tests.head)}</h3>
-          <dl className="prover-said is-flat">
-            {v.tests.pairs.map((p) => (
-              <Kv
-                key={p.key}
-                k={
-                  <>
-                    {T(p.name)}
-                    <Code code={p.code} />
-                  </>
-                }
-              >
-                {p.above || p.below ? (
-                  <>
-                    {p.above ? (
-                      <P before={`${v.tests?.me} above it: `} p={p.above.p} after={p.below ? ' · ' : ''} />
-                    ) : null}
-                    {p.below ? <P before="below it: " p={p.below.p} /> : null}
-                  </>
-                ) : null}
-              </Kv>
-            ))}
-          </dl>
-        </>
-      ) : null}
       <ReadFrom path={v.record} />
     </>
   );

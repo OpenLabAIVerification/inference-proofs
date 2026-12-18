@@ -1,9 +1,9 @@
-"""TC-CPU-DETERMINISTIC (RFC-0006): same input, same output; disjoint sets; real CPUs."""
+"""TC-CPU-DETERMINISTIC (STANDARD.md §4.6): same input, same output; distinct CPUs of the GPU
+node."""
 
 from hypothesis import given
 from hypothesis import strategies as st
 
-from iproofs.errors import IProofsError
 from iproofs.provenance import Cpu, Topology, select_cpus
 
 
@@ -22,20 +22,13 @@ def topologies(draw: st.DrawFn) -> tuple[Topology, int]:
     return Topology(tuple(sorted(cpus, key=lambda c: c.id))), draw(st.integers(0, nodes - 1))
 
 
-@given(topologies(), st.integers(1, 24), st.integers(1, 8))
-def test_select_cpus_deterministic(
-    tn: tuple[Topology, int], n_prover: int, n_verifier: int
-) -> None:
+@given(topologies(), st.integers(1, 24))
+def test_select_cpus_deterministic(tn: tuple[Topology, int], n_prover: int) -> None:
     topo, node = tn
-    try:
-        a = select_cpus(topo, node, n_prover, n_verifier)
-    except IProofsError:
-        return
-    assert select_cpus(topo, node, n_prover, n_verifier) == a
-    assert not set(a.prover) & set(a.verifier)
-    known = {c.id for c in topo.cpus}
-    assert set(a.prover) | set(a.verifier) <= known
+    a = select_cpus(topo, node, n_prover)
+    assert select_cpus(topo, node, n_prover) == a
+    assert len(set(a.prover)) == len(a.prover)
     assert {c.node for c in topo.cpus if c.id in a.prover} == {node}
+    assert set(a.prover) <= {c.id for c in topo.cpus}
     on_node = sum(c.node == node for c in topo.cpus)
     assert len(a.prover) == min(n_prover, on_node)  # a short node gives what it has (PC-CPU-NUMA)
-    assert len(a.verifier) == n_verifier

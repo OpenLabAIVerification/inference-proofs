@@ -1,4 +1,4 @@
-"""Level 1 (RFC-0018) on CPU: the grid of 512 + 512, five requests a session with one proof
+"""Level 1 (STANDARD.md §3) on CPU: the grid of 512 + 512, five requests a session with one proof
 released per request as it completes, and C1 on the whole reply. Every upstream process is
 stub_upstream.py; the model has 2 layers in the stub, 32 in the geometry checks."""
 
@@ -75,7 +75,7 @@ def test_one_commit_five_proofs_each_released_before_the_next_begins(adapter: Mo
 
 
 def mutate(adapter: ModuleType, position: int, token: int) -> dict[str, Any]:
-    """RFC-0018 AD-6."""
+    """STANDARD.md §6.2."""
     return run_step(adapter, "mutate_reply", proof_dir="/io/proofs/req-2",
                     position=position, token=token, out_dir="/io/mutated")  # fmt: skip
 

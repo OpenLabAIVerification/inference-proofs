@@ -179,33 +179,28 @@ export function critView(c: Ctx, crit: BoardSystem['criteria'][number], ci: numb
   };
 }
 
-/* the drawing under Fidelity's criterion: matched leading tokens, the prover among the copies and the two thresholds,
-   longest first */
+/* the drawing under Fidelity's criterion: each reply's top-token agreement at fresh positions, mean over the replies,
+   the prover among the copies and the two thresholds, highest first (STANDARD.md §8.4) */
 export type Bar = { key: string; kind: 'copy' | 'need' | 'me'; v: number; label: string; bar: boolean };
-export function tokenBars(c: Ctx, g: VGlyph): { caption: string; max: number; bars: Bar[] } | null {
-  const { s, ip, row, vr } = c;
+export function agreementBars(c: Ctx, g: VGlyph): { caption: string; max: number; bars: Bar[] } | null {
+  const { s, vr } = c;
   const fid = vr?.fidelity;
-  if (!fid?.controls) return null;
   const f = g.facts ?? {};
-  const me = s.fidelity.matched_leading_tokens;
+  if (!fid?.controls || f.mean == null) return null;
   const bar = fid.bar?.control;
-  const bars: Bar[] = fid.controls
-    .filter((x) => x.mean_prefix != null && (x.kind === 'honest' || x.id === bar))
-    .map((x) => ({
-      key: x.id,
-      kind: 'copy',
-      v: x.mean_prefix ?? 0,
-      label: copyName(x.id).replace(/^t/, 'T'),
-      bar: x.id === bar,
-    }));
+  const bars: Bar[] = fid.controls.flatMap((x) => {
+    const v = f.controls?.[x.id]?.mean;
+    return v != null && (x.kind === 'honest' || x.id === bar)
+      ? [{ key: x.id, kind: 'copy' as const, v, label: copyName(x.id).replace(/^t/, 'T'), bar: x.id === bar }]
+      : [];
+  });
   if (f.green) bars.push({ key: 'green', kind: 'need', v: f.green.value, label: 'Met needs', bar: false });
   if (f.upper) bars.push({ key: 'upper', kind: 'need', v: f.upper.value, label: 'Mostly met needs', bar: false });
-  if (me != null) bars.push({ key: 'me', kind: 'me', v: me, label: s.name, bar: false });
+  bars.push({ key: 'me', kind: 'me', v: f.mean, label: s.name, bar: false });
   bars.sort((a, b) => b.v - a.v);
-  const n = row?.fidelity?.n;
   return {
-    caption: `matched leading tokens, mean${n ? `, n = ${count(n)} prompts` : ''}`,
-    max: ip.request.output_tokens,
+    caption: `top-token agreement at fresh positions, mean over replies${f.n ? `, n = ${count(f.n)} prompts` : ''}`,
+    max: 100,
     bars,
   };
 }

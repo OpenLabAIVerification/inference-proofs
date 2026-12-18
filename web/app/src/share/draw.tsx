@@ -11,7 +11,7 @@ import { type Board, board } from '../app/board';
 import { words } from '../app/words';
 import { edition, label, proverFront, type Sys, type World, world } from '../card/model';
 import { type DataName, parse } from '../data/load';
-import { Share } from './Share';
+import { type Art, Share } from './Share';
 import css from './share.css?raw';
 
 export { SIZE } from './Share';
@@ -30,19 +30,55 @@ export type Picture = {
 const ID = /^[a-z0-9][a-z0-9.-]*$/;
 export const FOLDER = 'og/p';
 
+/* the figure of STANDARD.md §4.2 each figure of the card's row is, by its part */
+const FIGURE: Partial<Record<string, number>> = { 'verify-time': 13, 'proof-size': 14, fidelity: 16 };
+
 /* What the picture shows, in the card's words: the sentence the card's control reads (card/model label), then the
-   line under the numeral, the three figures, the criteria with their grades and the stamp. X reads 420 characters
-   of it at most (share.test.ts). */
+   line under the numeral, the three figures, the criteria by grade and the stamp. A figure the record
+   lacks is said once: not again when the sentence already names it missing (an incomplete row). X reads 420
+   characters of it at most (share.test.ts). */
 export function alt(w: World, s: Sys): string {
   const f = proverFront(w, s, 'hand');
+  const said = label(w, { kind: 'prover', data: s }, 'front');
   const note = f.proving.at === 'figure' && f.proving.note ? ` ${f.proving.note}.` : '';
-  const figs = f.figs.items.map((x) => {
+  const figs = f.figs.items.flatMap((x) => {
     const v = x.value;
-    return `${x.label}: ${v.at === 'figure' ? [v.numeral, v.unit].filter(Boolean).join(' ') : v.words}.`;
+    if (v.at === 'figure') return [`${x.label}: ${[v.numeral, v.unit].filter(Boolean).join(' ')}.`];
+    const name = s.incomplete.find((m) => m.figure === FIGURE[x.part])?.name;
+    return name && said.includes(name) ? [] : [`${x.label}: ${v.words}.`];
   });
-  const criteria = f.criteria.rows.map((c) => `${c.name}: ${c.grade}${c.reading ? ' (our reading)' : ''}.`);
+  /* the criteria by grade, in the card's order of first meeting: "Mostly met: Integrity, Fidelity." */
+  const grades = new Map<string, string[]>();
+  for (const c of f.criteria) grades.set(c.grade, [...(grades.get(c.grade) ?? []), c.name]);
+  const criteria = [...grades].map(([k, names]) => `${k}: ${names.join(', ')}.`);
   const stamp = `${edition(w)}, data through ${w.ip.release.date}.`;
-  return [`${label(w, { kind: 'prover', data: s }, 'front')}${note}`, ...figs, ...criteria, stamp].join(' ');
+  return [`${said}${note}`, ...figs, ...criteria, stamp].join(' ');
+}
+
+/* the marks the site serves (web/app/public/), as text, by their path there */
+const MARKS: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>(['../../public/publishers/*.svg', '../../public/members/*.svg'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }),
+  ).map(([k, v]) => [k.replace('../../public/', ''), v]),
+);
+
+/* a publisher's mark, inlined: the organisation's own, or GitHub's beside a person's account */
+function art(w: World, s: Sys): Art | null {
+  const p = proverFront(w, s, 'hand').publisher;
+  if (!p) return null;
+  const file = p.kind === 'person' ? 'publishers/github.svg' : p.mark;
+  if (!file) return null;
+  const body = MARKS[file];
+  const box = body && /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/.exec(body);
+  if (!body || !box) throw new Error(`${file}: a mark is an SVG file of the site with a viewBox`);
+  return {
+    src: `data:image/svg+xml;base64,${Buffer.from(body).toString('base64')}`,
+    ratio: Number(box[1]) / Number(box[2]),
+  };
 }
 
 export function picture(w: World, s: Sys): Picture {
@@ -51,7 +87,7 @@ export function picture(w: World, s: Sys): Picture {
     '<!doctype html><html lang="en"><head><meta charset="utf-8">',
     '<link rel="stylesheet" href="/fonts/faces.css">',
     `<style>${css}</style></head>`,
-    `<body>${renderToStaticMarkup(<Share w={w} s={s} />)}</body></html>`,
+    `<body>${renderToStaticMarkup(<Share w={w} s={s} art={art(w, s)} />)}</body></html>`,
   ].join('\n');
   return {
     id: s.id,

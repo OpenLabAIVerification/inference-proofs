@@ -22,7 +22,7 @@
       "type": "array"
     },
     "percent_interval": {
-      "$comment": "SI-9 (amended 2026-11-15): the 95 % bootstrap interval of percent over the prompts, [low, high], computed by the board (interval_rule); null for a failed entry",
+      "$comment": "\u00a77.4: the 95 % bootstrap interval of percent over the prompts, [low, high], computed by the board (interval_rule); null for a failed entry",
       "items": {
         "maximum": 100,
         "minimum": 0,
@@ -186,7 +186,7 @@
       ]
     },
     "baseline": {
-      "$comment": "RFC-0018 CO-4: the rung's serving record served at the ladder's concurrencies; full load is the lowest concurrency within the plateau of the highest rate. Null fields and a cause when no baseline run is stored or none of its ladder rungs succeeded.",
+      "$comment": "\u00a74.5: the rung's serving record served at the ladder's concurrencies; full load is the lowest concurrency within the plateau of the highest rate. Null fields and a cause when no baseline run is stored or none of its ladder rungs succeeded.",
       "additionalProperties": false,
       "properties": {
         "cause": {
@@ -206,7 +206,7 @@
           "$ref": "#/$defs/value"
         },
         "gpu_model": {
-          "$comment": "CO-8 (amended 2026-11-16): the GPU model the serving run's manifest records (machine.gpu.model); null with no baseline; optional, added in place (Q14 precedent)",
+          "$comment": "\u00a74.2: the GPU model the serving run's manifest records (machine.gpu.model); null with no baseline; optional, added in place",
           "type": [
             "string",
             "null"
@@ -233,7 +233,7 @@
           ]
         },
         "reply_tokens_per_gpu_second": {
-          "$comment": "CO-8 (amended 2026-11-16): the request's reply tokens over the baseline's GPU-seconds per reply at full load, unit token/gpu_s, the baseline's scope; one rate over one run's timed batches, no range; over a row's session_reply_tokens_per_gpu_second it is the row's session_multiple; optional, added in place (Q14 precedent)",
+          "$comment": "\u00a74.2: the request's reply tokens over the baseline's GPU-seconds per reply at full load, unit token/gpu_s, the baseline's scope; one rate over one run's timed batches, no range; over a row's session_reply_tokens_per_gpu_second it is the row's session_multiple; optional, added in place",
           "$ref": "#/$defs/value"
         },
         "serving": {
@@ -260,7 +260,7 @@
       "type": "object"
     },
     "check": {
-      "$comment": "RFC-0018 \u00a7The six checks: an undecided check names its cause; held and failed name none. `note` carries a publisher's sentence (CH-5) or the harness's reason.",
+      "$comment": "STANDARD.md \u00a76.1: an undecided check names its cause; held and failed name none. `note` carries a publisher's sentence (\u00a76.1) or the harness's reason.",
       "additionalProperties": false,
       "allOf": [
         {
@@ -318,7 +318,7 @@
           ]
         },
         "trials": {
-          "$comment": "RFC-0018 CH-1c: per control and position, the counted trials, how many were refused, how many of those by the prover making no proof (no_proof, a declared P1 stop, CH-1a), and how many distinct changed inputs they sent (MODEL, PROMPT, REPLY)",
+          "$comment": "\u00a76.2: per control and position, the counted trials, how many were refused, how many of those by the prover making no proof (no_proof, a declared P1 stop, \u00a76.2), and how many distinct changed inputs they sent (MODEL, PROMPT, REPLY)",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -376,7 +376,7 @@
       "type": "object"
     },
     "formal": {
-      "$comment": "Machine-checked's facts copied from properties/2 (RFC-0018 MC-1 to MC-6): the step the publisher's words reach before the proof build lowers it, and the scope card; build, present when a proof-build record is stored, is that record as the system page prints it (RFC-0018 GL-5, amended 2026-11-16)",
+      "$comment": "Machine-checked's facts copied from properties/2 (\u00a78.5): the step the publisher's words reach before the proof build lowers it, and the scope card; build, present when a proof-build record is stored, is that record as the system page prints it (\u00a78.1)",
       "additionalProperties": false,
       "properties": {
         "build": {
@@ -432,7 +432,7 @@
               "type": "object"
             },
             "axioms": {
-              "$comment": "the axioms the build reports for the theorem, sorted (amended 2026-11-17); printed with the record",
+              "$comment": "the axioms the build reports for the theorem, sorted; printed with the record",
               "items": {
                 "minLength": 1,
                 "type": "string"
@@ -524,7 +524,7 @@
           "type": "array"
         },
         "conclusion": {
-          "$comment": "MC-7 (amended 2026-11-15): what the theorem's conclusion is about, from properties/2",
+          "$comment": "\u00a78.5: what the theorem's conclusion is about, from properties/2",
           "enum": [
             "model",
             "other",
@@ -532,7 +532,7 @@
           ]
         },
         "ceiling": {
-          "$comment": "MC-7 (amended 2026-11-15): the most a matching proof build can give, the stated step lowered by MC-7; never above the stated step",
+          "$comment": "\u00a78.5: the most a matching proof build can give, the stated step lowered by \u00a78.5; never above the stated step",
           "enum": [
             "green",
             "amber_upper",
@@ -557,11 +557,11 @@
           "type": "object"
         },
         "said": {
-          "$comment": "each fact's quotes and plain words, by fact, as the page prints them (amended 2026-11-17); it sets nothing",
+          "$comment": "each fact's quotes and plain words, by fact, as the page prints them; it sets nothing",
           "type": "object"
         },
         "limits": {
-          "$comment": "the limits the publisher states that no rule reads, each in plain words with its quotes (amended 2026-11-17); printed, they set nothing",
+          "$comment": "the limits the publisher states that no rule reads, each in plain words with its quotes; printed, they set nothing",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -598,7 +598,7 @@
       "type": "object"
     },
     "petal": {
-      "$comment": "RFC-0018 \u00a7The glyph: one petal. `step` is the decided step, a word (GL-8); `state` is its ink, derived from the step; `cause` says why a petal is red or hollow; `basis` says whether the publisher's documents or our checks decided it; `lowered_by` names the checks that set it red (GL-2). The row's prefixItems fix each id.",
+      "$comment": "STANDARD.md \u00a78: one petal. `step` is the decided step, a word (\u00a78.1); `state` is its ink, derived from the step; `cause` says why a petal is red or hollow; `basis` says whether the publisher's documents or our checks decided it; `lowered_by` names the checks that set it red (\u00a78.1). The row's prefixItems fix each id.",
       "additionalProperties": false,
       "allOf": [
         {
@@ -676,7 +676,7 @@
           }
         },
         {
-          "$comment": "GL-3: a hollow petal is not decided and names why",
+          "$comment": "\u00a78.1: a hollow petal is not decided and names why",
           "if": {
             "properties": {
               "step": {
@@ -703,7 +703,7 @@
           }
         },
         {
-          "$comment": "GL-2: a petal our check set red names the checks; no other petal names any",
+          "$comment": "\u00a78.1: a petal our check set red names the checks; no other petal names any",
           "else": {
             "properties": {
               "lowered_by": {
@@ -888,7 +888,7 @@
           "type": "boolean"
         },
         "next": {
-          "$comment": "RFC-0018 GL-11 (adopted 2026-11-16): the petal's next step, computed on the path that sets its step: the step it would move to (null on a hollow petal, what decides it; or on a failed one, its repair) and each need with who acts; null at green. It sets nothing and is never summed or sorted (GL-8). Optional, added in place (Q14 precedent)",
+          "$comment": "v1.0: the petal's next step, computed on the path that sets its step: the step it would move to (null on a hollow petal, what decides it; or on a failed one, its repair) and each need with who acts; null at green. It sets nothing and is never summed or sorted (\u00a78.1). Optional, added in place (Q14 precedent)",
           "anyOf": [
             {
               "type": "null"
@@ -1023,7 +1023,7 @@
           "type": "boolean"
         },
         "notes": {
-          "$comment": "RFC-0018 GL-10 (amended 2026-11-15): with reading true, the notes of the facts the decision read, our reading in words, printed with the petal",
+          "$comment": "\u00a74.4: with reading true, the notes of the facts the decision read, our reading in words, printed with the petal",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -1031,7 +1031,7 @@
           "type": "array"
         },
         "to_met": {
-          "$comment": "RFC-0018 GL-11 (amended 2026-11-17): everything the row lacks for Met, computed on the path that sets the step, in groups by the step each group reaches (`to`; null and `kind` decide or repair on a hollow or failed petal), each item a key the site words (`need`), who acts (`by`) and the numbers and names it is worded with; `text` items carry the next step's own words. Empty at Met. It sets nothing and is never summed or sorted (GL-8)",
+          "$comment": "v1.0: everything the row lacks for Met, computed on the path that sets the step, in groups by the step each group reaches (`to`; null and `kind` decide or repair on a hollow or failed petal), each item a key the site words (`need`), who acts (`by`) and the numbers and names it is worded with; `text` items carry the next step's own words. Empty at Met. It sets nothing and is never summed or sorted (\u00a78.1)",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -1083,7 +1083,7 @@
           "type": "array"
         },
         "sources": {
-          "$comment": "GL-5 (amended 2026-11-17): what the step comes from, printed beside it: our test, the publisher's words, our rebuild of its theorem, and our reading; null on a Not stated or Not decided petal",
+          "$comment": "\u00a78.1: what the step comes from, printed beside it: our test, the publisher's words, our rebuild of its theorem, and our reading; null on a Not stated or Not decided petal",
           "enum": [
             "test",
             "statement",
@@ -1099,7 +1099,7 @@
           "type": "integer"
         },
         "read_facts": {
-          "$comment": "GL-10 (amended 2026-11-17): the facts with a note that the step or a need for Met rests on, each with the reviewer's note and its plain words (`plain`, from the properties file, or null)",
+          "$comment": "\u00a74.4: the facts with a note that the step or a need for Met rests on, each with the reviewer's note and its plain words (`plain`, from the properties file, or null)",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -1117,7 +1117,7 @@
                 ]
               },
               "used": {
-                "$comment": "whether the decision that set the step read the fact (N1); false: only Met's rule reads it, and Met needs the publisher's words in its place (GL-11, amended 2026-11-17)",
+                "$comment": "whether the decision that set the step read the fact (N1); false: only Met's rule reads it, and Met needs the publisher's words in its place (v1.0)",
                 "type": "boolean"
               }
             },
@@ -1132,23 +1132,23 @@
           "type": "array"
         },
         "why": {
-          "$comment": "the inputs of the system page's Why line on UF-9, WH-6 and MC-6 (amended 2026-11-17); no state reads them",
+          "$comment": "the inputs of the system page's Why line on \u00a78.2, \u00a78.3 and \u00a78.5; no state reads them",
           "type": "object"
         },
         "bound": {
-          "$comment": "Integrity's facts as the system page words them (amended 2026-11-17), copied from the properties file or the stored fidelity record with values computed from them (thresholds and means to one decimal, `q_cross`, `below_own_width`, `policy_cap`, `clause`); no state reads them",
+          "$comment": "Integrity's facts as the system page words them, copied from the properties file or the stored fidelity record with values computed from them (thresholds and means to one decimal, `q_cross`, `below_own_width`, `policy_cap`, `clause`); no state reads them",
           "type": "object"
         },
         "hiding": {
-          "$comment": "Confidentiality's facts as the system page words them (amended 2026-11-17), copied from the properties file or the stored fidelity record with values computed from them (thresholds and means to one decimal, `q_cross`, `below_own_width`, `policy_cap`, `clause`); no state reads them",
+          "$comment": "Confidentiality's facts as the system page words them, copied from the properties file or the stored fidelity record with values computed from them (thresholds and means to one decimal, `q_cross`, `below_own_width`, `policy_cap`, `clause`); no state reads them",
           "type": "object"
         },
         "fidelity": {
-          "$comment": "Fidelity's facts as the system page words them (amended 2026-11-17), copied from the properties file or the stored fidelity record with values computed from them (thresholds and means to one decimal, `q_cross`, `below_own_width`, `policy_cap`, `clause`); no state reads them",
+          "$comment": "Fidelity's facts as the system page words them, copied from the properties file or the stored fidelity record with values computed from them (thresholds and means to one decimal, `q_cross`, `below_own_width`, `policy_cap`, `clause`); no state reads them",
           "type": "object"
         },
         "trust": {
-          "$comment": "Trust assumptions's facts as the system page words them (amended 2026-11-17), copied from the properties file or the stored fidelity record with values computed from them (thresholds and means to one decimal, `q_cross`, `below_own_width`, `policy_cap`, `clause`); no state reads them",
+          "$comment": "Trust assumptions's facts as the system page words them, copied from the properties file or the stored fidelity record with values computed from them (thresholds and means to one decimal, `q_cross`, `below_own_width`, `policy_cap`, `clause`); no state reads them",
           "type": "object"
         }
       },
@@ -1168,7 +1168,7 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "$comment": "OR-1, OR-4: only a passed, ranked row holds a position",
+          "$comment": "\u00a79: only a passed, ranked row holds a position",
           "else": {
             "properties": {
               "position": {
@@ -1315,11 +1315,11 @@
           ]
         },
         "generation_multiple": {
-          "$comment": "CO-7: the generation part over the baseline's GPU-seconds per reply",
+          "$comment": "\u00a74.3: the generation part over the baseline's GPU-seconds per reply",
           "$ref": "#/$defs/value"
         },
         "glyph": {
-          "$comment": "GL-1 to GL-9: the five petals in drawing order; no field sums, counts or orders them (GL-8); never moves a position (GL-4)",
+          "$comment": "\u00a78.1: the five petals in drawing order; no field sums, counts or orders them (\u00a78.1); never moves a position (\u00a78.1)",
           "items": false,
           "minItems": 5,
           "prefixItems": [
@@ -1367,7 +1367,7 @@
           "type": "array"
         },
         "incomplete_sessions": {
-          "$comment": "SE-3: a session that ended incomplete, with its exit code and cause (AGENTS.md rule 5); it enters no figure and no check except RUN",
+          "$comment": "\u00a75.1: a session that ended incomplete, with its exit code and cause (AGENTS.md rule 5); it enters no figure and no check except RUN",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -1417,7 +1417,7 @@
           "type": "array"
         },
         "ineligible_sessions": {
-          "$comment": "RFC-0018 SE-3b: a run RFC-0014 \u00a7Eligibility keeps out of the release, with its reason codes; it enters no figure and no check, RUN's attempts included",
+          "$comment": "\u00a75.1: a run STANDARD.md \u00a713 keeps out of the release, with its reason codes; it enters no figure and no check, RUN's attempts included",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -1426,6 +1426,7 @@
                   "enum": [
                     "other_release",
                     "manifest_invalid",
+                    "base_not_public",
                     "self_test_failed",
                     "claim_card_not_listed",
                     "harness_dirty",
@@ -1456,7 +1457,7 @@
           "type": "array"
         },
         "level_statement": {
-          "$comment": "RFC-0018 SI-4a: the publisher's statement, recorded at the pin in the properties file, that an accept means the reply is the committed model's own computation, decoded greedily, on the prompt. A passed row without it takes no position.",
+          "$comment": "\u00a71.4: the publisher's statement, recorded at the pin in the properties file, that an accept means the reply is the committed model's own computation, decoded greedily, on the prompt. A passed row without it takes no position.",
           "additionalProperties": false,
           "properties": {
             "quotes": {
@@ -1492,7 +1493,7 @@
           "type": "object"
         },
         "multiple": {
-          "$comment": "CO-5: mean steady m over the baseline's GPU-seconds per reply; null (not_applicable) when the row has no steady state",
+          "$comment": "v1.0: mean steady m over the baseline's GPU-seconds per reply; null (not_applicable) when the row has no steady state",
           "$ref": "#/$defs/value"
         },
         "passed": {
@@ -1509,14 +1510,14 @@
           "$ref": "#/$defs/value"
         },
         "proving_multiple": {
-          "$comment": "CO-7: the proving part over the baseline's GPU-seconds per reply",
+          "$comment": "\u00a74.3: the proving part over the baseline's GPU-seconds per reply",
           "$ref": "#/$defs/value"
         },
         "ranked": {
           "type": "boolean"
         },
         "replaced_sessions": {
-          "$comment": "SE-3a: a counted session whose verify ran with a GPU visible and whose proofs were not kept, replaced in its slot by a later session of the same pin; it enters no figure and no check",
+          "$comment": "v1.0: a counted session whose verify ran with a GPU visible and whose proofs were not kept, replaced in its slot by a later session of the same pin; it enters no figure and no check",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -1579,43 +1580,43 @@
           ]
         },
         "session_commit_and_proving_gpu_seconds_per_reply": {
-          "$comment": "CO-7 (amended 2026-11-13): the session cost per reply less its generation part (commit, the prove call outside its generation phase and the seconds between the two calls), mean of the counted sessions, scope whole_wall; null when the system has no generation phase of its own",
+          "$comment": "\u00a74.3: the session cost per reply less its generation part (commit, the prove call outside its generation phase and the seconds between the two calls), mean of the counted sessions, scope whole_wall; null when the system has no generation phase of its own",
           "$ref": "#/$defs/value"
         },
         "session_commit_gpu_seconds_per_reply": {
-          "$comment": "CO-7 (amended 2026-11-15): the commit call's GPU-seconds (commit.start to commit.end) over N, mean of the counted sessions, scope commit",
+          "$comment": "\u00a74.3: the commit call's GPU-seconds (commit.start to commit.end) over N, mean of the counted sessions, scope commit",
           "$ref": "#/$defs/value"
         },
         "session_proving_gpu_seconds_per_reply": {
-          "$comment": "CO-7 (amended 2026-11-15): the session cost per reply less its commit part and its generation part (zero with no generation phase of its own), mean of the counted sessions, scope whole_wall",
+          "$comment": "\u00a74.3: the session cost per reply less its commit part and its generation part (zero with no generation phase of its own), mean of the counted sessions, scope whole_wall",
           "$ref": "#/$defs/value"
         },
         "generation_gpu_seconds_per_reply_token": {
-          "$comment": "CO-7 (amended 2026-11-15): the generation phase's GPU-seconds per reply over the request's reply tokens, mean of the counted sessions; null when the system has no generation phase of its own",
+          "$comment": "\u00a74.3: the generation phase's GPU-seconds per reply over the request's reply tokens, mean of the counted sessions; null when the system has no generation phase of its own",
           "$ref": "#/$defs/value"
         },
         "session_reply_tokens_per_gpu_second": {
-          "$comment": "CO-8 (adopted 2026-11-16): the request's reply tokens over the mean of the counted sessions' GPU-seconds per reply (CO-1), scope whole_wall, unit token/gpu_s; its range the tokens over the largest and the smallest session; printed once, on the system page under Cost; optional, added in place (Q14 precedent)",
+          "$comment": "\u00a74.2: the request's reply tokens over the mean of the counted sessions' GPU-seconds per reply (v1.0), scope whole_wall, unit token/gpu_s; its range the tokens over the largest and the smallest session; printed once, on the system page under Cost; optional, added in place",
           "$ref": "#/$defs/value"
         },
         "session_commit_and_proving_multiple": {
-          "$comment": "CO-7 (amended 2026-11-13): the commit and proving part over the baseline's GPU-seconds per reply",
+          "$comment": "\u00a74.3: the commit and proving part over the baseline's GPU-seconds per reply",
           "$ref": "#/$defs/value"
         },
         "session_generation_gpu_seconds_per_reply": {
-          "$comment": "CO-7 (amended 2026-11-13): the generation phase's GPU-seconds over N, mean of the counted sessions, scope whole_wall; null when the system has no generation phase of its own",
+          "$comment": "\u00a74.3: the generation phase's GPU-seconds over N, mean of the counted sessions, scope whole_wall; null when the system has no generation phase of its own",
           "$ref": "#/$defs/value"
         },
         "session_generation_multiple": {
-          "$comment": "CO-7 (amended 2026-11-13): the session's generation part over the baseline's GPU-seconds per reply",
+          "$comment": "\u00a74.3: the session's generation part over the baseline's GPU-seconds per reply",
           "$ref": "#/$defs/value"
         },
         "session_gpu_seconds_per_reply": {
-          "$comment": "CO-1: GPU-seconds from the start of commit to the release of the last proof, over N; mean of the counted sessions",
+          "$comment": "v1.0: GPU-seconds from the start of commit to the release of the last proof, over N; mean of the counted sessions",
           "$ref": "#/$defs/value"
         },
         "session_multiple": {
-          "$comment": "CO-5: session cost per reply over the baseline's GPU-seconds per reply, printed as 'whole sessions of N replies'",
+          "$comment": "v1.0: session cost per reply over the baseline's GPU-seconds per reply, printed as 'whole sessions of N replies'",
           "$ref": "#/$defs/value"
         },
         "session_usd_per_reply": {
@@ -1634,7 +1635,7 @@
                 ]
               },
               "generation_gpu_seconds_per_reply": {
-                "$comment": "CO-3: the generation phase's GPU-seconds (between the adapter's generation marks) over the session's N replies, included in m; null when the session has no generation phase",
+                "$comment": "v1.0: the generation phase's GPU-seconds (between the adapter's generation marks) over the session's N replies, included in m; null when the session has no generation phase",
                 "minimum": 0,
                 "type": [
                   "number",
@@ -1678,7 +1679,7 @@
                 "type": "boolean"
               },
               "further_reply": {
-                "$comment": "CO-9: this session's GPU-seconds from the start of prove to its last reply, over its replies",
+                "$comment": "\u00a74.2: this session's GPU-seconds from the start of prove to its last reply, over its replies",
                 "type": [
                   "number",
                   "null"
@@ -1686,7 +1687,7 @@
                 "minimum": 0
               },
               "further_reply_generation": {
-                "$comment": "CO-9: this session's generation part per reply, from the AD-4 marks or the adapter's reported phase",
+                "$comment": "\u00a74.2: this session's generation part per reply, from the \u00a74.3 marks or the adapter's reported phase",
                 "type": [
                   "number",
                   "null"
@@ -1694,7 +1695,7 @@
                 "minimum": 0
               },
               "one_time": {
-                "$comment": "CO-9: this session's one-time work in GPU-seconds (commit start to prove start, plus a reused setup's own and its restore)",
+                "$comment": "\u00a74.2: this session's one-time work in GPU-seconds (commit start to prove start, plus a reused setup's own and its restore)",
                 "type": [
                   "number",
                   "null"
@@ -1717,15 +1718,15 @@
           "type": "array"
         },
         "steady_generation_gpu_seconds_per_reply": {
-          "$comment": "CO-7: the generation phase's part of m, mean of the counted sessions; null when the system has no generation phase of its own or no steady state",
+          "$comment": "\u00a74.3: the generation phase's part of m, mean of the counted sessions; null when the system has no generation phase of its own or no steady state",
           "$ref": "#/$defs/value"
         },
         "steady_gpu_seconds_per_reply": {
-          "$comment": "CO-3: mean m of the counted sessions; null when any counted session has no steady state",
+          "$comment": "v1.0: mean m of the counted sessions; null when any counted session has no steady state",
           "$ref": "#/$defs/value"
         },
         "steady_proving_gpu_seconds_per_reply": {
-          "$comment": "CO-7: m less its generation part, mean of the counted sessions; null as the generation part",
+          "$comment": "\u00a74.3: m less its generation part, mean of the counted sessions; null as the generation part",
           "$ref": "#/$defs/value"
         },
         "steady_usd_per_reply": {
@@ -1747,19 +1748,19 @@
           "$ref": "../quantity/1.schema.json#/$defs/workloadId"
         },
         "further_reply_gpu_seconds": {
-          "$comment": "CO-9 (Q55): the cost of a further reply, GPU-seconds held (bound GPUs x wall time) from the start of prove to the last reply, summed over the counted sessions and divided by their summed replies (pooled), scope prove.session; stats hold each session's own value (min, max, median) and n",
+          "$comment": "\u00a74.2: the cost of a further reply, GPU-seconds held (bound GPUs x wall time) from the start of prove to the last reply, summed over the counted sessions and divided by their summed replies (pooled), scope prove.session; stats hold each session's own value (min, max, median) and n",
           "$ref": "#/$defs/value"
         },
         "further_reply_generation_gpu_seconds": {
-          "$comment": "CO-9: the further reply's generation part, pooled the same way: the AD-4 phase (D-L1-FURTHER-GENERATION) or, for a system with no phase of its own, the generation phase its adapter reports once each session's reported prove phases sum to its harness-timed prove call within the tolerance (D-L1-FURTHER-GENERATION-ADAPTER, labelled in its note); null (not_applicable) with no split",
+          "$comment": "\u00a74.2: the further reply's generation part, pooled the same way: the \u00a74.3 phase (D-L1-FURTHER-GENERATION) or, for a system with no phase of its own, the generation phase its adapter reports once each session's reported prove phases sum to its harness-timed prove call within the tolerance (D-L1-FURTHER-GENERATION-ADAPTER, labelled in its note); null (not_applicable) with no split",
           "$ref": "#/$defs/value"
         },
         "further_reply_proving_gpu_seconds": {
-          "$comment": "CO-9: the further reply less its generation part, everything a reply costs once its tokens exist; null with the generation part",
+          "$comment": "\u00a74.2: the further reply less its generation part, everything a reply costs once its tokens exist; null with the generation part",
           "$ref": "#/$defs/value"
         },
         "further_reply_split": {
-          "$comment": "CO-9: where the generation part comes from, the same for every counted session or none (source null, with the cause); the adapter phases' sum against the prove call per session, and the tolerance",
+          "$comment": "\u00a74.2: where the generation part comes from, the same for every counted session or none (source null, with the cause); the adapter phases' sum against the prove call per session, and the tolerance",
           "additionalProperties": false,
           "properties": {
             "source": {
@@ -1828,35 +1829,35 @@
           "type": "object"
         },
         "further_reply_multiple": {
-          "$comment": "CO-9: the further reply over the baseline's GPU-seconds per reply (D-L1-MULTIPLE), the total multiple the ladder prints; stats hold each session's own over the same baseline",
+          "$comment": "\u00a74.2: the further reply over the baseline's GPU-seconds per reply (D-L1-MULTIPLE), the total multiple the ladder prints; stats hold each session's own over the same baseline",
           "$ref": "#/$defs/value"
         },
         "further_reply_proving_multiple": {
-          "$comment": "CO-9: the further reply's proving part over the baseline's GPU-seconds per reply, the proving multiple the ladder prints; null with the split",
+          "$comment": "\u00a74.2: the further reply's proving part over the baseline's GPU-seconds per reply, the proving multiple the ladder prints; null with the split",
           "$ref": "#/$defs/value"
         },
         "further_reply_tokens_per_gpu_second": {
-          "$comment": "CO-8 (amended 2026-11-26, Q55): the request's reply tokens over the further reply, scope prove.session; the baseline's served rate over it is further_reply_multiple",
+          "$comment": "\u00a74.2: the request's reply tokens over the further reply, scope prove.session; the baseline's served rate over it is further_reply_multiple",
           "$ref": "#/$defs/value"
         },
         "further_reply_usd_per_reply": {
-          "$comment": "CO-9: the further reply at the release's price per GPU-hour (Cost only)",
+          "$comment": "\u00a74.2: the further reply at the release's price per GPU-hour (Cost only)",
           "$ref": "#/$defs/value"
         },
         "one_time_gpu_seconds": {
-          "$comment": "CO-9: the one-time work, never divided by N: per session the GPU-seconds from the start of commit to the start of prove, plus, for a session that reused a setup, the setup record's gpu_seconds and the restore of its state; mean over the counted sessions with range and n, unit gpu_s",
+          "$comment": "\u00a74.2: the one-time work, never divided by N: per session the GPU-seconds from the start of commit to the start of prove, plus, for a session that reused a setup, the setup record's gpu_seconds and the restore of its state; mean over the counted sessions with range and n, unit gpu_s",
           "$ref": "#/$defs/value"
         },
         "one_time_usd": {
-          "$comment": "CO-9: the one-time work at the release's price per GPU-hour (Cost only)",
+          "$comment": "\u00a74.2: the one-time work at the release's price per GPU-hour (Cost only)",
           "$ref": "#/$defs/value"
         },
         "one_time_mark_replies": {
-          "$comment": "CO-9: ceil(19 x one_time_gpu_seconds / further_reply_gpu_seconds), the fewest replies at which the one-time work is at most 5 % of the total, unit count",
+          "$comment": "\u00a74.2: ceil(19 x one_time_gpu_seconds / further_reply_gpu_seconds), the fewest replies at which the one-time work is at most 5 % of the total, unit count",
           "$ref": "#/$defs/value"
         },
         "one_time_setups": {
-          "$comment": "CO-9: each setup the counted sessions reused, by its record, with its own GPU-seconds (setup/1 gpu_seconds)",
+          "$comment": "\u00a74.2: each setup the counted sessions reused, by its record, with its own GPU-seconds (setup/1 gpu_seconds)",
           "type": "array",
           "items": {
             "additionalProperties": false,
@@ -1882,7 +1883,7 @@
           }
         },
         "proving_batch": {
-          "$comment": "CO-9: the replies one proof batch holds (the workload's shape.batch_size), which the proving part depends on",
+          "$comment": "\u00a74.2: the replies one proof batch holds (the workload's shape.batch_size), which the proving part depends on",
           "additionalProperties": false,
           "type": "object",
           "properties": {
@@ -1904,11 +1905,11 @@
           ]
         },
         "prove_gpu_util_mean": {
-          "$comment": "CO-9 (Q55, point 4): the prove step's sampled GPU utilisation (run.json metrics prove_gpu_util_mean, %), D-STAT over the counted sessions: a diagnostic under Cost, never a ladder figure",
+          "$comment": "\u00a74.2: the prove step's sampled GPU utilisation (run.json metrics prove_gpu_util_mean, %), D-STAT over the counted sessions: a diagnostic under Cost, never a ladder figure",
           "$ref": "#/$defs/value"
         },
         "prove_gpu_memory_peak": {
-          "$comment": "CO-9 (Q55, point 4): the prove step's peak GPU memory (run.json metrics prove_gpu_memory_peak, MiB), D-STAT over the counted sessions: a diagnostic under Cost",
+          "$comment": "\u00a74.2: the prove step's peak GPU memory (run.json metrics prove_gpu_memory_peak, MiB), D-STAT over the counted sessions: a diagnostic under Cost",
           "$ref": "#/$defs/value"
         },
         "sides": {
@@ -2035,7 +2036,7 @@
               ]
             },
             "runs": {
-              "$comment": "RFC-0018 FI-8, FI-9 (amended 2026-11-15): each fidelity run record of the rung, its part (null for fidelity-run.json), its engine and the slot count it stores",
+              "$comment": "\u00a77.1: each fidelity run record of the rung, its part (null for fidelity-run.json), its engine and the slot count it stores",
               "type": "array",
               "items": {
                 "type": "object",
@@ -2068,7 +2069,7 @@
               }
             },
             "slots": {
-              "$comment": "FM-5 (amended 2026-11-15): the slot count of the rung's fidelity runs; null for a run part in vLLM, which sends every prompt in one generate call",
+              "$comment": "v1.0: the slot count of the rung's fidelity runs; null for a run part in vLLM, which sends every prompt in one generate call",
               "type": [
                 "integer",
                 "null"
@@ -2126,14 +2127,14 @@
           "type": "integer"
         },
         "teacher_forced": {
-          "$comment": "RFC-0018 SI-9: teacher-forced top-token agreement and KL (FI-10 to FI-15) from teacher-forced.json, printed beside fidelity; absent while not scored. No check, petal, position or order reads it",
+          "$comment": "\u00a77.4: teacher-forced top-token agreement and KL (\u00a77.5) from teacher-forced.json, printed beside fidelity; absent while not scored. No check, petal, position or order reads it",
           "additionalProperties": false,
           "properties": {
             "alpha": {
               "type": "number"
             },
             "interval_rule": {
-              "$comment": "SI-9 (amended 2026-11-15): how percent_interval is computed",
+              "$comment": "\u00a77.4: how percent_interval is computed",
               "type": "string"
             },
             "controls": {
@@ -2194,7 +2195,7 @@
                     "$ref": "#/$defs/percent_interval"
                   },
                   "percent": {
-                    "$comment": "SI-9 (amended 2026-11-14): mean \u00f7 positions \u00d7 100, the site's Fidelity; computed by the board",
+                    "$comment": "\u00a77.4: mean \u00f7 positions \u00d7 100, the site's Fidelity; computed by the board",
                     "type": [
                       "number",
                       "null"
@@ -2356,7 +2357,7 @@
                     "$ref": "#/$defs/percent_interval"
                   },
                   "percent": {
-                    "$comment": "SI-9 (amended 2026-11-14): mean \u00f7 positions \u00d7 100, the site's Fidelity; computed by the board",
+                    "$comment": "\u00a77.4: mean \u00f7 positions \u00d7 100, the site's Fidelity; computed by the board",
                     "type": [
                       "number",
                       "null"
@@ -2365,7 +2366,7 @@
                     "maximum": 100
                   },
                   "proved_tokens": {
-                    "$comment": "FI-16: the positions at which a proof states the committed model's top token on the reference's text, and those where the row's pass gave it; null without a pass or without a proved reply for every prompt",
+                    "$comment": "\u00a77.4: the positions at which a proof states the committed model's top token on the reference's text, and those where the row's pass gave it; null without a pass or without a proved reply for every prompt",
                     "additionalProperties": false,
                     "properties": {
                       "agreeing": {
@@ -2552,7 +2553,7 @@
       ]
     },
     "visible_item": {
-      "$comment": "Weights hidden: one value a proof leaves visible, copied from properties/2; only fitted_to_weights sets a state (WH-5)",
+      "$comment": "Weights hidden: one value a proof leaves visible, copied from properties/2; only fitted_to_weights sets a state (\u00a78.3)",
       "additionalProperties": false,
       "properties": {
         "item": {
@@ -2583,7 +2584,7 @@
       "type": "object"
     },
     "baseline_sides": {
-      "$comment": "RFC-0018 CO-10 (proposed 2026-11-27, Q56): the serving baseline on each side of the request. The prompt side is the rung's request A (the level's prompts, a one-token reply) served on the level's ladder and taken by CO-4's rule (D-L1-BASELINE); the reply side is the rung's baseline less it (D-L1-BASELINE-REPLY, null with the cause when it is not larger); prompt_share is their ratio s_A / s_B. Present only on a board built by the cost of a further reply where a run of request A is stored; diagnostics, read by no position or check",
+      "$comment": "v1.0: the serving baseline on each side of the request. The prompt side is the rung's request A (the level's prompts, a one-token reply) served on the level's ladder and taken by \u00a74.5's rule (D-L1-BASELINE); the reply side is the rung's baseline less it (D-L1-BASELINE-REPLY, null with the cause when it is not larger); prompt_share is their ratio s_A / s_B. Present only on a board built by the cost of a further reply where a run of request A is stored; diagnostics, read by no position or check",
       "additionalProperties": false,
       "properties": {
         "workload": {
@@ -2678,7 +2679,7 @@
       "type": "object"
     },
     "row_sides": {
-      "$comment": "RFC-0018 CO-10 (proposed 2026-11-27, Q56): the row's further reply (CO-9) on the prompt side and on the reply side, each with its generation and proving part, pooled over the counted sessions; a part is the measured core the adapter reports (a phase's `__prompt` and `__reply` parts, source adapter) plus the rest apportioned by position (`positions`), and generation with no reported core is null with the cause. The multiples divide a prompt-side cost by the prompt side of the baseline and a reply-side cost by its reply side. Present only where the rung's baseline has `sides`; diagnostics, read by no position or check",
+      "$comment": "v1.0: the row's further reply (\u00a74.2) on the prompt side and on the reply side, each with its generation and proving part, pooled over the counted sessions; a part is the measured core the adapter reports (a phase's `__prompt` and `__reply` parts, source adapter) plus the rest apportioned by position (`positions`), and generation with no reported core is null with the cause. The multiples divide a prompt-side cost by the prompt side of the baseline and a reply-side cost by its reply side. Present only where the rung's baseline has `sides`; diagnostics, read by no position or check",
       "additionalProperties": false,
       "properties": {
         "positions": {
@@ -2846,10 +2847,10 @@
   "$id": "https://inference-proofs.org/schema/board/1.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "releases/<release>/board.json, written by `iproofs release board` from stored records only (RFC-0018 \u00a7The board file). Rungs in the level file's order; rows in the order rule's order (OR-5).",
+  "description": "releases/<release>/board.json, written by `iproofs release board` from stored records only (v1.0; new boards are board/2, STANDARD.md \u00a712). Rungs in the level file's order; rows in the order rule's order (\u00a79).",
   "properties": {
     "cost_rule": {
-      "$comment": "RFC-0018 Q55, CO-9: present on a board built by the cost of a further reply (every release after v1.0); absent on a board built by the whole-session rule (CO-5 as Q29 amended it, v1.0)",
+      "$comment": "\u00a74.2: present on a board built by the cost of a further reply; absent on a board built by the whole-session rule (v1.0)",
       "enum": [
         "further-reply"
       ]
@@ -2867,7 +2868,7 @@
       ]
     },
     "frontier": {
-      "$comment": "OR-6: the largest rung with a passed row; null when no row has passed",
+      "$comment": "v1.0: the largest rung with a passed row; null when no row has passed",
       "anyOf": [
         {
           "type": "null"
@@ -2986,11 +2987,11 @@
     "frontier",
     "rungs"
   ],
-  "title": "Level board (RFC-0018 \u00a7The board file)",
+  "title": "Level board (v1.0; new boards are board/2, STANDARD.md \u00a712)",
   "type": "object",
   "allOf": [
     {
-      "$comment": "RFC-0018 Q55, CO-9: a board built by the cost of a further reply gives every row its CO-9 figures and every counted session its own",
+      "$comment": "\u00a74.2: a board built by the cost of a further reply gives every row its \u00a74.2 figures and every counted session its own",
       "if": {
         "required": [
           "cost_rule"

@@ -42,18 +42,13 @@ export type PartName =
   | 'one-time'
   | 'checks'
   | `check:${string}`
-  | 'pin'
-  | 'ps'
-  | 'rs';
+  | 'pin';
 export type Parts = { front: PartName[]; back: PartName[] };
 
 /* the parts printed (the `show` prop): every part, or the parts kept and the parts around them */
 export type Keep = ReadonlySet<string> | null;
-/* how a part pointed at is shown: bracketed (pointed at from elsewhere on the page), or a foil laid over it (under
-   the pointer, on the card itself) */
-export type MarkLook = 'key' | 'holo';
-/* the part pointed at, on the side that is up; a part on the side turned away is not marked */
-export type Mark = { at: 'none' } | { at: 'part'; part: PartName; side: Side; look: MarkLook };
+/* the part under the card's foil, on the side that is up; a part on the side turned away is not marked */
+export type Mark = { at: 'none' } | { at: 'part'; part: PartName; side: Side };
 export const NO_MARK: Mark = { at: 'none' };
 
 export type World = {

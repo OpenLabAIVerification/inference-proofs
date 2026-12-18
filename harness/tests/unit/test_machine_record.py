@@ -1,4 +1,4 @@
-"""RFC-0006 §Machine record: TC-MR-FIELDS, TC-MR-NO-IDENTIFIERS, TC-MR-DRIFT."""
+"""Machine record (STANDARD.md §5.2): TC-MR-FIELDS, TC-MR-NO-IDENTIFIERS, TC-MR-DRIFT."""
 
 import json
 import shutil
@@ -56,7 +56,7 @@ def record(h: Host, **kw: object) -> dict[str, object]:
 
 
 def test_machine_record_fields() -> None:
-    """TC-MR-FIELDS: the fixture tree gives exactly the RFC-0006 fields."""
+    """TC-MR-FIELDS: the fixture tree gives exactly the machine record's fields."""
     r = record(host())
     disk = r.pop("disk")
     assert isinstance(disk, dict)
@@ -71,7 +71,7 @@ def test_machine_record_fields() -> None:
         "cpu": {
             "model": "AMD EPYC 9654 96-Core Processor", "sockets": 2, "physical_cores": 4,
             "logical_cpus": 4, "smt_active": True, "bound_prover": [0, 1],
-            "bound_verifier": [2, 3], "bound_verifier_single": [2],
+            "bound_verifier": [2, 3],
         },
         "numa": {"bound_mems": [0], "nodes": 2},
         "memory": {"total_bytes": 1584538180 * 1024, "available_bytes_at_start": 1550793824 * 1024},

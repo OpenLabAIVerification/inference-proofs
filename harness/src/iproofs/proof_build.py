@@ -1,4 +1,4 @@
-"""A proof-build record (`proof-build/1`, RFC-0018 MC-4, MC-4a, MC-5) from what a build job wrote.
+"""A proof-build record (`proof-build/1`, STANDARD.md §8.5) from what a build job wrote.
 
 `docs/runbooks/proof-build.sh` runs one of a publisher's own commands for its named theorem and
 writes, into one folder: `meta.jsonl` (one JSON object per line: what ran, its start, exit code and
@@ -9,7 +9,7 @@ folder and writes nothing; it types no value: the toolchain comes from the toolc
 read at the pin, checked against the Lean that ran, the axioms from Lean's own lines for the
 theorem, the status from the exit code and the output.
 
-Status (MC-4, MC-4a): `failed` when Lean itself gave up, whatever else the log holds: a panic
+Status (§8.5): `failed` when Lean itself gave up, whatever else the log holds: a panic
 (the publisher's LEAN_ABORT_ON_PANIC=1 makes it abort, exit 134, lean/scripts/check.py L1280 at
 the pin), a stack overflow or another abort. `stopped` when the build reached no verdict because
 we stopped it: its own time limit (exit 124, or 137 at or past the limit when `timeout -k` sends
@@ -131,7 +131,7 @@ def publisher_command(argv: list[str]) -> list[str]:
 
 
 def record_path(release: str, system: str) -> str:
-    """Where a system's proof-build record is stored, relative to the repository (MC-5)."""
+    """Where a system's proof-build record is stored, relative to the repository (§8.5)."""
     return f"results/{release}/proof-build/{system}/proof-build.json"
 
 
@@ -145,7 +145,7 @@ def _last_lines(text: str) -> list[str]:
 
 
 def _stop(exit_code: int, seconds: float, limit: float) -> dict[str, str] | None:
-    """Our time limit or a SIGKILL or SIGTERM to the whole command (MC-4a), from its exit code."""
+    """Our time limit or a SIGKILL or SIGTERM to the whole command (§8.5), from its exit code."""
     if exit_code == TIMEOUT_EXIT or (exit_code in KILLED_EXITS and seconds >= limit):
         detail = f"the build's own time limit of {limit:.0f} s (exit {exit_code})"
         return {"cause": "timeout", "detail": detail}
@@ -157,7 +157,7 @@ def _stop(exit_code: int, seconds: float, limit: float) -> dict[str, str] | None
 def status_of(
     exit_code: int, log: str, seconds: float, limit: float
 ) -> tuple[str, dict[str, str] | None]:
-    """The targeted build's `built`, `failed` or `stopped` and its stop (MC-4, MC-4a), from the
+    """The targeted build's `built`, `failed` or `stopped` and its stop (§8.5), from the
     exit code, the output, the build's seconds and its own time limit."""
     if exit_code == 0:
         return "built", None
@@ -188,7 +188,7 @@ def kept_logs(folder: Path) -> str:
 def check_status_of(
     exit_code: int, out: str, kept: str, seconds: float, limit: float
 ) -> tuple[str, dict[str, str] | None]:
-    """The full check's `built`, `failed` or `stopped` (MC-4, MC-4a), from its exit code, its own
+    """The full check's `built`, `failed` or `stopped` (§8.5), from its exit code, its own
     output and the logs it kept. Raises where it reached no verdict on the library."""
     lines = [ln for ln in out.splitlines() if ln.strip()]
     last = lines[-1] if lines else ""

@@ -1,7 +1,7 @@
-"""CLI-4: the same inputs give the same site data, byte for byte, whatever the git state.
-Compared: the files `iproofs site data` writes (view, ip, prover, learn, note), from v1.0's stored
-records boarded by the further-reply rule (RFC-0018 CO-9), in this tree and in a copy of it with
-no git.
+"""The same inputs give the same site data, byte for byte, whatever the git state (STANDARD.md
+§12, §13: site data equals what the harness writes from stored records). Compared: the files
+`iproofs site data` writes (view, ip, prover, learn, note), from v1.0's stored records on a
+board/2 file, in this tree and in a copy of it with no git.
 """
 
 import contextlib
@@ -22,9 +22,9 @@ SKIP = (".git", ".venv", "node_modules", "__pycache__", ".mypy_cache", ".pytest_
 
 @pytest.fixture(scope="module")
 def board(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """v1.0's stored records boarded by the further-reply rule, written outside the tree."""
+    """v1.0's stored records on a board/2 file, written outside the tree."""
     path = tmp_path_factory.mktemp("board") / "board.json"
-    path.write_text(json.dumps(build_board(ROOT, "v1.0", "L1", "further-reply")))
+    path.write_text(json.dumps(build_board(ROOT, "v1.0", "L1", standard="f" * 40)))
     return path
 
 
@@ -36,12 +36,12 @@ def written(tree: Path, board: Path, out: Path) -> dict[str, bytes]:
 
 
 def test_two_writes_same_bytes(board: Path, tmp_path: Path) -> None:
-    """CLI-4: the same inputs give the same bytes."""
+    """The same inputs give the same bytes."""
     assert written(ROOT, board, tmp_path / "a") == written(ROOT, board, tmp_path / "b")
 
 
 def test_data_ignores_git(board: Path, tmp_path: Path) -> None:
-    """CLI-4: the data reads no git history and no tracking state: a copy of the tree with no
+    """The data reads no git history and no tracking state: a copy of the tree with no
     `.git` gives the same bytes (site.yml checks the committed data on a shallow clone)."""
     bare = tmp_path / "bare"
     shutil.copytree(ROOT, bare, ignore=shutil.ignore_patterns(*SKIP), symlinks=True)

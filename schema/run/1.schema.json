@@ -24,7 +24,7 @@
       }
     },
     "adapterPhases": {
-      "$comment": "RFC-0004 adapter_phases.<step>.<name>: the seconds one step's adapter output reports for each phase it names (adapter-out/1 `phases`)",
+      "$comment": "STANDARD.md §4.3 adapter_phases.<step>.<name>: the seconds one step's adapter output reports for each phase it names (adapter-out/1 `phases`)",
       "additionalProperties": {
         "$ref": "#/$defs/adapterPhase"
       },
@@ -34,7 +34,7 @@
       "type": "object"
     },
     "asserted": {
-      "$comment": "an asserted input copied from the workload record (RFC-0003 WB-4, RFC-0004 INV-DERIVE-3)",
+      "$comment": "an asserted input copied from the workload record (INV-DERIVE-3)",
       "allOf": [
         {
           "$ref": "#/$defs/reported"
@@ -249,7 +249,7 @@
       ]
     },
     "inputs": {
-      "$comment": "RFC-0003 WB-4: the workload record's inputs to D-APT-S and D-SPAB-S at run time, so G4 recomputes from the run, not from the workload file at HEAD; RFC-0004 INV-DERIVE-8: the profile's GPU count, input of D-GSPT-S and D-COST-1K-S",
+      "$comment": "The workload record's inputs to D-APT-S and D-SPAB-S at run time, so G4 recomputes from the run, not from the workload file at HEAD; INV-DERIVE-8: the profile's GPU count, input of D-GSPT-S and D-COST-1K-S",
       "additionalProperties": false,
       "properties": {
         "active_parameters_per_token": {
@@ -330,7 +330,7 @@
       "type": "object"
     },
     "marks": {
-      "$comment": "RFC-0018 AD-4: the generation marks the adapter renamed into /io/marks during prove, timed like proof releases; absent when it wrote none",
+      "$comment": "STANDARD.md §4.3: the generation marks the adapter renamed into /io/marks during prove, timed like proof releases; absent when it wrote none",
       "items": {
         "additionalProperties": false,
         "properties": {
@@ -371,7 +371,7 @@
         "additionalProperties": false,
         "properties": {
           "agreement": {
-            "$comment": "ref-recompute only (RFC-0015 RC-3, RC-5): positions of the source run's claimed output that the teacher-forced argmax matches",
+            "$comment": "ref-recompute only (STANDARD.md §7.1): positions of the source run's claimed output that the teacher-forced argmax matches",
             "additionalProperties": false,
             "properties": {
               "agree": {
@@ -398,7 +398,7 @@
             "type": "object"
           },
           "claimed_output": {
-            "$comment": "token ids the system claims for that request; a later ref-recompute run checks them (RFC-0015 RC-1)",
+            "$comment": "token ids the system claims for that request; a later ref-recompute run checks them (STANDARD.md §7.1)",
             "items": {
               "minimum": 0,
               "type": "integer"
@@ -421,7 +421,7 @@
             ]
           },
           "request_index": {
-            "$comment": "the request the proof or output answers (RFC-0005 out.json)",
+            "$comment": "the request the proof or output answers (adapter-out/1)",
             "minimum": 0,
             "type": "integer"
           },
@@ -503,7 +503,7 @@
       ]
     },
     "replies": {
-      "$comment": "a serving ladder run: the file beside run.json that holds every output's claimed_output, by digest; kept with the run in the bucket, not in git (RFC-0013 SIZE-1)",
+      "$comment": "a serving ladder run: the file beside run.json that holds every output's claimed_output, by digest; kept with the run in the bucket, not in git (STANDARD.md §12)",
       "additionalProperties": false,
       "properties": {
         "bytes": {
@@ -557,6 +557,11 @@
         },
         "commitment_id": {
           "minLength": 1,
+          "type": "string"
+        },
+        "identity_digest": {
+          "$comment": "the identity digest of the setup record (STANDARD.md §11.1)",
+          "pattern": "^(legacy:)?sha256:[0-9a-f]{64}$",
           "type": "string"
         },
         "record_digest": {
@@ -657,6 +662,6 @@
     "proofs",
     "warnings"
   ],
-  "title": "One job's record: results/<release>/<system>/<run-id>/run.json (RFC-0009 \u00a7Storage, RFC-0004)",
+  "title": "One job's record: results/<release>/<system>/<run-id>/run.json (STANDARD.md §5.2, §12)",
   "type": "object"
 }

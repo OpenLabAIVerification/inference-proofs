@@ -31,21 +31,24 @@ describe('the screen', () => {
     expect(screenOf(S, 'step', 'card')).toMatchObject({ k: 'final', i: S.LAST });
   });
   it('writes the side only where it is not the one the step prints, the first prover only on a step', () => {
-    const sc = screenOf(S, 'step', 'writing');
+    const sc = screenOf(S, 'step', 'proving');
     const H = hrefs(S, sc, first, first);
-    expect(H.same(first.id, 'back', false)).toBe(`/learn/writing?prover=${first.id}`);
-    expect(H.same(first.id, 'front', true)).toBe(`/learn/writing?prover=${first.id}&side=front&open=rule`);
+    expect(H.same(first.id, 'front', false)).toBe(`/learn/proving?prover=${first.id}`);
+    expect(H.same(first.id, 'back', true)).toBe(`/learn/proving?prover=${first.id}&side=back&open=rule`);
     expect(hrefs(S, screenOf(S, 'hub', null), first, first).same(first.id, 'front', false)).toBe('/learn');
   });
   it('passes over a step the prover has no figure for, both ways', () => {
-    const fp = sys('flashprove');
+    /* flashprove with no proving multiple: the step after the headline has no figure */
+    const failed = { v: null, unit: 'ratio', n: null, min: null, max: null, reason: 'step_failed' };
+    const fp = { ...sys('flashprove'), proving_x: failed };
     const c = ctx(fp);
-    const at = S.index('proving');
-    expect(S.isNil(S.index('two-sides'), c)).toBe(true);
-    const sc = screenOf(S, 'step', 'proving');
+    const at = S.index('writing');
+    expect(S.isNil(S.index('proving'), c)).toBe(true);
+    const sc = screenOf(S, 'step', 'writing');
     const N = nav(S, c, sc, hrefs(S, sc, fp, first), 'Learn');
     expect(N?.next).toMatchObject({ k: 'step', title: S.list[S.from(at, 1, c)]?.title });
-    expect(S.list[S.from(at, 1, c)]?.id).toBe('writing');
+    expect(S.list[S.from(at, 1, c)]?.id).toBe('one-time-work');
+    expect(S.list[S.from(S.index('one-time-work'), -1, c)]?.id).toBe('writing');
   });
   it('ends on the prover’s page after the last step', () => {
     const c = ctx(first);
@@ -110,7 +113,7 @@ describe('a step with no figure for this prover', () => {
       reason: 'missing_input',
       why: 'a number it is calculated from is missing',
     };
-    const gpt2 = { ...served, gpu_s: missing, cause: 'no baseline run stored' };
+    const gpt2 = { ...served, seconds: missing, cause: 'no baseline run stored' };
     const c = ctx({ ...noX, rungRef: { ...noX.rungRef, serving: gpt2 } });
     expect(whyNot(c, noX.proving_x)).toBe('no baseline run stored');
   });

@@ -1,4 +1,4 @@
-"""RFC-0014 §Corpus fetch against a local HTTP fixture."""
+"""Corpus fetch (STANDARD.md §3.2) against a local HTTP fixture."""
 
 import hashlib
 import http.server

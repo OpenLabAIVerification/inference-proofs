@@ -1,4 +1,4 @@
-"""RFC-0012 drift test: schema properties and dataclass fields must agree."""
+"""Drift test: schema properties and dataclass fields must agree."""
 
 import dataclasses
 import json

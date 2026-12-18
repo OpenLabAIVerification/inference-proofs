@@ -12,7 +12,7 @@ from secret_samples import DIR, RULES, sample
 
 ROOT = Path(__file__).resolve().parents[3]
 
-# Every RFC-0006 machine record field, with values of the form a real H100 host reports.
+# Every machine record field (STANDARD.md §5.2), with values of the form a real H100 host reports.
 MACHINE = {
     "gpu": {
         "model": "NVIDIA H100 80GB HBM3",
@@ -70,7 +70,7 @@ def test_allowlist_skipped_in_a_repository_scan(tmp_path: Path) -> None:
 
 
 def test_machine_record_example_passes() -> None:
-    """RFC-0006 machine record fields never match a G9 pattern; no exception is needed."""
+    """Machine record fields never match a G9 pattern; no exception is needed."""
     text = json.dumps({"schema": "manifest/1", "machine": MACHINE}, indent=2)
     assert scan_text(text, "results/x/manifest.json") == []
 
@@ -84,6 +84,7 @@ def test_machine_record_example_passes() -> None:
         '"driver_version": "560.35.03.01"',  # four groups inside a version field
         "nvidia-cublas==13.4.1.3 \\",  # a pip requirement pin
         "info: ././Johnson/X.lean:83:0: 'X' depends on axioms",  # a compiler's file:line:col
+        'pcs: "HyperKZG<ark_ec::models::bn::Bn<ark_bn254::curves::Config>>"',  # a Rust path
     ],
 )
 def test_not_secrets(line: str) -> None:
@@ -100,6 +101,12 @@ def test_ipv6_after_a_file_name_still_found() -> None:
     addr = ":".join(["fe80", "", "1"])  # built here so the repository scan (G9) passes
     assert [f.rule for f in scan_text(f"see X.lean {addr}", "x")] == ["SEC-6"]
     assert [f.rule for f in scan_text(f"X.lean:{addr}", "x")] == ["SEC-6"]
+
+
+def test_ipv6_beside_a_path_separator_still_found() -> None:
+    addr = ":".join(["fe80", "", "1"])  # built here so the repository scan (G9) passes
+    assert [f.rule for f in scan_text(f"addr={addr}", "x")] == ["SEC-6"]
+    assert [f.rule for f in scan_text(f"[{addr}]:22", "x")] == ["SEC-6"]
 
 
 def test_redactor_and_scanner_share_patterns() -> None:

@@ -67,7 +67,8 @@ const OURS = /^\/(\?|$|axes|side|not-run|m\/)/;
 describe('every address of these views, as the old app titled it', () => {
   const list = Object.entries(TITLES).filter(([a]) => OURS.test(a));
   it('covers the five views', () => {
-    expect(list.length).toBeGreaterThan(60);
+    for (const view of [/^\/(\?|$)/, /^\/axes\//, /^\/side/, /^\/not-run/, /^\/m\//])
+      expect(list.filter(([a]) => view.test(a)).length, String(view)).toBeGreaterThan(1);
   });
   for (const [address, title] of list) {
     it(address, () => {
@@ -149,6 +150,13 @@ describe('the finder', () => {
         href: '/axes/size/proving',
         sub: 'Plot',
         keys: 'Proving cost vs. serving model size',
+      },
+      {
+        label: 'Cost vs serving by model',
+        kind: 'place',
+        href: '/axes/size/total',
+        sub: 'Plot',
+        keys: 'Generating and proving cost vs. serving model size',
       },
       {
         label: 'Proof size by model',

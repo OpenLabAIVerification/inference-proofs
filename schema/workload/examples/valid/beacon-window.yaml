@@ -1,4 +1,4 @@
-# Schema example: a workload whose prompts come from a level's beacon round (RFC-0018 PR-1). Hashes are illustrative.
+# Schema example: a workload whose prompts come from a level's beacon round (STANDARD.md §3.2). Hashes are illustrative.
 schema: "workload/1"
 id: "fake-tiny-beacon"
 version: 1

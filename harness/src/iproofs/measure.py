@@ -1,6 +1,6 @@
-"""Clock events, container-call timing, release watcher, sampling, proof sizes (RFC-0011).
+"""Clock events, container-call timing, release watcher, sampling, proof sizes (STANDARD.md §4.2).
 
-INV-ARCH-4: durations are read here, from the monotonic clock only (C-1).
+INV-ARCH-4: durations are read here, from the monotonic clock only (§4.2, C-1).
 """
 
 import contextlib
@@ -29,7 +29,7 @@ from typing import IO, Literal, Protocol
 from iproofs.derive import span_seconds
 from iproofs.errors import ErrorKind, IProofsError
 
-KILL_WAIT_S = 30  # RFC-0010 §Timeouts: wait for the killed container to exit
+KILL_WAIT_S = 30  # after a time limit (§10.2): wait for the killed container to exit
 
 __all__ = [
     "LOG_HEAD_BYTES",
@@ -51,7 +51,6 @@ __all__ = [
     "SelfTestCheck",
     "SliceCgroupReader",
     "StepResources",
-    "cap_text",
     "check_gpu_free",
     "drain",
     "gpu_backend",
@@ -88,11 +87,11 @@ class CallTiming:
     stderr: str
 
 
-# ---------------------------------------------------------------- resource readers (RFC-0011)
+# ---------------------------------------------------------------- resource readers (§4.2 #12)
 
 
 class CgroupReader(Protocol):
-    """RFC-0011 §Cgroup accounting; a reading is None where the host cannot take it."""
+    """§4.2 #12 cgroup accounting; a reading is None where the host cannot take it."""
 
     def memory_peak(self) -> int | None: ...
     def memory_anon(self) -> int | None: ...
@@ -101,7 +100,7 @@ class CgroupReader(Protocol):
 
 
 class NullCgroupReader:
-    """RFC-0011 §Portability: no cgroup v2 slice (non-Linux hosts, hosted CI, fake system
+    """No cgroup v2 slice (non-Linux hosts, hosted CI, fake system
     only). Every reading is None, so host-memory and CPU metrics are null, `not_applicable`."""
 
     def memory_peak(self) -> int | None:
@@ -120,7 +119,7 @@ class NullCgroupReader:
 @dataclass(frozen=True, slots=True)
 class StepResources:
     """What the GPU sampler and the cgroup reader saw over one call; None where nothing was
-    read. The runner turns each field into its RFC-0004 metric."""
+    read. The runner turns each field into its labelled metric (§12)."""
 
     gpu_memory_peak_mib: float | None = None
     gpu_util_mean_pct: float | None = None
@@ -151,20 +150,21 @@ def select_readers(
     nvml: Callable[[], bool] = nvml_available,
     cgroup_root: Path = Path("/sys/fs/cgroup"),
 ) -> CgroupReader:
-    """Null readers only for a profile without a GPU (`ci-cpu`). A GPU profile never falls
-    back to them: without NVML it is an `environment` failure before any timed step. Hosted
-    execution reads its own container's cgroup (RFC-0006 §Hosted execution)."""
-    if not gpu_profile:
-        return NullCgroupReader()
-    if not nvml():
+    """Hosted execution reads its own container's cgroup on every profile, with a GPU or
+    without one (§4.2 #12, §4.6). Null readers only for a local profile without a GPU
+    (`ci-cpu`). A GPU profile never falls back to them: without NVML it is an `environment`
+    failure before any timed step."""
+    if gpu_profile and not nvml():
         raise IProofsError(
             ErrorKind.ENVIRONMENT,
-            "the profile needs a GPU but NVML is unavailable on this host (RFC-0011 §Portability)",
+            "the profile needs a GPU but NVML is unavailable on this host (§4.2 #12)",
         )
     if hosted:
         if not (cgroup_root / "cpu.stat").is_file():
             raise IProofsError(ErrorKind.ENVIRONMENT, f"no cgroup v2 counters at {cgroup_root}")
         return ContainerCgroupReader(cgroup_root)
+    if not gpu_profile:
+        return NullCgroupReader()
     raise IProofsError(
         ErrorKind.ENVIRONMENT,
         "GPU and cgroup sampling are not implemented yet (issues #114, #115)",
@@ -172,7 +172,7 @@ def select_readers(
 
 
 class SliceCgroupReader:
-    """RFC-0011 §Cgroup accounting: counters of a harness-owned parent slice (cgroup v2),
+    """§4.2 #12 cgroup accounting: counters of a harness-owned parent slice (cgroup v2),
     which outlive the container's own cgroup."""
 
     def __init__(self, slice_path: Path) -> None:
@@ -311,10 +311,10 @@ def _systemctl(argv: list[str]) -> str:
     return done.stdout
 
 
-# ---------------------------------------------------------------- GPU sampler (RFC-0011)
+# ---------------------------------------------------------------- GPU sampler (§4.2 #12)
 
 GAP_NS = 150_000_000  # S-5: a gap is an interval between samples above 150 ms
-MAX_SAMPLE_ERRORS = 10  # RFC-0011: failed reads in a row after which the sampler stops
+MAX_SAMPLE_ERRORS = 10  # failed reads in a row after which the sampler stops
 DEGRADED_FRACTION = 0.05  # S-5: degraded when gaps cover more than 5 % of the call
 
 
@@ -361,7 +361,7 @@ class NvmlBackend:
 
 
 class ManyGpus:
-    """RFC-0011 (amendment of 2026-11-09): the bound GPUs of a serving job read as one: memory
+    """The bound GPUs of a serving job read as one: memory
     the maximum over the GPUs, utilisation the mean over them at each sample (so `_util_mean`
     and `_p95` are over samples of that mean), energy the sum, compute processes the sum."""
 
@@ -392,7 +392,7 @@ class GpuSample:
 
 @dataclass(frozen=True, slots=True)
 class SamplerSummary:
-    """RFC-0011 §GPU sampler; GPU fields are None when the call has no GPU (S-8)."""
+    """§4.2 #12 GPU sampler; GPU fields are None when the call has no GPU (S-8)."""
 
     samples: int
     target_hz: float
@@ -458,7 +458,7 @@ def summarize(
 class Sampler:
     """S-1 to S-3: one thread per call on absolute deadlines `t0 + i * period`; a missed
     deadline is skipped, not caught up, so a stall shows as a gap (S-2). The cgroup `anon`
-    is read every second sample (10 Hz at 20 Hz)."""
+    is read at every sample, with or without a GPU (§4.2 #12: 20 Hz during the call)."""
 
     def __init__(
         self,
@@ -505,8 +505,8 @@ class Sampler:
             self.lateness_ns.append(now - deadline)
             i = (now - t0) // period + 1  # S-2: skip missed deadlines
             try:
-                self._read(now, i)
-            except Exception:  # RFC-0011: a failed read is skipped and shows as a gap
+                self._read(now)
+            except Exception:  # a failed read is skipped and shows as a gap
                 self.errors += 1
                 if self.errors >= MAX_SAMPLE_ERRORS:
                     self.failed = True
@@ -514,10 +514,10 @@ class Sampler:
             else:
                 self.errors = 0
 
-    def _read(self, now: int, i: int) -> None:
+    def _read(self, now: int) -> None:
         if self.gpu is not None:
             self.samples.append(GpuSample(now, self.gpu.memory_used_mib(), self.gpu.util_pct()))
-        if i % 2 == 0 and (anon := self.cgroup.memory_anon()) is not None:
+        if (anon := self.cgroup.memory_anon()) is not None:
             self.anon.append(anon)
 
     def stop(self, start_ns: int, end_ns: int) -> SamplerSummary:
@@ -540,7 +540,7 @@ class Sampler:
             self._thread.join()
 
     def write_trace(self, path: Path) -> None:
-        """1 Hz trace, the maximum per second, as CSV (RFC-0011)."""
+        """1 Hz trace, the maximum per second, as CSV (§4.2 #12)."""
         if not self.samples:
             return
         t0 = self.samples[0].mono_ns
@@ -555,7 +555,7 @@ class Sampler:
 
 
 class IdleWatch:
-    """RFC-0006 PC-GPU-IDLE during a step: every visible unbound GPU read on its own thread once
+    """PC-GPU-IDLE during a step (§4.6): every visible unbound GPU read on its own thread once
     per `period_s` (1 s) while the call runs, beside the bound GPUs' sampler. `read(index)`
     returns NVML's compute-process count, memory used (MiB) and utilisation (%) of one GPU, or
     None when it cannot be read. `stop()` returns each GPU's maxima over its readings, in the
@@ -609,7 +609,7 @@ class IdleWatch:
         return [self.maxima[i] for i in sorted(self.maxima)]
 
 
-# ---------------------------------------------------------------- self-test checks (RFC-0011)
+# ---------------------------------------------------------------- self-test checks (§5.2)
 
 MIB = 1024 * 1024
 
@@ -662,7 +662,7 @@ def st_cgroup(kernel_peak: int, anon_peak: int | None, cpu_seconds: float) -> Se
 
 
 def st_cgroup_hosted(anon_rise: int | None, cpu_seconds: float | None) -> SelfTestCheck:
-    """Hosted execution (RFC-0006): a probe process touching 256 MiB in the harness's own
+    """Hosted execution (§4.6): a probe process touching 256 MiB in the harness's own
     container; the sampled `anon` rises at least 256 MiB over its baseline and `cpu.stat` grows.
     The container's `memory.peak` covers its whole life and is not read."""
     ok = (anon_rise or 0) >= 256 * MIB and (cpu_seconds or 0) > 0
@@ -699,7 +699,7 @@ def st_oom(oom_kills: int) -> SelfTestCheck:
 
 
 def check_gpu_free(backend: GpuBackend) -> None:
-    """S-7 and RFC-0006 PC-GPU-BUSY: no foreign compute process on the bound GPU before
+    """S-7 and PC-GPU-BUSY (§4.6): no foreign compute process on the bound GPU before
     `info` and before each GPU step; otherwise the job fails with `environment`."""
     if (n := backend.compute_processes()) > 0:
         raise IProofsError(
@@ -709,7 +709,7 @@ def check_gpu_free(backend: GpuBackend) -> None:
 
 # ---------------------------------------------------------------- bounded output capture
 
-LOG_HEAD_BYTES = 256 * 1024  # RFC-0009 §Storage: per log file, first 256 KiB ...
+LOG_HEAD_BYTES = 256 * 1024  # per log file, first 256 KiB ...
 LOG_TAIL_BYTES = 768 * 1024  # ... and last 768 KiB
 CHUNK = 64 * 1024
 
@@ -720,7 +720,7 @@ def omitted_marker(k: int) -> bytes:
 
 class Capture:
     """One output stream kept as its first and last bytes, with the sha256 and length of all
-    of it, so a runaway adapter cannot fill memory or disk (docs/spec/06-security.md)."""
+    of it, so a runaway adapter cannot fill memory or disk."""
 
     def __init__(self, head: int = LOG_HEAD_BYTES, tail: int = LOG_TAIL_BYTES) -> None:
         self.head_limit, self.tail_limit = head, tail
@@ -797,14 +797,6 @@ def kill_group(proc: "subprocess.Popen[bytes]") -> None:
         proc.wait()
 
 
-def cap_text(data: bytes, head: int, tail: int) -> tuple[bytes, int]:
-    """The first `head` and last `tail` bytes joined by the omitted marker, and the count."""
-    elided = len(data) - head - tail
-    if elided <= 0:
-        return data, 0
-    return data[:head] + omitted_marker(elided) + data[len(data) - tail :], elided
-
-
 def timed_call(
     argv_create: Sequence[str],
     timeout_s: float,
@@ -829,7 +821,7 @@ def timed_call(
     )
     threads = drain(proc, [out, *sinks[:1]], [err, *sinks[1:2]])
     try:
-        on_started(cid)  # samplers attach to the container's cgroup here (RFC-0011)
+        on_started(cid)  # samplers attach to the container's cgroup here (§4.2 #12)
         proc.wait(timeout=timeout_s)
     except BaseException as e:  # a timeout, an interrupt or a failed hook: the container goes
         subprocess.run(
@@ -880,7 +872,7 @@ def _oom_killed(cid: str) -> bool:
 
 @dataclass(slots=True)
 class EventLog:
-    """Lifecycle events stored in run.json `events` as {event, mono_ns} (RFC-0011 C-2)."""
+    """Lifecycle events stored in run.json `events` as {event, mono_ns} (§4.2, C-2)."""
 
     clock: Callable[[], int] = time.monotonic_ns
     events: list[dict[str, object]] = field(default_factory=list)
@@ -931,11 +923,11 @@ class Release:
 
 
 class ReleaseWatcher:
-    """Timestamps each proof directory as it appears under /io/proofs (RFC-0011 W-1 to W-5).
+    """Timestamps each proof directory as it appears under /io/proofs (§4.2, W-1 to W-5).
 
     Adapters rename `.tmp-<id>` to `<id>`; on Linux the rename is read from inotify in a
     thread, elsewhere `os.scandir` polls every `poll_interval_s`. With `names`, it times files
-    of those names instead, each renamed into place (RFC-0018 AD-4 generation marks).
+    of those names instead, each renamed into place (§4.3 generation marks).
     """
 
     def __init__(
@@ -958,7 +950,7 @@ class ReleaseWatcher:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._releases: dict[str, tuple[int, int]] = {}  # proof id -> (mono_ns, batch)
-        # W-3, RFC-0014 §Proof digests: each part's (bytes, sha256) as released, hashed on a
+        # W-3, §5.2: each part's (bytes, sha256) as released, hashed on a
         # worker thread so the watcher never stalls on a large proof
         self.parts: dict[str, dict[str, tuple[int, str]]] = {}
         self._hashes: queue.Queue[str | None] = queue.Queue()
@@ -1157,13 +1149,13 @@ def _libc() -> ctypes.CDLL | None:
     return libc if hasattr(libc, "inotify_init1") else None
 
 
-# ---------------------------------------------------------------- proof sizes (RFC-0011 Z-1 to Z-3)
+# ------------------------------------------------------------ proof sizes (§4.2 #14, Z-1 to Z-3)
 
 
 @dataclass(frozen=True, slots=True)
 class ProofSize:
     bytes: int
-    digest: str  # the RFC-0012 proof digest, computed in the same pass
+    digest: str  # the proof digest (§5.2), computed in the same pass
     parts: tuple[tuple[str, int, str], ...]  # (name, bytes, sha256 digest) per part
 
 
@@ -1212,7 +1204,7 @@ def files_bytes(paths: Sequence[str], io_root: Path) -> int:
     return total
 
 
-# ---------------------------------------------------------------- file-open trace (RFC-0018 CH-4)
+# ---------------------------------------------------------------- file-open trace (§6.4)
 
 # `strace -f -o FILE` lines: an optional pid (`1234  ` in a file, `[pid 1234] ` on a terminal),
 # then a call, a call left `<unfinished ...>` by another thread, or its `<... X resumed>` end.
@@ -1341,7 +1333,7 @@ def is_model_path(
     dirs: Collection[str],
     realpath: Callable[[str], str] = lambda p: p,
 ) -> bool:
-    """RFC-0018 CH-4: a path is a model file when it, or its realpath, is one of the workload's
+    """§6.4: a path is a model file when it, or its realpath, is one of the workload's
     model files or lies under the model directory. A relative path is matched as given."""
     for candidate in {posixpath.normpath(path), realpath(path)}:
         if candidate in files or any(candidate.startswith(d.rstrip("/") + "/") for d in dirs):
@@ -1355,7 +1347,7 @@ def reduce_strace(
     dirs: Collection[str],
     realpath: Callable[[str], str] = lambda p: p,
 ) -> TraceReduction:
-    """The verify-trace reduction of one `strace -f` output (RFC-0018 CH-4)."""
+    """The verify-trace reduction of one `strace -f` output (§6.4)."""
     calls = parse_strace(text)
     opened = list(dict.fromkeys(c.path for c in calls if c.ok))
     tried = {c.path for c in calls if not c.ok} - set(opened)

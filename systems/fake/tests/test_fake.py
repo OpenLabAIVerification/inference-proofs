@@ -170,25 +170,6 @@ def test_other_weights_give_rejected_proofs(tmp_path: Path) -> None:
     assert verify(honest, key, PROMPTS[0], output, "req-0")["verdict"] == "reject"
 
 
-def test_forbidden_flag_refused(tmp_path: Path) -> None:
-    (tmp_path / "prompts.jsonl").write_text(json.dumps(PROMPTS[0]) + "\n")
-    job = {
-        "commitment_id": "c",
-        "prover_files": [],
-        "model_dir": "/models",
-        "prompts_file": "/io/prompts.jsonl",
-        "batch_size": 1,
-        "batches": 1,
-        "control_flags": ["--unsound-skip-tag"],
-    }
-    code, _ = run(tmp_path, "prove", job)
-    assert code != 0
-    code, _ = run(tmp_path, "prove", {**job, "control": True})
-    assert code == 0
-    log = [json.loads(line) for line in (tmp_path / "commands.jsonl").read_text().splitlines()]
-    assert log[-1]["argv"] == ["fake-prover", "prove", "--unsound-skip-tag"]
-
-
 def test_accept_all_mode(proved: tuple[Path, str, dict[str, object]]) -> None:
     io, _, _ = proved
     assert verify(io, "f" * 64, [0], [0], "req-0", accept_all=True)["verdict"] == "accept"

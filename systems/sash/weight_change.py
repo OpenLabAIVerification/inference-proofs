@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The MODEL check's weight change for SASH (RFC-0018 CH-2; levels/L1.yaml
+"""The MODEL check's weight change for SASH (STANDARD.md §6.2; levels/L1.yaml
 systems.sash.model_change), on a CPU, standard library only.
 
 SASH loads the BF16 checkpoint and quantizes every layer matrix at load: one scale per output

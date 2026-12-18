@@ -1,6 +1,6 @@
-# RFC-0014 B2: every external input the fetch stage downloads, one per line:
+# B2 (STANDARD.md §11.1): every external input the fetch stage downloads, one per line:
 # <name>	<url>	sha256:<hex>
-# vllm-gguf-plugin 0.0.5 from PyPI, published by the vLLM project (RFC-0015 Q1), x86_64 only like
+# vllm-gguf-plugin 0.0.5 from PyPI, published by the vLLM project, x86_64 only like
 # the prover-h100 profile, and its dependency gguf, which the engine image lacks (numpy, pyyaml,
 # requests and tqdm, gguf's own dependencies, are in the engine image).
 vllm_gguf_plugin-0.0.5-cp310-abi3-manylinux_2_28_x86_64.whl	https://files.pythonhosted.org/packages/0b/1f/55b5023c20ef8c30c8099d713aa2be94783d7a67aa31f87963779d82f5c6/vllm_gguf_plugin-0.0.5-cp310-abi3-manylinux_2_28_x86_64.whl	sha256:e795779830ad8907cb0e51bf661dd7784ebaf244b0b324af07a8d3925b6a9739

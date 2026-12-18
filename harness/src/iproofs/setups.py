@@ -4,9 +4,11 @@ CUDA build), made once by a setup run and reused by every session that names it.
 A setup run (`iproofs run --make-setup`) calls info, setup and commit with no prompt, then keeps
 the state commit left in /io/state as one archive beside its setup record (`setup/1`). A session
 (`iproofs run --setup DIR`) checks the archive's digest and that the record was made for this
-session's system pin, image, adapter commit, model and shape, restores the state under
-/io/state, and calls commit with `setup_state`: the adapter checks the restored state and makes
-nothing again. The commitment the verifier checks is the record's (AGENTS.md hard rule 6).
+session's system and prover identity (its upstream commit, base image, model and shape,
+STANDARD.md §11.1), restores the state under /io/state, and calls commit with `setup_state`: the
+adapter checks the restored state and makes nothing again. An image rebuilt over the same base,
+or a new adapter or harness commit, reuses the setup (§11.2). The commitment the verifier checks
+is the record's (AGENTS.md hard rule 6).
 """
 
 import json
@@ -19,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from iproofs.errors import ErrorKind, IProofsError
+from iproofs.identity import FIXED, fixed_of, of_run
 from iproofs.provenance import file_digest
 from iproofs.schema import SchemaRegistry
 
@@ -112,25 +115,6 @@ def record_problems(doc: Mapping[str, Any]) -> list[str]:
     return []
 
 
-IDENTITY = ("system", "upstream_commit", "image", "adapter_commit", "adapter_dirty",
-            "model_digest", "shape")  # fmt: skip
-
-
-def record_identity(doc: Mapping[str, Any]) -> dict[str, object]:
-    """What a session must share with the setup it reuses, in IDENTITY's keys."""
-    system, workload = doc["system"], doc["workload"]
-    upstream = system["upstream"]
-    return {
-        "system": system["name"],
-        "upstream_commit": upstream["commit"] if upstream else None,
-        "image": system["image"]["ref"],
-        "adapter_commit": system["adapter_commit"],
-        "adapter_dirty": system["adapter_dirty"],
-        "model_digest": workload["model"]["digest"],
-        "shape": dict(workload["shape"]),
-    }
-
-
 @dataclass(frozen=True, slots=True)
 class Setup:
     """A completed setup directory: its record (schema-checked) and the record's digest."""
@@ -156,11 +140,18 @@ class Setup:
         kernels = self.record.get("kernels")
         return str(kernels["build_key"]) if kernels else None
 
-    def mismatches(self, session: Mapping[str, object]) -> list[str]:
-        """Each IDENTITY key on which this session differs from the setup."""
-        made = record_identity(self.record)
-        return [f"{k}: the setup has {made[k]!r}, this session {session[k]!r}"
-                for k in IDENTITY if made[k] != session[k]]  # fmt: skip
+    @property
+    def identity_digest(self) -> str:
+        """The setup's identity digest, recorded with each session that loads it (§11.2)."""
+        return of_run(self.record)
+
+    def mismatches(self, system: str, session: Mapping[str, object]) -> list[str]:
+        """Each fixed identity field (and the system) on which this session differs from the
+        setup (§11.1)."""
+        made = {"system": self.record["system"]["name"], **fixed_of(self.record)}
+        wanted = {"system": system, **session}
+        return [f"{k}: the setup has {made[k]!r}, this session {wanted[k]!r}"
+                for k in ("system", *FIXED) if made[k] != wanted[k]]  # fmt: skip
 
     def file_problems(self, records: Mapping[str, object]) -> list[str]:
         """The session's commitment files (name and digest, as the harness copied them after

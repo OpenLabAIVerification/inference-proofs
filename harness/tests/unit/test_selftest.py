@@ -1,4 +1,4 @@
-"""RFC-0011 §Calibration self-test: each ST check on good and bad input, with fakes."""
+"""Calibration self-test (STANDARD.md §5.2): each ST check on good and bad input, with fakes."""
 
 import json
 from pathlib import Path
@@ -118,7 +118,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_hosted_selftest_runs_the_probe_as_a_process(tmp_path: Path) -> None:
-    """Hosted execution (RFC-0006): no probe image, the fake entrypoint as a process, ST-OOM
+    """Hosted execution (§4.6): no probe image, the fake entrypoint as a process, ST-OOM
     not run (no memory limit can be set in the container)."""
     cg = tmp_path / "cgroup"
     cg.mkdir()

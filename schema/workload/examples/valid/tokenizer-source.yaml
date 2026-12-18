@@ -1,5 +1,5 @@
-# A workload whose tokenizer file comes from a second pinned repository (RFC-0003).
-# CI-only workload for the fake systems (RFC-0013 §G10). Hashes are illustrative.
+# A workload whose tokenizer file comes from a second pinned repository (STANDARD.md §3.1).
+# CI-only workload for the fake systems (STANDARD.md §13). Hashes are illustrative.
 schema: "workload/1"
 id: "tokenizer-source"
 version: 1

@@ -1,5 +1,6 @@
-"""RFC-0008 §Parts the verifier reads: C5, C6 and C8 choose only among the parts the adapter
-declares its verify step reads; a declaration that does not fit the proof is refused.
+"""The parts the verifier reads (STANDARD.md §6.3): C5, C6 and C8 choose only among the parts
+the adapter declares its verify step reads; a declaration that does not fit the proof is
+refused.
 
 The hand-made system below is shaped like FlashProve: a proof is `response.proof` and a 4-byte
 `response.y`, and its verifier reads `response.proof` only (the claimed token comes from the
@@ -22,7 +23,7 @@ from iproofs.adapter import InProcessRunner
 from iproofs.controls import EVERY_PART, HonestProof, PartsRead, VerifyCall, VerifyResult
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.model import System, Workload
-from iproofs.runner import JobSpec, Runner, controls_for_run
+from iproofs.runner import JobSpec, Runner, controls_for_run, draw_seed
 from iproofs.schema import SchemaRegistry
 from iproofs.serialize import load_yaml
 from iproofs.workloads import load_workload
@@ -81,12 +82,13 @@ def suite(tmp: Path, workload: Workload, reads: PartsRead) -> dict[str, dict[str
         verify=reads_proof_only,
         work=tmp / "mutations",
         reads=reads,
+        only=(*ctl.LEVEL_VERIFIER_CONTROLS, *ctl.OPTIONAL_CONTROLS),
     )
     return {str(r["id"]): r for r in records}
 
 
 def index(cid: str, k: int, m: int) -> int:
-    """RFC-0008 §Seeds by hand: floor(r * m), r from random.Random("seed:cid:k")."""
+    """§6.2 seeds by hand: floor(r * m), r from random.Random("seed:cid:k")."""
     return math.floor(random.Random(f"{SEED}:{cid}:{k}").random() * m)
 
 
@@ -172,12 +174,7 @@ def test_unread_part_finding_reproduced_then_closed(tmp_path: Path, workload: Wo
     for cid in ("C1", "C2", "C3", "C4", "C7"):
         assert declared[cid] == undeclared[cid]
     doc = ctl.controls_document(
-        "2026-11-20-fake-fake-tiny-ci-ci-cpu-1",
-        SEED,
-        "iproofs-fake@sha256:" + "a" * 64,
-        "ci-cpu",
-        None,
-        list(declared.values()),
+        "2026-11-20-fake-fake-tiny-ci-ci-cpu-1", SEED, None, list(declared.values())
     )
     assert REGISTRY.errors("controls/1", doc) == []
     assert doc["disclosure_pending"] is False
@@ -331,11 +328,14 @@ def kept_fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Pa
 
 
 def test_controls_on_a_stored_run_read_the_declaration(kept_fake: tuple[Path, Path]) -> None:
-    """A run made before the declaration, controlled after it (READ-5: a new record)."""
+    """A run made before the declaration, controlled after it: a part of C5, C6 and C8 (§6.3)
+    reads the declaration in force."""
     r, run_dir = kept_fake
     assert json.loads((run_dir / "run.json").read_text())["status"] == "completed"
     declare(r, {"read": ["body.bin"], "not_read": [{"part": "tag.bin", "reason": REASON}]})
-    doc = json.loads(controls_for_run(fake_runner(r), run_dir, seed=SEED).read_text())
+    draw_seed(REGISTRY, run_dir, control_seed=SEED)
+    part = controls_for_run(fake_runner(r), run_dir, only=list(ctl.PART_CONTROLS))
+    doc = json.loads(part.read_text())
     by_id = {c["id"]: c for c in doc["controls"]}
     for cid in ctl.PART_CONTROLS:
         trials = by_id[cid]["trials"]
@@ -343,7 +343,7 @@ def test_controls_on_a_stored_run_read_the_declaration(kept_fake: tuple[Path, Pa
             "body.bin"
         }
         assert by_id[cid]["parts_not_read"] == [{"part": "tag.bin", "reason": REASON}]
-    assert REGISTRY.errors("controls/1", doc) == []
+    assert REGISTRY.errors("controls-part/1", doc) == []
 
 
 def test_controls_refused_when_a_declared_part_does_not_exist(

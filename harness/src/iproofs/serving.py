@@ -1,5 +1,5 @@
 """Production-serving records: the publisher's release, pinned by an ungated byte-identical copy
-(RFC-0015 SRV-6; RFC-0014 §Model fetch, SM-1 to SM-3).
+(STANDARD.md §4.5, §5.1; checks SM-1 to SM-3).
 
 A record `workloads/serving/<id>.yaml` (`serving-model/1`) lists, per file, the path, sha256,
 bytes, storage and the publisher's git blob id at its pinned revision. Two files with equal git
@@ -8,23 +8,17 @@ hashes the pointer, which holds the sha256 and the size. So the publisher's anon
 listing proves the mirror's bytes are the publisher's, although the gated repository masks the
 LFS sha256.
 
-It also sizes a lengthened matched serving session from a stored capture (`session_size`,
-RFC-0015 SRV-1).
-
 Pure functions apart from `ensure_serving_model` (cache writes) and the `get` callables that
 `check_mirror` and `pin` take (network in the CLI, fixtures in the tests).
 """
 
-import dataclasses
 import hashlib
 import json
-import math
 import os
 import shutil
 import stat
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from fnmatch import fnmatch
-from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +47,7 @@ def lfs_pointer_blob(sha256_hex: str, size: int) -> str:
 
 
 def listing_digest(files: Iterable[tuple[str, str]]) -> str:
-    """The RFC-0012 model digest over (path, sha256 hex) pairs: sha256 over `<path>\\t<hex>\\n`
+    """The §12 model digest over (path, sha256 hex) pairs: sha256 over `<path>\\t<hex>\\n`
     lines sorted by the UTF-8 bytes of the path, as `provenance.model_digest` over the files."""
     h = hashlib.sha256()
     for path, sha in sorted(files, key=lambda f: f[0].encode("utf-8")):
@@ -136,7 +130,7 @@ def mapping_problems(
 
 
 def serving_manifest(record: ServingModel) -> dict[str, object]:
-    """The manifest's `serving_model` (RFC-0010): id and version for display, digest the key."""
+    """The manifest's `serving_model`: id and version for display, digest the key."""
     return {
         "id": record.id,
         "version": record.version,
@@ -149,140 +143,12 @@ def serving_manifest(record: ServingModel) -> dict[str, object]:
     }
 
 
-# RFC-0015 SRV-1: the warning of a serving run whose steady scope lasts under 60 s; such a run
-# keeps its value and joins no D-OVERHEAD-S (RFC-0004 INV-DERIVE-2)
-SHORT_STEADY = "steady scope under 60 s"
-
-
-# ---------------------------------------------------------------- session length (SRV-1)
-
-# RFC-0015 SRV-1 (Draft amendment of 2026-11-09): a lengthened matched session aims its steady
-# scope at 120 s, twice the 60 s join minimum, so a run up to twice as slow per batch as its
-# capture still clears 60 s. The join minimum stays 60 s (SHORT_STEADY).
-SESSION_TARGET_S = 120
-# RFC-0015 SRV-1: a sizing capture (`iproofs run --sizing-batches N`) serves N batches while the
-# entry's count is null; it has a steady scope from 2 batches on, and joins no overhead.
-SIZING_MIN_BATCHES = 2
-SIZING_WARNING = ("sizing capture: it sizes batches_per_session_run and joins no overhead "
-                  "(RFC-0015 SRV-1)")  # fmt: skip
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
-class SessionSize:
-    """`batches_per_session_run` of one (workload, GPU count), computed from a stored matched
-    capture (RFC-0015 SRV-1). Seconds of the capture are its measured values; the `expected_*`
-    seconds are projections from it (grade projected), never results."""
-
-    run_id: str
-    workload: str
-    gpus: int
-    batch_size: int
-    capture_batches: int
-    capture_steady_s: float  # prove.steady: the first batch's last release to the last release
-    capture_session_s: float | None  # prove.session, start-up included
-    seconds_per_batch: float  # capture_steady_s / (capture_batches - 1)
-    target_s: int
-    steady_batches: int  # the smallest n with n x seconds_per_batch >= target_s
-    batches: int  # batches_per_session_run: steady_batches + 1, at least the workload's
-    expected_steady_s: float
-    expected_session_s: float | None
-
-    @property
-    def prompt_count(self) -> int:
-        return self.batch_size * self.batches
-
-
-def _number(value: object) -> float | None:
-    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
-
-
-def session_size(
-    run: Mapping[str, Any],
-    manifest: Mapping[str, Any],
-    workload_batches: int,
-    target_s: int = SESSION_TARGET_S,
-) -> SessionSize:
-    """RFC-0015 SRV-1: the batches per session at which a matched serving run's steady scope
-    is expected to reach `target_s`, from one completed matched capture of the configuration
-    (its run.json and manifest.json).
-
-    The steady scope runs from the first batch's last release to the last batch's last release
-    (RFC-0004 INV-SCOPE-5), so it spans the capture's batches minus one. Seconds per steady
-    batch = `prove_steady_seconds` / (batches - 1); steady batches = the smallest integer n with
-    n x that time >= `target_s`, computed exactly on the stored binary64 value (no rounding at
-    the boundary); the count adds the first batch, which the steady scope excludes, and is never
-    below the workload's `batches_per_session`.
-
-    A sizing capture (`iproofs run --sizing-batches N`, manifest `workload.sizing_capture`)
-    is sized like any other matched capture: it serves N batches while the count is null, so a
-    workload of one batch (the SASH workloads) gets a steady scope to size from (RFC-0015 Q10,
-    resolved). A capture without a steady scope (one batch: one request at batch size 1, or a
-    single batch) is refused (`config`). Its record cannot give the time per batch after
-    start-up: the one batch's releases follow engine start-up inside the same `prove` call,
-    and neither run.json nor manifest.json timestamps the end of start-up (the adapter's
-    command record holds the engine's launch time, and its engine log has wall-clock seconds
-    at best)."""
-    run_id = str(run.get("run_id"))
-    wl = manifest.get("workload") or {}
-    if run.get("status") != "completed":
-        raise IProofsError(ErrorKind.CONFIG, f"{run_id}: status {run.get('status')!r}; a session "
-                           "is sized from a completed capture (RFC-0015 SRV-1)")  # fmt: skip
-    if run.get("system_kind") != "reference" or wl.get("load_point") != "matched":
-        raise IProofsError(ErrorKind.CONFIG, f"{run_id}: not a matched production-serving run "
-                           f"(load point {wl.get('load_point')!r}); only the matched load is "
-                           "lengthened (RFC-0015 SRV-1)")  # fmt: skip
-    batch, batches = wl.get("batch_size_run"), wl.get("batches_per_session_run")
-    gpus = ((run.get("inputs") or {}).get("gpu_count") or {}).get("value")
-    if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 1
-               for v in (batch, batches, gpus)):  # fmt: skip
-        raise IProofsError(ErrorKind.CONFIG, f"{run_id}: the record lacks the run's batch "
-                           "size, batch count or GPU count (manifest workload.batch_size_run, "
-                           "workload.batches_per_session_run, run.json "
-                           "inputs.gpu_count)")  # fmt: skip
-    assert isinstance(batch, int)
-    assert isinstance(batches, int)
-    assert isinstance(gpus, int)
-    metrics = run.get("metrics") or {}
-    steady_q = metrics.get("prove_steady_seconds") or {}
-    steady = _number(steady_q.get("value"))
-    session = _number((metrics.get("prove_session_seconds") or {}).get("value"))
-    if batches < 2 or steady is None or steady <= 0:
-        raise IProofsError(ErrorKind.CONFIG, f"{run_id}: no steady scope ({batches} batch(es) of "
-                           f"{batch}; prove_steady_seconds {steady_q.get('value')!r}, null reason "
-                           f"{steady_q.get('null_reason')!r}). The only batch's releases follow "
-                           "engine start-up in the same prove call, and the record does not "
-                           "timestamp the end of start-up, so its time per batch after start-up "
-                           "cannot be told from start-up. Size the session from a matched "
-                           "capture of at least 2 batches: for a workload of one batch, a "
-                           "sizing capture (`iproofs run --sizing-batches N`, RFC-0015 "
-                           "SRV-1)")  # fmt: skip
-    capture_steady_batches = batches - 1
-    n = math.ceil(Fraction(target_s) * capture_steady_batches / Fraction(steady))
-    total = max(workload_batches, n + 1)
-    per = steady / capture_steady_batches
-    return SessionSize(
-        run_id=run_id,
-        workload=str(wl.get("id")),
-        gpus=gpus,
-        batch_size=batch,
-        capture_batches=batches,
-        capture_steady_s=steady,
-        capture_session_s=session,
-        seconds_per_batch=per,
-        target_s=target_s,
-        steady_batches=n,
-        batches=total,
-        expected_steady_s=per * (total - 1),
-        expected_session_s=None if session is None else session + per * (total - batches),
-    )
-
-
 # ---------------------------------------------------------------- SM-2 (fetch-model --serving)
 
 
 def check_files(record: ServingModel, directory: Path) -> None:
     """SM-2: the exact file set; every sha256 and size; every `git` file's blob id; the model
-    digest. Any mismatch is `config` (RFC-0014): no job runs on a file that is not the record's."""
+    digest. Any mismatch is `config` (§11.1): no job runs on a file that is not the record's."""
     want = {f.path: f for f in record.model.files}
     have = {
         p.relative_to(directory).as_posix(): p
@@ -501,7 +367,7 @@ def pin_record(text: str, doc: Mapping[str, Any], include: Sequence[str], get: G
         "model:",
         f'  source: {{hub: "{model["source"]["hub"]}", repo: "{repo}"}}',
         f'  revision: "{rev}"',
-        "  # generated by `iproofs serving pin` from the two tree listings (RFC-0014 SM-3)",
+        "  # generated by `iproofs serving pin` from the two tree listings (§4.5)",
         "  files:",
     ]
     for f in files:

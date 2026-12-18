@@ -1,4 +1,4 @@
-"""Planning arithmetic for production serving (RFC-0015 SRV-6): which GPU count to try first.
+"""Planning arithmetic for production serving (SRV-6): which GPU count to try first.
 
 Sizing only orders the attempts; the engine's load decides (the adapter fails `resource` when
 its KV cache is below the matched load). Every figure here is grade projected, never published,

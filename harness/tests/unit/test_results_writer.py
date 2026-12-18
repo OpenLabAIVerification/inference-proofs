@@ -1,4 +1,4 @@
-"""RFC-0009 §Storage log caps and docs/spec/05 §Log files (INV-OBS-1)."""
+"""Log caps and log files of a run directory (INV-OBS-1)."""
 
 import hashlib
 import json
@@ -6,8 +6,8 @@ from dataclasses import replace
 from pathlib import Path
 
 from iproofs.adapter import InProcessRunner
-from iproofs.measure import LOG_HEAD_BYTES, LOG_TAIL_BYTES, Capture, cap_text
-from iproofs.runner import RUN_DIR_CAP_BYTES, Job, JobSpec, Runner
+from iproofs.measure import LOG_HEAD_BYTES, LOG_TAIL_BYTES, Capture
+from iproofs.runner import JobSpec, Runner
 from iproofs.schema import SchemaRegistry
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -29,7 +29,6 @@ def test_log_truncation_keeps_head_and_tail() -> None:
     elided = len(data) - LOG_HEAD_BYTES - LOG_TAIL_BYTES
     marker = f"[iproofs: {elided} bytes omitted, full digest in digests.txt]\n".encode()
     assert capture.kept() == data[:LOG_HEAD_BYTES] + marker + data[-LOG_TAIL_BYTES:]
-    assert cap_text(data, LOG_HEAD_BYTES, LOG_TAIL_BYTES) == (capture.kept(), elided)
     assert capture.digest == "sha256:" + hashlib.sha256(data).hexdigest()
     small = Capture()
     small.feed(b"short\n")
@@ -61,23 +60,3 @@ def test_untruncated_digest_recorded(tmp_path: Path) -> None:
     events = [json.loads(line) for line in (run_dir / "logs/harness.jsonl").open()]
     cut = [e for e in events if e["event"] == "log.truncated"]
     assert [(e["file"], e["elided_bytes"]) for e in cut] == [("logs/prove.stderr", 4 * MIB)]
-
-
-def test_run_dir_cap_enforced(tmp_path: Path) -> None:
-    staging = tmp_path / ".staging-x"
-    (staging / "logs").mkdir(parents=True)
-    for i in range(12):  # 12 adapter logs of 1 MiB: under the per-file cap, over 10 MiB in all
-        (staging / f"logs/s{i:02d}.stderr").write_bytes(bytes([65 + i]) * MIB)
-    (staging / "logs/harness.jsonl").write_text('{"event":"runner.start"}\n')
-    runner = Runner(InProcessRunner(FAKE, REGISTRY), root=ROOT, registry=REGISTRY)
-    runner._cap_run_dir(Job(SPEC, "2026-11-03-fake-fake-tiny-ci-ci-cpu-1", staging))
-    total = sum(p.stat().st_size for p in staging.rglob("*") if p.is_file())
-    assert total <= RUN_DIR_CAP_BYTES
-    cut = sorted(p.name for p in (staging / "logs").glob("*.stderr") if p.stat().st_size < MIB)
-    assert cut == [f"s{i:02d}.stderr" for i in range(3)]  # largest first; ties in name order
-    digests = (staging / "digests.txt").read_text()
-    assert f"logs/s00.stderr\tsha256:{hashlib.sha256(b'A' * MIB).hexdigest()}" in digests
-    events = [json.loads(line) for line in (staging / "logs/harness.jsonl").open()]
-    assert [e["file"] for e in events if e["event"] == "log.truncated"] == [
-        f"logs/s{i:02d}.stderr" for i in range(3)
-    ]

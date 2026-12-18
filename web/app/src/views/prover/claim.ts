@@ -1,5 +1,5 @@
-/* Statement: what the verifier is given and what an accept means, from the claim card, each row with the publisher's
-   words it rests on; one fold down, the claim card in full. */
+/* Statement: what the verifier is given, from the claim card, each row with the publisher's words it rests on; one fold
+   down, the claim card in full. */
 import type { Ctx } from './ctx';
 import { count, plural } from './figures';
 
@@ -7,15 +7,12 @@ import { count, plural } from './figures';
 export type Quote = { n: number; text: string; url: string };
 const numbered = (list: readonly { text: string; url: string }[]): Quote[] => list.map((q, i) => ({ n: i + 1, ...q }));
 
-/* how an accept's meaning is held: our reading of the publisher's words, stated by them, or not stated */
-export type Accept = 'reading' | 'stated' | 'not stated';
 export type StatementView =
   | { kind: 'none'; words: string | null }
   | {
       kind: 'card';
       program: string | undefined;
       card: string | null;
-      accept: { words: string; how: Accept; quotes: Quote[] };
       commit: { words: string; quotes: Quote[] };
       request: { words: string; quotes: Quote[] };
       proof: { words: string; caveat: string | null; quotes: Quote[] };
@@ -24,7 +21,6 @@ export type StatementView =
       architecture: { words: string | null; quotes: Quote[] };
       /* the claim card in full: each row's quotes, numbered through the card */
       full: { summary: string; rows: { id: string; name: string; quotes: Quote[] }[] };
-      erratum: { fields: string[]; says: string; url: string; quote: string } | null;
     };
 
 const NAMES: Readonly<Record<string, string>> = {
@@ -36,17 +32,11 @@ const NAMES: Readonly<Record<string, string>> = {
   architecture: 'Architecture',
 };
 
-const acceptOf = (ls: { reading?: boolean | null | undefined; stated?: boolean | null | undefined }): Accept => {
-  if (ls.reading) return 'reading';
-  return ls.stated ? 'stated' : 'not stated';
-};
-
 export function statementView(c: Ctx): StatementView {
   const { s, ip, row } = c;
   const st = row?.statement;
-  if (!row || !st) return { kind: 'none', words: s.security_words };
+  if (!row || !st) return { kind: 'none', words: s.security?.words ?? null };
   const said = (id: string): Quote[] => numbered((st.rows ?? []).find((r) => r.id === id)?.said ?? []);
-  const ls = row.level_statement ?? {};
   const files = (n: number): string => plural(n, 'file');
   const dec = ip.request.decoding;
   let qn = 0;
@@ -55,7 +45,6 @@ export function statementView(c: Ctx): StatementView {
     name: NAMES[r.id] ?? r.id,
     quotes: (r.said ?? []).map((q) => ({ n: ++qn, ...q })),
   }));
-  const e = st.erratum;
   let caveat: string | null = null;
   if (st.proof_caveat) {
     caveat = st.proof_caveat.includes('--unsound-skip')
@@ -66,11 +55,6 @@ export function statementView(c: Ctx): StatementView {
     kind: 'card',
     program: st.program ?? undefined,
     card: st.card ?? null,
-    accept: {
-      words: `the committed model’s own ${dec} reply to the prompt `,
-      how: acceptOf(ls),
-      quotes: numbered(ls.quotes ?? []),
-    },
     commit: { words: `the commitment, ${files((st.verifier_files ?? []).length)}`, quotes: said('commit_record') },
     request: {
       words: `the prompt (${count(st.prompt_tokens ?? 0)} token ids)${st.reply === 'record' ? `, our ${count(st.output_tokens ?? 0)}-token reply` : ''}`,
@@ -88,13 +72,5 @@ export function statementView(c: Ctx): StatementView {
       quotes: said('architecture'),
     },
     full: { summary: `Full claim card (${plural(qn, 'quote')})`, rows: full },
-    erratum: e
-      ? {
-          fields: e.fields,
-          says: ` describe ${e.says}. For this request: `,
-          url: e.level_1.url,
-          quote: `“${e.level_1.quote}”`,
-        }
-      : null,
   };
 }

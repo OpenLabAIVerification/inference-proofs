@@ -1,8 +1,10 @@
 import { State } from '../../frame/pieces';
 import { NoRecord, ReadFrom, Rec, T } from './bits';
+import { Earlier } from './Conditions';
 import { type CheckFold, type CheckRow, checksView } from './checkList';
 import type { Ctx } from './ctx';
 import { Fold } from './Fold';
+import { captured } from './records';
 import { Sec, useLit } from './Sec';
 import { SecHead } from './SecHead';
 
@@ -103,6 +105,7 @@ export function Checks({ c }: { c: Ctx }) {
             {v.fold.items.map((x) => (
               <Item key={x.id} x={x} />
             ))}
+            <Earlier list={captured(c, [17])} />
           </dl>
           <ReadFrom path={v.fold.record} />
         </Fold>

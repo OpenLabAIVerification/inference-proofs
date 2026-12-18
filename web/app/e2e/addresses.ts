@@ -72,8 +72,8 @@ export const BOARD = readBoard();
 
 /* js/provers.js: the orders of the home (ORDER), the measures of the axes (XS, YS) */
 export const ORDERS = ['size', 'verify'] as const;
-export const XS = ['size', 'proving', 'proof', 'verify', 'fidelity'] as const;
-export const YS = ['proving', 'proof', 'verify', 'fidelity'] as const;
+export const XS = ['size', 'proving', 'total', 'proof', 'verify', 'fidelity'] as const;
+export const YS = ['proving', 'total', 'proof', 'verify', 'fidelity'] as const;
 /* js/prover.js: the sections of a prover's page (SECTIONS) and what opens in each (ITEMS; a criterion by its slug) */
 export const SECTIONS = ['criteria', 'statement', 'checks', 'cost', 'fidelity', 'sessions'] as const;
 export const ITEMS: Record<string, string[]> = {
@@ -89,7 +89,6 @@ export const STEPS = [
   'serving',
   'statement',
   'proving',
-  'two-sides',
   'writing',
   'one-time-work',
   'proof-size',

@@ -16,6 +16,7 @@ from iproofs.workloads import load_workload
 ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = SchemaRegistry.from_tree(ROOT / "schema")
 SEED = "0x0123456789abcdef"
+VERIFIER_SIDE = (*ctl.LEVEL_VERIFIER_CONTROLS, *ctl.OPTIONAL_CONTROLS)  # C1 to C8
 PROMPTS = [list(range(i, i + 8)) for i in range(4)]
 
 
@@ -42,6 +43,7 @@ def run(
         seed=SEED,
         verify=verify_factory(io),
         work=io / "mutations",
+        only=VERIFIER_SIDE,
     )
 
 
@@ -50,20 +52,14 @@ def by_id(records: list[dict[str, object]]) -> dict[str, dict[str, object]]:
 
 
 def document(records: list[dict[str, object]]) -> dict[str, object]:
-    return ctl.controls_document(
-        "2026-11-20-fake-fake-tiny-ci-ci-cpu-1",
-        SEED,
-        "iproofs-fake@sha256:" + "a" * 64,
-        "ci-cpu",
-        None,
-        records,
-    )
+    return ctl.controls_document("2026-11-20-fake-fake-tiny-ci-ci-cpu-1", SEED, None, records)
 
 
 def test_fake_all_shared_controls_pass(tmp_path: Path, workload: Workload) -> None:
     records = run(tmp_path, workload, fake_system.verifier)
+    # §6.2: a reply of one token has no interior position, so C1 cannot run all three
     assert {r["id"]: r["outcome"] for r in records} == {
-        "C1": "rejected",
+        "C1": "not_applicable",
         "C2": "rejected",
         "C3": "rejected",
         "C4": "rejected",
@@ -72,10 +68,10 @@ def test_fake_all_shared_controls_pass(tmp_path: Path, workload: Workload) -> No
         "C7": "rejected",
         "C8": records[7]["outcome"],
     }
-    assert all(r["passed"] is True for r in records)
+    assert all(r["passed"] is True for r in records[1:])
     doc = document(records)
     assert doc["summary"]["accepted"] == 0  # type: ignore[index]
-    assert doc["summary"]["passed"] == 8  # type: ignore[index]
+    assert doc["summary"]["passed"] == 7  # type: ignore[index]
     assert doc["disclosure_pending"] is False
     assert REGISTRY.errors("controls/1", doc) == []
     c6 = by_id(records)["C6"]
@@ -153,7 +149,7 @@ def test_summary_recomputed(tmp_path: Path, workload: Workload) -> None:
 
 
 def test_a_control_prove_that_raised_in_the_adapter_is_an_error() -> None:
-    """RFC-0018 CH-1: a traceback whose last frame is the adapter's entrypoint is our failure,
+    """§6.2: a traceback whose last frame is the adapter's entrypoint is our failure,
     not the prover's refusal; any other failed prove is `prover_failed` with its last line."""
     from iproofs.controls import prove_failure  # noqa: PLC0415
     from iproofs.errors import ErrorKind, IProofsError  # noqa: PLC0415

@@ -1,22 +1,32 @@
 #!/usr/bin/env python3
-"""DeepProve adapter (RFC-0005), standard library only.
+"""DeepProve adapter (systems/README.md), standard library only.
 
-Usage: entrypoint <info|setup|commit|prove|verify|mutate_reply> /io/job.json /io/out.json
+Usage: entrypoint <info|setup|commit|prove|verify|perturb|mutate_reply> /io/job.json /io/out.json
 
 Every upstream step is a program DeepProve ships at the pin, called with the flags its own
 `--help` lists (README.md maps each argument to its source line):
 
-- `commit` records the digests of the model files the prover loads. DeepProve has no step that
-  makes a verifier key from the weights alone: the one-shot worker draws a fresh key inside each
-  proving call and writes it into the proof file (README.md §Weights binding).
-- `prove` runs `deep-prove-worker --tensor-store temporary one-shot` once per request: upstream
-  tokenizes the prompt text, generates the greedy reply, proves one forward pass over prompt and
-  reply, and writes one proof file. The adapter checks that upstream's tokens equal the request,
-  reads the reply from the proof's IO, and releases one directory per request.
-- `verify` refuses: `deep-prove-cli verify` reads the verifier key only from the proof file, and
-  AGENTS.md rule 6 forbids a key sent with the proof (README.md §Weights binding).
-- `mutate_reply` (RFC-0018 AD-6) changes one reply token in a proof where the verifier reads it
-  (the IO input) and in the field the verifier pairs with it (the IO output one row before).
+- `commit` runs `deep-prove-worker setup` once: the proving key (gpt2.pk) and the verifying key
+  (gpt2.vk) for GPT-2 at a capacity of 1,024 tokens, over the SRS of the PSE Perpetual Powers of
+  Tau file the image carries, checked by upstream against its BLAKE2b-512 digest, with the
+  quantization seed fixed at 0. The commitment is the vk and commit.json, the record of what the
+  setup was given and wrote. Given `setup_state`, it checks the restored keys and makes nothing.
+- `prove` runs `deep-prove-worker --tensor-store temporary one-shot --params` once per request:
+  upstream tokenizes the prompt text, generates 512 tokens with `--ignore-eos`, proves one forward
+  pass over prompt and reply under the committed key, and writes one proof file. The adapter
+  decodes the whole file and checks that it is the run asked for (tokens, window, end-token
+  handling, setup identity, no key carried) before it releases one directory per request.
+- `verify` runs `deep-prove-cli verify --vk` on a copy of the proof whose `tokens` field is the
+  request the harness gave, stating the window and the end-token handling, so upstream's own
+  prompt check binds the request (README.md §2).
+- `perturb` (STANDARD.md §6.2) writes W' with weight_change.py's change; `mutate_reply` (§6.2)
+  changes one reply token where the verifier reads it and in the field it pairs with it
+  (mutate_reply.py).
+
+Every upstream process leaves its whole stdout and stderr in /io/raw/<call>.{out,err} and one
+line in /io/commands.jsonl (STANDARD.md §4.3, §5.2), whose `request_args` mark the arguments
+that carry a request: the prompt text of a one-shot call and the proof path of a verify
+(§11.1).
 
 IPROOFS_IO and IPROOFS_MODELS map /io and /models to host directories when the tests run this
 file in process. IPROOFS_DEEPPROVE_EXEC names a program every upstream process is run through
@@ -24,40 +34,61 @@ file in process. IPROOFS_DEEPPROVE_EXEC names a program every upstream process i
 """
 
 import hashlib
+import importlib.util
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
-UPSTREAM_COMMIT = "9d1a53e2ef49ffa2c902b8689cd3c58057a4e662"  # INV-ADAPTER-2
+UPSTREAM_COMMIT = "f79de4324971855517f98f1bad96be33ed87d058"  # INV-ADAPTER-2
 WORKLOADS = ["l1-gpt2-p512-o512"]
-PROFILE = "prover-cpu-hosted"  # README.md §Machine
+PROFILE = "prover-h200-hosted"  # README.md §Machine
 INPUTS = Path(os.environ.get("IPROOFS_INPUTS", "/opt/iproofs/inputs.json"))  # B5
 STUB = os.environ.get("IPROOFS_DEEPPROVE_EXEC")
-OPTIONAL = ["mutate_reply"]  # RFC-0018 AD-6
+HERE = Path(__file__).resolve().parent  # weight_change.py and mutate_reply.py lie beside this file
+CALLS = {"sub": "", "next": 0}  # set by main(): the subcommand, the next command-log line
+OPTIONAL = ["perturb", "mutate_reply"]  # STANDARD.md §6.2
 WORKER = "/usr/local/bin/deep-prove-worker"
+CLI = "/usr/local/bin/deep-prove-cli"
 STATE = "/io/state"
-PROOF = "proof.bin"  # deep-prove-cli verify picks the bincode reader by the `.bin` extension
-EOS = 50256  # GPT-2's eos_token_id, which upstream reads from config.json (gpt2/mod.rs L182)
-# the files the one-shot worker reads for a safetensors GPT-2 (--model, --tokenizer, --config),
-# and vocab.json, which the adapter reads to turn the request's ids into the prompt text
+PARAMS = STATE + "/params/gpt2"  # setup's --out basename: it writes <out>.pk and <out>.vk
+PK, VK = PARAMS + ".pk", PARAMS + ".vk"
+RECORD = STATE + "/commit.json"
+VERIFIER_FILES = [VK, RECORD]
+PROVER_FILES = [PK]
+PROOF = "proof.bin"  # the verifier picks the bincode reader by the `.bin` extension
+# a one-shot proof file's first 8 bytes (deep-prove/src/middleware/llm.rs L12-L17)
+MAGIC = b"DPLLMPF3"
+VK_MAGIC, PK_MAGIC = b"ZKMLVK04", b"ZKMLPK05"  # zkml/src/params.rs L71-L75
+# the byte after each magic names the curve (zkml/src/curve.rs L42-L56): BN254, upstream's
+# default, which every run uses (no --curve is passed)
+CURVE = 0
+CAPACITY = 1024  # setup's --max-context and verify's: 512 prompt + 512 reply tokens
+REPLY = 512
+QUANTIZATION_SEED = 0  # ours, recorded: README.md §7
+BIT_LEN = 16  # upstream's default, ZKML_BIT_LEN unset (zkml/src/quantization/mod.rs L27-L33)
+# The ceremony file (inputs.lock ppot-0080-20): the image fetches it with ADD --checksum and
+# checks its BLAKE2b-512 at build; upstream checks it again at setup against PTAU_B2. Both
+# digests were computed by us from PSE's URL on 2026-12-07 (README.md §7). The file name is part
+# of DeepProve's setup identity, so it never changes.
+PTAU = "/opt/deepprove/ppot_0080_20.ptau"
+PTAU_NAME = "ppot_0080_20.ptau"
+PTAU_URL = ("https://pse-trusted-setup-ppot.s3.eu-central-1.amazonaws.com/pot28_0080/"
+            "ppot_0080_20.ptau")  # fmt: skip
+PTAU_SHA256 = "sha256:560412532a1205145d5f21585274fb2cef61273496ddc7186aec855aab01a8cd"
+PTAU_B2 = ("117b49e5570b4490b9377962c295e369506116e1db6ee035a7a28bcd83011366297bc486ca8df6cb"
+           "62f247e2fd0f52d44c892ea4f033393457fbb264a59c75ac")  # fmt: skip
+# the files setup and the one-shot worker read for a safetensors GPT-2 (--model, --tokenizer,
+# --config), and vocab.json, which the adapter reads to turn the request's ids into text
 MODEL_FILES = ("model.safetensors", "config.json", "tokenizer.json", "vocab.json")
-FIELD = 33  # one BN254 scalar as bincode bytes: length 32, then 32 bytes little-endian
-REFUSE_VERIFY = (
-    "deepprove: verify refused (AGENTS.md rule 6, INV-ADAPTER-5). deep-prove-cli verify takes "
-    "the verifier key (LLMVerifierContext, with the model commitments) only from inside the "
-    "proof file (deep-prove/src/bin/cli/main.rs L221-L235 at 9d1a53e), and the one-shot worker "
-    "makes a new key in each proving call from a random seed (deep-prove/src/bin/worker/"
-    "immediate.rs L159-L162; zkml/src/poly_commit/context.rs L166; zkml/src/lib.rs L278-L288). "
-    "No documented step makes that key from the pinned weights alone, so the commitment the "
-    "verifier would check cannot come from the harness record. README.md §Weights binding."
-)
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def host(container_path: str) -> Path:
@@ -75,25 +106,57 @@ def mapped(arg: str) -> str:
     return arg
 
 
+def unmapped(text: str) -> str:
+    """Text an upstream process printed, with host paths written back as container paths, so a
+    record is the same in a test as in the image."""
+    for prefix in ("/io", "/models"):
+        text = text.replace(str(host(prefix)) + "/", prefix + "/")
+    return text
+
+
 def base(sub: str) -> dict[str, object]:
     return {"schema": "adapter-out/1", "contract": "adapter/1", "subcommand": sub,
             "phases": [], "warnings": []}  # fmt: skip
 
 
-def run(argv: list[str], *, cwd: str, env: dict[str, str] | None = None) -> None:
-    """One upstream process, logged to /io/commands.jsonl (RFC-0005 §Command log)."""
+def last_line(text: str) -> str:
+    """The last non-empty line, at most 4,096 bytes of it (adapter-out/1 raw_last_line)."""
+    lines = [ln for ln in ANSI.sub("", text).splitlines() if ln.strip()]
+    tail = lines[-1].encode()[-4096:] if lines else b""
+    return tail.decode("utf-8", errors="ignore")
+
+
+def run(argv: list[str], *, cwd: str, env: dict[str, str] | None = None, check: bool = True,
+        request: tuple[str, ...] = ()) -> "subprocess.CompletedProcess[str]":  # fmt: skip
+    """One upstream process (STANDARD.md §4.3, §5.2): its stdout and stderr whole in
+    /io/raw/<call>.{out,err}, and its line in /io/commands.jsonl: `raw` the call, `env` the
+    variables set for it, `inputs` none (the adapter writes no configuration file an upstream
+    call reads; the proof copy verify reads is a request's own file), `request_args` the
+    arguments that are one of `request` (§11.1)."""
+    call = f"{CALLS['sub']}-{CALLS['next']:03d}-{Path(argv[0]).name}"
+    CALLS["next"] += 1
+    raw = host("/io/raw")
+    raw.mkdir(exist_ok=True)
     started = time.monotonic_ns()
     real = [STUB, *argv] if STUB else argv
-    p = subprocess.run([*map(mapped, real)], cwd=mapped(cwd),
-                       env={**os.environ, **{k: mapped(v) for k, v in (env or {}).items()}},
-                       capture_output=True, text=True,
-                       check=False)  # fmt: skip
-    line = {"argv": argv, "cwd": cwd, "started_mono_ns": started, "exit_code": p.returncode}
+    with (raw / f"{call}.out").open("wb") as o, (raw / f"{call}.err").open("wb") as e:
+        code = subprocess.run([*map(mapped, real)], cwd=mapped(cwd),
+                              env={**os.environ, **{k: mapped(v) for k, v in (env or {}).items()}},
+                              stdout=o, stderr=e, check=False).returncode  # fmt: skip
+    line = {"argv": argv, "cwd": cwd, "started_mono_ns": started, "exit_code": code, "raw": call,
+            "env": dict(env or {}), "inputs": {},
+            "request_args": [i for i, a in enumerate(argv) if a in request]}  # fmt: skip
     with host("/io/commands.jsonl").open("a") as f:
         f.write(json.dumps(line, sort_keys=True) + "\n")
-    if p.returncode != 0:
-        tail = "\n".join((p.stderr + p.stdout).splitlines()[-50:])
-        raise SystemExit(f"deepprove: {Path(argv[0]).name} exited {p.returncode}\n{tail}")
+    p = subprocess.CompletedProcess(argv, code, (raw / f"{call}.out").read_text(errors="replace"),
+                                    (raw / f"{call}.err").read_text(errors="replace"))  # fmt: skip
+    if check and code != 0:
+        # upstream logs to stdout and prints its `Error:` chain to stderr: the log first, so the
+        # chain's last line (the reason) ends the message and the harness's last line
+        out, err = (ANSI.sub("", s).splitlines() for s in (p.stdout, p.stderr))
+        tail = "\n".join([*out[-40:], *err[-50:]])
+        raise SystemExit(f"deepprove: {Path(argv[0]).name} {argv[1]} exited {code}\n{tail}")
+    return p
 
 
 def write_json(path: str, doc: object) -> None:
@@ -102,17 +165,30 @@ def write_json(path: str, doc: object) -> None:
 
 
 def file_digest(path: str) -> str:
-    h = hashlib.sha256()
-    with host(path).open("rb") as f:
-        for block in iter(lambda: f.read(1 << 24), b""):
-            h.update(block)
-    return "sha256:" + h.hexdigest()
+    return file_digest_of(host(path))
+
+
+def file_digest_of(path: Path) -> str:
+    with path.open("rb") as f:
+        return "sha256:" + hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def commitment_of(files: list[str]) -> str:
     """sha256 over the verifier files' own digests, so the harness's record names both."""
     lines = "".join(f"{Path(f).name}\t{file_digest(f)}\n" for f in sorted(files))
     return "sha256:" + hashlib.sha256(lines.encode()).hexdigest()
+
+
+def model_digest(model_dir: str) -> str:
+    """DeepProve's own model digest, which it writes into every setup identity: SHA-256 over
+    model.safetensors and then config.json, tokenizer.json not included (deep-prove/src/bin/
+    worker/immediate.rs L465-L499)."""
+    h = hashlib.sha256()
+    for name in ("model.safetensors", "config.json"):
+        with host(f"{model_dir}/{name}").open("rb") as f:
+            for block in iter(lambda: f.read(1 << 24), b""):
+                h.update(block)
+    return h.hexdigest()
 
 
 # ------------------------------------------------------------------ prompt text
@@ -135,7 +211,7 @@ def byte_decoder() -> dict[str, int]:
 
 def prompt_text(ids: list[int], vocab_file: str) -> str:
     """The text whose bytes are the request's tokens joined. The one-shot worker takes text and
-    tokenizes it itself (immediate.rs L280-L282); prove checks afterwards that upstream's tokens
+    tokenizes it itself (immediate.rs L617-L619); prove checks afterwards that upstream's tokens
     are the request's ids. A request whose bytes are not UTF-8 (a window that cuts a character)
     or hold a NUL cannot be passed as a command-line string, and is refused."""
     inverse = {v: k for k, v in json.loads(host(vocab_file).read_text()).items()}
@@ -160,29 +236,70 @@ def prompt_text(ids: list[int], vocab_file: str) -> str:
     return text
 
 
-def worker_argv(text: str, new_tokens: int) -> list[str]:
-    """deep-prove-worker one-shot for a safetensors model (worker/main.rs L203-L205, L277-L332):
-    `--prompt=` so a prompt that begins with `-` stays a value."""
-    return [WORKER, "--tensor-store", "temporary", "one-shot",
-            "--model", "/models/model.safetensors", "--model-format", "safetensors",
-            "--tokenizer", "/models/tokenizer.json", "--config", "/models/config.json",
-            "--max-new-tokens", str(new_tokens), f"--prompt={text}"]  # fmt: skip
+# ------------------------------------------------------------------ upstream command lines
 
 
-# ------------------------------------------------------------------ proof file
+def model_args(model_dir: str) -> list[str]:
+    return ["--model", f"{model_dir}/model.safetensors", "--model-format", "safetensors",
+            "--tokenizer", f"{model_dir}/tokenizer.json",
+            "--config", f"{model_dir}/config.json"]  # fmt: skip
+
+
+def setup_argv(model_dir: str) -> list[str]:
+    """deep-prove-worker setup (worker/main.rs L288-L334): no tensor store (setup runs no
+    inference), the ceremony file and the digest upstream checks it against before any work."""
+    return [WORKER, "setup", *model_args(model_dir), "--max-context", str(CAPACITY),
+            "--out", PARAMS, "--quantization-seed", str(QUANTIZATION_SEED),
+            "--srs-ceremony", PTAU, "--srs-ceremony-digest", PTAU_B2]  # fmt: skip
+
+
+def worker_argv(model_dir: str, text: str) -> list[str]:
+    """deep-prove-worker one-shot under the committed parameters (worker/main.rs L202-L229,
+    L335-L422): `--ignore-eos` is a bare switch here; `--prompt=` so a prompt that begins with
+    `-` stays a value."""
+    return [WORKER, "--tensor-store", "temporary", "one-shot", *model_args(model_dir),
+            "--max-new-tokens", str(REPLY), "--ignore-eos", "--params", PARAMS,
+            f"--prompt={text}"]  # fmt: skip
+
+
+def verify_argv(proof: str, vk: str) -> list[str]:
+    """deep-prove-cli verify (cli/main.rs L58-L66; deep-prove/src/verify.rs L28-L45): the key
+    from the commitment, and the window and end-token handling stated, not taken from the
+    proof (`--ignore-eos` takes a value here)."""
+    return [CLI, "verify", proof, "--vk", vk, "--max-context", str(CAPACITY),
+            "--ignore-eos", "true"]  # fmt: skip
+
+
+# ------------------------------------------------------------------ bincode
+
+
+def varint(v: int) -> bytes:
+    """bincode 2 `config::standard()` variable-length integer."""
+    if v < 251:
+        return bytes([v])
+    for tag, width in ((251, 2), (252, 4), (253, 8)):
+        if v < 1 << (8 * width):
+            return bytes([tag]) + v.to_bytes(width, "little")
+    raise SystemExit(f"deepprove: {v} does not fit a u64")
+
+
+def string(s: str) -> bytes:
+    raw = s.encode()
+    return varint(len(raw)) + raw
 
 
 class Reader:
-    """bincode 2 with `config::standard()` (little endian, variable-length integers), the
-    encoding the worker writes and the CLI reads (immediate.rs L199; cli/main.rs L222-L224)."""
+    """bincode 2 with `config::standard()` through serde (little endian, variable-length
+    integers, u8 and bool and Option tags one byte, enum variants as a varint), the encoding
+    the worker writes and the verifier reads (deep-prove/src/middleware/llm.rs L66-L84)."""
 
     def __init__(self, buf: bytes | bytearray, pos: int = 0) -> None:
         self.buf, self.pos = buf, pos
 
     def take(self, n: int) -> bytes:
         if self.pos + n > len(self.buf):
-            raise SystemExit(f"deepprove: the proof file ends at byte {len(self.buf)}, inside a "
-                             f"field at {self.pos}")  # fmt: skip
+            raise SystemExit(f"deepprove: the file ends at byte {len(self.buf)}, inside a field "
+                             f"at {self.pos}")  # fmt: skip
         out = bytes(self.buf[self.pos : self.pos + n])
         self.pos += n
         return out
@@ -191,90 +308,229 @@ class Reader:
         tag = self.take(1)[0]
         if tag < 251:
             return tag
-        width = {251: 2, 252: 4, 253: 8, 254: 16}.get(tag)
+        width = {251: 2, 252: 4, 253: 8}.get(tag)
         if width is None:
-            raise SystemExit(f"deepprove: byte {self.pos - 1} is not a varint tag ({tag})")
+            raise SystemExit(f"deepprove: byte {self.pos - 1} is not a u64 varint tag ({tag})")
         return int.from_bytes(self.take(width), "little")
 
+    def boolean(self) -> bool:
+        b = self.take(1)[0]
+        if b not in (0, 1):
+            raise SystemExit(f"deepprove: byte {self.pos - 1} is not a bool ({b})")
+        return b == 1
+
+    def some(self) -> bool:
+        tag = self.take(1)[0]
+        if tag not in (0, 1):
+            raise SystemExit(f"deepprove: byte {self.pos - 1} is not an Option tag ({tag})")
+        return tag == 1
+
     def string(self) -> str:
-        return self.take(self.varint()).decode("utf-8")
+        try:
+            return self.take(self.varint()).decode("utf-8")
+        except UnicodeDecodeError as e:
+            raise SystemExit(f"deepprove: a string before byte {self.pos} is not UTF-8") from e
+
+    def usizes(self) -> list[int]:
+        return [self.varint() for _ in range(self.varint())]  # Vec<usize>, and Shape(Vec<usize>)
 
     def field(self) -> int:
-        """SerializableField: serde bytes of arkworks' compressed form (zkml/src/lib.rs L58;
-        dp-crypto serialization, lib.rs L12-L20 at 22e8e93): 32 bytes, little endian."""
+        """SerializableField: serde bytes of arkworks' compressed form (zkml/src/lib.rs L62):
+        32 bytes, little endian."""
         if (n := self.varint()) != 32:
             raise SystemExit(f"deepprove: a field element of {n} bytes at {self.pos}, not 32")
         return int.from_bytes(self.take(32), "little")
 
-    def shape(self) -> list[int]:
-        return [self.varint() for _ in range(self.varint())]  # Shape(Vec<usize>), shape.rs L51
+    def tensor(self) -> "Tensor":
+        """Tensor { data, shape, unpadded_shape } (zkml/src/tensor/mod.rs L108-L116)."""
+        n = self.varint()
+        at = self.pos
+        data = [self.field() for _ in range(n)]
+        return Tensor(data, at, self.usizes(), self.usizes())
+
+    def tensors(self) -> list["Tensor"]:
+        return [self.tensor() for _ in range(self.varint())]
+
+    def split_map(self) -> dict[int, list["Tensor"]] | None:
+        """Option<HashMap<usize, Vec<Tensor>>>, IO's splitted inputs and outputs (zkml/src/iop/
+        verifier.rs L39, L63-L75); kept whatever they hold."""
+        if not self.some():
+            return None
+        out: dict[int, list[Tensor]] = {}
+        for _ in range(self.varint()):
+            key = self.varint()
+            out[key] = self.tensors()
+        return out
+
+    def setup_id(self) -> "SetupId":
+        """SetupId (zkml/src/params.rs L156-L183) with ModelId (L116-L123) and SrsKind (zkml/src/
+        srs.rs L46-L62), whose Ceremony variant holds name, hash and digest."""
+        version, pcs, label = self.string(), self.string(), self.string()
+        digest = self.take(32).hex() if self.some() else None
+        shapes = [self.usizes() for _ in range(self.varint())]
+        capacity = self.varint() if self.some() else None
+        bit_len = self.varint()
+        seed = self.varint() if self.some() else None
+        srs = None
+        if self.some():
+            variant = self.varint()
+            if variant == 2:
+                srs = Srs("ceremony", self.string(), self.string(), self.string())
+            elif variant in (0, 1):
+                srs = Srs(("fresh", "pinned")[variant], None, None, None)
+            else:
+                raise SystemExit(f"deepprove: SrsKind variant {variant} is not one of three")
+        return SetupId(version, pcs, label, digest, shapes, capacity, bit_len, seed, srs)
+
+
+@dataclass
+class Tensor:
+    data: list[int]
+    data_at: int  # byte offset of the first element
+    shape: list[int]
+    unpadded_shape: list[int]
+
+
+@dataclass(frozen=True)
+class Srs:
+    kind: str  # fresh, pinned or ceremony
+    name: str | None
+    hash: str | None  # the digest's hash function: BLAKE2b for a BN254 ceremony
+    digest: str | None  # hex
+
+
+@dataclass
+class SetupId:
+    zkml_version: str
+    pcs: str
+    model_label: str
+    model_digest: str | None  # hex
+    input_shapes: list[list[int]]
+    capacity: int | None
+    bit_len: int
+    quantization_seed: int | None
+    srs: Srs | None
 
 
 @dataclass
 class Head:
-    """LlmOneShotOutput's leading fields (deep-prove/src/middleware/llm.rs L13-L21): the model
-    name, the prompt text, the prompt tokens the CLI passes the verifier as `user_input`
-    (cli/main.rs L235), and the response text, for logging only (L11)."""
+    """LlmOneShotOutput's leading fields after the magic and the curve byte (deep-prove/src/
+    middleware/llm.rs L22-L26, L66-L75): the model name, the prompt text, the prompt tokens the
+    verifier checks as `user_input`, and the response text, for logging only."""
 
     model_name: str
     prompt: str
     tokens: list[int]
     response: str | None
-    end: int  # first byte of `proof`
-
-
-def read_head(buf: bytes | bytearray) -> Head:
-    r = Reader(buf)
-    name, prompt = r.string(), r.string()
-    tokens = [r.varint() for _ in range(r.varint())]
-    tag = r.take(1)[0]
-    if tag not in (0, 1):
-        raise SystemExit(f"deepprove: llm_response is not an Option (tag {tag})")
-    response = r.string() if tag == 1 else None
-    return Head(name, prompt, tokens, response, r.pos)
+    end: int  # first byte of `proof.proof`
 
 
 @dataclass
-class Io:
-    """IO<F>'s one input and one output tensor (zkml/src/iop/verifier.rs L68-L75; Tensor's
-    `data`, `shape`, `unpadded_shape`, tensor/mod.rs L108-L116), with the byte offset of each
-    tensor's first element."""
+class ProofFile:
+    """A whole one-shot proof file: the head, the opaque zkml Proof (from head.end to io_at),
+    LLMProof's IO, and the fields that follow it (llm.rs L27-L42)."""
 
-    input: list[int]
-    input_at: int
-    output: list[int]
-    output_at: int
-    length: int  # the sequence's unpadded length: prompt plus reply
+    head: Head
+    io_at: int
+    input: Tensor
+    output: Tensor
+    splitted_inputs: dict[int, list[Tensor]] | None
+    splitted_outputs: dict[int, list[Tensor]] | None
+    max_context: int
+    ignore_eos: bool
+    setup: SetupId
+    carries_key: bool
+
+    @property
+    def length(self) -> int:
+        """The sequence's unpadded length: prompt plus reply."""
+        u = self.input.unpadded_shape
+        return u[0] if len(u) == 1 else len(self.input.data)
+
+    @property
+    def reply(self) -> list[int]:
+        return self.input.data[len(self.head.tokens) : self.length]
 
 
-def read_io(buf: bytes | bytearray, prompt: list[int], start: int) -> Io:
-    """IO sits after the opaque Proof inside LLMProof (zkml/src/model/llm.rs L107-L117), so it
-    is found by its content: the input tensor's data begin with the prompt's elements, once.
-    Before them, the input vector's length (1) and the data's length; after the data, the two
-    shapes, then the output vector (1) and its tensor."""
-    pattern = b"".join(b"\x20" + t.to_bytes(32, "little") for t in prompt)
+def read_head(buf: bytes | bytearray) -> Head:
+    if len(buf) <= len(MAGIC) or bytes(buf[: len(MAGIC)]) != MAGIC:
+        raise SystemExit(f"deepprove: the file does not begin with {MAGIC.decode()}")
+    if buf[len(MAGIC)] != CURVE:
+        raise SystemExit(f"deepprove: the proof is over curve {buf[len(MAGIC)]}, not BN254")
+    r = Reader(buf, len(MAGIC) + 1)
+    name, prompt = r.string(), r.string()
+    tokens = r.usizes()
+    response = r.string() if r.some() else None
+    return Head(name, prompt, tokens, response, r.pos)
+
+
+def encode_head(head: Head, tokens: list[int]) -> bytes:
+    """The magic, the curve and the head with `tokens` in place of the file's own."""
+    response = b"\x01" + string(head.response) if head.response is not None else b"\x00"
+    return (MAGIC + bytes([CURVE]) + string(head.model_name) + string(head.prompt) + varint(len(tokens))
+            + b"".join(varint(t) for t in tokens) + response)  # fmt: skip
+
+
+def read_proof(buf: bytes | bytearray) -> ProofFile:
+    """The whole file. IO sits after the opaque Proof inside LLMProof (zkml/src/model/llm.rs
+    L129-L137), so it is found by its content: the input tensor's data begin with the prompt's
+    elements, once, after the head; before them, the input vector's length (1) and the data's
+    length. From there every field is decoded, and decoding must end at the last byte."""
+    head = read_head(buf)
+    pattern = b"".join(b"\x20" + t.to_bytes(32, "little") for t in head.tokens)
     data = bytes(buf)
-    at = data.find(pattern, start)
-    if at < 0 or data.find(pattern, at + 1) >= 0:
+    at = data.find(pattern, head.end)
+    if not head.tokens or at < 0 or data.find(pattern, at + 1) >= 0:
         raise SystemExit("deepprove: the prompt's elements do not occur exactly once in the "
                          "proof; the IO layout is not the one README.md reads")  # fmt: skip
-    if at < 4 or buf[at - 4] != 1 or buf[at - 3] != 251:
+    if at < head.end + 4 or buf[at - 4] != 1 or buf[at - 3] != 251:
         raise SystemExit("deepprove: the prompt's elements are not preceded by one input "
                          "tensor of 256 to 65,535 elements")  # fmt: skip
-    r = Reader(buf, at)
-    n = int.from_bytes(buf[at - 2 : at], "little")
-    inp = [r.field() for _ in range(n)]
-    r.shape()
-    unpadded = r.shape()
-    if r.varint() != 1:
-        raise SystemExit("deepprove: IO.output does not hold one tensor")
-    m = r.varint()
-    output_at = r.pos
-    out = [r.field() for _ in range(m)]
-    length = unpadded[0] if len(unpadded) == 1 else n
-    if not len(prompt) <= length <= n or m < length:
-        raise SystemExit(f"deepprove: IO lengths {n}, {length}, {m} do not hold the prompt")
-    return Io(inp, at, out, output_at, length)
+    r = Reader(buf, at - 4)
+    inputs, outputs = r.tensors(), r.tensors()
+    if len(inputs) != 1 or len(outputs) != 1:
+        raise SystemExit(f"deepprove: IO holds {len(inputs)} input and {len(outputs)} output "
+                         "tensors, not one of each")  # fmt: skip
+    split_in, split_out = r.split_map(), r.split_map()
+    max_context, ignore_eos, setup = r.varint(), r.boolean(), r.setup_id()
+    carries_key = r.some()
+    if carries_key or r.pos != len(buf):
+        where = "a verifying key follows" if carries_key else f"{len(buf) - r.pos} bytes follow"
+        raise SystemExit(f"deepprove: the proof does not end after its setup identity: {where}")
+    proof = ProofFile(head, at - 4, inputs[0], outputs[0], split_in, split_out, max_context,
+                      ignore_eos, setup, carries_key)  # fmt: skip
+    p = len(head.tokens)
+    if not p <= proof.length <= len(proof.input.data) or len(proof.output.data) < proof.length:
+        raise SystemExit(f"deepprove: IO lengths {len(proof.input.data)}, {proof.length}, "
+                         f"{len(proof.output.data)} do not hold the prompt")  # fmt: skip
+    return proof
+
+
+def setup_problems(s: SetupId, digest: str | None) -> list[str]:
+    """How a setup identity differs from the one commit asks for; the model digest only when
+    one is given."""
+    want = Srs("ceremony", PTAU_NAME, "BLAKE2b", PTAU_B2)
+    model = s.model_digest if digest is None else digest
+    checks = [("capacity", s.capacity, CAPACITY),
+              ("quantization seed", s.quantization_seed, QUANTIZATION_SEED),
+              ("bit length", s.bit_len, BIT_LEN),
+              ("SRS", s.srs, want), ("model label", s.model_label, "model.safetensors"),
+              ("model digest", s.model_digest, model)]  # fmt: skip
+    return [f"setup {name} is {got!r}, not {exp!r}" for name, got, exp in checks if got != exp]
+
+
+def key_setup(path: str) -> SetupId:
+    """The setup identity a key file leads with: right after the magic and the curve in a vk,
+    after the magic, the curve and the header's length in a pk (zkml/src/params.rs
+    L13-L21, L330-L368, L488-L503)."""
+    with host(path).open("rb") as f:
+        buf = f.read(1 << 16)  # the identity is a few hundred bytes; the pk runs to GiB
+    magic, at = (VK_MAGIC, 9) if path.endswith(".vk") else (PK_MAGIC, 17)
+    if buf[:8] != magic:
+        raise SystemExit(f"deepprove: {Path(path).name} does not begin with {magic.decode()}")
+    if buf[8] != CURVE:
+        raise SystemExit(f"deepprove: {Path(path).name} is for curve {buf[8]}, not BN254")
+    return Reader(buf, at).setup_id()
 
 
 # ------------------------------------------------------------------ subcommands
@@ -284,7 +540,8 @@ def info(job: dict[str, Any]) -> dict[str, Any]:
     out = {**base("info"), "system": "deepprove", "upstream_commit": UPSTREAM_COMMIT,
            "image_inputs": json.loads(INPUTS.read_text())["inputs"] if INPUTS.is_file() else [],
            "workloads": WORKLOADS, "profile": PROFILE, "contract_versions": ["adapter/1"],
-           "optional_subcommands": OPTIONAL}  # fmt: skip
+           "optional_subcommands": OPTIONAL,
+           "mutate_reply_digest": file_digest_of(HERE / "mutate_reply.py")}  # fmt: skip
     if "IPROOFS_ADAPTER_COMMIT" in os.environ:  # baked in by the image build (B6)
         out["adapter_commit"] = os.environ["IPROOFS_ADAPTER_COMMIT"]
         out["adapter_dirty"] = os.environ.get("IPROOFS_ADAPTER_DIRTY", "true") != "false"
@@ -295,119 +552,381 @@ def setup(job: dict[str, Any]) -> dict[str, Any]:
     return {**base("setup"), "ready": True, "log_files": []}
 
 
+def check_shape(job: dict[str, Any]) -> None:
+    shape = job["shape"]
+    if (shape["prompt_tokens"], shape["output_tokens"]) != (CAPACITY - REPLY, REPLY):
+        raise SystemExit(f"deepprove: the shape {shape['prompt_tokens']} + "
+                         f"{shape['output_tokens']} is not {CAPACITY - REPLY} + {REPLY}, which "
+                         f"the setup's capacity of {CAPACITY} is for")  # fmt: skip
+
+
+def commit_out(phases: dict[str, float], warnings: list[str]) -> dict[str, Any]:
+    size = lambda fs: sum(host(f).stat().st_size for f in fs)  # noqa: E731
+    return {**base("commit"), "commitment_id": commitment_of(VERIFIER_FILES),
+            "verifier_files": VERIFIER_FILES, "prover_files": PROVER_FILES,
+            "sizes": {"verifier_bytes": size(VERIFIER_FILES), "prover_bytes": size(PROVER_FILES)},
+            "phases": [{"name": k, "seconds": v} for k, v in phases.items()],
+            "warnings": warnings}  # fmt: skip
+
+
+def log_line(stdout: str, pattern: str) -> str | None:
+    """The message of the first log line that holds `pattern`, from it to the line's end."""
+    m = re.search(pattern + r".*", ANSI.sub("", stdout))
+    return unmapped(m.group(0).rstrip()) if m else None
+
+
 def commit(job: dict[str, Any]) -> dict[str, Any]:
-    """The digests of the files the prover will load, and nothing a verifier checks: DeepProve
-    makes its verifier key inside each proving call (README.md §Weights binding)."""
+    """deep-prove-worker setup over the model at model_dir, then commit.json: what it was
+    given and what it wrote. With `setup_state`, the state a setup run's commit left is checked
+    instead. A MODEL control's commit (W' at /models, C3, §6.2) runs the same setup on W'."""
+    check_shape(job)
+    if "setup_state" in job:
+        return reuse(job)
     t0 = time.monotonic()
     model = job["model_dir"].rstrip("/")
-    missing = [f for f in MODEL_FILES if not host(f"{model}/{f}").is_file()]
-    if missing:
+    if missing := [f for f in MODEL_FILES if not host(f"{model}/{f}").is_file()]:
         raise SystemExit(f"deepprove: the model directory has no {missing}")
+    host(STATE + "/tmp").mkdir(parents=True, exist_ok=True)
+    # TMPDIR places zkml's file-backed polynomial store (zkml/src/mapped.rs L158-L216) on /io
+    # rather than the container's small /tmp
+    p = run(setup_argv(model), cwd=STATE, env={"TMPDIR": STATE + "/tmp"})
+    t1 = time.monotonic()
+    digest = model_digest(model)
+    vk_setup, pk_setup = key_setup(VK), key_setup(PK)
+    if vk_setup != pk_setup:
+        raise SystemExit("deepprove: the vk and the pk setup wrote name different setups")
+    if problems := setup_problems(vk_setup, digest):
+        raise SystemExit("deepprove: the setup wrote other keys than asked: " + "; ".join(problems))
+    lines = {"powers_of_tau": log_line(p.stdout, r"Reading \d+ powers of tau"),
+             "wrote": log_line(p.stdout, r"Wrote proving key to ")}  # fmt: skip
+    warnings = [f"setup printed no {k} line" for k, v in lines.items() if v is None]
     record = {"upstream_commit": UPSTREAM_COMMIT,
               "model_files": {f: file_digest(f"{model}/{f}") for f in MODEL_FILES},
-              "verifier_key": None,
-              "why": "no documented upstream step makes the verifier key from the weights "
-                     "alone; README.md §Weights binding"}  # fmt: skip
-    record_file = STATE + "/commit.json"
-    write_json(record_file, record)
-    return {**base("commit"), "commitment_id": commitment_of([record_file]),
-            "verifier_files": [record_file], "prover_files": [],
-            "sizes": {"verifier_bytes": host(record_file).stat().st_size, "prover_bytes": 0},
-            "phases": [{"name": "digest", "seconds": time.monotonic() - t0}],
-            "warnings": ["no verifier key: verify refuses until one comes from a step of its "
-                         "own (README.md §Weights binding)"]}  # fmt: skip
+              "model_digest": "sha256:" + digest,
+              "ptau": {"file": PTAU_NAME, "url": PTAU_URL, "sha256": PTAU_SHA256,
+                       "blake2b_512": PTAU_B2},
+              "quantization_seed": QUANTIZATION_SEED, "capacity": CAPACITY,
+              "setup": asdict(vk_setup), "setup_log": lines,
+              "vk": {"file": Path(VK).name, "sha256": file_digest(VK),
+                     "bytes": host(VK).stat().st_size},
+              "pk": {"file": Path(PK).name, "sha256": file_digest(PK),
+                     "bytes": host(PK).stat().st_size}}  # fmt: skip
+    write_json(RECORD, record)
+    phases = {"setup": t1 - t0, "record": time.monotonic() - t1}
+    return commit_out(phases, warnings)
+
+
+def reuse(job: dict[str, Any]) -> dict[str, Any]:
+    """commit over a restored setup: the keys and the record a setup run's commit left, restored
+    by the harness under /io/state. Nothing is run. The check: the three files are there, the
+    verifier files hash to the setup's commitment id, the record is this pin's, the pk is the
+    one the record names, both keys name the setup asked for, and the model at model_dir is the
+    one the record names. Any failure stops the run; it never makes the keys again."""
+    t0 = time.monotonic()
+    want = job["setup_state"]["commitment_id"]
+    if isinstance(job.get("control"), dict):  # a MODEL control commits W', never the setup's W
+        raise SystemExit("deepprove: a control commit over a changed model is never a restored "
+                         "setup")  # fmt: skip
+    if missing := [f for f in [*VERIFIER_FILES, *PROVER_FILES] if not host(f).is_file()]:
+        raise SystemExit(f"deepprove: the restored setup has no {missing}")
+    if (got := commitment_of(VERIFIER_FILES)) != want:
+        raise SystemExit(f"deepprove: the restored verifier files hash to {got}, not the "
+                         f"setup's {want}")  # fmt: skip
+    record = json.loads(host(RECORD).read_text())
+    model = job["model_dir"].rstrip("/")
+    problems = []
+    if record["upstream_commit"] != UPSTREAM_COMMIT:
+        problems.append(f"the record is of upstream {record['upstream_commit']}")
+    if (pk := file_digest(PK)) != record["pk"]["sha256"]:
+        problems.append(f"the pk hashes to {pk}, not the record's {record['pk']['sha256']}")
+    if (now := {f: file_digest(f"{model}/{f}") for f in MODEL_FILES}) != record["model_files"]:
+        problems.append(f"the model files are not the record's: {sorted(now.items())}")
+    digest = model_digest(model)
+    for path in (VK, PK):
+        problems += [f"{Path(path).name}: {p}" for p in setup_problems(key_setup(path), digest)]
+    if problems:
+        raise SystemExit("deepprove: the restored setup is not this one: " + "; ".join(problems))
+    return commit_out({"setup_check": time.monotonic() - t0}, [])
+
+
+def token_problems(head: Head, ids: list[int]) -> list[str]:
+    """Upstream tokenizes the text itself: its tokens must be the request's."""
+    if head.tokens == ids:
+        return []
+    pairs = enumerate(zip(head.tokens, ids, strict=False))
+    at = next((k for k, (a, b) in pairs if a != b), min(len(head.tokens), len(ids)))
+    return [f"upstream tokenized the prompt text to {len(head.tokens)} ids, which differ from "
+            f"the request's from position {at}"]  # fmt: skip
+
+
+def prove_problems(proof: ProofFile, pk_setup: SetupId, digest: str) -> list[str]:
+    """How a proof file of the request's tokens differs from the run asked for."""
+    problems = []
+    if len(proof.reply) != REPLY:
+        problems.append(f"the reply holds {len(proof.reply)} tokens, not {REPLY}")
+    if proof.max_context != CAPACITY:
+        problems.append(f"max_context is {proof.max_context}, not {CAPACITY}")
+    if proof.ignore_eos is not True:
+        problems.append("ignore_eos is false")
+    if proof.setup != pk_setup:
+        problems.append("the setup identity is not the pk's")
+    return problems + setup_problems(proof.setup, digest)
+
+
+# STANDARD.md §4.3: the steps of one worker call, cut at the lines upstream logs at their bounds
+# (U/zkml/src/model/llm.rs): the reply's tokens begin with "LLM: running model" (L502-L505) and
+# are all collected before "Running last iteration (heavy)" (L596-L618), the whole sequence run
+# once more for the trace the proof is of; "Proving the trace" and "Proof generated" (L813, L823)
+# bound the proof. Before the first: the model's load and quantization and the pk's load; after
+# the last: the proof file's writing.
+STEP_LINES = ("LLM: running model with initial shape", "Running last iteration (heavy)",
+              "Proving the trace", "Proof generated")  # fmt: skip
+STEP_TARGET = "zkml::model::llm:"  # the tracing target all four are logged under
+STEPS = ("load", "generate", "trace", "prove", "write")
+GENERATE = "generate"  # the step system.yaml `generation_phase` names
+STAMP = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?Z\s")
+
+
+def stamp_of(line: str) -> float | None:
+    """The UTC time a log line begins with (tracing's RFC 3339 form), in Unix seconds."""
+    m = STAMP.match(line)
+    if m is None:
+        return None
+    whole = datetime.strptime(m[1], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=UTC).timestamp()
+    return whole + (int(m[2]) / 10 ** len(m[2]) if m[2] else 0.0)
+
+
+def call_steps(stdout: str, started: float, ended: float,
+               elapsed: float) -> dict[str, float] | str:  # fmt: skip
+    """One worker call's wall time, from `started` to `ended` (time.time(), the clock tracing
+    stamps its lines with), cut at STEP_LINES into STEPS; or why it cannot be cut: the wall
+    clock stepped during the call (its span differs from `elapsed`, the monotonic one, by more
+    than 0.1 s and 0.01 %), or a line logged other than once, without its time, or out of
+    order."""
+    if abs((ended - started) - elapsed) > max(0.1, 1e-4 * elapsed):
+        return (f"the wall clock moved {ended - started - elapsed:+.3f} s against the monotonic "
+                "one during the call")  # fmt: skip
+    lines = ANSI.sub("", stdout).splitlines()
+    bounds = [started]
+    for words in STEP_LINES:
+        hits = [ln for ln in lines if STEP_TARGET in ln and words in ln]
+        if len(hits) != 1:
+            return f"{words!r} logged {len(hits)} times"
+        at = stamp_of(hits[0])
+        if at is None:
+            return f"{words!r} logged without a time"
+        bounds.append(at)
+    bounds.append(ended)
+    if any(b < a for a, b in zip(bounds, bounds[1:], strict=False)):
+        return "the logged steps are not in order inside the call"
+    return {s: b - a for s, a, b in zip(STEPS, bounds, bounds[1:], strict=False)}
 
 
 def prove(job: dict[str, Any]) -> dict[str, Any]:
-    shape = job["shape"]
-    p, r = shape["prompt_tokens"], shape["output_tokens"]
+    check_shape(job)
     if job["batch_size"] != 1:
         raise SystemExit("deepprove: the one-shot worker proves one prompt a call "
-                         "(immediate.rs L140-L207); batch_size must be 1")  # fmt: skip
+                         "(immediate.rs L306-L450); batch_size must be 1")  # fmt: skip
+    if job["prover_files"] != PROVER_FILES:
+        raise SystemExit(f"deepprove: prover files {job['prover_files']} are not commit's")
     count = job["batch_size"] * job["batches"]
     prompts = host(job["prompts_file"]).read_text().splitlines()
     if len(prompts) < count:
         raise SystemExit(f"deepprove: {len(prompts)} prompts for {count} requests")
+    model = job["model_dir"].rstrip("/")
+    # the pk is checked before any call; whether it serves the model at model_dir is upstream's
+    # own check (params.rs check_compatible, the one a P1 control meets), and the adapter's after
+    pk_setup = key_setup(PK)
+    if problems := setup_problems(pk_setup, None):
+        raise SystemExit("deepprove: the pk is not the setup asked for: " + "; ".join(problems))
+    digest = model_digest(model)
     host("/io/proofs").mkdir(parents=True, exist_ok=True)
     host(STATE + "/tmp").mkdir(parents=True, exist_ok=True)
-    proofs, warnings, seconds = [], [], 0.0
+    proofs, seconds = [], 0.0
+    steps: dict[str, float] = dict.fromkeys(STEPS, 0.0)
+    uncut: list[str] = []
     for i in range(count):
         ids = [int(t) for t in json.loads(prompts[i])]
-        if len(ids) != p:
-            raise SystemExit(f"deepprove: prompt {i} has {len(ids)} tokens, not {p}")
-        text = prompt_text(ids, "/models/vocab.json")
+        if len(ids) != CAPACITY - REPLY:
+            raise SystemExit(f"deepprove: prompt {i} has {len(ids)} tokens, not "
+                             f"{CAPACITY - REPLY}")  # fmt: skip
+        text = prompt_text(ids, f"{model}/vocab.json")
         proof_id = f"req-{i}"
         tmp = f"/io/proofs/.tmp-{proof_id}"
         host(tmp).mkdir()
-        t = time.monotonic()
-        # the worker writes llm-proof-<random>.bin into its working directory (L193-L198);
-        # TMPDIR places the temporary tensor store (tenstore genstore.rs L77-L83) on /io
-        run(worker_argv(text, r), cwd=tmp, env={"TMPDIR": STATE + "/tmp"})
-        seconds += time.monotonic() - t
-        written = sorted(host(tmp).iterdir())
-        if len(written) != 1 or not re.fullmatch(r"llm-proof-.+\.bin", written[0].name):
-            raise SystemExit(f"deepprove: request {i}: the worker wrote "
+        t, wall = time.monotonic(), time.time()
+        # the worker writes llm-proof-<random>.bin into its working directory (immediate.rs
+        # L429-L437). The working directory is /io/state, as for setup, so CubeCL's autotune
+        # cache (<cwd>/target with no Cargo.toml above) is one cache for setup and every call
+        # (README.md §7). TMPDIR places the temporary tensor store and zkml's polynomial store
+        # on /io
+        argv = worker_argv(model, text)
+        p = run(argv, cwd=STATE, env={"TMPDIR": STATE + "/tmp"}, request=(argv[-1],))
+        elapsed = time.monotonic() - t
+        seconds += elapsed
+        cut = call_steps(p.stdout, wall, time.time(), elapsed)
+        if isinstance(cut, str):
+            uncut.append(f"req-{i}: {cut}")
+        else:
+            for name, s in cut.items():
+                steps[name] += s
+            print(f"deepprove: req-{i}: seconds "
+                  + ", ".join(f"{k} {v:.3f}" for k, v in cut.items()), file=sys.stderr)  # fmt: skip
+        written = sorted(host(STATE).glob("llm-proof-*.bin"))
+        if len(written) != 1:
+            raise SystemExit(f"deepprove: request {i}: {STATE} holds "
                              f"{[w.name for w in written]}, not one llm-proof-*.bin")  # fmt: skip
         os.rename(written[0], host(tmp) / PROOF)
         buf = (host(tmp) / PROOF).read_bytes()
-        head = read_head(buf)
-        if head.tokens != ids:
-            pairs = enumerate(zip(head.tokens, ids, strict=False))
-            at = next((k for k, (a, b) in pairs if a != b), min(len(head.tokens), len(ids)))
-            raise SystemExit(f"deepprove: request {i}: upstream tokenized the prompt text to "
-                             f"{len(head.tokens)} ids, which differ from the request's from "
-                             f"position {at}; the proof is of another prompt")  # fmt: skip
-        io = read_io(buf, ids, head.end)
-        reply = io.input[p : io.length]
-        os.rename(host(tmp), host(f"/io/proofs/{proof_id}"))  # atomic release (RFC-0005)
+        try:
+            problems = token_problems(read_head(buf), ids)
+            if not problems:
+                proof = read_proof(buf)
+                problems = prove_problems(proof, pk_setup, digest)
+        except SystemExit as e:  # a file the reader refuses: said with the request it is of
+            problems = [str(e).removeprefix("deepprove: ")]
+        if problems:
+            raise SystemExit(f"deepprove: request {i}: the proof is not of the run asked for: "
+                             + "; ".join(problems))  # fmt: skip
+        os.rename(host(tmp), host(f"/io/proofs/{proof_id}"))  # atomic release (systems/README.md)
         proofs.append({"proof_id": proof_id, "request_index": i, "parts": [PROOF],
-                       "claimed_output": reply})  # fmt: skip
-        if len(reply) < r:
-            warnings.append(f"{proof_id}: the reply stops after {len(reply)} of {r} tokens: "
-                            f"the worker stops at the end token {EOS} (zkml/src/model/llm.rs "
-                            "L476-L481) and has no option to go on")  # fmt: skip
-    return {**base("prove"), "proofs": proofs, "warnings": warnings,
-            "phases": [{"name": "prove", "seconds": seconds}]}  # fmt: skip
+                       "claimed_output": proof.reply})  # fmt: skip
+    if uncut:  # steps summed over some replies only would misstate the session
+        return {**base("prove"), "proofs": proofs,
+                "phases": [{"name": "prove", "seconds": seconds}],
+                "warnings": ["prove is not reported by step (STANDARD.md §4.3): "
+                             + "; ".join(uncut)]}  # fmt: skip
+    return {**base("prove"), "proofs": proofs,
+            "phases": [{"name": k, "seconds": v} for k, v in steps.items()]}  # fmt: skip
+
+
+# Upstream's verifier exits 0 on success and 1 on every error, a rejection or not, printing
+# `Error: <message>` and its causes to stderr; a panic exits 101 and a usage error 2. The message
+# tells them apart (README.md §2 has each string's source line).
+INVALID = ("failed to read proof file", "unknown proof file extension",
+           "proof file has no extension")  # fmt: skip
+UNDECODABLE = ("too short to be a one-shot proof file", "not a one-shot proof file written by",
+               "decoding proof", "unknown curve tag")  # fmt: skip
+REJECTED = ("does not belong to the setup this proof was produced under", "proof claims ",
+            "user input not the same", "next input token is not the one generated",
+            "Expected 1 output tensor",
+            "output length is greater than the padded maximum")  # fmt: skip
+SRS_LINE = re.compile(r"SRS: ceremony (\S+) \(BLAKE2b ([0-9a-f]+)\)")
+
+
+def verdict_of(code: int, stdout: str, stderr: str) -> str | None:
+    """STANDARD.md §6.1 verdicts for DeepProve; None for an outcome it does not know."""
+    out, err = ANSI.sub("", stdout), ANSI.sub("", stderr)
+    message = next((ln[len("Error: ") :] for ln in err.splitlines() if ln.startswith("Error: ")),
+                   None)  # fmt: skip
+    if code == 0:
+        return "accept" if "Proof verified successfully" in out and message is None else None
+    if code == 101:
+        return "no_verdict"  # a panic: the verifier reached no decision (README.md §2)
+    return None if code != 1 or message is None else error_verdict(message, out, err)
+
+
+def error_verdict(message: str, out: str, err: str) -> str | None:
+    """The verdict of exit 1 from its `Error:` message, its causes and the log before it."""
+    if message.startswith(INVALID) or (message.startswith("reading `")
+                                       and any(s in err for s in UNDECODABLE)):  # fmt: skip
+        return "invalid_call"
+    if any(s in message for s in REJECTED):
+        return "reject"
+    # after the `SRS:` line the key has loaded and matched the proof's setup (verify.rs
+    # L154-L195): a failure there is zkml's own verification, but for the capacity check, which
+    # tests the key against the window this adapter states
+    srs_seen = any(ln.lstrip().startswith("SRS: ") or " SRS: " in ln for ln in out.splitlines())
+    known = srs_seen and not message.startswith(("this run needs", "loading `"))
+    return "reject" if known else None
 
 
 def verify(job: dict[str, Any]) -> dict[str, Any]:
     files = {Path(f).name: f for f in job["verifier_files"]}
-    if set(files) != {"commit.json"}:
+    if set(files) != {Path(f).name for f in VERIFIER_FILES}:
         raise SystemExit(f"deepprove: verifier files {sorted(files)} are not commit's")
     if commitment_of(list(files.values())) != job["commitment_id"]:
         raise SystemExit("deepprove: the verifier files do not match commitment_id")
-    raise SystemExit(REFUSE_VERIFY)
+    record = json.loads(host(files["commit.json"]).read_text())
+    vk = files[Path(VK).name]
+    if record["upstream_commit"] != UPSTREAM_COMMIT or record["vk"]["sha256"] != file_digest(vk):
+        raise SystemExit("deepprove: commit.json is not this pin's record of this vk")
+    request = [int(t) for t in job["request"]]
+    src = job["proof_dir"].rstrip("/") + "/" + PROOF
+    notes: list[str] = []
+    try:
+        buf = host(src).read_bytes()
+        head = read_head(buf)
+    except (OSError, SystemExit):
+        # upstream reads the file as it is and decides; with a head the adapter cannot read,
+        # no request is bound, so only a reading upstream refuses as well stands (below)
+        head, target = None, src
+    else:
+        target = "/io/verify/" + PROOF
+        host(target).parent.mkdir(parents=True, exist_ok=True)
+        host(target).write_bytes(encode_head(head, request) + bytes(buf[head.end :]))
+        if head.tokens != request:
+            notes.append("note: the proof's tokens field is not the request; the verifier was "
+                         "given the request in its place")  # fmt: skip
+        try:
+            reply: list[int] | None = read_proof(buf).reply
+        except SystemExit:
+            reply = None
+        if reply != job["claimed_output"]:
+            notes.append("note: claimed_output is not the reply the proof's IO holds; "
+                         "deep-prove-cli verify takes no claimed output, so this decides "
+                         "nothing")  # fmt: skip
+    started = time.monotonic()
+    p = run(verify_argv(target, vk), cwd="/io", check=False, request=(target,))
+    seconds = time.monotonic() - started
+    verdict = verdict_of(p.returncode, p.stdout, p.stderr)
+    line = last_line(p.stderr) or last_line(p.stdout)
+    if verdict is None or (head is None and verdict == "accept"):
+        raise SystemExit(f"deepprove: deep-prove-cli verify exited {p.returncode} with an "
+                         f"outcome the adapter does not know: {line}")  # fmt: skip
+    for name, digest in SRS_LINE.findall(unmapped(ANSI.sub("", p.stdout))):
+        if (name, digest) != (PTAU_NAME, PTAU_B2):
+            notes.append(f"warning: the verifier reports the SRS {name} {digest}, not "
+                         f"{PTAU_NAME} {PTAU_B2}")  # fmt: skip
+    return {**base("verify"), "verdict": verdict, "raw_exit_code": p.returncode,
+            "raw_last_line": line, "seconds": seconds, "warnings": notes}  # fmt: skip
+
+
+def adapter_module(name: str) -> ModuleType:
+    """weight_change.py or mutate_reply.py, which lie beside this file (in the image:
+    /opt/deepprove)."""
+    path = HERE / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None or not path.is_file():
+        raise SystemExit(f"deepprove: no {name}.py beside the entrypoint")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+AD5 = ("tensor", "index", "old", "new", "unit", "digest_w", "digest_w_prime", "digest_tool")
+
+
+def perturb(job: dict[str, Any]) -> dict[str, Any]:
+    """STANDARD.md §6.2 on a CPU: W' written by weight_change.py, which returns the perturbation
+    record (what changed, in what unit, and the digests of W and W')."""
+    t0 = time.monotonic()
+    record = adapter_module("weight_change").perturbation(host(job["model_dir"]), host(job["out_dir"]),
+                                          job["change"])  # fmt: skip
+    if missing := [k for k in AD5 if k not in record]:
+        raise SystemExit(f"deepprove: weight_change.py's record has no {missing}")
+    return {**base("perturb"), "perturbation": {k: record[k] for k in AD5},
+            "phases": [{"name": "perturb", "seconds": time.monotonic() - t0}]}  # fmt: skip
 
 
 def mutate_reply(job: dict[str, Any]) -> dict[str, Any]:
-    """RFC-0018 AD-6 on a CPU: the proof with reply token `position` changed where the verifier
-    reads it, IO input element P + position, and in the element the verifier pairs with it, IO
-    output element P + position - 1, the argmax of the row before (zkml/src/model/llm.rs
-    L866-L875). Every other byte is unchanged; the response text, for logging only, is kept.
-    Decides nothing."""
-    src = host(job["proof_dir"]) / PROOF
-    buf = bytearray(src.read_bytes())
-    head = read_head(buf)
-    io = read_io(buf, head.tokens, head.end)
-    p, t, token = len(head.tokens), int(job["position"]), int(job["token"])
-    if not 0 <= t < io.length - p:
-        raise SystemExit(f"deepprove: position {t} is outside the reply's {io.length - p} tokens")
-    i = p + t
-    old = io.input[i]
-    if io.output[i - 1] != old:
-        raise SystemExit(f"deepprove: output[{i - 1}] is {io.output[i - 1]}, not reply "
-                         f"position {t}'s id {old}")  # fmt: skip
-    value = token.to_bytes(32, "little")
-    for offset in (io.input_at + FIELD * i, io.output_at + FIELD * (i - 1)):
-        buf[offset + 1 : offset + FIELD] = value
-    out = host(job["out_dir"])
-    out.mkdir(parents=True, exist_ok=True)
-    for f in sorted(src.parent.iterdir()):
-        if f.is_file() and f.name != PROOF:
-            shutil.copyfile(f, out / f.name)
-    (out / PROOF).write_bytes(bytes(buf))
-    fields = [f"{PROOF} io.input[0][{i}]", f"{PROOF} io.output[0][{i - 1}]"]
-    return {**base("mutate_reply"), "mutated": {"parts": [PROOF], "fields": fields}}
+    """STANDARD.md §6.2 on a CPU: mutate_reply.py's change of one reply token where the verifier
+    reads it, on the proof as read_proof decodes it. Decides nothing."""
+    src = host(job["proof_dir"])
+    buf = (src / PROOF).read_bytes()
+    mutated = adapter_module("mutate_reply").mutate(src, host(job["out_dir"]), buf, read_proof(buf),
+                                                    int(job["position"]), int(job["token"]))  # fmt: skip
+    return {**base("mutate_reply"), "mutated": mutated}
 
 
 def main() -> int:
@@ -415,12 +934,12 @@ def main() -> int:
     job = json.loads(host(job_path).read_text())
     if job.get("subcommand") != sub:
         raise SystemExit(f"deepprove: job.json is for {job.get('subcommand')!r}, not {sub!r}")
-    if job.get("control_flags"):  # forbidden_flags is empty: no upstream flag weakens anything
-        raise SystemExit(f"deepprove: no control flag exists; refusing {job['control_flags']}")
     handlers = {"info": info, "setup": setup, "commit": commit, "prove": prove, "verify": verify,
-                "mutate_reply": mutate_reply}  # fmt: skip
+                "perturb": perturb, "mutate_reply": mutate_reply}  # fmt: skip
     if sub not in handlers:
         raise SystemExit(f"deepprove: no subcommand {sub!r}")
+    lines = host("/io/commands.jsonl")
+    CALLS.update(sub=sub, next=len(lines.read_bytes().splitlines()) if lines.is_file() else 0)
     host(out_path).write_text(json.dumps(handlers[sub](job), sort_keys=True, indent=2) + "\n")
     return 0
 

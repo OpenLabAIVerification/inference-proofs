@@ -1,13 +1,12 @@
 {
   "$id": "https://inference-proofs.org/schema/refusal/1.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "A refusal by a system's own code of a Level 1 request (RFC-0018 SE-5)",
-  "description": "results/<release>/<system>/refusals/slot-<k>.json, written by a reviewer: the run, the refusal line from its last lines and the upstream source line that raises it. `upstream.commit` is the pin the refusal was made at; RUN reads a record only at the commit the row's sessions run (SE-5, amended 2026-11-15), so a record of another pin stays a record and decides nothing there.",
+  "title": "A refusal by a system's own code of a Level 1 request (STANDARD.md §5.1)",
+  "description": "results/<release>/<system>/refusals/slot-<k>.json, written by a reviewer: the run, the refusal line from its last lines and the upstream source line that raises it. `upstream.commit` is the pin the refusal was made at; RUN reads a record only at the commit the row's sessions run (§5.1), so a record of another pin stays a record and decides nothing there.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema",
-    "rule",
     "run_id",
     "slot",
     "step",
@@ -23,6 +22,7 @@
       "const": "refusal/1"
     },
     "rule": {
+      "$comment": "the rule name stored records were written with; new records leave it out",
       "const": "RFC-0018 SE-5"
     },
     "run_id": {

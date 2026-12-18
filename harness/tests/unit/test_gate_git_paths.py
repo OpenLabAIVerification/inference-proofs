@@ -1,5 +1,5 @@
 """The tree gates see a file whose name git would C-quote (a non-ASCII byte), and APP-1 still
-refuses a change to such a merged result file (RFC-0013, RFC-0009)."""
+refuses a change to such a stored record (STANDARD.md §12, §13)."""
 
 import subprocess
 from pathlib import Path
@@ -36,7 +36,4 @@ def test_changed_non_ascii_result_file_fails_app_1(tmp_path: Path) -> None:
     git(tmp_path, "add", "-A")
     git(tmp_path, "commit", "-qm", "change")
     found = g2_append_only(tmp_path, "main")
-    assert sorted((f.path, f.rule) for f in found) == [
-        (f"{RUN_DIR}/added-ü.json", "APP-1"),
-        (f"{RUN_DIR}/notes-é.json", "APP-1"),
-    ]
+    assert [(f.path, f.rule) for f in found] == [(f"{RUN_DIR}/notes-é.json", "APP-1")]

@@ -1,11 +1,10 @@
 /* The front of a model's card, the inverse print (ink everywhere, the figure on bare stock): what serving one reply
-   takes, its two sides when the board holds them, the provers run on it by standing, its standard copies. */
+   costs in held GPU-seconds, the provers run on it by standing, its standard copies. */
 import type { Rung } from '../../data/ip';
 import { cx } from '../../lib/cx';
 import { vars } from '../../lib/vars';
 import { type ListGroup, modelFront, type ServingLead } from '../model/rung';
 import { Roll } from '../Roll';
-import { Figs } from './Figs';
 import { Foot } from './Foot';
 import { Name } from './Name';
 import type { Print } from './Part';
@@ -14,11 +13,12 @@ function Lead({ lead }: { lead: ServingLead }) {
   if (lead.at === 'nil')
     return (
       <>
-        <span className="ipc-lab">{lead.label}</span>
-        <span className={cx('ipc-lead is-nil', vars({ '--ls': lead.size }))} data-k="lead">
+        <span className={cx('ipc-lab ipc-fitted', vars({ '--cs': lead.fit }))}>
+          {lead.cause ? `${lead.label}: ${lead.cause}` : lead.label}
+        </span>
+        <span className={cx('ipc-lead is-nil is-last', vars({ '--ls': lead.size }))} data-k="lead">
           {lead.words}
         </span>
-        <span className="ipc-lab is-wrap">{lead.cause}</span>
       </>
     );
   return (
@@ -47,7 +47,7 @@ function Group({ group }: { group: ListGroup }) {
 }
 
 export function ModelFront({ p, r }: { p: Print; r: Rung }) {
-  const f = modelFront(r, p.size);
+  const f = modelFront(r);
   return (
     <>
       <span className="ipc-kind ipc-lab">{f.kind}</span>
@@ -61,7 +61,6 @@ export function ModelFront({ p, r }: { p: Print; r: Rung }) {
       <span className="ipc-field">
         <Lead lead={f.lead} />
       </span>
-      {f.sides ? <Figs p={p} row={f.sides} two /> : null}
       <span className="ipc-list">
         {f.groups.map((g) => (
           <Group key={g.word} group={g} />

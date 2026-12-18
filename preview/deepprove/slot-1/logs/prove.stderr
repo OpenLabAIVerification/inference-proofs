@@ -1,0 +1,35 @@
+deepprove: req-0: seconds load 21.321, generate 141.518, trace 44.144, prove 766.475, write 1.759
+deepprove: req-1: seconds load 20.862, generate 87.169, trace 12.821, prove 828.009, write 2.414
+deepprove: req-2: seconds load 20.742, generate 87.189, trace 12.344, prove 810.204, write 2.428
+deepprove: req-3: seconds load 20.857, generate 82.184, trace 12.329, prove 816.869, write 2.235
+deepprove: req-4: seconds load 21.987, generate 87.128, trace 13.149, prove 821.064, write 1.947
+deepprove: deep-prove-worker --tensor-store exited 1
+2026-12-08T20:03:40.443281Z  INFO dp_worker_prove_inference: deep_prove_worker::immediate: deep-prove/src/bin/worker/immediate.rs:307: Reusing parameters generated for a context of 1024 tokens proof_id: one-shot-llm
+2026-12-08T20:03:40.543850Z  INFO dp_worker_prove_inference: zkml::model::llm: zkml/src/model/llm.rs:183: LLM Driver: Loading model gpt2 from SafeTensors: /tmp/iproofs/cache/perturbed/deepprove/703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce/model.safetensors proof_id: one-shot-llm
+2026-12-08T20:03:43.028599Z  INFO dp_worker_prove_inference: zkml::quantization::strategy: zkml/src/quantization/strategy.rs:124: Using the 1 provided representative inputs to quantize model proof_id: one-shot-llm
+2026-12-08T20:03:54.072365Z  INFO dp_worker_prove_inference: zkml::quantization::strategy: zkml/src/quantization/strategy.rs:549: Quantized model with 261 layers, output node ids: [Node(162)] proof_id: one-shot-llm
+Error: /tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/controls-io/prove-P1/state/params/gpt2.pk
+
+Caused by:
+    these proving parameters cannot serve this run:
+      - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded b5b310b5ed4b30b82a2b763d6fbb69ba41a1a18cedf2f19f2437dbab0f2be6b7
+deepprove: deep-prove-worker --tensor-store exited 1
+2026-12-08T20:04:06.204296Z  INFO dp_worker_prove_inference: deep_prove_worker::immediate: deep-prove/src/bin/worker/immediate.rs:307: Reusing parameters generated for a context of 1024 tokens proof_id: one-shot-llm
+2026-12-08T20:04:06.300169Z  INFO dp_worker_prove_inference: zkml::model::llm: zkml/src/model/llm.rs:183: LLM Driver: Loading model gpt2 from SafeTensors: /tmp/iproofs/cache/perturbed/deepprove/703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce/model.safetensors proof_id: one-shot-llm
+2026-12-08T20:04:08.830669Z  INFO dp_worker_prove_inference: zkml::quantization::strategy: zkml/src/quantization/strategy.rs:124: Using the 1 provided representative inputs to quantize model proof_id: one-shot-llm
+2026-12-08T20:04:19.894119Z  INFO dp_worker_prove_inference: zkml::quantization::strategy: zkml/src/quantization/strategy.rs:549: Quantized model with 261 layers, output node ids: [Node(162)] proof_id: one-shot-llm
+Error: /tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/controls-io/prove-P1-1/state/params/gpt2.pk
+
+Caused by:
+    these proving parameters cannot serve this run:
+      - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded b5b310b5ed4b30b82a2b763d6fbb69ba41a1a18cedf2f19f2437dbab0f2be6b7
+deepprove: deep-prove-worker --tensor-store exited 1
+2026-12-08T20:04:31.868336Z  INFO dp_worker_prove_inference: deep_prove_worker::immediate: deep-prove/src/bin/worker/immediate.rs:307: Reusing parameters generated for a context of 1024 tokens proof_id: one-shot-llm
+2026-12-08T20:04:31.959421Z  INFO dp_worker_prove_inference: zkml::model::llm: zkml/src/model/llm.rs:183: LLM Driver: Loading model gpt2 from SafeTensors: /tmp/iproofs/cache/perturbed/deepprove/703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce/model.safetensors proof_id: one-shot-llm
+2026-12-08T20:04:34.407908Z  INFO dp_worker_prove_inference: zkml::quantization::strategy: zkml/src/quantization/strategy.rs:124: Using the 1 provided representative inputs to quantize model proof_id: one-shot-llm
+2026-12-08T20:04:45.429837Z  INFO dp_worker_prove_inference: zkml::quantization::strategy: zkml/src/quantization/strategy.rs:549: Quantized model with 261 layers, output node ids: [Node(162)] proof_id: one-shot-llm
+Error: /tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/controls-io/prove-P1-2/state/params/gpt2.pk
+
+Caused by:
+    these proving parameters cannot serve this run:
+      - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded b5b310b5ed4b30b82a2b763d6fbb69ba41a1a18cedf2f19f2437dbab0f2be6b7

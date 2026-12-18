@@ -61,6 +61,9 @@ export function copyName(id: string): string {
 /* a quantized copy's code ('Q4_K_M'), printed after its name */
 export const copyCode = (id: string): string | null => (/^q\d/.test(id) ? id.toUpperCase() : null);
 /* the word of the glossary a copy is explained under */
-export const copyTerm = (id: string): string => (/^q(8_0|4_k_m)$/.test(id) ? 'q8-0-and-q4-k-m' : 'quantization');
+export const copyTerm = (id: string): string => {
+  if (/^q(8_0|4_k_m)$/.test(id)) return 'q8-0-and-q4-k-m';
+  return /^q\d/.test(id) ? 'quantization' : 'honest-and-damaged-copies';
+};
 /* the controls' engines, in the site's words */
 export const ENGINE: Readonly<Record<string, string>> = { vllm: 'vLLM', 'llama.cpp': 'llama.cpp' };

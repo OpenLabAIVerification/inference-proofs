@@ -16,10 +16,7 @@ export type FiveRow = { id: string; name: string; to: string; grade: string; ink
    the four (Not stated, Not decided) */
 export type Track = { at: number; grade: string; ink: string; reading: boolean };
 export const SCALE: readonly string[] = ['Not met', 'Partly met', 'Mostly met', 'Met'];
-/* a side of the request as a division: its proving time over its own serving time; len is its serving time as a
-   share of the longer of the two */
-export type Side = { id: 'prompt' | 'reply'; prove: Shown; serve: string; len: number; x: Shown };
-/* another model of the ladder and its serving time */
+/* another model of the ladder and its serving cost */
 export type Other = { id: string; name: string; serve: Shown };
 
 export type Line =
@@ -35,8 +32,7 @@ export type Line =
   | { k: 'track'; track: Track }
   | { k: 'sum'; total: string; serve: string }
   | { k: 'pair'; q8: string; q4: string }
-  | { k: 'others'; models: readonly Other[] }
-  | { k: 'sides'; sides: readonly [Side, Side] };
+  | { k: 'others'; models: readonly Other[] };
 
 /* the rule of a step: when a check passes and fails, or why a criterion has its grade */
 export type Rule =
@@ -64,10 +60,10 @@ export type Body = Omit<Draft, 'terms' | 'mean'> & { terms: readonly Para[]; mea
 export const empty: Draft = { call: [], places: [], terms: [], mean: [], note: null, rule: null, deep: [] };
 
 /* a figure as Learn prints it: its numeral, then its unit where it ends on one of the card's units ('40.85×',
-   '0.1918 GPU-s'); a figure without one ('512 + 512') is all numeral */
+   '981.0 GPU-s'); a figure without one ('512 + 512') is all numeral */
 export type FigParts = { num: string; unit: { k: 'x' } | { k: 'unit'; t: string } | null };
 export function figParts(t: string): FigParts {
-  const m = /^(.*?)(×| (?:ms|s|MB|GPU-h|GPU-s|%))$/.exec(t);
+  const m = /^(.*?)(×| (?:ms|s|MB|GPU-s|%))$/.exec(t);
   if (!m) return { num: t, unit: null };
   const u = m[2] ?? '';
   return { num: m[1] ?? '', unit: u === '×' ? { k: 'x' } : { k: 'unit', t: u.trim() } };

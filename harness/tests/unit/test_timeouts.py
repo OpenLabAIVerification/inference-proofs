@@ -7,7 +7,7 @@ import pytest
 from iproofs.adapter import InProcessRunner
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.measure import timed_call
-from iproofs.model import System
+from iproofs.plan import load_plan_file
 from iproofs.runner import JobSpec, Runner
 from iproofs.schema import SchemaRegistry
 
@@ -74,11 +74,9 @@ def test_oom_is_resource(
 
 
 def test_timeout_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """docs/spec/07: a prove step over its wall limit is recorded as a timeout failure."""
-    real = System.timeout
-    monkeypatch.setattr(
-        System, "timeout", lambda self, step: 0.3 if step == "prove" else real(self, step)
-    )
+    """STANDARD.md §10.2: a prove call over its plan's limit (0.3 s) is recorded as a timeout."""
+    plan = load_plan_file(ROOT, "harness/tests/fixtures/plans/fake-prove-0.3s.yaml", REGISTRY)
+    monkeypatch.setattr("iproofs.runner.load_plan", lambda root, system, registry: plan)
     env = {
         "IPROOFS_FAKE_UPSTREAM": "64168df9fd0706dfd955b6795fa6f535872dff78",
         "IPROOFS_FAKE_DELAY_S": "1",

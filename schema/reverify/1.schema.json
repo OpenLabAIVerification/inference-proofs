@@ -1,7 +1,7 @@
 {
   "$id": "https://inference-proofs.org/schema/reverify/1.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "A re-verify of a kept run on a verifier host with no GPU (RFC-0018 CH-4a)",
+  "title": "A re-verify of a kept run on a verifier host with no GPU (STANDARD.md §6.4)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -22,6 +22,10 @@
     },
     "run_manifest_digest": {
       "$ref": "../quantity/1.schema.json#/$defs/digest"
+    },
+    "profile": {
+      "$comment": "the verifier profile the proofs were verified on (STANDARD.md §4.6, §6.4); absent on a record made before STANDARD.md",
+      "const": "verifier-cpu-hosted"
     },
     "image": {
       "type": "object",
@@ -57,8 +61,15 @@
       }
     },
     "host": {
-      "$comment": "this host's RFC-0006 machine record, allowlisted fields only, and the profile checks it does not meet",
+      "$comment": "this host's machine record (STANDARD.md §4.6), allowlisted fields only, and the profile checks it does not meet",
       "$ref": "../controls-part/1.schema.json#/properties/host"
+    },
+    "raw": {
+      "$comment": "upstream's raw output of the re-verify's calls (STANDARD.md §4.3), under reverify/raw/; absent from records made before STANDARD.md",
+      "type": "array",
+      "items": {
+        "$ref": "../manifest/1.schema.json#/$defs/rawFile"
+      }
     },
     "proofs": {
       "type": "array",
@@ -95,12 +106,31 @@
           },
           "trace": {
             "type": "string",
-            "pattern": "^reverify/verify-trace/[^/]+\\.json$"
+            "pattern": "^reverify(-([2-9]|[1-9][0-9]+))?/verify-trace/[^/]+\\.json$"
           },
           "host": {
             "$comment": "the host that verified this proof (one job per proof: hosts differ)",
             "$ref": "../controls-part/1.schema.json#/properties/host"
           }
+        }
+      }
+    },
+    "identity": {
+      "$comment": "the session re-verified, by its identity digest, and the prover base whose verifier build ran (STANDARD.md §11.1)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "session",
+        "verifier"
+      ],
+      "properties": {
+        "session": {
+          "pattern": "^(legacy:)?sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "verifier": {
+          "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$",
+          "type": "string"
         }
       }
     }

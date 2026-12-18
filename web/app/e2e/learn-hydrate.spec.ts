@@ -13,7 +13,6 @@ const ADDRESSES = [
   '/learn/request',
   '/learn/proving',
   '/learn/writing',
-  '/learn/two-sides',
   '/learn/one-time-work',
   '/learn/model-check',
   '/learn/prompt-check',

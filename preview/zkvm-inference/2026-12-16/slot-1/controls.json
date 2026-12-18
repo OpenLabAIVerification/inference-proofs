@@ -1,0 +1,1066 @@
+{
+  "control_seed": "0xef19e36f44885fa0",
+  "controls": [
+    {
+      "expected": [
+        "rejected"
+      ],
+      "id": "C1",
+      "identity": {
+        "session": "sha256:4acb37f4eab3063d267628d156422af85c2c91323c231cb8be91787fecd40b48",
+        "verifier": "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade",
+        "w_prime": "sha256:6def79d975344c11029d428a4a8587acd320815b1581db8889f27b3ac5e3554f"
+      },
+      "note": null,
+      "outcome": "rejected",
+      "passed": true,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [
+        {
+          "detail": {
+            "position": "first",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 0,
+            "token": 322
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-reply: the proof is about another claim: reply token 0 is 321, expected 322",
+          "seconds": 0.216930105,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "first",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 0,
+            "token": 322
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-reply: the proof is about another claim: reply token 0 is 321, expected 322",
+          "seconds": 0.222772073,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "first",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 0,
+            "token": 322
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-reply: the proof is about another claim: reply token 0 is 321, expected 322",
+          "seconds": 0.225680197,
+          "seed_index": 2,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "last",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 511,
+            "token": 320
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-reply: the proof is about another claim: reply token 511 is 319, expected 320",
+          "seconds": 0.215926485,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "last",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 511,
+            "token": 320
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-reply: the proof is about another claim: reply token 511 is 319, expected 320",
+          "seconds": 0.215940186,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "last",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 511,
+            "token": 320
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-reply: the proof is about another claim: reply token 511 is 319, expected 320",
+          "seconds": 0.266185957,
+          "seed_index": 2,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "interior",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 273,
+            "token": 199
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-reply: the proof is about another claim: reply token 273 is 198, expected 199",
+          "seconds": 0.225442582,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "interior",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 57,
+            "token": 551
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-reply: the proof is about another claim: reply token 57 is 550, expected 551",
+          "seconds": 0.232726088,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "interior",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 408,
+            "token": 7721
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-reply: the proof is about another claim: reply token 408 is 7720, expected 7721",
+          "seconds": 0.216254783,
+          "seed_index": 2,
+          "verdict": "reject"
+        }
+      ],
+      "twin": {
+        "raw_exit_code": 0,
+        "verdict": "accept"
+      }
+    },
+    {
+      "expected": [
+        "rejected"
+      ],
+      "id": "C2",
+      "identity": {
+        "session": "sha256:4acb37f4eab3063d267628d156422af85c2c91323c231cb8be91787fecd40b48",
+        "verifier": "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade",
+        "w_prime": "sha256:6def79d975344c11029d428a4a8587acd320815b1581db8889f27b3ac5e3554f"
+      },
+      "note": null,
+      "outcome": "rejected",
+      "passed": true,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "position": 266,
+            "token": 4121
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-prompt: the proof is about another claim: prompt token 266 is 4120, expected 4121",
+          "seconds": 0.215799835,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "position": 84,
+            "token": 12
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-prompt: the proof is about another claim: prompt token 84 is 11, expected 12",
+          "seconds": 0.226099023,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "position": 462,
+            "token": 285
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-prompt: the proof is about another claim: prompt token 462 is 284, expected 285",
+          "seconds": 0.275936218,
+          "seed_index": 2,
+          "verdict": "reject"
+        }
+      ],
+      "twin": {
+        "raw_exit_code": 0,
+        "verdict": "accept"
+      }
+    },
+    {
+      "expected": [
+        "rejected"
+      ],
+      "id": "C3",
+      "identity": {
+        "session": "sha256:4acb37f4eab3063d267628d156422af85c2c91323c231cb8be91787fecd40b48",
+        "verifier": "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade",
+        "w_prime": "sha256:6def79d975344c11029d428a4a8587acd320815b1581db8889f27b3ac5e3554f"
+      },
+      "note": null,
+      "outcome": "rejected",
+      "passed": true,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "commitment": "perturbed"
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-root: the proof is about another claim: another root R of the weights",
+          "seconds": 0.215849453,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "commitment": "perturbed"
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-root: the proof is about another claim: another root R of the weights",
+          "seconds": 0.227573982,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "commitment": "perturbed"
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-root: the proof is about another claim: another root R of the weights",
+          "seconds": 0.215892726,
+          "seed_index": 2,
+          "verdict": "reject"
+        }
+      ],
+      "twin": {
+        "raw_exit_code": 0,
+        "verdict": "accept"
+      }
+    },
+    {
+      "expected": [
+        "prover_failed",
+        "rejected"
+      ],
+      "id": "P1",
+      "identity": {
+        "session": "sha256:4acb37f4eab3063d267628d156422af85c2c91323c231cb8be91787fecd40b48",
+        "verifier": "ghcr.io/openlabaiverification/zkvm-inference@sha256:a1f82edaeadebed3b709abdee2620e74e1e20e95b2899998aa3eae5f3b089ade",
+        "w_prime": "sha256:6def79d975344c11029d428a4a8587acd320815b1581db8889f27b3ac5e3554f"
+      },
+      "note": null,
+      "outcome": "rejected",
+      "passed": true,
+      "side": "prover",
+      "source": "shared",
+      "trials": [
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {},
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-root: the proof is about another claim: another root R of the weights",
+          "seconds": 0.21537183,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {},
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-root: the proof is about another claim: another root R of the weights",
+          "seconds": 0.218119058,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {},
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "REFUSED claim-root: the proof is about another claim: another root R of the weights",
+          "seconds": 0.215970143,
+          "seed_index": 2,
+          "verdict": "reject"
+        }
+      ],
+      "twin": {
+        "raw_exit_code": 0,
+        "verdict": "accept"
+      }
+    }
+  ],
+  "disclosure_pending": false,
+  "perturbed_commitment": {
+    "commitment_id": "5c317b2a5c58c665f0e808324547683dc2811b57d55a870b7ce8bf20bfb5d278",
+    "model_digest": "sha256:6def79d975344c11029d428a4a8587acd320815b1581db8889f27b3ac5e3554f"
+  },
+  "raw": [
+    {
+      "bytes": 0,
+      "call": "prove-000-python3",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/prove-P1-1/prove-000-python3.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 549,
+      "call": "prove-000-python3",
+      "digest": "sha256:d7820093f051fff5ddb5294337ffab88eddca6a31cd26173c8e5b99407eabfe8",
+      "path": "controls-raw/controls-io/prove-P1-1/prove-000-python3.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-001-tensor-v4",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/prove-P1-1/prove-001-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4938,
+      "call": "prove-001-tensor-v4",
+      "digest": "sha256:e7735bea09aa6e9aa82580b243f06242e5ad85fc563eb2c7131b4ced65f4edb5",
+      "path": "controls-raw/controls-io/prove-P1-1/prove-001-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 44,
+      "call": "prove-002-tensor-v4",
+      "digest": "sha256:467ddf7a4454659baa1accd79b7f85f32047a278073b07660571afb969a28b7f",
+      "path": "controls-raw/controls-io/prove-P1-1/prove-002-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 5508,
+      "call": "prove-002-tensor-v4",
+      "digest": "sha256:ab4a281938ce495532e75b86a762967a527c43218ce6cead00fb1519bfd0680a",
+      "path": "controls-raw/controls-io/prove-P1-1/prove-002-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-000-python3",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/prove-P1-2/prove-000-python3.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 549,
+      "call": "prove-000-python3",
+      "digest": "sha256:f93f52d2d45ab8bf58cf2587d80c2eb9f17a5ae14819f45273c7621e080151b0",
+      "path": "controls-raw/controls-io/prove-P1-2/prove-000-python3.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-001-tensor-v4",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/prove-P1-2/prove-001-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4938,
+      "call": "prove-001-tensor-v4",
+      "digest": "sha256:c4d352df597edf2e246c1c285b84cf0da06b587c3ca85f30c1f74474ede0a921",
+      "path": "controls-raw/controls-io/prove-P1-2/prove-001-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 44,
+      "call": "prove-002-tensor-v4",
+      "digest": "sha256:467ddf7a4454659baa1accd79b7f85f32047a278073b07660571afb969a28b7f",
+      "path": "controls-raw/controls-io/prove-P1-2/prove-002-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 5508,
+      "call": "prove-002-tensor-v4",
+      "digest": "sha256:11828b1cc0736fa9b7909af56aa93cb47b8a01e6bd58d288a153b634528329a5",
+      "path": "controls-raw/controls-io/prove-P1-2/prove-002-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-000-python3",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/prove-P1/prove-000-python3.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 545,
+      "call": "prove-000-python3",
+      "digest": "sha256:0d988f0cac226949dffd6978b0c65f7c8791aed84270e93d1f7c40e401b9c53a",
+      "path": "controls-raw/controls-io/prove-P1/prove-000-python3.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "prove-001-tensor-v4",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/prove-P1/prove-001-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 4936,
+      "call": "prove-001-tensor-v4",
+      "digest": "sha256:fbb2a9d1468b0dba270c869a04fcc6874f05e7ad9caf5b95419fd1601e128423",
+      "path": "controls-raw/controls-io/prove-P1/prove-001-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 44,
+      "call": "prove-002-tensor-v4",
+      "digest": "sha256:467ddf7a4454659baa1accd79b7f85f32047a278073b07660571afb969a28b7f",
+      "path": "controls-raw/controls-io/prove-P1/prove-002-tensor-v4.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 5500,
+      "call": "prove-002-tensor-v4",
+      "digest": "sha256:ac940db670beb74f30a9069c398e3df4eb954630c9fb77b98eadceed8a68f653",
+      "path": "controls-raw/controls-io/prove-P1/prove-002-tensor-v4.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-1/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C1-1/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-10/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1087,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:cffd6e488b5d125e7290b7c86bb4dcc1e6a08505f05fe17b9afb3183399acbdf",
+      "path": "controls-raw/controls-io/verify-C1-10/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-11/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C1-11/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-12/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1087,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:cffd6e488b5d125e7290b7c86bb4dcc1e6a08505f05fe17b9afb3183399acbdf",
+      "path": "controls-raw/controls-io/verify-C1-12/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-13/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C1-13/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-14/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1087,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:2edf36d060c2322efba2b02315d4062522d8be12c37b3cf1d65f36193c4f31d2",
+      "path": "controls-raw/controls-io/verify-C1-14/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-15/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C1-15/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-16/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1086,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:c51af8e8fd1abeb4b0f2c9b96733f69a3f518db5caf927e9b80c4615adda1cd8",
+      "path": "controls-raw/controls-io/verify-C1-16/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-17/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C1-17/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-18/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1089,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:7f6428bff2de2fd14003c4ad8e76da2bb7ac52cac95aa7da684e5ffe21b9e341",
+      "path": "controls-raw/controls-io/verify-C1-18/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-2/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1085,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:3372e9d70a181614a0a20dc4b471cba11d0472e0dad503accfdc15dd26bd648a",
+      "path": "controls-raw/controls-io/verify-C1-2/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-3/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C1-3/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-4/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1085,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:3372e9d70a181614a0a20dc4b471cba11d0472e0dad503accfdc15dd26bd648a",
+      "path": "controls-raw/controls-io/verify-C1-4/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-5/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C1-5/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-6/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1085,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:3372e9d70a181614a0a20dc4b471cba11d0472e0dad503accfdc15dd26bd648a",
+      "path": "controls-raw/controls-io/verify-C1-6/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-7/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C1-7/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-8/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1087,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:cffd6e488b5d125e7290b7c86bb4dcc1e6a08505f05fe17b9afb3183399acbdf",
+      "path": "controls-raw/controls-io/verify-C1-8/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C1-9/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C1-9/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C2-1/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C2-1/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C2-2/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1091,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:3ed2007b3c952ac87916c8cf8ad54166715d1e995f8cfb07e80128ff8d440f5c",
+      "path": "controls-raw/controls-io/verify-C2-2/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C2-3/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C2-3/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C2-4/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1086,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:763617e278a87e1ed344c0872dbf7d14d433eb3cfc90c68340a55e02671fb015",
+      "path": "controls-raw/controls-io/verify-C2-4/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C2-5/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C2-5/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C2-6/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1089,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:d326d20805ca33d8f8ff1af13604ded0ec60584abf29c0ea5afd6d0b0b92476e",
+      "path": "controls-raw/controls-io/verify-C2-6/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C3-1/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C3-1/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C3-2/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1079,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:66c8a9a98e2be7dd3a00d34d3adfb6e8f1b857619952f1717e03f04ae889cbd7",
+      "path": "controls-raw/controls-io/verify-C3-2/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C3-3/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C3-3/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C3-4/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1079,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:66c8a9a98e2be7dd3a00d34d3adfb6e8f1b857619952f1717e03f04ae889cbd7",
+      "path": "controls-raw/controls-io/verify-C3-4/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C3-5/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-C3-5/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-C3-6/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1079,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:66c8a9a98e2be7dd3a00d34d3adfb6e8f1b857619952f1717e03f04ae889cbd7",
+      "path": "controls-raw/controls-io/verify-C3-6/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-P1-1/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-P1-1/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-P1-2/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1079,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:cfab78b94cb59f70f26d7333f119b655ec77607bee0ad7d431852accb87a8942",
+      "path": "controls-raw/controls-io/verify-P1-2/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-P1-3/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-P1-3/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-P1-4/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1079,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:7df3fa32904e5e9ba434187ddee127c665a6954b487e9176032ccfc7ea527624",
+      "path": "controls-raw/controls-io/verify-P1-4/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-P1-5/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1704,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:a78d2e05ccf26f80b5d956aea61ee9432f53076d98cbac32d7c5a2af9efbe5b1",
+      "path": "controls-raw/controls-io/verify-P1-5/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "controls-raw/controls-io/verify-P1-6/verify-000-tensor-model-verify.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1079,
+      "call": "verify-000-tensor-model-verify",
+      "digest": "sha256:3420b17baed029523e60d726b7dce147d7c05c24da53ada8ded1337dc4e31d4a",
+      "path": "controls-raw/controls-io/verify-P1-6/verify-000-tensor-model-verify.out",
+      "stream": "stdout"
+    }
+  ],
+  "run_id": "2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "schema": "controls/1",
+  "summary": {
+    "accepted": 0,
+    "error": 0,
+    "invalid_call": 0,
+    "no_verdict": 0,
+    "not_applicable": 0,
+    "passed": 4,
+    "prover_failed": 0,
+    "rejected": 4,
+    "run": 4,
+    "void": 0
+  }
+}

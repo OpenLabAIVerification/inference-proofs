@@ -1,0 +1,136 @@
+# SASH's plan (STANDARD.md §10): where each figure and check comes from, the time limit of every
+# call, and the campaign's jobs. null is an entry not known yet: `iproofs plan check --job ID`
+# refuses a paid job while any entry it rests on is null. Limits are at least 3 times the
+# slowest stored call of their profile, which `iproofs plan check` prints beside each (§10.2).
+schema: "plan/1"
+system: "sash"
+kind: "prover"
+standard: null
+identity:
+  # the head of PR #36, a pin this project's owner wrote (§12)
+  upstream: {repository: "https://github.com/sg-ai-safety-hub/zk-inference-prover", commit: "4f41667297430a598165c4a8604258fe37d952ae"}
+  image: "ghcr.io/openlabaiverification/sash@sha256:6aed18aa324f621b15928ffd5a00d633938a0a2a380de1af1d93da8e426b7bf7"
+  model: "llama-3.1-8b"
+  shape: "l1-l31-8b-p512-o512"
+setup_deterministic: null  # two setups of one build not compared yet
+voids:
+  image: "a new base digest voids the setup and every session; an image rebuilt over the same base keeps both (§11.1)"
+  adapter: "a change to the commit or prove arguments voids the setup and the sessions keyed on them; a change to mutate_reply voids C1 only"
+  harness: "nothing stored: the harness commit is recorded, never keyed"
+profiles: {run: "prover-h200-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200-hosted"]}
+generation: {how: "phase", phase: "ids", upstream_line: null}
+figures:
+  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: {run: "2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1"}}
+  "2": {command: "prove, phase ids", field: "run.json#/adapter_phases/prove/ids", evidence: null}
+  "3": {command: "none: figure 1 less figure 2", field: "board.json row proving_seconds_per_reply", evidence: null}
+  "4": {command: "none: figure 1 over the baseline, in held GPU-seconds", field: "board.json row total_multiple", evidence: null}
+  "5": {command: "none: figure 3 over the baseline, in held GPU-seconds", field: "board.json row proving_multiple", evidence: null}
+  "6": {command: "none: the workload", field: "workloads/l1-l31-8b-p512-o512.yaml#/shape/batch_size", evidence: null}
+  "7": {command: "setup job, then commit over the restored setup", field: "setup.json; run.json#/events commit.start to prove.start", evidence: {run: "2026-11-27-setup-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1"}}
+  "8": {command: "none: figures 7 and 1", field: "board.json row one_time_mark_replies", evidence: null}
+  "9": {command: "ref-serve ladder (rung job)", field: "the rung's baseline", evidence: null}
+  "10": {command: "none: 512 over figure 1", field: "board.json row proved_tokens_per_second", evidence: null}
+  "11": {command: "ref-serve ladder (rung job)", field: "the rung's served rate", evidence: null}
+  "12": {command: "samplers during prove", field: "run.json#/metrics prove_gpu_util_mean, prove_gpu_memory_peak, prove_cpu_seconds, prove_host_memory_peak_anon; manifest.json#/machine/cpu/model", evidence: {run: "2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1"}}
+  "13": {command: "verify (boundary-grid), on verifier-cpu-hosted", field: "reverify/reverify.json#/proofs/*/seconds", evidence: null}  # stored re-verifies bound 8 verifier CPUs of cpu-xl
+  "14": {command: "the release watcher", field: "run.json#/metrics/proof_bytes_per_request", evidence: {run: "2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1"}}
+  "16": {command: "none beyond the accepted replies", field: "board row top_token, from the rung's top-token scores (iproofs top-token run, a rung job)", evidence: null}
+  "17": {command: "the six checks", field: "board.json row checks", evidence: null}
+  "18": {command: "none: properties.yaml at the pin", field: "board.json row glyph", evidence: null}
+  "19": {command: "none: claim.yaml at the pin", field: "claim.yaml#/security", evidence: null}
+  "20": {command: "none: the publisher's documents at the pin", field: "board.json row proved_precision", evidence: null}
+checks:
+  RUN: {command: "commit, prove", field: "run.json#/status, #/failure", evidence: {run: "2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1"}}
+  MODEL: {command: "perturb, then commit and prove on W'", field: "controls C3, P1", evidence: {test: "systems/sash/tests/test_sash_level1.py::test_perturb_moves_one_int8_code"}}
+  PROMPT: {command: "verify on a changed prompt", field: "controls C2", evidence: null}
+  REPLY: {command: "mutate_reply, verify", field: "controls C1", evidence: {test: "systems/sash/tests/test_sash_level1.py::test_c1_mutated_proof_is_refused_by_the_grid"}}
+  VERIFY: {command: "verify with no GPU and no model file", field: "reverify/verify-trace", evidence: null}
+  FIDELITY: {command: "none beyond the accepted replies", field: "board row checks.fidelity, from the rung's fidelity run records and top-token scores (§7.3)", evidence: null}
+time_limits_s:
+  prover-h200-hosted: {info: 600, setup: 600, commit: 19200, prove: 37200, verify: 22800, perturb: null, mutate_reply: null}
+  verifier-cpu-hosted: {verify: 6600, mutate_reply: null}
+# bucket_quota_bytes: the private storage a PRO account includes (1 TB; storage-limits, read
+# 2026-12-09), beyond which storage is billed, not refused. platform_max_timeout_s: Jobs documents
+# no maximum (jobs-configuration, read 2026-12-09); one day is taken. A job's timeout_s holds the
+# image pull (600 s) and the upload reserve (900 s) besides 3 times its estimate.
+campaign:
+  release: "v1.1"
+  in_flight: 3
+  bucket_quota_bytes: 1000000000000
+  platform_max_timeout_s: 86400
+  round_trip: "the 2026-11-27 sessions' proofs (3.9 GB each) went up through the bucket API, and separate cpu-xl jobs found and verified each by its digest (preview/sash/slot-*/reverify)"
+  anonymous_pull: "sash at the pin below answers an anonymous ghcr.io pull token and a manifest GET with 200, checked 2026-12-09"
+jobs:
+  - id: "session-1"
+    computes: "one counted session of slot 1, loading the stored setup; its proofs are kept and W' is committed in the session for P1"
+    mode: "run"
+    args: ["sash", "l1-l31-8b-p512-o512:1:level=L1:session=1:keep-proofs:perturbed"]
+    flavor: "h200"
+    profile: "prover-h200-hosted"
+    image: "ghcr.io/openlabaiverification/sash@sha256:6aed18aa324f621b15928ffd5a00d633938a0a2a380de1af1d93da8e426b7bf7"
+    timeout_s: null
+    estimate_s: null
+    saves_partial: true
+    counted: true
+    probe: false
+    expected_bytes: 19560940960  # 5 proofs of 3,912,188,192 B; W' commit files and raw output not counted yet
+    repeats: null
+  - id: "reverify-1"
+    computes: "every kept proof of session 1 verified on verifier-cpu-hosted with no GPU and no model file"
+    mode: "reverify"
+    args: ["sash", null]  # the stored run path, once session 1 is stored
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/sash@sha256:6aed18aa324f621b15928ffd5a00d633938a0a2a380de1af1d93da8e426b7bf7"
+    timeout_s: null
+    estimate_s: null
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 0
+    repeats: null
+  - id: "reverify-16-1"
+    computes: "every kept proof of slot 1's session verified again on verifier-cpu-hosted at its 16 CPUs; the stored re-verify bound 8 (§11.4), so the verifier's environment changed (§11.3) and this one counts"
+    mode: "reverify"
+    args: ["sash", "runs/20261127T120434Z-sash-freeze-s1/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1"]
+    env: {IPROOFS_REVERIFY_AGAIN: "1"}
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/sash@sha256:6aed18aa324f621b15928ffd5a00d633938a0a2a380de1af1d93da8e426b7bf7"
+    timeout_s: 20500
+    estimate_s: 6300  # the stored re-verifies of these sessions held cpu-xl 1 h 40 min to 1 h 47 min on 8 CPUs
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000  # the re-verify record, its verdicts, traces and logs
+    repeats: "arguments, environment or keyed inputs of a call"
+  - id: "reverify-16-2"
+    computes: "every kept proof of slot 2's session verified again on verifier-cpu-hosted at its 16 CPUs; the stored re-verify bound 8 (§11.4), so the verifier's environment changed (§11.3) and this one counts"
+    mode: "reverify"
+    args: ["sash", "runs/20261127T120432Z-sash-freeze-s2/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1"]
+    env: {IPROOFS_REVERIFY_AGAIN: "1"}
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/sash@sha256:6aed18aa324f621b15928ffd5a00d633938a0a2a380de1af1d93da8e426b7bf7"
+    timeout_s: 20500
+    estimate_s: 6300  # the stored re-verifies of these sessions held cpu-xl 1 h 40 min to 1 h 47 min on 8 CPUs
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000  # the re-verify record, its verdicts, traces and logs
+    repeats: "arguments, environment or keyed inputs of a call"
+  - id: "reverify-16-3"
+    computes: "every kept proof of slot 3's session verified again on verifier-cpu-hosted at its 16 CPUs; the stored re-verify bound 8 (§11.4), so the verifier's environment changed (§11.3) and this one counts"
+    mode: "reverify"
+    args: ["sash", "runs/20261127T120432Z-sash-freeze-s3/dev-results/v1.0/sash/2026-11-27-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1"]
+    env: {IPROOFS_REVERIFY_AGAIN: "1"}
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/sash@sha256:6aed18aa324f621b15928ffd5a00d633938a0a2a380de1af1d93da8e426b7bf7"
+    timeout_s: 20500
+    estimate_s: 6300  # the stored re-verifies of these sessions held cpu-xl 1 h 40 min to 1 h 47 min on 8 CPUs
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000  # the re-verify record, its verdicts, traces and logs
+    repeats: "arguments, environment or keyed inputs of a call"

@@ -1,4 +1,4 @@
-"""Secret-shaped samples, one per RFC-0013 G9 rule, read from fixtures gate G9 skips."""
+"""Secret-shaped samples, one per G9 rule (STANDARD.md §13), read from fixtures gate G9 skips."""
 
 from pathlib import Path
 

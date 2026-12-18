@@ -1,17 +1,17 @@
-/* Cost (costing.ts): one-time work and one more proved reply; GPU time to scale, one reply enlarged in its parts (and the
-   three parts' figures); proving vs serving, reading and writing; tokens per second; time to check, proof size, in USD;
-   and one fold down, how the figures were taken. */
+/* Cost (costing.ts): one-time work and one more proved reply in held GPU-seconds (STANDARD.md §4.2 #1 to #8); cost to
+   scale, one reply enlarged in its parts (and the three parts' figures); tokens per second; time to check, proof size;
+   and one fold down, held time, hardware and how the figures were taken (§4.6). */
 import { Fragment, type ReactNode } from 'react';
 import type { Figure } from '../../data/ip';
 import { cx } from '../../lib/cx';
 import { Eq, FigOf, Rec, T, Term } from './bits';
 import { CostFold } from './CostFold';
-import { costView, type Usd } from './costing';
+import { costView } from './costing';
 import type { Ctx } from './ctx';
 import { Fold } from './Fold';
 import { type Kind, span } from './figures';
 import { OnceDrawing } from './OnceDrawing';
-import { SidesBlock, TokensBlock } from './Rates';
+import { TokensBlock } from './Rates';
 import { Sec, useLit } from './Sec';
 import { SecHead } from './SecHead';
 
@@ -55,23 +55,6 @@ const Key = ({ cls, children }: { cls: string; children: ReactNode }) => (
     {children}
   </>
 );
-function UsdLine({ u }: { u: Usd }) {
-  return (
-    <div>
-      <dt>{u.name}</dt>
-      <dd>
-        {u.n == null ? (
-          <span className="muted">{T(u.nil)}</span>
-        ) : (
-          <>
-            <b className="data">{u.n}</b> <span className="muted">USD</span>
-          </>
-        )}
-      </dd>
-    </div>
-  );
-}
-
 export function Cost({ c }: { c: Ctx }) {
   const { s } = c;
   const r = s.rungRef;
@@ -86,19 +69,14 @@ export function Cost({ c }: { c: Ctx }) {
           <p className="prover-line">
             <Term word="further reply">further reply</Term>
             {T(v.covers)}
-            {v.ours ? (
-              <Term word="evidence-our-runs-only-not-rerun-by-anyone-else">
-                our runs only, not rerun by anyone else
-              </Term>
-            ) : null}
           </p>
         }
       />
       <div className="prover-block prover-two">
         <Cell
           label="One-time work"
-          o={s.once.gpu_s}
-          kind="gpuh"
+          o={s.once.seconds}
+          kind="gpus"
           size="is-l"
           part="one-time"
           note={
@@ -109,7 +87,7 @@ export function Cost({ c }: { c: Ctx }) {
                   <Fragment key={u.key}>
                     {i ? ', ' : null}
                     <Rec path={u.record}>
-                      <b className="data">{u.h}</b> GPU-h
+                      <b className="data">{u.seconds}</b> GPU-s
                     </Rec>
                   </Fragment>
                 ))}
@@ -119,7 +97,7 @@ export function Cost({ c }: { c: Ctx }) {
         />
         <Cell
           label={<Term word="further reply">Further reply</Term>}
-          o={s.total_gpu_s}
+          o={s.total_s}
           kind="gpus"
           size="is-l"
           part="total"
@@ -131,14 +109,15 @@ export function Cost({ c }: { c: Ctx }) {
         <div className="prover-three">
           <Cell
             label={<Key cls="prover-key is-served">served</Key>}
-            o={r.serving.gpu_s}
+            o={r.serving.seconds}
             kind="gpus"
             sub={v.servedSub}
           />
           <Cell
             label={<Key cls="prover-key is-solid">proving</Key>}
-            o={s.proving_gpu_s}
+            o={s.proving_s}
             kind="gpus"
+            part="proving"
             eq={<Eq o={s.proving_x} />}
           />
           <Cell
@@ -147,13 +126,12 @@ export function Cost({ c }: { c: Ctx }) {
                 <Term word="generation">generation</Term>
               </Key>
             }
-            o={s.generation_gpu_s}
+            o={s.generation_s}
             kind="gpus"
           />
         </div>
         {v.routes ? <p className="prover-prose prover-routes">{T(v.routes)}</p> : null}
       </div>
-      <SidesBlock c={c} />
       <TokensBlock c={c} />
       <div className="prover-block prover-tiles">
         <Cell
@@ -168,22 +146,8 @@ export function Cost({ c }: { c: Ctx }) {
           o={s.proof_bytes}
           kind="mb"
           part="proof-size"
-          note={v.sizeNote ? T(v.sizeNote) : null}
+          note={v.sizeNote || v.inputsNote ? T([v.sizeNote, v.inputsNote].filter(Boolean).join(' ')) : null}
         />
-        <div className="prover-cell">
-          <p className="label">Cost in USD</p>
-          <dl className="prover-usd is-ends">
-            {v.usd.map((u) => (
-              <UsdLine key={u.name} u={u} />
-            ))}
-            <div>
-              <dt>{v.gpuHour.name}</dt>
-              <dd>
-                <b className="data">{v.gpuHour.n}</b> <span className="muted">USD</span>
-              </dd>
-            </div>
-          </dl>
-        </div>
       </div>
       <Fold at="cost/hardware" summary={T(v.summary)}>
         <CostFold c={c} />

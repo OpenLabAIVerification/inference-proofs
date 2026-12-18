@@ -1,5 +1,5 @@
 """Error branches of iproofs.derive and iproofs.controls, which decide what is published and
-so are held to full branch coverage (docs/spec/07 §Coverage)."""
+so are held to full branch coverage."""
 
 from pathlib import Path
 
@@ -11,11 +11,10 @@ from iproofs.controls import (
     VerifyResult,
     c6,
     control_record,
-    system_control_record,
 )
 from iproofs.derive import UnknownFormula, formula_of, recompute, statistic, tokens_per_proof
 from iproofs.errors import ErrorKind, IProofsError
-from iproofs.model import Shape, SystemControl
+from iproofs.model import Shape
 
 SHAPE = Shape(prompt_tokens=8, output_tokens=1, batch_size=2, batches_per_session=3,
               context_window=8)  # fmt: skip
@@ -63,7 +62,7 @@ def test_empty_part_is_internal(tmp_path: Path) -> None:
     assert e.value.kind is ErrorKind.INTERNAL
 
 
-def test_twin_error_and_prover_failure() -> None:
+def test_twin_error() -> None:
     call = VerifyCall("C1", 0, "c", (1,), (2,), Path("/nowhere"), ("a",), {})
 
     def broken(c: VerifyCall) -> VerifyResult:
@@ -72,16 +71,3 @@ def test_twin_error_and_prover_failure() -> None:
     record = control_record("C1", lambda: [call], lambda: [call], broken)
     assert (record["outcome"], record["passed"]) == ("error", None)
     assert "twin" in str(record["note"])
-
-    def no_prover() -> tuple[list[VerifyCall], object]:
-        raise IProofsError(ErrorKind.ADAPTER, "prove exited 3", exit_code=3)
-
-    control = SystemControl(
-        id="skip-x",
-        kind="weakened_prover",
-        expected=("accepted",),
-        control_flags=("--unsound-skip-x",),
-        requires_unbound_edge="x",
-    )
-    record = system_control_record(control, no_prover, lambda: [call], broken)
-    assert (record["outcome"], record["passed"]) == ("prover_failed", False)

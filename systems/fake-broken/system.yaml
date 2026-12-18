@@ -3,13 +3,12 @@ name: "fake-broken"
 kind: "test"
 contract: "adapter/1"
 upstream:
-  repo: "ai-verification-observatory/inference-proofs"
-  url: "https://github.com/ai-verification-observatory/inference-proofs"
+  repo: "OpenLabAIVerification/inference-proofs"
+  url: "https://github.com/OpenLabAIVerification/inference-proofs"
   commit: "f7cf1d696bd15cf1601f48ea4c51ae20e57c9d82"
 workloads: ["fake-tiny-ci"]
 profile: "ci-cpu"
 deterministic_proofs: true
 incremental_proofs: true
-proofs: {granularity: "request", tokens_covered: "window", steady_boundary: "first_proof", steady_approximate: false}
+proofs: {granularity: "request", tokens_covered: "window"}
 forbidden_flags: ["--unsound-skip-"]
-timeouts_s: {info: 30, setup: 30, commit: 30, prove: 60, verify: 30}

@@ -1,6 +1,6 @@
 """commit, prove and verify end to end on CPU, with upstream's three programs replaced by the
 stand-ins of flashprove_stubs.py, and the harness's handling of the commitment record imitated
-(RFC-0014 §The commitment record: copies, prover files read-only, a fresh io dir for verify)."""
+(STANDARD.md §5.2: copies, prover files read-only, a fresh io dir for verify)."""
 
 import json
 import os

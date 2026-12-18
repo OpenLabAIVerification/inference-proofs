@@ -4,7 +4,7 @@
         --repo ORG/NAME --path FOLDER --from SOURCE [SOURCE ...] [--dry-run]
 
 RUN_DIR holds the run's records (run.json, manifest.json); `published.json` is written there
-(RFC-0018 SE-3c). Each SOURCE is a directory or a `.tar` that may hold the run's bytes: a kept
+(STANDARD.md §5.1). Each SOURCE is a directory or a `.tar` that may hold the run's bytes: a kept
 run's `io/proofs` and `commitment/verifier`, a job's `.archive/` tars, or the run directory as
 the job stored it. Proofs and verifier files are found by content (iproofs.published.plan), so
 naming and layout do not matter and nothing of the prover's is ever sent. FOLDER is the run's

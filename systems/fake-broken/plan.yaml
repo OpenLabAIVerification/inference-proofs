@@ -1,0 +1,8 @@
+# The plan of the fake-broken test adapter (STANDARD.md §10): its calls' time limits on the CI profiles.
+# It runs no paid job.
+schema: "plan/1"
+system: "fake-broken"
+kind: "test"
+time_limits_s:
+  ci-cpu: {info: 30, setup: 30, commit: 30, prove: 60, verify: 30, perturb: 30, mutate_reply: 30}
+  verifier-cpu-hosted: {verify: 30, mutate_reply: 30}

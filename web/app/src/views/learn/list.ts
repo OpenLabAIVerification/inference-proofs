@@ -1,8 +1,10 @@
-/* The 25 steps of Learn in 6 chapters, without their bodies: one request followed until the card is whole. What each
+/* The 24 steps of Learn in 6 chapters, without their bodies: one request followed until the card is whole. What each
    step lights in the drawing, the part of the card it prints and the side it prints on, and which steps a prover has
-   no figure for (nil: its tab stays, Next and Previous pass over it). Pure. */
+   no figure for (nil: its tab stays, Next and Previous pass over it). The cost chapter opens on the headline, the
+   proving multiple on the front (STANDARD.md §4.2 #5, the one the order ranks by), then the whole reply, generation
+   included, on the back (#4). Pure. */
 import type { IP } from '../../data/ip';
-import { ALLP, bySide, CHECK_DRAW, CHECK_STEP, CRIT_DRAW, CRIT_STEP, has, perProof, type Step, whole } from './kinds';
+import { ALLP, CHECK_DRAW, CHECK_STEP, CRIT_DRAW, CRIT_STEP, has, perProof, type Step, whole } from './kinds';
 
 export function stepList(ip: IP): Step[] {
   const CK = Object.keys(ip.check_names);
@@ -25,7 +27,7 @@ export function stepList(ip: IP): Step[] {
       lit: ['prompt', 'model', 'reply'],
       brk: [['prompt', 'reply']],
       mark: 'model',
-      nil: (c) => !has(c.sv.gpu_s),
+      nil: (c) => !has(c.sv.seconds),
     },
     {
       id: 'statement',
@@ -51,18 +53,6 @@ export function stepList(ip: IP): Step[] {
       ptag: (c) => (c.s.replies_per_proof ? perProof(c.s.replies_per_proof) : ''),
     },
     {
-      id: 'two-sides',
-      ch: 1,
-      title: 'Prompt and reply',
-      mark: 'proving',
-      lit: ['prompt', 'reply'],
-      brk: [
-        ['prompt', 'prompt'],
-        ['reply', 'reply'],
-      ],
-      nil: (c) => !bySide(c),
-    },
-    {
       id: 'writing',
       ch: 1,
       title: 'Generating and proving',
@@ -85,7 +75,7 @@ export function stepList(ip: IP): Step[] {
       lit: ['once', 'model'],
       brk: [['once', 'once']],
       born: ['once'],
-      nil: (c) => !has(c.s.once.gpu_s),
+      nil: (c) => !has(c.s.once.seconds),
     },
     {
       id: 'proof-size',
@@ -168,7 +158,7 @@ export function stepList(ip: IP): Step[] {
       mark: 'model',
       lit: ['model'],
       brk: [['model', 'model']],
-      nil: (c) => !has(c.sv.gpu_s),
+      nil: (c) => !has(c.sv.seconds),
     },
     { id: 'card', ch: 5, title: 'Reading the card', final: true, lit: [], brk: [] },
   ];

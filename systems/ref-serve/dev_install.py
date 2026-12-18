@@ -1,5 +1,5 @@
 """Development install of the ref-serve adapter into a container started from the pinned vLLM
-image itself (docs/runbooks/hf-jobs.md §Production serving; RFC-0014 §Development install).
+image itself (docs/runbooks/hf-jobs.md §Production serving; STANDARD.md §11.1).
 Run as root, from the checkout, inside the engine image, with its Python:
 
     python3 systems/ref-serve/dev_install.py ENGINE_IMAGE [GPUS]
@@ -11,7 +11,7 @@ Dockerfile's FROM. Before any weights are fetched it checks, and stops on a fail
    cannot read it back);
 2. the engine: `import vllm` reports version 0.32.0, and the image ENV's VLLM_BUILD_COMMIT is the
    pinned source commit;
-3. the environment (RFC-0015 SRV-3): the image's own ENV, read from its config by digest, is
+3. the environment (SRV-3): the image's own ENV, read from its config by digest, is
    recorded in inputs.json and /opt/iproofs/image_env.json, and a VLLM_*, NCCL_*, CUDA_* or
    TORCH_* variable the job sets beyond it (other than the harness's binding) is refused;
 4. with GPUS (the comma-separated indices the runs bind), under the hosted adapter's own
@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "_dev"))
 import install as dev
 
 SYSTEM = "ref-serve"
-VERSION = "0.32.0"  # RFC-0015 Q1
+VERSION = "0.32.0"
 COMMIT = "5df63a7203cdb9328d824a27b682e77c7b9928be"  # vLLM v0.32.0's source commit
 # the hosted adapter's privilege drop, iproofs.adapter.DROP_TO_ADAPTER (a test keeps them equal)
 AS_ADAPTER = ["setpriv", f"--reuid={dev.ADAPTER_UID}", f"--regid={dev.ADAPTER_UID}",

@@ -1,9 +1,10 @@
-"""A serving run fit to be a rung's baseline (RFC-0018 CO-4): `run.json` and `manifest.json`
+"""A serving run fit to be a rung's baseline (STANDARD.md §4.5): `run.json` and `manifest.json`
 holding the fields `iproofs.board` reads to pick one, and the serving record it is checked
 against, copied from the repository. Not results."""
 
 import json
 import shutil
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -13,10 +14,10 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def serving_baseline_run(
-    root: Path, run_dir: Path, serving: str, level_digest: str, **manifest: Any
+    root: Path, run_dir: Path, serving: str, level: Mapping[str, object], **manifest: Any
 ) -> Path:
     """Write `run_dir` as an eligible, non-control serving run of the record `serving` under
-    the level of `level_digest`; `manifest` adds or replaces manifest fields."""
+    the `level` block (`levelRef`); `manifest` adds or replaces manifest fields."""
     rel = f"workloads/serving/{serving}.yaml"
     if not (root / rel).is_file():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -27,11 +28,21 @@ def serving_baseline_run(
     (run_dir / "run.json").write_text(json.dumps(run))
     doc: dict[str, Any] = {
         "serving_model": {"id": serving, "digest": digest},
-        "level": {"digest": level_digest},
-        "self_test": {"passed": True},
-        "harness": {"git_dirty": False},
-        "system": {"adapter_dirty": False},
+        "level": dict(level),
+        "profile": {"prover": "serving-h200x1-hosted"},
         **manifest,
     }
     (run_dir / "manifest.json").write_text(json.dumps(doc))
     return run_dir
+
+
+def full_load_of(seconds: float, profile: str = "serving-h200x1-hosted") -> Any:
+    """A `FullLoad` of `seconds` GPU-seconds per reply on one GPU at concurrency 64 (§4.5),
+    for a test to return in place of `iproofs.baseline.full_load`'s reading of the ladder."""
+    from iproofs.baseline import FullLoad  # noqa: PLC0415
+
+    q = {"value": seconds, "unit": "gpu_s/request", "scope": "serve.full_load",
+         "grade": "derived", "null_reason": None,
+         "source": {"kind": "derivation", "ref": "derive:D-L1-BASELINE@0.1.0",
+                    "inputs": ["x#/proofs"]}}  # fmt: skip
+    return FullLoad("r", "llama-3.1-8b", 64, 1, profile, q, (), ())

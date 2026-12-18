@@ -1,4 +1,4 @@
-"""The proof-build record from a build job's folder (RFC-0018 MC-4, MC-4a, MC-5)."""
+"""The proof-build record from a build job's folder (STANDARD.md §8.5)."""
 
 import json
 from pathlib import Path

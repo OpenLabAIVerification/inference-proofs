@@ -1,4 +1,4 @@
-"""Shared settings of the GPU-host tests (docs/runbooks/gpu-run.md); never run in CI."""
+"""Shared settings of the GPU-host tests, run by hand on a GPU host; never run in CI."""
 
 import os
 

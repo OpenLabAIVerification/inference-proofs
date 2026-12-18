@@ -326,8 +326,7 @@
 .learn-tok[data-br] {
   grid-column-start: 1;
 }
-.learn-draw.is-fid .learn-tok.is-miss:before,
-.learn-draw.is-leading .learn-txt[data-it="reply"] .learn-tok:not(.is-lead):before {
+.learn-draw.is-fid .learn-tok.is-miss:before {
   background: var(--color-rule);
 }
 

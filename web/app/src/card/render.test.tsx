@@ -12,7 +12,7 @@ import { widened } from '../lib/measure';
 import { Card } from './Card';
 import { CardWorld } from './context';
 import { everyCard, itemsOf } from './every';
-import { parts, world } from './model';
+import { parts, standing, world } from './model';
 import type { CardProps } from './props';
 
 const dir = path.resolve(__dirname, '..', '..', 'data');
@@ -57,16 +57,16 @@ describe('a card drawn on the server', () => {
     const fp = B.systems[0];
     if (!fp) throw new Error('no prover');
     const html = draw({ kind: 'prover', data: fp, size: 'hand', side: 'front', show: ['proving'], mark: 'proving' });
-    expect(html).toMatch(/class="ipc-field is-marked" data-part="proving"/);
+    expect(html).toMatch(/class="ipc-field[^"]* is-marked" data-part="proving"/);
     expect(html).toMatch(/class="ipc-foot is-unprinted" data-part="imprint"/);
-    expect(html).toMatch(/class="ipc-key" aria-hidden="true"/);
+    expect(html).toMatch(/class="ipc-foil" aria-hidden="true"/);
     expect(html).toMatch(/class="ipc ipc-prover v\w+ has-mark"/);
   });
   it('marks no part on the side turned away', () => {
     const fp = B.systems[0];
     if (!fp) throw new Error('no prover');
     const html = draw({ kind: 'prover', data: fp, size: 'hand', side: 'front', mark: 'one-time' });
-    expect(html).not.toMatch(/is-marked|ipc-key|has-mark/);
+    expect(html).not.toMatch(/is-marked|ipc-foil|has-mark/);
   });
   it('names its control by the name it prints, and describes it by what the side up says', () => {
     const fp = B.systems[0];
@@ -75,9 +75,22 @@ describe('a card drawn on the server', () => {
     const hit = html.match(/<button type="button" class="ipc-hit" aria-label="([^"]*)" aria-describedby="([^"]+)"/);
     expect(hit?.[1]).toBe('FlashProve');
     expect(html).toContain(
-      `id="${hit?.[2]}">FlashProve on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 40.85× plain serving.</span>`,
+      `id="${hit?.[2]}">FlashProve on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 40.85× plain serving. Published by Anthropic.</span>`,
     );
     /* the print is seen, not read: the sentence says it */
     expect(html).toMatch(/^<span class="ipc [^>]*><span class="ipc-tilt" aria-hidden="true">/);
+  });
+  it('prints no standing on a passed front, and what is missing on one not passed', () => {
+    const fp = B.systems[0];
+    if (!fp) throw new Error('no prover');
+    /* the front alone: the markup holds both faces */
+    const front = (html: string): string => html.slice(html.indexOf('ipc-front'), html.indexOf('ipc-back'));
+    const passed = front(draw({ kind: 'prover', data: fp, size: 'hand' }));
+    expect(passed).toMatch(/data-part="standing"[^>]*><\/span>/);
+    expect(passed).not.toContain(fp.standing);
+    const held = fp.checks.map((c, i) => (i === 1 ? { ...c, state: 'undecided' as const, cause: 'not run' } : c));
+    const open = { ...fp, passed: false, position: null, standing: 'Not passed yet', checks: held };
+    const notPassed = front(draw({ kind: 'prover', data: open, size: 'hand' }));
+    expect(notPassed).toContain(`>${standing(W, open).long}<`);
   });
 });

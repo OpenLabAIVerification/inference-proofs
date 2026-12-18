@@ -1,5 +1,5 @@
-# Reference profiles and cost basis for benchmark release v0.1 (RFC-0006 §Reference file).
-# The price (value 0.0, no providers yet) is a placeholder until RFC-0006 Q1 is resolved by
+# Reference profiles and cost basis for benchmark release v0.1 (STANDARD.md §4.6).
+# The price (value 0.0, no providers yet) is a placeholder until the price question is resolved by
 # issue #78; CI rejects a release whose price is 0. The driver is unpinned until issue #77,
 # so every host fails the conformance check until then.
 schema: "reference/1"

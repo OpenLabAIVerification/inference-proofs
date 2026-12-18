@@ -1,4 +1,4 @@
-"""GPU-host tests of cgroup accounting (RFC-0011 §Cgroup accounting): the slice reader on a
+"""GPU-host tests of cgroup accounting (STANDARD.md §4.2 #12): the slice reader on a
 known allocation, and GH-CGROUP-EXACT. Skipped without NVML."""
 
 from pathlib import Path

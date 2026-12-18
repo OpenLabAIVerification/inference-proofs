@@ -37,15 +37,14 @@ describe('n and range', () => {
     expect(span(fig(0, { n: 2, min: 0, max: 0 }), 'gpus')).toBe('n = 2');
     expect(span(fig(null, { n: 2 }), 'gpus')).toBe('');
   });
-  it('in GPU-h', () => expect(span(fig(1780, { min: 3600, max: 7200 }), 'gpuh')).toBe('1.000 to 2.000 GPU-h'));
 });
 
 describe('a figure of the view', () => {
-  it('GPU-seconds in GPU-h, with its range', () =>
+  it('GPU-seconds, with its range', () =>
     expect(vfig({ value: 1780.2, unit: 'gpu_s', n: 3, stats: { min: 1700, max: 1800 } })).toEqual({
-      num: '0.4945',
-      unit: 'GPU-h',
-      range: '0.4722 to 0.5000',
+      num: '1,780',
+      unit: 'GPU-s',
+      range: '1,700 to 1,800',
       n: 3,
     }));
   it('a count is a whole number; ends that print alike are no range', () =>
@@ -126,8 +125,19 @@ describe('the board read for a page', () => {
   const sash = b.system('sash');
   if (!s || !sash) throw new Error('the board holds both provers');
   it('one prover on its model: no place printed, and the arrows stay', () => {
-    expect(rankOf(s, null)).toBeNull();
+    expect(rankOf(s)).toBeNull();
     expect(stepTo(b, s, 1).id).toBe('flashprove');
+  });
+  it('a place among the ranked rows; a passed row without a required figure is incomplete, not ranked', () => {
+    const ranked = (id: string, position: number) => ({ ...s, id, passed: true, position });
+    const rung = { ...s.rungRef, systems: [ranked('a', 1), ranked('b', 2), { ...s, id: 'c', position: null }] };
+    expect(rankOf({ ...ranked('b', 2), rungRef: rung })).toEqual({ kind: 'place', position: 2, of: 'of 2 ranked' });
+    const miss = { figure: 20, name: 'Stated security level', reason: 'not read at the pin' };
+    expect(rankOf({ ...s, passed: true, position: null, incomplete: [miss] })).toEqual({
+      kind: 'none',
+      words: 'Incomplete, not ranked',
+    });
+    expect(rankOf({ ...s, passed: false, position: null, incomplete: [miss] })).toBeNull();
   });
   it('a criterion: its slots, its counts, the sentences written for its record', () => {
     const c = ctxOf(b, view, words, s);

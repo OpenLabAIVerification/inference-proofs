@@ -1,6 +1,6 @@
 # Repository settings
 
-These settings live on the hosting platform rather than in tracked files. Apply them manually, and document any change in a pull request updating this file ([RFC-0013 §CI workflow structure](../../rfcs/0013-validation-and-ci.md#ci-workflow-structure)).
+These settings live on the hosting platform rather than in tracked files. Apply them manually, and document any change in a pull request updating this file. The gates the repository enforces are listed in [STANDARD.md §13](../../STANDARD.md#13-what-the-repository-enforces).
 
 ## Branch protection on `main`
 

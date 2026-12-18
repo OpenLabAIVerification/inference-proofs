@@ -1,0 +1,6 @@
+{
+  "raw_exit_code": 0,
+  "raw_last_line": "2026-12-08T21:40:36.910137Z  INFO dp_cli_verify: deep_prove::verify: deep-prove/src/verify.rs:115: Proof verified successfully proof_path: /tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/verify/req-0-1cpu/verify/proof.bin",
+  "seconds": 4.197768890997395,
+  "verdict": "accept"
+}

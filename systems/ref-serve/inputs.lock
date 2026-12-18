@@ -1,4 +1,4 @@
-# RFC-0014 B2: every external input the fetch stage downloads, one per line:
+# B2 (STANDARD.md §11.1): every external input the fetch stage downloads, one per line:
 # <name>	<url>	sha256:<hex>
 # None for production serving: the pinned engine image serves the publisher's safetensors release
-# as it is (RFC-0015 SRV-6). The GGUF plugin and its gguf dependency stay in ref-recompute.
+# as it is (SRV-6). The GGUF plugin and its gguf dependency stay in ref-recompute.

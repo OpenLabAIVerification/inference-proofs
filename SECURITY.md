@@ -12,13 +12,13 @@ This covers the harness (`harness/`), the test systems (`systems/fake`, `systems
 
 - Maintainers aim to acknowledge reports within 7 days (this is a target, not a guarantee).
 - Once resolved, maintainers publish a fix alongside an advisory.
-- If a vulnerability could have affected published numbers, it is documented in the next release report under "what failed" along with the affected runs ([docs/spec/06-security.md §Harness vulnerabilities](docs/spec/06-security.md#harness-vulnerabilities)).
+- If a vulnerability could have affected published numbers, it is documented in the next release report under "what failed" along with the affected runs.
 
 Vulnerabilities in a measured prover itself fall under that upstream project's security policy.
 
 ## A verifier that accepts a tampered input
 
-If a negative control whose expected outcomes exclude `accept` is accepted on a real system, it indicates a potential soundness issue or adapter bug ([RFC-0008 §Disclosure](rfcs/0008-negative-controls.md#disclosure), [docs/spec/06-security.md §Accepted controls](docs/spec/06-security.md#accepted-controls-a6)).
+If a negative control whose expected outcomes exclude `accept` is accepted on a real system, it indicates a potential soundness issue or adapter bug. The check stays `undecided (not reproduced)` until upstream's own command, outside our adapter, accepts the same altered input ([STANDARD.md §6.5](STANDARD.md#65-accepted-tampering)).
 
 1. Do not open a public pull request with that run. Report it privately to the system's maintainers using their published security channel (or another private upstream contact if they have no security policy), and also notify the benchmark maintainers through the channel above.
 2. Follow the upstream system's embargo policy. If the project has none, the embargo lasts 90 days from the report date or until upstream publishes a fix or advisory, whichever comes first.

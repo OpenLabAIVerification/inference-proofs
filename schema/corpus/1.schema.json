@@ -69,6 +69,6 @@
     "normalisation",
     "texts"
   ],
-  "title": "Prompt corpus: workloads/prompts/corpus.yaml (RFC-0003 §Prompt corpus)",
+  "title": "Prompt corpus: workloads/prompts/corpus.yaml (STANDARD.md §3.2)",
   "type": "object"
 }

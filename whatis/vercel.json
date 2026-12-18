@@ -1,0 +1,57 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": null,
+  "cleanUrls": false,
+  "framework": null,
+  "headers": [
+    {
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ],
+      "source": "/(.*)"
+    }
+  ],
+  "ignoreCommand": "if [ -z \"$VERCEL_GIT_PREVIOUS_SHA\" ] && [ \"$VERCEL_ENV\" = \"production\" ]; then exit 1; fi; git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . && exit 0 || exit 1",
+  "outputDirectory": ".",
+  "redirects": [
+    {
+      "destination": "/",
+      "permanent": true,
+      "source": "/index"
+    },
+    {
+      "destination": "/",
+      "permanent": true,
+      "source": "/index.html"
+    },
+    {
+      "destination": "/",
+      "permanent": true,
+      "source": "/index/"
+    },
+    {
+      "destination": "/icon-32.png",
+      "permanent": false,
+      "source": "/favicon.ico"
+    }
+  ]
+}

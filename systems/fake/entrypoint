@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fake prover for CI (RFC-0005 §Reference implementations). Standard library only.
+"""Fake prover for CI (systems/README.md). Standard library only.
 
 Usage: entrypoint <info|setup|commit|prove|verify|probe> /io/job.json /io/out.json
 
@@ -14,21 +14,23 @@ this file in process instead of in a container. IPROOFS_FAKE_DELAY_S sets the pa
 proof releases (default 0.05 s) so prove.steady is observable. IPROOFS_FAKE_ACCEPT_ALL=1
 turns the verifier into one that accepts everything (systems/fake-broken).
 IPROOFS_FAKE_ACCEPT_WHEN_COUNTED=1 turns it into a test-aware verifier that checks honestly
-only when job.json says `control` and accepts anything otherwise (RFC-0008 INV-CTRL-9).
-IPROOFS_FAKE_FAULT makes `prove` misbehave for the integration tests (docs/spec/07): `exit`
+only when job.json says `control` and accepts anything otherwise (INV-CTRL-9, STANDARD.md §6.2).
+IPROOFS_FAKE_FAULT makes `prove` misbehave for the integration tests (CONTRIBUTING.md): `exit`
 exits 3, `sleep` outlasts any timeout, `escape` lists a part outside its proof directory, and
 `network` tries to reach the network and exits 3 when it cannot.
 `setup-id` makes a commit over a restored setup return another commitment than the setup's.
+`raw-unnamed` leaves a file under /io/raw no command-log line names, `raw-missing` leaves no
+stderr file for a call its line names. IPROOFS_FAKE_RAW_BYTES makes the first proof's stand-in
+upstream call write that many bytes to its stdout (STANDARD.md §4.3: kept whole).
 IPROOFS_FAKE_KERNELS=1 makes `commit` and `prove` report a one-kernel store (`kernels`), and
 `prove` one reply that rebuilt it.
-IPROOFS_FAKE_VERIFIER_FILE=1 makes `commit` hand the verifier one file, `/io/state/key.txt`
-(the commitment, as a public key would be).
-IPROOFS_FAKE_L1=1 turns on what RFC-0018 adds (AD-4 to AD-6): `info` lists the optional
+IPROOFS_FAKE_L1=1 turns on the level calls (STANDARD.md §4.3, §6.2): `info` lists the optional
 subcommands `perturb` and `mutate_reply`, and `prove` writes the generation marks.
 """
 
 import hashlib
 import hmac
+import importlib.util
 import json
 import os
 import shutil
@@ -37,7 +39,6 @@ import sys
 import time
 from pathlib import Path
 
-FORBIDDEN_FLAGS = ["--unsound-skip-"]
 UPSTREAM_COMMIT = os.environ.get("IPROOFS_FAKE_UPSTREAM", "0" * 40)
 MIN_PART_BYTES = 32
 
@@ -50,7 +51,7 @@ def host(container_path: str) -> Path:
 
 
 def model_commitment(model_dir: Path) -> str:
-    """sha256 over the RFC-0012 model digest string of the loaded weights."""
+    """sha256 over the model digest string of the loaded weights."""
     h = hashlib.sha256()
     for path in sorted(p for p in model_dir.rglob("*") if p.is_file()):
         name = path.relative_to(model_dir).as_posix()
@@ -68,8 +69,27 @@ def tag(key: str, request: list[int], output: list[int], body: bytes) -> bytes:
     return hmac.new(key.encode(), msg, hashlib.sha256).digest()
 
 
-def log_command(argv: list[str], started: int, exit_code: int) -> None:
-    line = {"argv": argv, "cwd": "/io", "started_mono_ns": started, "exit_code": exit_code}
+CALLS = {"sub": "", "next": 0}  # set by main(): the subcommand, the next command-log line
+
+
+def log_command(argv: list[str], started: int, exit_code: int, out: bytes = b"",
+                request_args: tuple[int, ...] = ()) -> None:  # fmt: skip
+    """One stand-in upstream call (the fake runs none) in /io/commands.jsonl, its raw output in
+    /io/raw/<call>.{out,err} (STANDARD.md §4.3, §5.2): `raw` names the call, `env` the variables
+    set for it (none), `inputs` the files it reads by sha256 (the model only, which the workload
+    digest names), `request_args` the arguments that carry a request (§11.1)."""
+    call = f"{CALLS['sub']}-{CALLS['next']:03d}-{argv[0]}"
+    CALLS["next"] += 1
+    raw = host("/io/raw")
+    raw.mkdir(exist_ok=True)
+    fault = os.environ.get("IPROOFS_FAKE_FAULT", "")
+    (raw / f"{call}.out").write_bytes(out)
+    if fault != "raw-missing":
+        (raw / f"{call}.err").write_bytes(b"")
+    if fault == "raw-unnamed":
+        (raw / "unnamed.out").write_bytes(b"")
+    line = {"argv": argv, "cwd": "/io", "started_mono_ns": started, "exit_code": exit_code,
+            "raw": call, "env": {}, "inputs": {}, "request_args": list(request_args)}  # fmt: skip
     with host("/io/commands.jsonl").open("a") as f:
         f.write(json.dumps(line, sort_keys=True) + "\n")
 
@@ -79,8 +99,10 @@ def base(sub: str) -> dict[str, object]:
             "phases": [], "warnings": []}
 
 
-INPUTS = Path("/opt/iproofs/inputs.json")  # written at build time (RFC-0014 B5)
+INPUTS = Path("/opt/iproofs/inputs.json")  # written at build time (§11.1)
 LEVEL_1 = os.environ.get("IPROOFS_FAKE_L1") == "1"
+MUTATE = Path(__file__).resolve().parent / "mutate_reply.py"  # beside this file, in the image too
+RAW_LINE = b"upstream \xff\xfe bytes\n"  # IPROOFS_FAKE_RAW_BYTES: not UTF-8, kept as written
 
 
 def kernels(**extra: int) -> dict:
@@ -93,7 +115,7 @@ def kernels(**extra: int) -> dict:
 
 
 def control_warnings(job: dict) -> list[str]:
-    """RFC-0018: only a level's MODEL control job may load weights other than the published
+    """STANDARD.md §6.2: only a level's MODEL control job may load weights other than the published
     ones, and it says so."""
     control = job.get("control")
     if isinstance(control, dict):
@@ -102,7 +124,7 @@ def control_warnings(job: dict) -> list[str]:
 
 
 def mark(name: str) -> None:
-    """RFC-0018 AD-4: an empty file under a temporary name, renamed into /io/marks."""
+    """STANDARD.md §4.3: an empty file under a temporary name, renamed into /io/marks."""
     marks = host("/io/marks")
     marks.mkdir(parents=True, exist_ok=True)
     (marks / f".tmp-{name}").write_bytes(b"")
@@ -117,6 +139,7 @@ def info(job: dict) -> dict:
            "contract_versions": ["adapter/1"]}
     if LEVEL_1:
         out["optional_subcommands"] = ["perturb", "mutate_reply"]
+        out["mutate_reply_digest"] = "sha256:" + hashlib.sha256(MUTATE.read_bytes()).hexdigest()
     if "IPROOFS_ADAPTER_COMMIT" in os.environ:  # baked in by the image build (B6)
         out["adapter_commit"] = os.environ["IPROOFS_ADAPTER_COMMIT"]
         out["adapter_dirty"] = os.environ.get("IPROOFS_ADAPTER_DIRTY", "true") != "false"
@@ -137,13 +160,9 @@ def commit(job: dict) -> dict:
     state.mkdir(parents=True, exist_ok=True)
     key = model_commitment(host(job["model_dir"]))
     (state / "commitment.txt").write_text(key + "\n")
-    verifier = []
-    if os.environ.get("IPROOFS_FAKE_VERIFIER_FILE") == "1":
-        (state / "key.txt").write_text(key + "\n")
-        verifier = ["/io/state/key.txt"]
-    return {**base("commit"), "commitment_id": key, "verifier_files": verifier,
-            "prover_files": [], "sizes": {"verifier_bytes": len(verifier) * (len(key) + 1),
-            "prover_bytes": 0}, "warnings": control_warnings(job), **kernels()}  # fmt: skip
+    return {**base("commit"), "commitment_id": key, "verifier_files": [], "prover_files": [],
+            "sizes": {"verifier_bytes": 0, "prover_bytes": 0}, "warnings": control_warnings(job),
+            **kernels()}
 
 
 def reuse(job: dict) -> dict:
@@ -166,10 +185,6 @@ def reuse(job: dict) -> dict:
 
 
 def prove(job: dict) -> dict:
-    flags = job.get("control_flags", [])
-    weakening = [f for f in flags if any(f.startswith(p) for p in FORBIDDEN_FLAGS)]
-    if weakening and not job["control"]:  # RFC-0005 rule 4
-        raise SystemExit(f"fake: refusing {weakening} outside a control job")
     fault = os.environ.get("IPROOFS_FAKE_FAULT", "")
     if fault == "exit":
         print("fake: injected prove failure", file=sys.stderr)
@@ -183,19 +198,20 @@ def prove(job: dict) -> dict:
             print(f"fake: network unreachable: {e}", file=sys.stderr)
             raise SystemExit(3) from e
         print("fake: network reachable", file=sys.stderr)
-    started = time.monotonic_ns()
     key = model_commitment(host(job["model_dir"]))  # the weights actually loaded
     prompts = [json.loads(line) for line in host(job["prompts_file"]).read_text().splitlines()]
     count = job["batch_size"] * job["batches"]
     proofs_dir = host("/io/proofs")
     proofs_dir.mkdir(parents=True, exist_ok=True)
     delay = float(os.environ.get("IPROOFS_FAKE_DELAY_S", "0.05"))
-    if LEVEL_1:  # every reply is generated before proving starts (AD-4)
+    if LEVEL_1:  # every reply is generated before proving starts (§4.3)
         mark("generation.start")
         time.sleep(delay)  # the fake's replies are a hash of the request: nothing to generate
         mark("generation.end")
     proofs = []
+    stdout = int(os.environ.get("IPROOFS_FAKE_RAW_BYTES", "0"))
     for i, request in enumerate(prompts[:count]):
+        called = time.monotonic_ns()
         proof_id = f"req-{i}"
         output = claimed_output(request)
         body = hashlib.sha256(key.encode() + json.dumps(request).encode()).digest()
@@ -203,21 +219,22 @@ def prove(job: dict) -> dict:
         tmp.mkdir()
         (tmp / "body.bin").write_bytes(body)
         (tmp / "tag.bin").write_bytes(tag(key, request, output, body))
-        os.rename(tmp, proofs_dir / proof_id)  # atomic release (RFC-0005 §Proof release protocol)
+        os.rename(tmp, proofs_dir / proof_id)  # atomic release (STANDARD.md §4.2)
         parts = ["body.bin", "../../etc/passwd" if fault == "escape" else "tag.bin"]
         proofs.append({"proof_id": proof_id, "request_index": i,
                        "parts": parts, "claimed_output": output})
+        said = (RAW_LINE * (stdout // len(RAW_LINE) + 1))[:stdout] if i == 0 else b""
+        log_command(["fake-prover", "prove", "--request", proof_id, "--prompt",
+                     json.dumps(request)], called, 0, said + f"released {proof_id}\n".encode(),
+                    request_args=(3, 5))  # fmt: skip
         time.sleep(delay)
-    log_command(["fake-prover", "prove", *flags], started, 0)
-    # the binding report (RFC-0008): the tag edge is unbound only when its skip was passed
-    unbound = "--unsound-skip-tag" in flags
-    host("/io/binding.json").write_text(json.dumps({"edges": {"tag": "unbound" if unbound else "bound"}}))
+    host("/io/binding.json").write_text(json.dumps({"edges": {"tag": "bound"}}))  # binding report
     return {**base("prove"), "proofs": proofs, "binding_report": "/io/binding.json",
             "warnings": control_warnings(job), **kernels(replies_built=1)}
 
 
 def perturb(job: dict) -> dict:
-    """RFC-0018 AD-5: W' is the model with byte 0 of weights.bin raised by one (mod 256)."""
+    """STANDARD.md §6.2: W' is the model with byte 0 of weights.bin raised by one (mod 256)."""
     src, dst = host(job["model_dir"]), host(job["out_dir"])
     shutil.copytree(src, dst)
     for p in [dst, *dst.rglob("*")]:
@@ -234,15 +251,15 @@ def perturb(job: dict) -> dict:
 
 
 def mutate_reply(job: dict) -> dict:
-    """RFC-0018 AD-6: the fake proof holds no reply, so the reply it states is taken to be
-    body.bin; one bit of byte `position mod 32` is flipped. It decides nothing."""
-    src, dst = host(job["proof_dir"]), host(job["out_dir"])
-    shutil.copytree(src, dst)
-    body = bytearray((dst / "body.bin").read_bytes())
-    body[job["position"] % len(body)] ^= 1
-    (dst / "body.bin").write_bytes(bytes(body))
-    return {**base("mutate_reply"),
-            "mutated": {"parts": ["body.bin"], "fields": [f"reply[{job['position']}]"]}}
+    """STANDARD.md §6.2: mutate_reply.py's change, which decides nothing."""
+    spec = importlib.util.spec_from_file_location("mutate_reply", MUTATE)
+    if spec is None or spec.loader is None:
+        raise SystemExit("fake: no mutate_reply.py beside the entrypoint")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    mutated = module.mutate(host(job["proof_dir"]), host(job["out_dir"]), int(job["position"]),
+                            int(job["token"]))  # fmt: skip
+    return {**base("mutate_reply"), "mutated": mutated}
 
 
 def verify(job: dict) -> dict:
@@ -254,7 +271,7 @@ def verify(job: dict) -> dict:
     elif os.environ.get("IPROOFS_FAKE_ACCEPT_WHEN_COUNTED") == "1" and not job["control"]:
         # a test-aware verifier: it checks honestly only when told it is a control (job.control
         # truthy), and accepts anything on a counted call. It is caught only if the job file of
-        # a control verification does not say so (RFC-0008 INV-CTRL-9).
+        # a control verification does not say so (INV-CTRL-9, STANDARD.md §6.2).
         verdict, code, line = "accept", 0, "ACCEPT (counted call, not verified)"
     elif any(not p.is_file() or p.stat().st_size < MIN_PART_BYTES for p in parts.values()):
         verdict, code, line = "invalid_call", 2, "part missing or truncated"
@@ -264,13 +281,13 @@ def verify(job: dict) -> dict:
         ok = hmac.compare_digest(want, parts["tag.bin"].read_bytes())
         verdict, code, line = ("accept", 0, "ACCEPT") if ok else ("reject", 1, "tag mismatch")
     seconds = (time.monotonic_ns() - started) / 1e9
-    log_command(["fake-verifier", "verify"], started, code)
+    log_command(["fake-verifier", "verify"], started, code, f"{line}\n".encode())
     return {**base("verify"), "verdict": verdict, "raw_exit_code": code,
             "raw_last_line": line, "seconds": seconds}
 
 
 def probe(job: dict) -> None:
-    """The self-test probe (RFC-0011 §Calibration self-test), never part of a measured run.
+    """The self-test probe (STANDARD.md §5.2), never part of a measured run.
     `alloc` touches `mib` (default 256) MiB of anonymous memory and holds it `hold_s` (default
     1) seconds, `watch` releases 3 directories 200 ms apart, `oom` allocates past the
     container's memory limit."""
@@ -294,6 +311,8 @@ def probe(job: dict) -> None:
 def main() -> int:
     sub, job_path, out_path = sys.argv[1:4]
     job = json.loads(host(job_path).read_text())
+    log = host("/io/commands.jsonl")
+    CALLS.update(sub=sub, next=len(log.read_bytes().splitlines()) if log.is_file() else 0)
     if sub == "probe":
         probe(job)
         return 0

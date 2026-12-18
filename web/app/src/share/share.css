@@ -108,7 +108,7 @@ body {
     inset 0 0 0 1px rgba(10, 11, 15, 0.13);
 }
 
-/* ---- the head: the name, and against the right margin the standing over the model ---- */
+/* ---- the head: the name, and against the right margin the publisher and standing ---- */
 .shr-hd {
   flex: none;
   display: flex;
@@ -127,29 +127,42 @@ body {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.shr-id {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 14px;
-}
 .shr-st {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.shr-on {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 22px;
+  min-height: calc(var(--fd) * 1.36);
+}
+/* who publishes it: an organisation's mark in the ink, or GitHub's mark and a person's account in the mono */
+.shr-pub {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: var(--fd);
+}
+.shr-pub-m {
+  display: block;
+  height: 0.92em;
+  width: auto;
+  filter: brightness(0);
+}
+.shr-pub-gh {
+  display: block;
+  height: 1.06em;
+  width: auto;
+  filter: brightness(0);
+}
+.shr-pub-h {
+  font: 500 0.86em / 1 var(--mono);
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 /* a place among the provers that passed on this model: the place in a black box, then of how many */
 .shr-rank {
   display: flex;
   align-items: center;
   gap: 0.36em;
-  margin: -0.28em 0;
 }
 .shr-rank b {
   display: grid;
@@ -178,19 +191,22 @@ body {
   padding: 28px var(--pad) 30px;
   background: var(--m);
 }
+.shr-field > .shr-lab {
+  overflow-wrap: anywhere;
+}
 /* a prover that has not passed: the bare stock between two rules of the ink */
 .shr-field.is-open {
   background: none;
   box-shadow:
     inset 0 8px 0 var(--m),
     inset 0 -8px 0 var(--m);
-  padding-top: 34px;
-  padding-bottom: 36px;
 }
 .shr-lead {
   display: flex;
   align-items: baseline;
-  height: 0.8em;
+  /* the largest numeral's box, a smaller one at its foot */
+  height: calc(var(--lead) * 0.8);
+  padding-top: calc(var(--lead) * 0.8 - 0.8em);
   margin-left: -0.04em;
   font: 900 var(--ls) / 0.8 var(--disp);
   letter-spacing: -0.012em;
@@ -258,15 +274,6 @@ body {
 .shr-fig .shr-lab {
   margin-top: 11px;
 }
-/* why the figures missing are: under the row, on one line where the small size holds it */
-.shr-cause {
-  grid-column: 1 / -1;
-  margin-top: 12px;
-  font-size: var(--cs);
-  line-height: 1.02;
-  white-space: normal;
-}
-
 /* ---- the criteria: a name, its grade, a cell of the colour bar ---- */
 .shr-crit {
   flex: 1;
@@ -274,11 +281,7 @@ body {
   display: flex;
   flex-direction: column;
   border-top: var(--bar) solid var(--ink);
-  padding-bottom: 22px;
-}
-.shr-ch {
-  flex: none;
-  padding: 13px 0 9px;
+  padding: 9px 0 22px;
 }
 .shr-cr {
   position: relative;
@@ -292,6 +295,9 @@ body {
   border-top: 1px solid rgba(10, 11, 15, 0.22);
   font-size: var(--rs);
 }
+.shr-cr:first-child {
+  border-top: none;
+}
 .shr-cr .shr-d {
   font-size: 1em;
 }
@@ -299,14 +305,6 @@ body {
   display: flex;
   align-items: baseline;
   gap: 0.5em;
-}
-/* a grade that rests on our reading of the publisher's words says so */
-.shr-rd {
-  padding-right: 0.6em;
-  border-right: 1px solid var(--ink);
-  font: 800 0.82em / 0.8 var(--disp);
-  letter-spacing: 0.02em;
-  text-transform: none;
 }
 /* a cell of the colour bar: one state ink, or the bare stock inside a frame */
 .shr-cell {

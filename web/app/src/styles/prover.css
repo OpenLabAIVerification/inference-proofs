@@ -8,7 +8,7 @@
      --u is one column and its gutter (a length: the sheet is a size container, so it also sets the columns of a table).
      Labels take 3 columns (a value starts at 3u) in Statement, Checks, Criteria and the lists of a fold;
      halves split at 6u (the two multiples, one-time work and one more proved reply);
-     thirds stand at 0, 4u, 8u (served, proving, writing; time to check, proof size, in USD);
+     thirds stand at 0, 4u, 8u (served, proving, writing; time to check, proof size);
      quarters at 0, 3u, 6u, 9u (the head's facts, the four cells of Fidelity).
 
    WEIGHT. A rule weighs its class and the one it stands in; a state, a place among siblings or a wrapper that refines it
@@ -126,7 +126,7 @@
 }
 
 /* a block of the page that is a part of the card (a section is not: the page travels to it): pointing at the part on
-   the card lays the card's foil over it (card.css .ipc-key.is-holo), and a click on the part leads to it and lays the
+   the card lays the card's foil over it (card.css .ipc-foil), and a click on the part leads to it and lays the
    foil once there. On the night ground the foil lightens (screen): white type stays white. Laid, its band of light
    crosses it once; let go, it fades out. It stands a little out from the block's print, square. */
 .prover [data-part]:not(.prover-sec) {
@@ -464,6 +464,16 @@
 .prover-standing .standing {
   flex: none;
 }
+/* under the standing, the whole width: each figure an incomplete row lacks, then the stated security level */
+.prover-missing,
+.prover-security {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.prover-missing {
+  padding: 0;
+  list-style: none;
+}
 .prover-claims {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -491,7 +501,7 @@
 .prover-claim-fig .label {
   color: var(--color-white);
 }
-.prover-claim.is-total .prover-claim-fig {
+.prover-claim.is-second .prover-claim-fig {
   padding-top: calc(var(--text-d-l) * 0.8 - var(--text-d-m) * 0.8);
 } /* the two figures stand on one line */
 .prover-claim .prover-sub,
@@ -501,7 +511,7 @@
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
 }
-.prover-claim.is-lead:has(.fig.is-nil) + .prover-claim.is-total .prover-claim-fig {
+.prover-claim.is-lead:has(.fig.is-nil) + .prover-claim.is-second .prover-claim-fig {
   padding-top: 0;
 } /* two figures not measured are set at one size: no step to make up */
 .prover-terms {
@@ -796,7 +806,7 @@
   margin: 10px 0 6px;
 }
 .prover-lead .muted,
-.prover-usd .muted {
+.prover-pairs .muted {
   font-weight: 400;
 }
 .prover-routes {
@@ -876,26 +886,26 @@
 .prover-whole > [aria-hidden] {
   visibility: hidden;
 }
-.prover-usd {
+.prover-pairs {
   display: grid;
   gap: 6px;
   margin-top: 12px;
   font: 400 var(--text-m-m) / var(--leading-m) var(--font-mono);
   font-stretch: 87.5%;
 }
-.prover-usd > div {
+.prover-pairs > div {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 var(--spacing-s3);
 }
-.prover-usd dt {
+.prover-pairs dt {
   color: var(--color-muted);
 }
-.prover-usd dd {
+.prover-pairs dd {
   white-space: nowrap;
 }
-.prover-usd b {
+.prover-pairs b {
   font-weight: 600;
 }
 
@@ -1099,8 +1109,8 @@
 }
 .prover-tk:where(.is-has) > .prover-tk-b,
 .prover-step:where(.is-has) > .prover-tk-b {
-  background: var(--color-amber);
-  border-color: var(--color-amber);
+  background: var(--c);
+  border-color: var(--c);
 }
 .prover-counts {
   grid-area: 2 / 6 / 3 / -1;
@@ -1422,25 +1432,7 @@
   vertical-align: bottom;
   text-wrap: balance;
 }
-.prover-ses :where(thead .prover-ses-g) th {
-  padding: 12px 0 0;
-  border-bottom: 0;
-}
-.prover-ses :where(thead .prover-ses-g th) span {
-  display: block;
-  padding-bottom: 5px;
-  border-bottom: 1px solid var(--color-hair);
-  margin-left: var(--gg);
-  color: var(--color-muted);
-  letter-spacing: 0.02em;
-  text-transform: none;
-}
-.prover-ses :where(thead .prover-ses-g) th:where(.n:not([colspan])) {
-  color: var(--color-muted);
-  letter-spacing: 0.02em;
-  text-transform: none;
-  padding-bottom: 6px;
-}
+
 .prover-ses :where(thead tr:last-child) th {
   padding-top: 6px;
 }
@@ -1471,14 +1463,10 @@
 .prover-ladder td:where(:last-child) {
   vertical-align: middle;
 }
-.prover-sdt :where(tbody) th {
-  white-space: nowrap;
-}
-.prover-sdt :where(thead) th,
+
 .prover-cps :where(thead) th {
   white-space: normal;
 }
-.prover-sdt :where(thead th) span,
 .prover-cps :where(thead th) span {
   white-space: nowrap;
 }
@@ -1744,65 +1732,6 @@
   box-shadow: none;
 }
 
-/* by side: the name on two columns, the multiple on three, the two times on three, the plot on four */
-.prover-side {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 0 var(--gg);
-  align-items: center;
-  padding: 14px 0 12px;
-}
-.prover-side > :nth-child(1) {
-  grid-column: span 2;
-}
-.prover-side > :nth-child(2) {
-  grid-column: span 3;
-}
-.prover-side > :nth-child(3) {
-  grid-column: span 3;
-}
-.prover-side > :nth-child(4) {
-  grid-column: span 4;
-}
-.prover-side.is-axis {
-  padding: 0;
-  align-items: end;
-}
-.prover-side + .prover-side:not(.is-axis) {
-  border-top: 1px solid var(--color-hair);
-}
-:where(.prover-side.is-all) .prover-side-n .d {
-  color: var(--color-white);
-}
-.prover-side-n .d {
-  display: block;
-}
-.prover-side-x .prover-sub {
-  margin-top: 6px;
-}
-.prover-side-k {
-  display: grid;
-  gap: 3px;
-  font: 400 var(--text-m-m) / var(--leading-m) var(--font-mono);
-  font-stretch: 87.5%;
-}
-.prover-side-k > div {
-  display: grid;
-  grid-template-columns: 86px 1fr;
-}
-.prover-side-k dt {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-muted);
-}
-.prover-side-k dd {
-  text-align: right;
-}
-.prover-side-u {
-  text-align: right;
-  padding-bottom: 6px;
-}
 /* tokens per second: the name on two columns, the figure on four, the plot on the other half */
 .prover-rate {
   display: grid;
@@ -2025,7 +1954,7 @@
   .prover-claim > .label {
     min-height: 0;
   }
-  .prover-claim.is-total .prover-claim-fig {
+  .prover-claim.is-second .prover-claim-fig {
     padding-top: 0;
   }
   .prover-facts {
@@ -2071,10 +2000,10 @@
   .prover-claim.is-lead .fig {
     font-size: var(--text-d-xl);
   }
-  .prover-claim.is-total .fig {
+  .prover-claim.is-second .fig {
     font-size: var(--text-d-l);
   }
-  .prover-claim.is-total .fig b {
+  .prover-claim.is-second .fig b {
     font-weight: 900;
     letter-spacing: -0.012em;
   }
@@ -2209,26 +2138,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }
-  .prover-side {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--spacing-s2) var(--spacing-s4);
-    padding: var(--spacing-s3) 0;
-  }
-  .prover-side > :nth-child(n) {
-    grid-column: auto;
-  }
-  .prover-side > .prover-plot {
-    grid-column: 1 / -1;
-  }
-  .prover-side > .prover-side-k {
-    grid-column: 1 / -1;
-  }
-  .prover-side.is-axis > span {
-    display: none;
-  }
-  .prover-side.is-axis {
-    padding: 0;
-  }
+
   .prover-rate,
   .prover-fid {
     grid-template-columns: minmax(0, 1fr) auto;

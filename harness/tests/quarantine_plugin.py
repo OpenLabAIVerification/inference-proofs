@@ -1,4 +1,4 @@
-"""docs/spec/07 §Flaky-test policy: `@pytest.mark.quarantine(issue=<n>)`.
+"""The flaky-test policy of CONTRIBUTING.md: `@pytest.mark.quarantine(issue=<n>)`.
 
 A quarantined test still runs, but its failure does not block: it is reported as xfail with
 its issue number (`-ra` lists it) and, in CI, appended to the job summary. There is no retry
@@ -28,7 +28,7 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
     ]
     if summary and reports:
         with open(summary, "a") as f:
-            f.write("Quarantined tests (non-blocking, docs/spec/07 §Flaky-test policy):\n\n")
+            f.write("Quarantined tests (non-blocking, CONTRIBUTING.md flaky-test policy):\n\n")
             for r in reports:
                 outcome = "failed" if r.outcome == "skipped" else "passed"
                 f.write(f"- `{r.nodeid}` {outcome} ({r.wasxfail})\n")

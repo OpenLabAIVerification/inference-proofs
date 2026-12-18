@@ -1,0 +1,15 @@
+# ref-fidelity-vllm with this checkout's adapter files over the pinned build (vLLM and every tool
+# in it unchanged, by digest), so the entrypoint with the top-token call (§7.4, §10.5) runs on the
+# engine the Maverick reference ran. Minutes to build: no layer below is rebuilt.
+# Build with the systems/ directory as context (the images workflow, dockerfile Dockerfile.adapter):
+#   docker build --build-arg IPROOFS_ADAPTER_COMMIT=$(git rev-parse HEAD) \
+#     --build-arg IPROOFS_ADAPTER_DIRTY=$(test -z "$(git status --porcelain)" && echo false || echo true) \
+#     -f systems/ref-fidelity-vllm/Dockerfile.adapter systems
+FROM ghcr.io/openlabaiverification/ref-fidelity-vllm@sha256:cff50bee049bbe1388213a5f7469f9621bcec720986d1bdd59919d4d9cb77194
+COPY ref-fidelity-vllm/entrypoint /opt/ref-fidelity-vllm/entrypoint
+COPY ref-fidelity-vllm/system.yaml /opt/iproofs/system.yaml
+ARG IPROOFS_ADAPTER_COMMIT=unknown
+ARG IPROOFS_ADAPTER_DIRTY=true
+ENV IPROOFS_ADAPTER_COMMIT=${IPROOFS_ADAPTER_COMMIT} IPROOFS_ADAPTER_DIRTY=${IPROOFS_ADAPTER_DIRTY}
+USER 10001
+ENTRYPOINT ["python3", "/opt/ref-fidelity-vllm/entrypoint"]

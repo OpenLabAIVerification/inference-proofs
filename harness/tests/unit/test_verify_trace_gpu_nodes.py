@@ -1,4 +1,4 @@
-"""C-3: a verify trace that opened a GPU control or render node is a valid record, so CH-4
+"""C-3: a verify trace that opened a GPU control or render node is a valid record, so §6.4
 reads it as a GPU open instead of failing the record's schema."""
 
 import json

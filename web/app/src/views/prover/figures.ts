@@ -30,17 +30,13 @@ export const nilWord = (o: Figure | null | undefined): string => (o?.reason && W
 export const UNIT = {
   x: { u: '×', f: (v: number) => v },
   gpus: { u: 'GPU-s', f: (v: number) => v },
-  gpuh: { u: 'GPU-h', f: (v: number) => v / 3600 },
   mb: { u: 'MB', f: (v: number) => v / 1e6 },
   s: { u: 's', f: (v: number) => v },
   pct: { u: '%', f: (v: number) => v },
-  usd: { u: 'USD', f: (v: number) => v },
-  usd1: { u: 'USD', f: (v: number) => v },
   gb: { u: 'GB', f: (v: number) => (v * 1.048576) / 1000 },
   tok: { u: 'tokens/s', f: (v: number) => v },
   rate: { u: 'replies/GPU-s', f: (v: number) => v },
   tokens: { u: 'tokens', f: (v: number) => v },
-  gput: { u: 'GPU-s/reply token', f: (v: number) => v },
   nats: { u: 'nats/token', f: (v: number) => v },
 } as const;
 export type Kind = keyof typeof UNIT;
@@ -72,18 +68,16 @@ export function span(o: Figure | null | undefined, kind: Kind, opts: { unit?: st
 const VUNIT: Readonly<Record<string, readonly [string, number]>> = {
   ratio: ['×', 1],
   'gpu_s/request': ['GPU-s/reply', 1],
-  'gpu_s/token': ['GPU-s/reply token', 1],
-  gpu_s: ['GPU-h', 1 / 3600],
-  'USD/request': ['USD/reply', 1],
-  USD: ['USD', 1],
-  'USD/gpu_hour': ['USD/GPU-h', 1],
+  gpu_s: ['GPU-s', 1],
   's/request': ['s/reply', 1],
   'B/request': ['MB/reply', 1e-6],
   'token/gpu_s': ['tokens/s per GPU', 1],
   'request/gpu_s': ['replies/GPU-s', 1],
+  'cpu_s/request': ['CPU-s/reply', 1],
   count: ['replies', 1],
   '%': ['%', 1],
   MiB: ['GB', 1.048576 / 1000],
+  GiB: ['GiB', 1],
   'nat/token': ['nats/token', 1],
 };
 export type VFig = { num: string; unit: string; range: string; n: number | null | undefined };

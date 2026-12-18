@@ -1,9 +1,10 @@
-# SASH zk-inference-prover (RFC-0005). Values and their upstream sources: systems/sash/README.md.
-# RFC-0014 B7: upstream's source, toolchain and built programs are those of the image v1.0's
-# sessions ran (14defac4..., images workflow run 43160774801, PR #36, README.md); the adapter files
-# over them are this repository's at b6547ec360ad1848e74fabfd3f9e844b9ff83407 (adapter_dirty false),
-# layered by Dockerfile.score at that commit (images workflow run 45982236795). A setup run and
-# the sessions that load it name this image (README.md §Kernels).
+# SASH zk-inference-prover (systems/README.md, adapter interface). Values and their upstream
+# sources: systems/sash/README.md. STANDARD.md §11.1: upstream's source, toolchain and built
+# programs are those of the image v1.0's sessions ran (14defac4..., images workflow run
+# 43160774801, PR #36, README.md); the adapter files over them are this repository's at
+# b6547ec360ad1848e74fabfd3f9e844b9ff83407 (adapter_dirty false), layered by Dockerfile.score at
+# that commit (images workflow run 45982236795). A setup run and the sessions that load it name
+# this image (README.md §Kernels). Time limits: plan.yaml.
 schema: "system/1"
 name: "sash"
 kind: "prover"
@@ -13,26 +14,33 @@ upstream:
   url: "https://github.com/sg-ai-safety-hub/zk-inference-prover"
   commit: "4f41667297430a598165c4a8604258fe37d952ae"
 image:
-  repository: "ghcr.io/ai-verification-observatory/sash"
+  repository: "ghcr.io/openlabaiverification/sash"
   digest: "sha256:6aed18aa324f621b15928ffd5a00d633938a0a2a380de1af1d93da8e426b7bf7"
-# l1-l31-8b-p512-o512 (RFC-0018 Level 1): 512 + 512, five requests a session, one grid of two
+# STANDARD.md §11.1: the prover base, the image its stored records ran, so they keep
+# counting together (§11.4)
+base:
+  repository: "ghcr.io/openlabaiverification/sash"
+  digest: "sha256:6aed18aa324f621b15928ffd5a00d633938a0a2a380de1af1d93da8e426b7bf7"
+# the row's prover identity, `iproofs identity` of its 2026-11-27 sessions (preview/sash/slot-1)
+identity:
+  session: "legacy:sha256:924dff61ac85b38b79bb792bb0933c50aa8f2d3345d4413c8e6101b46ccc2714"
+# the W' model digest `perturb` reaches with the level's model change (§6.2)
+w_prime: "sha256:d49c9b0ff4386170843a37cb76aea1844ccedbdd74ca71ceab47b3be476a475e"
+# l1-l31-8b-p512-o512 (STANDARD.md §3.1): 512 + 512, five requests a session, one grid of two
 # blocks per request; README.md §Level 1 has the geometry and the open items.
 workloads: ["sash-l31-8b-c4096", "sash-l31-8b-c1024", "l1-l31-8b-p512-o512"]
 profile: "prover-h100"
 deterministic_proofs: true
 # a job proves its requests one after another and releases each grid as it completes: 5 proofs
-# a job at Level 1, one at v0.1 (where one release leaves the steady scope unobservable anyway)
+# a job at Level 1, one at v0.1
 incremental_proofs: true
+# STANDARD.md §4.3: SASH generates inside prove; its adapter reports the greedy continuation its
+# integer model decodes before the witness as the prove phase `ids` (entrypoint, `ids`)
+generation_phase: "ids"
 proofs:
   granularity: "segment_grid"
   tokens_covered: "prompt_plus_output"
-  steady_boundary: "first_proof"
-  steady_approximate: false
-  # RFC-0008 §Parts the verifier reads: boundary-grid reads plan.txt and every segment's three
-  # files (README.md §Values for system.yaml)
+  # STANDARD.md §6.2, the parts the verifier reads: boundary-grid reads plan.txt and every
+  # segment's three files (README.md §Values for system.yaml)
   verify_reads: "all"
 forbidden_flags: ["--unsound-skip-", "--unsound-argmax-lax"]
-# RFC-0005 timeouts are limits. verify above the 3,600 s default: on the H100 host, boundary-grid
-# --verify of one sash-l31-8b-c1024 grid took 3,381 s at about 3.9 CPUs (a development call), and
-# the harness also times it on one CPU (verify.single_thread). A job that hit 3,600 s failed.
-timeouts_s: {verify: 21600}

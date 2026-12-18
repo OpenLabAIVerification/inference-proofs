@@ -1,0 +1,15 @@
+# The adapter image of STANDARD.md §11.1: the prover base image by digest (system.yaml `base`,
+# the image the 2026-12-08 sessions ran), plus this checkout's adapter files and nothing else
+# (ADAPTER-STAGE). deep-prove-worker, deep-prove-cli, the ceremony file and every tool are the
+# base's bytes; no layer below is rebuilt. An image rebuilt over the same base is the same prover.
+# Build with the systems/ directory as context (the images workflow, dockerfile Dockerfile.adapter):
+#   docker build --build-arg IPROOFS_ADAPTER_COMMIT=$(git rev-parse HEAD) \
+#     --build-arg IPROOFS_ADAPTER_DIRTY=$(test -z "$(git status --porcelain)" && echo false || echo true) \
+#     -f systems/deepprove/Dockerfile.adapter systems
+FROM ghcr.io/openlabaiverification/deepprove@sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303
+COPY deepprove/entrypoint deepprove/weight_change.py deepprove/mutate_reply.py /opt/deepprove/
+ARG IPROOFS_ADAPTER_COMMIT=unknown
+ARG IPROOFS_ADAPTER_DIRTY=true
+ENV IPROOFS_ADAPTER_COMMIT=${IPROOFS_ADAPTER_COMMIT} IPROOFS_ADAPTER_DIRTY=${IPROOFS_ADAPTER_DIRTY}
+USER 10001
+ENTRYPOINT ["python3", "/opt/deepprove/entrypoint"]

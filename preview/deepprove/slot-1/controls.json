@@ -1,0 +1,656 @@
+{
+  "control_seed": "0x38e6fdd64f352237",
+  "controls": [
+    {
+      "expected": [
+        "rejected"
+      ],
+      "id": "C1",
+      "note": null,
+      "outcome": "rejected",
+      "passed": true,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [
+        {
+          "detail": {
+            "position": "first",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 0,
+            "mutated": {
+              "fields": [
+                "proof.bin io.input[0][512]",
+                "proof.bin io.output[0][511]"
+              ],
+              "parts": [
+                "proof.bin"
+              ]
+            },
+            "token": 287
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 3195763240814195997307325884893256241935842744122334608451798600193315908380, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
+          "seconds": 0.815669793,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "first",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 0,
+            "mutated": {
+              "fields": [
+                "proof.bin io.input[0][512]",
+                "proof.bin io.output[0][511]"
+              ],
+              "parts": [
+                "proof.bin"
+              ]
+            },
+            "token": 287
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 3195763240814195997307325884893256241935842744122334608451798600193315908380, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
+          "seconds": 0.866481054,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "first",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 0,
+            "mutated": {
+              "fields": [
+                "proof.bin io.input[0][512]",
+                "proof.bin io.output[0][511]"
+              ],
+              "parts": [
+                "proof.bin"
+              ]
+            },
+            "token": 287
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 3195763240814195997307325884893256241935842744122334608451798600193315908380, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
+          "seconds": 0.815621897,
+          "seed_index": 2,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "last",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 511,
+            "mutated": {
+              "fields": [
+                "proof.bin io.input[0][1023]",
+                "proof.bin io.output[0][1022]"
+              ],
+              "parts": [
+                "proof.bin"
+              ]
+            },
+            "token": 263
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 1818802707966735688903792336879578840469254038648882987421113235786484692048, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
+          "seconds": 0.766097901,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "last",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 511,
+            "mutated": {
+              "fields": [
+                "proof.bin io.input[0][1023]",
+                "proof.bin io.output[0][1022]"
+              ],
+              "parts": [
+                "proof.bin"
+              ]
+            },
+            "token": 263
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 1818802707966735688903792336879578840469254038648882987421113235786484692048, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
+          "seconds": 0.815648062,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "last",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 511,
+            "mutated": {
+              "fields": [
+                "proof.bin io.input[0][1023]",
+                "proof.bin io.output[0][1022]"
+              ],
+              "parts": [
+                "proof.bin"
+              ]
+            },
+            "token": 263
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 1818802707966735688903792336879578840469254038648882987421113235786484692048, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
+          "seconds": 0.816405623,
+          "seed_index": 2,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "interior",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 236,
+            "mutated": {
+              "fields": [
+                "proof.bin io.input[0][748]",
+                "proof.bin io.output[0][747]"
+              ],
+              "parts": [
+                "proof.bin"
+              ]
+            },
+            "token": 199
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 18292348281551860101506786096900264255208090457707617308849856197068532013378, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
+          "seconds": 0.816402146,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "interior",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 457,
+            "mutated": {
+              "fields": [
+                "proof.bin io.input[0][969]",
+                "proof.bin io.output[0][968]"
+              ],
+              "parts": [
+                "proof.bin"
+              ]
+            },
+            "token": 199
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 15090524187752575882273078774591326025333984315694737370028506674373437136110, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
+          "seconds": 0.815400284,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "position": "interior",
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "index": 152,
+            "mutated": {
+              "fields": [
+                "proof.bin io.input[0][664]",
+                "proof.bin io.output[0][663]"
+              ],
+              "parts": [
+                "proof.bin"
+              ]
+            },
+            "token": 199
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    Output claim evaluation check failed for Logits layer: Expected 5529785280640837342493964171876265932442806003736104623249815208353746861612, found 6692129255835307193875330877523471641916536776223703619389371889560746295018",
+          "seconds": 0.815441249,
+          "seed_index": 2,
+          "verdict": "reject"
+        }
+      ],
+      "twin": {
+        "raw_exit_code": 0,
+        "verdict": "accept"
+      }
+    },
+    {
+      "expected": [
+        "rejected"
+      ],
+      "id": "C2",
+      "note": null,
+      "outcome": "rejected",
+      "passed": true,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "position": 429,
+            "token": 6132
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "Error: user input not the same",
+          "seconds": 3.921690499,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "position": 276,
+            "token": 465
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "Error: user input not the same",
+          "seconds": 3.970142539,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "position": 60,
+            "token": 544
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "Error: user input not the same",
+          "seconds": 3.920036433,
+          "seed_index": 2,
+          "verdict": "reject"
+        }
+      ],
+      "twin": {
+        "raw_exit_code": 0,
+        "verdict": "accept"
+      }
+    },
+    {
+      "expected": [
+        "rejected"
+      ],
+      "id": "C3",
+      "note": null,
+      "outcome": "rejected",
+      "passed": true,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "commitment": "perturbed"
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "  proof: SetupId { zkml_version: \"099797\", pcs: \"dp_crypto::arkyper::HyperKZG<ark_ec::models::bn::Bn<ark_bn<redacted:ip>urves::Config>>\", model: ModelId { label: \"model.safetensors\", digest: Some([252, 2, 125, 117, 167, 188, 109, 166, 33, 143, 29, 88, 251, 210, 27, 41, 122, 77, 237, 85, 191, 51, 32, 209, 75, 86, 226, 225, 177, 176, 34, 14]) }, input_shapes: [[1]], capacity: Some(1024), bit_len: 12, quantization_seed: Some(0), srs: Some(Ceremony { name: \"ppot_0080_20.ptau\", digest: \"117b49e5570b4490b9377962c295e369506116e1db6ee035a7a28bcd83011366297bc486ca8df6cb62f247e2fd0f52d44c892ea4f033393457fbb264a59c75ac\" }) }",
+          "seconds": 0.765978545,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "commitment": "perturbed"
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "  proof: SetupId { zkml_version: \"099797\", pcs: \"dp_crypto::arkyper::HyperKZG<ark_ec::models::bn::Bn<ark_bn<redacted:ip>urves::Config>>\", model: ModelId { label: \"model.safetensors\", digest: Some([252, 2, 125, 117, 167, 188, 109, 166, 33, 143, 29, 88, 251, 210, 27, 41, 122, 77, 237, 85, 191, 51, 32, 209, 75, 86, 226, 225, 177, 176, 34, 14]) }, input_shapes: [[1]], capacity: Some(1024), bit_len: 12, quantization_seed: Some(0), srs: Some(Ceremony { name: \"ppot_0080_20.ptau\", digest: \"117b49e5570b4490b9377962c295e369506116e1db6ee035a7a28bcd83011366297bc486ca8df6cb62f247e2fd0f52d44c892ea4f033393457fbb264a59c75ac\" }) }",
+          "seconds": 0.766097352,
+          "seed_index": 1,
+          "verdict": "reject"
+        },
+        {
+          "detail": {
+            "twin": {
+              "raw_exit_code": 0,
+              "verdict": "accept"
+            }
+          },
+          "mutation": {
+            "commitment": "perturbed"
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "  proof: SetupId { zkml_version: \"099797\", pcs: \"dp_crypto::arkyper::HyperKZG<ark_ec::models::bn::Bn<ark_bn<redacted:ip>urves::Config>>\", model: ModelId { label: \"model.safetensors\", digest: Some([252, 2, 125, 117, 167, 188, 109, 166, 33, 143, 29, 88, 251, 210, 27, 41, 122, 77, 237, 85, 191, 51, 32, 209, 75, 86, 226, 225, 177, 176, 34, 14]) }, input_shapes: [[1]], capacity: Some(1024), bit_len: 12, quantization_seed: Some(0), srs: Some(Ceremony { name: \"ppot_0080_20.ptau\", digest: \"117b49e5570b4490b9377962c295e369506116e1db6ee035a7a28bcd83011366297bc486ca8df6cb62f247e2fd0f52d44c892ea4f033393457fbb264a59c75ac\" }) }",
+          "seconds": 0.766565441,
+          "seed_index": 2,
+          "verdict": "reject"
+        }
+      ],
+      "twin": {
+        "raw_exit_code": 0,
+        "verdict": "accept"
+      }
+    },
+    {
+      "expected": [
+        "rejected"
+      ],
+      "id": "C4",
+      "note": null,
+      "outcome": "rejected",
+      "passed": true,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [
+        {
+          "mutation": {
+            "request_of": "req-1"
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "Error: user input not the same",
+          "seconds": 3.92424992,
+          "seed_index": 0,
+          "verdict": "reject"
+        }
+      ],
+      "twin": {
+        "raw_exit_code": 0,
+        "verdict": "accept"
+      }
+    },
+    {
+      "expected": [
+        "rejected",
+        "invalid_call"
+      ],
+      "id": "C5",
+      "note": null,
+      "outcome": "invalid_call",
+      "passed": true,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [
+        {
+          "mutation": {
+            "bytes": 7287498,
+            "part": "proof.bin"
+          },
+          "outcome": "invalid_call",
+          "raw_exit_code": 1,
+          "raw_last_line": "    1: UnexpectedEnd { additional: 1 }",
+          "seconds": 0.52000266,
+          "seed_index": 0,
+          "verdict": "invalid_call"
+        }
+      ],
+      "twin": {
+        "raw_exit_code": 0,
+        "verdict": "accept"
+      }
+    },
+    {
+      "expected": [
+        "rejected",
+        "invalid_call"
+      ],
+      "id": "C6",
+      "note": null,
+      "outcome": "accepted",
+      "passed": false,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [
+        {
+          "mutation": {
+            "bit_offset": 19705472,
+            "part": "proof.bin"
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    LogUp Verifier error: Calculated sumcheck claim: 607880028282706848461774853140630973882010301852538618941902890957380752095 does not equal this rounds sumcheck output claim: 840092154070519108701934280833543101879984308342729194290121762118346774468 at round: 9",
+          "seconds": 4.036574371,
+          "seed_index": 0,
+          "verdict": "reject"
+        },
+        {
+          "mutation": {
+            "bit_offset": 91383556,
+            "part": "proof.bin"
+          },
+          "outcome": "no_verdict",
+          "raw_exit_code": 101,
+          "raw_last_line": "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "seconds": 0.967473136,
+          "seed_index": 1,
+          "verdict": "no_verdict"
+        },
+        {
+          "mutation": {
+            "bit_offset": 98263553,
+            "part": "proof.bin"
+          },
+          "outcome": "rejected",
+          "raw_exit_code": 1,
+          "raw_last_line": "    LogUp Verifier error: Calculated sumcheck claim: 11041049107106444064656812543481816049164335925170516301042301439244370023052 does not equal this rounds sumcheck output claim: 18498830927421978502367764234271503781524304467220750795646210491363444379027 at round: 5",
+          "seconds": 2.170327932,
+          "seed_index": 2,
+          "verdict": "reject"
+        },
+        {
+          "mutation": {
+            "bit_offset": 92967488,
+            "part": "proof.bin"
+          },
+          "outcome": "no_verdict",
+          "raw_exit_code": 101,
+          "raw_last_line": "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "seconds": 1.016859713,
+          "seed_index": 3,
+          "verdict": "no_verdict"
+        },
+        {
+          "mutation": {
+            "bit_offset": 85312293,
+            "part": "proof.bin"
+          },
+          "outcome": "accepted",
+          "raw_exit_code": 0,
+          "raw_last_line": "2026-12-08T20:03:36.693358Z  INFO dp_cli_verify: deep_prove::verify: deep-prove/src/verify.rs:115: Proof verified successfully proof_path: /tmp/iproofs/out/dev-results/v1.0/deepprove/.staging-2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1/controls-io/call-41/verify/proof.bin",
+          "seconds": 4.224517332,
+          "seed_index": 4,
+          "verdict": "accept"
+        }
+      ],
+      "twin": {
+        "raw_exit_code": 0,
+        "verdict": "accept"
+      }
+    },
+    {
+      "expected": [
+        "rejected"
+      ],
+      "id": "C7",
+      "note": "batch size 1: no two proofs in one batch",
+      "outcome": "not_applicable",
+      "passed": null,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [],
+      "twin": null
+    },
+    {
+      "expected": [
+        "rejected",
+        "invalid_call"
+      ],
+      "id": "C8",
+      "note": "the proof has a single part",
+      "outcome": "not_applicable",
+      "passed": null,
+      "side": "verifier",
+      "source": "shared",
+      "trials": [],
+      "twin": null
+    },
+    {
+      "expected": [
+        "prover_failed",
+        "rejected"
+      ],
+      "id": "P1",
+      "note": null,
+      "outcome": "prover_failed",
+      "passed": true,
+      "side": "prover",
+      "source": "shared",
+      "trials": [
+        {
+          "detail": {},
+          "mutation": {},
+          "outcome": "prover_failed",
+          "raw_exit_code": 1,
+          "raw_last_line": "adapter: prove exited 1: - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded b5b310b5ed4b30b82a2b763d6fbb69ba41a1a18cedf2f19f2437dbab0f2be6b7 | log: {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":4},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":96798},\"median\":{\"secs\":0,\"nanos\":96309},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nano / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":1,\"fuse_num_writes\":1,\"fuse_num_ops\":1},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":108350},\"median\":{\"secs\":0,\"nanos\":103755},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"na / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":2},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":101228},\"median\":{\"secs\":0,\"nanos\":98401},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nan",
+          "seconds": null,
+          "seed_index": 0,
+          "verdict": null
+        },
+        {
+          "detail": {},
+          "mutation": {},
+          "outcome": "prover_failed",
+          "raw_exit_code": 1,
+          "raw_last_line": "adapter: prove exited 1: - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded b5b310b5ed4b30b82a2b763d6fbb69ba41a1a18cedf2f19f2437dbab0f2be6b7 | log: {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":4},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":96798},\"median\":{\"secs\":0,\"nanos\":96309},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nano / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":1,\"fuse_num_writes\":1,\"fuse_num_ops\":1},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":108350},\"median\":{\"secs\":0,\"nanos\":103755},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"na / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":2},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":101228},\"median\":{\"secs\":0,\"nanos\":98401},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nan",
+          "seconds": null,
+          "seed_index": 1,
+          "verdict": null
+        },
+        {
+          "detail": {},
+          "mutation": {},
+          "outcome": "prover_failed",
+          "raw_exit_code": 1,
+          "raw_last_line": "adapter: prove exited 1: - model file: parameters were generated from fc027d75a7bc6da6218f1d58fbd21b297a4ded55bf3320d14b56e2e1b1b0220e, this run loaded b5b310b5ed4b30b82a2b763d6fbb69ba41a1a18cedf2f19f2437dbab0f2be6b7 | log: {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":4},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":96798},\"median\":{\"secs\":0,\"nanos\":96309},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nano / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":1,\"fuse_num_writes\":1,\"fuse_num_ops\":1},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":108350},\"median\":{\"secs\":0,\"nanos\":103755},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"na / {\"key\":{\"key\":{\"reduce_key\":{\"elem_input\":{\"Int\":\"I64\"},\"elem_output\":{\"Int\":\"I64\"},\"elem_acc\":{\"Int\":\"I64\"},\"axis_is_contiguous\":true,\"vector_size\":1024,\"vector_count\":4096},\"fuse_num_reads\":2,\"fuse_num_writes\":1,\"fuse_num_ops\":2},\"checksum\":\"e0b4294bd1f5ae51c3b31effd9cbee84\"},\"value\":{\"fastest_index\":2,\"results\":[{\"outcome\":{\"Ok\":{\"name\":\"fused_plane\",\"index\":2,\"computation\":{\"mean\":{\"secs\":0,\"nanos\":101228},\"median\":{\"secs\":0,\"nanos\":98401},\"variance\":{\"secs\":0,\"nanos\":0},\"min\":{\"secs\":0,\"nan",
+          "seconds": null,
+          "seed_index": 2,
+          "verdict": null
+        }
+      ],
+      "twin": null
+    },
+    {
+      "expected": [
+        "prover_failed",
+        "rejected"
+      ],
+      "id": "P2",
+      "note": "the workload declares one precision",
+      "outcome": "not_applicable",
+      "passed": null,
+      "side": "prover",
+      "source": "shared",
+      "trials": [],
+      "twin": null
+    }
+  ],
+  "disclosure_pending": true,
+  "image": "ghcr.io/ai-verification-observatory/deepprove@sha256:837aa45b63ed6f784046859d02e2c65d3b5f8438faec34dd3888cbaa1f88130d",
+  "perturbed_commitment": {
+    "commitment_id": "sha256:a68ef1c1d7f484b605eb5eb4acca18bc95dfd96688a99044689f0db11678edf6",
+    "model_digest": "sha256:70fbfbb52da37db4f14e3fb62f10bf26cd1a9ad7ac28ff0b51e3fd4d281878f6"
+  },
+  "run_id": "2026-12-08-deepprove-l1-gpt2-p512-o512-prover-h200-hosted-1",
+  "schema": "controls/1",
+  "summary": {
+    "accepted": 1,
+    "error": 0,
+    "invalid_call": 1,
+    "no_verdict": 0,
+    "not_applicable": 3,
+    "passed": 6,
+    "prover_failed": 1,
+    "rejected": 4,
+    "run": 10,
+    "void": 0
+  },
+  "verifier_profile": "verifier-cpu"
+}

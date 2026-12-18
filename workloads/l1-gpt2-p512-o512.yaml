@@ -1,12 +1,13 @@
-# RFC-0018 Level 1, rung gpt-2: the level's request on GPT-2 (124M), 512 prompt tokens and a
-# 512-token greedy reply, every reply token checked; GPT-2's context is exactly 1,024 tokens. A
-# session is 5 requests of one; its prompts are slot k of the rung's beacon-window/1 stream
-# (PR-1, PR-3), so `count` is one slot. The files are OpenAI's release, in its own dtype (FP32),
+# Level 1, rung gpt-2 (STANDARD.md §3.1): the level's request on GPT-2 (124M), 512 prompt tokens
+# and a 512-token greedy reply, every reply token checked; GPT-2's context is exactly 1,024
+# tokens. A session is 5 requests of one; its prompts are slot k of the rung's beacon-window/1
+# stream (§3.2), so `count` is one slot. The files are OpenAI's release, in its own dtype (FP32),
 # at the pinned revision of openai-community/gpt2 (the organisation's current home on the Hub);
 # sha256 of model.safetensors is the Hub's LFS digest, the others the hash of the downloaded file
-# at that revision (2026-11-11); model.digest is listing_digest over them (RFC-0014).
-# parameters: the Hub's safetensors count at the revision (F32 tensors, 137,022,720). How the
-# prover quantizes the weights is its own (its systems/<name>/README.md).
+# at that revision (2026-11-11); model.digest is listing_digest over them (§11.1).
+# parameters: the safetensors elements at the revision (137,022,720) less the 12 h.N.attn.bias
+# causal-mask buffers (1×1×1,024×1,024 each), which are not parameters (§3.1). How the prover
+# quantizes the weights is its own (its systems/<name>/README.md).
 schema: "workload/1"
 id: "l1-gpt2-p512-o512"
 version: 1
@@ -24,7 +25,7 @@ model:
     - {path: "vocab.json", sha256: "196139668be63f3b5d6574427317ae82f612a97c5d1cdaf36ed2256dbf636783", bytes: 1042301}
   digest: "sha256:703f4985110b821e5511ec79888fc1de225d9a3ecc4315b7d4e7fb80ae7264ce"
   licence: {name: "MIT", url: "https://huggingface.co/openai-community/gpt2/blob/607a30d783dfa663caf39e06633721c8d4cfcd7e/README.md", gated: false}
-  parameters: {total: 137022720, active_per_token: 137022720, source: "https://huggingface.co/api/models/openai-community/gpt2/revision/607a30d783dfa663caf39e06633721c8d4cfcd7e?expand%5B%5D=safetensors"}
+  parameters: {total: 124439808, active_per_token: 124439808, source: "https://huggingface.co/api/models/openai-community/gpt2/revision/607a30d783dfa663caf39e06633721c8d4cfcd7e?expand%5B%5D=safetensors"}
   tokenizer_file: "tokenizer.json"
   vocab_size: 50257
 precision:

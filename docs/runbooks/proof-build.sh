@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One proof build of a publisher's machine-checked theorem (RFC-0018 MC-4, MC-5), on a host of
+# One proof build of a publisher's machine-checked theorem (STANDARD.md §8.5), on a host of
 # Hugging Face Jobs (docs/runbooks/proof-build.md). Today: FlashProve's sound_of_verify_at, with
 # one of the publisher's own commands at the pin, unpatched. MODE=targeted (the default):
 # `lake build Johnson.Goal.Skeleton.SoundOfVerifyAt` and its axioms line (lean/THEOREM.md

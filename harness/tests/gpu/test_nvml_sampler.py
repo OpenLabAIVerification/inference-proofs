@@ -1,4 +1,4 @@
-"""GPU-host tests of the NVML sampler (RFC-0011 §Testing Strategy, docs/runbooks/gpu-run.md):
+"""GPU-host tests of the NVML sampler (STANDARD.md §4.2 #12; run by hand on a GPU host):
 the 60 s rate and gaps, GH-NVML-PEAK and GH-OVERHEAD. Skipped without NVML."""
 
 import os

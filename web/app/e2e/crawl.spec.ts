@@ -6,7 +6,7 @@ import { at, expect, linksOf, test, url } from './site';
 
 const MAIN = [
   '/',
-  '/axes/size/proving',
+  '/axes/size/total',
   '/side',
   '/side/flashprove/sash',
   '/not-run',

@@ -27,4 +27,4 @@ Every task includes a small problem size that runs on a CPU in minutes, letting 
 - Track name
 - Launch date
 
-We are drafting the rules in the [repository](https://github.com/ai-verification-observatory/inference-proofs), where you can follow along.
+We are drafting the rules in the [repository](https://github.com/OpenLabAIVerification/inference-proofs), where you can follow along.

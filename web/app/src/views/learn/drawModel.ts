@@ -15,7 +15,7 @@ export type Fx = {
   /* the caption over what is altered or taken away */
   caption: string | null;
   verdict: string | null;
-  /* the line of the fidelity check: its leading tokens */
+  /* the line of the fidelity check: the prover's top-token agreement and the bar's */
   lead: string | null;
 };
 
@@ -30,9 +30,8 @@ export type DrawView = {
   places: readonly Place[];
   ptag: string;
   fx: Fx | null;
-  /* the fidelity figure's step dims the positions the copy picks apart; the check's lights the leading tokens */
+  /* the fidelity figure's step and the check's dim the positions the copy picks apart */
   fid: boolean;
-  leading: boolean;
   /* the values the style sheet reads: the times' widths, the captions' lengths */
   vars: Vars;
   /* the effects over the drawing, as the style sheet names them */
@@ -44,14 +43,17 @@ function fxOf(st: Step, c: Ctx): Fx | null {
   const d = k ? CHECK_DRAW[k] : undefined;
   if (!k || !d) return null;
   const state = c.s.checks.find((x) => x.id === k)?.state;
-  const mlt = c.s.fidelity.matched_leading_tokens;
+  const f = c.s.fidelity;
   const alt = d.alt ?? null;
   return {
     alt,
     strike: !!d.strike,
     caption: captionOf(alt, !!d.strike),
     verdict: (state && d.verdict[state]) || null,
-    lead: k === 'fidelity' && mlt != null ? `${sig(mlt)} leading tokens match, on average` : null,
+    lead:
+      k === 'fidelity' && f.percent != null
+        ? `${sig(f.percent)} % top-token agreement${f.bar == null ? '' : `, the bar ${sig(f.bar)} %`}`
+        : null,
   };
 }
 
@@ -96,8 +98,7 @@ export function drawView(st: Step | null, c: Ctx, places: readonly Place[], ptag
     places,
     ptag,
     fx,
-    fid: !!st?.fid,
-    leading: st?.check === 'fidelity' && c.s.fidelity.matched_leading_tokens != null,
+    fid: !!st?.fid || (st?.check === 'fidelity' && c.s.fidelity.percent != null),
     vars: v,
     fxs,
   };
@@ -123,21 +124,18 @@ const altered = (NP: number, NR: number): Altered => ({
 /* the lines of a text arrive in reading order: a token's delay is its share of the text, in 40 steps */
 const DELAYS = 40;
 
-/* a token of a text: its place (its identity), its length, when it arrives, whether the copy picks it apart or it
-   leads the reply, whether it starts a line whatever the width, and its turn among the tokens a check alters (-1) */
-export type Token = { id: number; len: number; delay: number; miss: boolean; lead: boolean; br: boolean; alt: number };
+/* a token of a text: its place (its identity), its length, when it arrives, whether the copy picks it apart, whether
+   it starts a line whatever the width, and its turn among the tokens a check alters (-1) */
+export type Token = { id: number; len: number; delay: number; miss: boolean; br: boolean; alt: number };
 
 export function tokens(t: Text, c: Ctx, fx: Fx | null, NP: number, NR: number): Token[] {
   const miss = t.id === 'reply' ? missed(NR, c.s.fidelity.percent) : new Set<number>();
-  const mlt = c.s.fidelity.matched_leading_tokens;
-  const lead = t.id === 'reply' && mlt != null ? Math.round(mlt) : 0;
   const alt = altered(NP, NR);
   return t.lens.map((len, i) => ({
     id: i,
     len,
     delay: Math.floor((i * DELAYS) / t.lens.length) / DELAYS,
     miss: miss.has(i),
-    lead: i < lead,
     br: breaks(i),
     alt: altAt(fx, t.id, i, alt),
   }));

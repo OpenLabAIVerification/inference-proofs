@@ -1,5 +1,5 @@
-# RFC-0013 §CI workflow structure. Each job's hard timeout is twice its docs/spec/08 target,
-# and each job writes its wall time to the job summary.
+# The checks of every pull request (AGENTS.md, Before pushing): lint and types, the tests in
+# three shards, the tree gates and the fake systems end to end.
 name: ci
 
 on:
@@ -17,9 +17,8 @@ concurrency:
 jobs:
   lint-and-types:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20  # twice its target (docs/spec/08 §When a budget is exceeded)
+    timeout-minutes: 20
     steps:
-      - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
@@ -30,13 +29,9 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy --strict harness/src/iproofs harness/tests
-      - name: wall time to the job summary
-        if: always()
-        run: |
-          echo "lint-and-types: $(( $(date +%s) - JOB_START )) s wall time on ubuntu-24.04, one run (hard limit 20 min, twice B-CI-TOTAL, 10 min; no gate-specific target)" >> "$GITHUB_STEP_SUMMARY"
 
   test-shard:
-    # The suite runs in three parts (docs/spec/07 §Sharding); every test runs in exactly one.
+    # The suite runs in three parts; every test runs in exactly one.
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -48,7 +43,6 @@ jobs:
       HYPOTHESIS_PROFILE: ci
       IPROOFS_SHARD: ${{ matrix.shard }}/3
     steps:
-      - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
@@ -57,17 +51,12 @@ jobs:
       - run: uv python install ${{ matrix.python }}
       - run: uv sync --frozen --python ${{ matrix.python }}
       - run: uv run pytest harness/tests systems -q -n auto --dist loadfile --durations=20
-      - name: wall time to the job summary
-        if: always()
-        run: |
-          echo "test-shard (Python ${{ matrix.python }}, ${{ matrix.shard }}/3): $(( $(date +%s) - JOB_START )) s wall time on ubuntu-24.04, one run (hard limit 6 min, twice B-CI-UNIT, 3 min)" >> "$GITHUB_STEP_SUMMARY"
 
   validate:
-    # Gates G2 to G5 (RFC-0013); APP-1 needs the base branch, so history is fetched in full.
+    # Gates G2 to G5; APP-1 needs the base branch, so history is fetched in full.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20  # twice its target (docs/spec/08 §When a budget is exceeded)
+    timeout-minutes: 20
     steps:
-      - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -86,34 +75,20 @@ jobs:
           else
             uv run iproofs validate --all
           fi
-      - name: the board recomputes byte for byte from the stored records (RFC-0018 §The board file)
-        run: uv run iproofs release board v1.0 --check
-      - name: wall time to the job summary
-        if: always()
-        run: |
-          echo "validate: $(( $(date +%s) - JOB_START )) s wall time on ubuntu-24.04, one run (hard limit 20 min, twice B-CI-TOTAL, 10 min)" >> "$GITHUB_STEP_SUMMARY"
 
   fake-e2e:
-    # Gate G10 (RFC-0013): the fake systems end to end in real containers, CPU only. The
-    # harness runs as root so it can give each job io dir to the adapter uid (RFC-0005).
+    # Gate G10: the fake systems end to end in real containers, CPU only. The harness runs as
+    # root so it can give each job io dir to the adapter uid.
     runs-on: ubuntu-24.04
-    timeout-minutes: 4  # twice its target (docs/spec/08 §When a budget is exceeded)
+    timeout-minutes: 4
     steps:
-      - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
       - run: uv sync --frozen
-      - name: fake and fake-broken end to end (E2E-1, budget B-CI-E2E 120 s target)
+      - name: fake and fake-broken end to end
         env:
           IPROOFS_REAL_DOCKER: "1"
-        run: |
-          start=$SECONDS
-          sudo -E env "PATH=$PATH" .venv/bin/pytest harness/tests/integration -q -p no:cacheprovider -rs
-          echo "fake-e2e on ubuntu-24.04: $((SECONDS - start)) s wall time, image builds included (budget B-CI-E2E: 120 s, a target)" >> "$GITHUB_STEP_SUMMARY"
-      - name: wall time to the job summary
-        if: always()
-        run: |
-          echo "fake-e2e: $(( $(date +%s) - JOB_START )) s wall time on ubuntu-24.04, one run (hard limit 4 min, twice B-CI-E2E, 2 min)" >> "$GITHUB_STEP_SUMMARY"
+        run: sudo -E env "PATH=$PATH" .venv/bin/pytest harness/tests/integration -q -p no:cacheprovider -rs

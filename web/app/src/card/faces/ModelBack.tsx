@@ -16,7 +16,7 @@ function Lead({ lead }: { lead: ServingLead }) {
       <>
         <span className="ipc-lab">{lead.label}</span>
         <span className={cx('ipc-lead is-nil', vars({ '--ls': lead.size }))}>{lead.words}</span>
-        <span className="ipc-lab is-wrap">{lead.cause}</span>
+        <span className={cx('ipc-lab ipc-fitted', vars({ '--cs': lead.fit }))}>{lead.cause}</span>
       </>
     );
   return (
@@ -25,7 +25,7 @@ function Lead({ lead }: { lead: ServingLead }) {
       <span className={cx('ipc-lead', vars({ '--ls': lead.size }))}>
         <Roll t={lead.numeral} />
       </span>
-      <span className="ipc-lab is-wrap">{lead.after}</span>
+      <span className={cx('ipc-lab ipc-fitted', vars({ '--cs': lead.fit }))}>{lead.after}</span>
     </>
   );
 }

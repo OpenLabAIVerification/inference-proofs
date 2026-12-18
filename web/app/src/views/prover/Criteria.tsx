@@ -3,8 +3,9 @@
 import { term as termAddr } from '../../app/addr';
 import { A } from '../../frame/link';
 import { Cell } from '../../frame/pieces';
-import { NoRecord, ReadFrom, T, Term, X } from './bits';
+import { NoRecord, ReadAsLine, ReadFrom, T, Term, X } from './bits';
 import { CritRow } from './CritRow';
+import { readAsView } from './copies';
 import type { Ctx } from './ctx';
 import { Fold } from './Fold';
 import { completeness, critView, OFF_SCALE, SCALE } from './grading';
@@ -42,6 +43,8 @@ function Foot({ c }: { c: Ctx }) {
   const { s, row, d } = c;
   const words = completeness(c);
   if (!row || words == null) return null;
+  /* the security level's scope, where it rests on our reading of the publisher's words (AGENTS.md rule 9) */
+  const readAs = readAsView(row.security?.read_as);
   return (
     <div className="prover-cr-foot">
       <p className="prover-foot-line">
@@ -49,9 +52,15 @@ function Foot({ c }: { c: Ctx }) {
         {T(words)}
         Run check
       </p>
-      {d?.criteria?.foot ? (
+      {d?.criteria?.foot || readAs ? (
         <Fold at="criteria/scope" summary="Stated security and scope">
-          <X h={d.criteria.foot.html} id={s.id} />
+          {d?.criteria?.foot ? <X h={d.criteria.foot.html} id={s.id} /> : null}
+          {readAs ? (
+            <p>
+              {T(`Stated security: ${row.security?.words ?? ''}`)}
+              <ReadAsLine r={readAs} />
+            </p>
+          ) : null}
           <ReadFrom path={row.security?.source} />
         </Fold>
       ) : null}

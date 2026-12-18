@@ -1,4 +1,4 @@
-"""RFC-0011 §Cgroup accounting: TC-CGROUP-PARSE, the OOM-kill delta, stale hold units."""
+"""Cgroup accounting (STANDARD.md §4.2 #12): TC-CGROUP-PARSE, OOM-kill delta, stale hold units."""
 
 import shutil
 from pathlib import Path

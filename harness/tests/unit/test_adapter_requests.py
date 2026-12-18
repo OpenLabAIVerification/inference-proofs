@@ -1,4 +1,4 @@
-"""RFC-0017 INV-REQ-2: the proofs of one request claim exactly the workload's output tokens."""
+"""INV-REQ-2 (STANDARD.md §6.1): one request's proofs claim exactly the workload's output tokens."""
 
 import dataclasses
 from typing import Any

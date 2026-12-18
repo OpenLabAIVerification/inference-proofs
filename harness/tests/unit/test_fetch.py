@@ -1,4 +1,4 @@
-"""RFC-0014 §Model fetch and verification, against a local fake hub."""
+"""Model fetch and verification (STANDARD.md §5.1), against a local fake hub."""
 
 import dataclasses
 import io

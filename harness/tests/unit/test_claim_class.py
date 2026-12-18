@@ -8,7 +8,6 @@ from iproofs.quantity import (
     CLAIM_CLASS_TOKENS,
     ClaimClass,
     check_closed_division,
-    claim_class_matches,
     parse_claim_class,
 )
 
@@ -22,23 +21,14 @@ def test_parse_claim_class() -> None:
     assert str(c) == EXACT
 
 
-def test_claim_class_wildcard() -> None:
-    assert claim_class_matches("next-token/*/committed-weights", EXACT)
-    assert not claim_class_matches(
-        "next-token/*/committed-weights", "segment-grid/exact-match/committed-weights"
-    )
-    assert claim_class_matches("*/*/*", "other/other/other")
-    assert claim_class_matches(EXACT, EXACT)
-
-
 @pytest.mark.parametrize(
     "bad",
     [
         "next-token/exact-match",  # two tokens
-        "next-token/exact-match/committed-weights/hiding",  # no fourth token (RFC-0002 Q3)
+        "next-token/exact-match/committed-weights/hiding",  # no fourth token
         "Next-Token/exact-match/committed-weights",  # lowercase only
         "next-token/approximate/committed-weights",  # unknown token
-        "next-token/*/committed-weights",  # a wildcard is a filter, not a class
+        "next-token/*/committed-weights",  # no wildcard
         "",
     ],
 )
@@ -46,12 +36,6 @@ def test_claim_class_bad_pattern(bad: str) -> None:
     with pytest.raises(IProofsError) as e:
         parse_claim_class(bad)
     assert e.value.kind is ErrorKind.CONFIG
-
-
-def test_claim_class_bad_filter() -> None:
-    for bad in ["next-token/**/committed-weights", "*/*", "x/*/*"]:
-        with pytest.raises(IProofsError):
-            claim_class_matches(bad, EXACT)
 
 
 def test_closed_workload_class_mismatch() -> None:
@@ -66,10 +50,6 @@ def test_closed_workload_class_mismatch() -> None:
 def test_tokens_match_the_schemas() -> None:
     """The vocabulary here and the schema patterns cannot drift apart."""
     exact = "^" + "/".join(f"({'|'.join(t)})" for t in CLAIM_CLASS_TOKENS) + "$"
-    wild = "^" + "/".join(f"({'|'.join(t)}|\\*)" for t in CLAIM_CLASS_TOKENS) + "$"
-    text = {
-        s: (ROOT / f"schema/{s}/1.schema.json").read_text() for s in ("claim", "workload", "target")
-    }
+    text = {s: (ROOT / f"schema/{s}/1.schema.json").read_text() for s in ("claim", "workload")}
     assert json.dumps(exact) in text["claim"]
     assert json.dumps(exact) in text["workload"]
-    assert json.dumps(wild) in text["target"]

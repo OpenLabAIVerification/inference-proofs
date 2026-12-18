@@ -1,6 +1,7 @@
-"""RFC-0018 SE-3, SE-5, CH-8 and FI-6 on records of more than one pin, rung or slot: RUN reads
+"""STANDARD.md §5.1, §6.5 and §7.3 on records of more than one pin, rung or slot: RUN reads
 refusals and counts attempts at the row's current upstream commit only, a session slot is one of
-the level's, a reproduction record names its row, and fidelity.json names the level."""
+the level's, a reproduction record names its row, and a fidelity run names the level's
+constants."""
 
 import json
 from pathlib import Path
@@ -16,7 +17,6 @@ from fixtures.board import (
     Tree,
     controls,
     fidelity,
-    fidelity_row,
     session,
     three_sessions,
 )
@@ -60,7 +60,7 @@ def run_id_of(path: Path) -> str:
     return path.name
 
 
-# ---------------------------------------------------------------- SE-5 at the active pin
+# ---------------------------------------------------------------- §5.1 at the active pin
 
 
 def test_an_old_pin_refusal_decides_nothing_once_the_row_moved_on(tree: Tree) -> None:
@@ -97,7 +97,7 @@ def test_a_refusal_of_another_rung_does_not_stop_this_row(tree: Tree) -> None:
     """The same system on two rungs at one commit: a refusal record for a run of the other
     rung's workload is that row's, not an error on this one."""
     three_sessions(tree)
-    fidelity(tree, {SYSTEM: fidelity_row()})
+    fidelity(tree)
     other = session(tree, 1, 9, workload="l1-other-p512-o512", failure=FAILURE)
     refusal(tree, "slot-1.json", run_id_of(other), NEW, slot=1)
     assert run_state(tree) == ("held", None)
@@ -117,7 +117,7 @@ def test_a_refusal_file_name_without_a_slot_number_is_a_config_error(tree: Tree)
         checks(tree)
 
 
-# ---------------------------------------------------------------- SE-3: slots of the level
+# ---------------------------------------------------------------- §5.1: slots of the level
 
 
 def test_a_slot_outside_the_level_is_never_counted(tree: Tree) -> None:
@@ -153,7 +153,7 @@ def test_two_slots_and_a_stray_one_do_not_hold_run(tree: Tree) -> None:
     assert run_state(tree) == ("undecided", "not run")
 
 
-# ---------------------------------------------------------------- CH-8: the reproduction record
+# ---------------------------------------------------------------- §6.5: the reproduction record
 
 
 def reproduction(tree: Tree, doc: object) -> None:
@@ -188,15 +188,15 @@ def test_a_reproduction_of_this_row_fails_model(tree: Tree) -> None:
     assert (found.state, found.cause) == ("failed", None)
 
 
-# ---------------------------------------------------------------- FI-6: the level digest
+# ---------------------------------------------------------------- the level constants
 
 
 @pytest.mark.parametrize("level", [None, {"id": "L1"}, {"id": "L1", "digest": None}])
-def test_a_fidelity_file_without_the_level_digest_decides_nothing(
+def test_a_fidelity_run_without_the_level_constants_decides_nothing(
     tree: Tree, level: object
 ) -> None:
     three_sessions(tree)
-    path = fidelity(tree, {SYSTEM: fidelity_row()})
+    path = fidelity(tree)
     doc = json.loads(path.read_text())
     if level is None:
         del doc["level"]

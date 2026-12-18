@@ -20,7 +20,7 @@ def redactor(**kw: object) -> Redactor:
     return Redactor.from_host(**{**defaults, **kw})  # type: ignore[arg-type]
 
 
-# One sample per RFC-0013 G9 rule; every one must disappear from captured output.
+# One sample per G9 rule (STANDARD.md §13); every one must disappear from captured output.
 SAMPLES = {rule: sample(rule) for rule in RULES}
 
 

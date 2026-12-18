@@ -1,39 +1,68 @@
 /* Cost, one fold down, the first list (records.ts conditions): how the figures were taken (the serving run, the proving
-   sessions, the split, writing, the verifier, the files of a proof, where it ran, the GPU's price), or for a prover the
-   view holds no row for, what the card's record says of its runs; and with either, from which reply the one-time work
-   is a set share of the total and why the two sides have no figure. */
+   sessions and their held seconds, the split, writing, the verifier, the files of a proof, where it ran), or for a prover the view holds no row for, what the card's record says of its runs; and with either,
+   from which reply the one-time work is a set share of the total and the device use during prove (STANDARD.md §4.2
+   #8, #12, §4.6); last, each figure a record made before STANDARD.md took by an earlier method (§11.4). */
 import type { ReactNode } from 'react';
 import { Html } from '../../frame/Html';
 import { html, Kv, Out, Rec, T, Term } from './bits';
-import { bareView, foldLines } from './costing';
+import { bareRan, deviceView, onceMark } from './costing';
 import type { Ctx } from './ctx';
-import { commitWords, conditions } from './records';
+import { type Captured, captured, commitWords, conditions } from './records';
 
-/* the lines of the fold that need no row of the view: the one-time work's share, why the sides have no figure */
+/* the lines of the fold that need no row of the view: the one-time work's share, the device use */
 function Lines({ c }: { c: Ctx }) {
-  const v = foldLines(c);
+  const m = onceMark(c);
+  const dv = deviceView(c);
   return (
     <>
-      {v.plateau ? (
+      {m ? (
         <div>
           <dt className="label">One-time work</dt>
           <dd>
-            {T(v.plateau.share)}
-            <b className="data">{v.plateau.marks}</b>
-            {T(` replies on${v.plateau.record ? ' (' : ''}`)}
-            {v.plateau.record ? (
+            {T(m.share)}
+            <b className="data">{m.marks}</b>
+            {T(` replies on${m.record ? ' (' : ''}`)}
+            {m.record ? (
               <>
-                <Rec path={v.plateau.record} label="record of the reply after which one-time work is a set share" />
+                <Rec path={m.record} label="record of the reply after which one-time work is a set share" />
                 {')'}
               </>
             ) : null}
           </dd>
         </div>
       ) : null}
-      <Kv k="Prompt and reply breakdown">{v.sidesWhy ? T(v.sidesWhy) : null}</Kv>
+      {dv.lines.map((x) => (
+        <div key={x.name}>
+          <dt className="label">{x.name}</dt>
+          <dd>
+            <b className="data">{x.n}</b> <span className="muted">{T(x.words)}</span>
+          </dd>
+        </div>
+      ))}
+      <Kv k="Prover CPU">{dv.cpu}</Kv>
     </>
   );
 }
+
+/* §11.4: a figure a record made before STANDARD.md captured by an older method, one line per note */
+export function Earlier({ list }: { list: readonly Captured[] }) {
+  return (
+    <>
+      {list.map((x) => (
+        <div key={x.key}>
+          <dt className="label">Earlier method</dt>
+          <dd>
+            <span className="muted">{T(`${x.figures}: `)}</span>
+            {T(x.words)}
+          </dd>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/* the figures of Cost (STANDARD.md §4.2 #1 to #14) */
+const COST_FIGURES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const;
 
 function Commit({ c, x, name }: { c: Ctx; x: string | null; name: string }): ReactNode {
   if (!x) return null;
@@ -69,7 +98,7 @@ export function Conditions({ c }: { c: Ctx }) {
         {v.proving ? (
           <>
             {T(v.proving.before)}
-            <Term word="whole session">whole sessions</Term>
+            <Term word="session">sessions</Term>
             {T(v.proving.after)}
           </>
         ) : null}
@@ -79,13 +108,7 @@ export function Conditions({ c }: { c: Ctx }) {
         <div>
           <dt className="label">Generation</dt>
           <dd>
-            {w.html ? <Html as="span" html={html(w.html, c.s.id)} /> : null}
-            {w.html && w.fig ? ' · ' : null}
-            {w.fig ? (
-              <>
-                <b className="data">{w.fig.n}</b> <span className="muted">{T(w.fig.tail)}</span>
-              </>
-            ) : null}
+            <Html as="span" html={html(w, c.s.id)} />
           </dd>
         </div>
       ) : null}
@@ -121,38 +144,17 @@ export function Conditions({ c }: { c: Ctx }) {
           </>
         ) : null}
       </Kv>
-      <Kv k={T(`${c.gpu} price`)}>
-        {v.price ? (
-          <>
-            <b className="data">{v.price.n}</b> <span className="muted">{T(v.price.words)}</span>
-          </>
-        ) : null}
-      </Kv>
+      <Earlier list={captured(c, COST_FIGURES)} />
     </dl>
   );
 }
 
 /* a prover the view holds no row for: what the card's record says of its runs */
 export function Bare({ c }: { c: Ctx }) {
-  const v = bareView(c);
   return (
     <dl className="prover-said is-flat">
       <Lines c={c} />
-      <Kv k="Prove GPU utilisation">
-        {v.util == null ? null : (
-          <>
-            <b className="data">{v.util}</b> <span className="muted">{T(v.utilWords)}</span>
-          </>
-        )}
-      </Kv>
-      <Kv k="Prove peak GPU memory">
-        {v.mem == null ? null : (
-          <>
-            <b className="data">{v.mem}</b> <span className="muted">{T(v.memWords)}</span>
-          </>
-        )}
-      </Kv>
-      <Kv k="Ran on">{T(v.ran)}</Kv>
+      <Kv k="Ran on">{T(bareRan(c))}</Kv>
     </dl>
   );
 }

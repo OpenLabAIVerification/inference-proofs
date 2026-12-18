@@ -1,4 +1,4 @@
-# DeepProve (RFC-0005). Values and their upstream sources: systems/deepprove/README.md.
+# DeepProve (systems/README.md). Values and their upstream sources: systems/deepprove/README.md.
 schema: "system/1"
 name: "deepprove"
 kind: "prover"
@@ -6,26 +6,58 @@ contract: "adapter/1"
 upstream:
   repo: "Lagrange-Labs/deep-prove"
   url: "https://github.com/Lagrange-Labs/deep-prove"
-  commit: "9d1a53e2ef49ffa2c902b8689cd3c58057a4e662"
-# Built by the images workflow (run 43072194975, adapter commit e4ec75d1); README.md §Licence.
+  commit: "f79de4324971855517f98f1bad96be33ed87d058"
+# Built by the images workflow from the Dockerfile at f79de43 (run 49426829360, adapter commit
+# 82785d08); README.md §Licence. The sessions at this pin run it, so it is also the base. The
+# previous pin's sessions ran 837aa45b (run 48129683722).
 image:
-  repository: "ghcr.io/ai-verification-observatory/deepprove"
-  digest: "sha256:132904786f54bd3ad4afe5d4137870dfdb89d4ff2987286fa464d713cc27a508"
-# l1-gpt2-p512-o512 (RFC-0018 Level 1): 512 + 512 on GPT-2 124M, five requests a session, one
-# worker call and one proof per request. README.md §Level 1 has the route and the open items.
+  repository: "ghcr.io/openlabaiverification/deepprove"
+  digest: "sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+# STANDARD.md §11.1: the prover base; Dockerfile.adapter layers a checkout's adapter files over it
+base:
+  repository: "ghcr.io/openlabaiverification/deepprove"
+  digest: "sha256:bbd2fff878aae8f09108f41003cdb14924e48d301290f9fd17fed6924bcbb303"
+# the row's prover identity, `iproofs identity` of its 2026-12-15 sessions at this pin
+# (preview/deepprove/2026-12-15/slot-1 to slot-3, all three alike); the previous pin's, archived
+# in preview/deepprove/slot-1 to slot-3, do not count (§11.3)
+identity:
+  session: "sha256:bc56808e07a03506d9a03bfb008b388df7372eb2c56bd5c0655d5e0d0fdd964d"
+# the W' model digest `perturb` reaches with the level's model change (§6.2): the harness's model
+# digest of W' as weight_change.py writes it from the workload's files, computed on a CPU on
+# 2026-12-15 (row 2779 of h.0.mlp.c_proj.weight; DeepProve's own digest of model and config
+# sha256:6e6e5932); the probe's and every session's perturbed commitment reached it
+w_prime: "sha256:4259536f444113d037514de422491a9fb05ec1c8e19286a8be23ce2fb94b94b8"
+# l1-gpt2-p512-o512 (STANDARD.md §3.1): 512 + 512 on GPT-2 124M, five requests a session, one
+# setup in commit, one worker call and one proof per request. README.md §Level 1 has the route.
 workloads: ["l1-gpt2-p512-o512"]
-# README.md §Machine: the documented route proves on CPU (the publisher's figures are from a
-# 24-core, 504 GB host); this profile id is proposed, for the integrator to define and map.
-profile: "prover-cpu-hosted"
-deterministic_proofs: false  # a fresh random setup in every proving call (README.md)
+# README.md §Machine: one H200 with its CPUs, like every Level 1 row (reference/v1.0.yaml). The
+# worker is built with upstream's `cuda` feature (inference on burn's CUDA backend, HyperKZG's
+# MSMs on the GPU); verify runs the CPU build of deep-prove-cli with no GPU (STANDARD.md §6.4).
+profile: "prover-h200-hosted"
+# Under --params a proving call draws no randomness, but the proof's bytes still differ between
+# runs: zkml's Proof holds std HashMaps (zkml/src/iop/mod.rs L8, L71, L73), which serialize in a
+# per-process random order. Read, not run (README.md §4).
+deterministic_proofs: false
 # one worker process per request; each proof is released as its process ends
 incremental_proofs: true
+# STANDARD.md §4.3: DeepProve generates inside prove; its adapter reports the worker's token
+# loop, cut at the lines upstream logs at its bounds, as the prove phase `generate` (README.md
+# §The steps of a prove call; entrypoint, `call_steps`)
+generation_phase: "generate"
 proofs:
   granularity: "request"
   tokens_covered: "prompt_plus_output"
-  steady_boundary: "first_proof"
-  steady_approximate: false
-  # the verifier reads the one part, proof.bin, whole
+  # the verifier reads the one part, proof.bin; its head's model_name, prompt and llm_response
+  # are only logged or ignored, a gap the per-part declaration cannot name (README.md
+  # §Open items, 3)
   verify_reads: "all"
-# no upstream option weakens the statement; the adapter refuses every control flag
-forbidden_flags: []
+# upstream calls this flag insecure: a pinned KZG trapdoor lets its holder forge proofs
+# (zkml/src/srs.rs L153-L156). The adapter never passes it.
+forbidden_flags: ["--kzg-trapdoor-file"]
+# STANDARD.md §6.2: one-shot --params loads the pk and runs its compatibility check before any
+# proving; W' at /models makes it push its last problem, "model file: parameters were generated
+# from <pk's digest>, this run loaded <W' digest>", and exit 1 (zkml/src/params.rs L277-L298,
+# deep-prove/src/bin/worker/immediate.rs L376-L382). The adapter ends its stderr with that line.
+p1_refusals:
+  stops: ["parameters were generated from"]
+  source: "https://github.com/Lagrange-Labs/deep-prove/blob/f79de4324971855517f98f1bad96be33ed87d058/zkml/src/params.rs#L276-L299"

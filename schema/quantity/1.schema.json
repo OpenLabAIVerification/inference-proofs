@@ -16,8 +16,54 @@
       "pattern": "^sha256:[0-9a-f]{64}$",
       "type": "string"
     },
+    "levelRef": {
+      "$comment": "STANDARD.md §3.1: the level a record used. `digest` is the sha256 of the level file's bytes, recorded, never compared; `constants` are the digests of the constants the record used, compared with the level file's (iproofs.level.constants_match). A record made before the rule has no `constants`: they are computed from the level file it names by `digest`, kept in levels/archive/.",
+      "additionalProperties": false,
+      "properties": {
+        "constants": {
+          "additionalProperties": false,
+          "properties": {
+            "baseline": {
+              "$ref": "#/$defs/digest"
+            },
+            "fidelity": {
+              "$ref": "#/$defs/digest"
+            },
+            "prompts": {
+              "$ref": "#/$defs/digest"
+            },
+            "request": {
+              "$ref": "#/$defs/digest"
+            }
+          },
+          "required": [
+            "baseline",
+            "fidelity",
+            "prompts",
+            "request"
+          ],
+          "type": "object"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "id": {
+          "pattern": "^L[1-9][0-9]*$",
+          "type": "string"
+        },
+        "rung": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "digest"
+      ],
+      "type": "object"
+    },
     "metricId": {
-      "$comment": "RFC-0004 §Recorded metrics, the repetition-level derived ids and the release-level ids (D-OVERHEAD-S, D-OVERHEAD-HIGH-S, D-OVERHEAD-WARM, D-AGREE, D-PROVIDER-SPREAD; RFC-0015 RC-5 counts); RFC-0017 per-request ids (D-TPR, D-GSPR-S, D-COST-REQ-S, D-BPR, D-VSPR)",
+      "$comment": "Recorded metrics, the repetition-level derived ids, the per-request ids (D-TPR, D-GSPR-S, D-COST-REQ-S, D-BPR, D-VSPR) and the release-level ids stored by v0.1's index (STANDARD.md §4.2, §12)",
       "pattern": "^(info_seconds|setup_seconds|commit_seconds|prove_session_seconds|prove_steady_seconds|whole_wall_seconds|prove_call_seconds|proofs_count|requests_count|tokens_covered_total|tokens_covered_prompt|tokens_covered_output|tokens_covered_steady|proof_bytes|proof_bytes_total|verifier_download_bytes|prover_keep_bytes|verify_seconds|verify_seconds_total|verify_single_thread_seconds|verify_host_memory_peak_anon|verdicts_accept_count|commit_seconds_per_token_h1|commit_seconds_per_token_h1000|proof_bytes_per_token|verify_seconds_per_token|proof_bytes_per_active_weight_bit_token|verify_seconds_per_active_weight_bit_token|verify_single_thread_seconds_per_token|tokens_covered_per_proof|tokens_covered_per_request|proof_bytes_per_request|verify_seconds_per_request|(commit|prove)_(gpu_memory_peak|gpu_util_mean|gpu_util_p95|gpu_energy|host_memory_peak_kernel|host_memory_peak_anon|cpu_seconds)|agreement_positions|disagreement_positions|agreement_rate|overhead_vs_production_warm|(rate|seconds_per_token|cost_per_1k_tokens|active_param_tokens_per_second|seconds_per_active_weight_bit_token|gpu_seconds_per_token|gpu_seconds_per_request|cost_per_request|overhead_vs_production_high|overhead_vs_production|provider_spread)_(setup|commit|prove\\.steady|prove\\.session|whole_wall|verify|verify\\.single_thread|primitive))$",
       "type": "string"
     },
@@ -79,7 +125,8 @@
                   "s/request",
                   "request/gpu_s",
                   "token/gpu_s",
-                  "gpu_s"
+                  "gpu_s",
+                  "cpu_s/request"
                 ]
               }
             }
@@ -93,23 +140,7 @@
           }
         },
         {
-          "$comment": "INV-QTY-5: external figures keep their upstream scope and mapping",
-          "if": {
-            "properties": {
-              "grade": {
-                "const": "external"
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "upstream_scope",
-              "mapping"
-            ]
-          }
-        },
-        {
-          "$comment": "INV-QTY-5, INV-QTY-6, INV-QTY-7, RFC-0004 grades: allowed source.kind per grade",
+          "$comment": "INV-QTY-6, INV-QTY-7: allowed source.kind per grade",
           "allOf": [
             {
               "if": {
@@ -149,50 +180,6 @@
                       "kind": {
                         "enum": [
                           "derivation"
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "if": {
-                "properties": {
-                  "grade": {
-                    "const": "projected"
-                  }
-                }
-              },
-              "then": {
-                "properties": {
-                  "source": {
-                    "properties": {
-                      "kind": {
-                        "enum": [
-                          "derivation"
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "if": {
-                "properties": {
-                  "grade": {
-                    "const": "external"
-                  }
-                }
-              },
-              "then": {
-                "properties": {
-                  "source": {
-                    "properties": {
-                      "kind": {
-                        "enum": [
-                          "upstream"
                         ]
                       }
                     }
@@ -248,16 +235,7 @@
           "enum": [
             "measured",
             "derived",
-            "projected",
-            "external",
             "asserted"
-          ]
-        },
-        "mapping": {
-          "enum": [
-            "exact",
-            "approximate",
-            "none"
           ]
         },
         "note": {
@@ -277,7 +255,7 @@
           ]
         },
         "pairs": {
-          "$comment": "RFC-0004 INV-DERIVE-9: the range of an overhead over every pair of repetitions; min is the smallest system value over the largest serving value, max the largest over the smallest",
+          "$comment": "INV-DERIVE-9 (§12): the range of an overhead over every pair of repetitions; min is the smallest system value over the largest serving value, max the largest over the smallest",
           "additionalProperties": false,
           "properties": {
             "max": {
@@ -331,13 +309,15 @@
             "whole_wall",
             "verify",
             "verify.single_thread",
-            "primitive"
+            "primitive",
+            "serve.full_load"
           ]
         },
         "source": {
           "$ref": "#/$defs/source"
         },
         "tier": {
+          "$comment": "Records made before STANDARD.md carry it; nothing writes it (§12 labels a number by unit, scope, grade and source)",
           "enum": [
             "reported",
             "peer-reviewed",
@@ -374,16 +354,10 @@
             "request/gpu_s",
             "nat/token",
             "token/gpu_s",
-            "gpu_s"
+            "gpu_s",
+            "cpu_s/request",
+            "GiB"
           ]
-        },
-        "upstream_grade": {
-          "minLength": 1,
-          "type": "string"
-        },
-        "upstream_scope": {
-          "minLength": 1,
-          "type": "string"
         },
         "value": {
           "type": [
@@ -397,7 +371,6 @@
         "unit",
         "scope",
         "grade",
-        "tier",
         "source",
         "null_reason"
       ],
@@ -534,7 +507,7 @@
           ]
         },
         "median": {
-          "$comment": "RFC-0017 ST-1: optional, so documents written before it stay valid",
+          "$comment": "optional, so documents written before the median stay valid",
           "type": [
             "number",
             "null"
@@ -587,5 +560,5 @@
   "$id": "https://inference-proofs.org/schema/quantity/1.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "Shared $defs only; no document has schema quantity/1.",
-  "title": "Labelled quantity and shared definitions (RFC-0012 §Labelled quantity)"
+  "title": "Labelled quantity and shared definitions (STANDARD.md §12)"
 }

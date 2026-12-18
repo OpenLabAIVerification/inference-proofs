@@ -1,7 +1,7 @@
 name: images
 
-# RFC-0014 B7: build an adapter image from a clean checkout of the branch it is run on (B6) and
-# push it to the project registry, ghcr.io/ai-verification-observatory/ (Q2), tagged with the
+# STANDARD.md §11.1: build an adapter image from a clean checkout of the branch it is run on and
+# push it to the project registry, ghcr.io/openlabaiverification/, tagged with the
 # commit. The job summary prints the manifest digest that system.yaml then pins. Run by hand; it
 # never blocks a merge and never runs on a pull request.
 on:
@@ -11,13 +11,13 @@ on:
         description: "systems/<name> to build"
         required: true
         type: choice
-        options: [ref-serve, ref-recompute, ref-fidelity, ref-fidelity-vllm, sash, flashprove, deepprove, zkvm-inference]
+        options: [ref-serve, ref-recompute, ref-fidelity, ref-fidelity-cpu, ref-fidelity-vllm, sash, flashprove, deepprove, zkvm-inference]
       dockerfile:
-        description: "Dockerfile.score, Dockerfile.adapter: the pinned image plus this commit's adapter file (RFC-0018 FI-14)"
+        description: "Dockerfile.adapter: the base image plus this commit's adapter files (STANDARD.md §11.1)"
         required: false
         default: Dockerfile
         type: choice
-        options: [Dockerfile, Dockerfile.score, Dockerfile.adapter]
+        options: [Dockerfile, Dockerfile.adapter]
 
 permissions:
   contents: read
@@ -33,12 +33,12 @@ jobs:
     env:
       SYSTEM: ${{ inputs.system }}
       DOCKERFILE: ${{ inputs.dockerfile }}
-      REPOSITORY: ghcr.io/ai-verification-observatory/${{ inputs.system }}
+      REPOSITORY: ghcr.io/openlabaiverification/${{ inputs.system }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - run: uv sync --frozen
-      - name: the Dockerfile follows the build rules B1 and B2 (RFC-0014) before anything is pushed
+      - name: the Dockerfile follows the build rules B1 and B2 (STANDARD.md §11.1) before anything is pushed
         run: |
           uv run python - "systems/$SYSTEM/$DOCKERFILE" <<'EOF'
           import pathlib, sys
@@ -57,7 +57,7 @@ jobs:
       - name: build and push
         run: |
           dirty=$(test -z "$(git status --porcelain)" && echo false || echo true)
-          tag=$GITHUB_SHA  # a scoring image is tagged score-<commit>
+          tag=$GITHUB_SHA  # an adapter image is tagged adapter-<commit>
           [ "$DOCKERFILE" = Dockerfile ] || tag="${DOCKERFILE#Dockerfile.}-$GITHUB_SHA"
           docker buildx build --push --provenance=false --metadata-file meta.json \
             --build-arg IPROOFS_ADAPTER_COMMIT="$GITHUB_SHA" --build-arg IPROOFS_ADAPTER_DIRTY="$dirty" \

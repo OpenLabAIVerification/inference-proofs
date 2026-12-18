@@ -5,8 +5,8 @@ import { plural } from '../../lib/format';
 import type { Sys, World } from './types';
 
 /* ---------- the five questions, each put so that Met is its yes ---------- */
-/* Two of the stored questions read the other way round ("Could a fake reply pass verification? Partly met"): a card
-   prints them so. The record stays as it is read. */
+/* Two of the stored questions read the other way round ("Could a fake reply pass verification? Partly met"): the
+   system page and Learn print them so (a card prints no question since 2026-12-10). The record stays as it is read. */
 export const ASKS: Readonly<Record<string, string>> = {
   unforgeable: 'Are fake replies ruled out?',
   no_trusted_party: 'Does checking work without a trusted setup or party?',
@@ -43,10 +43,10 @@ export function rungOf(w: World, s: Sys): Rung | null {
   if (s.rungRef) return s.rungRef;
   return w.ip.rungs.find((r) => r.systems.includes(s)) ?? w.ip.rungs.find((r) => r.id === s.rung) ?? null;
 }
-/* 'on Llama 4 Maverick': the model a prover ran on */
-export const onModel = (w: World, s: Sys): string => {
+/* 'Llama 4 Maverick': the model a prover ran on, as its card prints it (the label says "on") */
+export const ranOn = (w: World, s: Sys): string => {
   const r = rungOf(w, s);
-  return `on ${r ? shortModel(r.model) : s.rung}`;
+  return r ? shortModel(r.model) : s.rung;
 };
 
 /* one ink a model, by its place on the ladder; none is a state ink */
@@ -127,7 +127,7 @@ export function pinLine(w: World, s: Sys): string | null {
   return `PR #${pin.pull}${pin.by_owner ? ', written by this project’s owner' : ''}${pin.merged ? '' : `, not merged by ${s.name}`}`;
 }
 /* why a multiple is missing: the model's serving baseline, when that is what is missing */
-export const noBase = (r: Rung | null): string | null => (r && val(r.serving.gpu_s) == null ? r.serving.cause : null);
+export const noBase = (r: Rung | null): string | null => (r && val(r.serving.seconds) == null ? r.serving.cause : null);
 /* the cause printed after "not measured": the one the record names first (a model's serving baseline that is missing,
    which is what a multiple is divided by), else the figure's own reason in the site's words, else none */
 export const causeOf = (f: Figure | null, first: string | null): string => first || f?.why || '';

@@ -1,10 +1,10 @@
-# RFC-0003 §Closed workloads: the shared Llama 3.1 8B workload of the closed division (#334), a
-# candidate until two systems with its claim class run it through their adapters with no upstream
-# change (RFC-0003 §Choosing common workloads, Q7). Every input is pinned as in sash-l31-8b-c1024:
+# A v0.x workload (STANDARD.md §11.4): the shared Llama 3.1 8B workload of the closed division
+# (#334), a candidate until two systems with its claim class run it through their adapters with
+# no upstream change. Every input is pinned as in sash-l31-8b-c1024:
 # the same repository, revision, files, digest, tokenizer, corpus, precision (weight bits
-# included, RFC-0003 §Weight bits) and shape, so its model digest equals that workload's. Why
+# included) and shape, so its model digest equals that workload's. Why
 # this precision and shape, and which systems' sources name the model: workloads/README.md
-# §Closed workloads. claim_class is SASH's card class (RFC-0003 Q8). `sash` is listed as the one
+# §Closed workloads. claim_class is SASH's card class. `sash` is listed as the one
 # system whose card has the class; its adapter and system.yaml list the id when its image is
 # rebuilt (workloads/README.md).
 schema: "workload/1"
@@ -39,7 +39,7 @@ precision:
     basis: "stated"
     covers: "part"
     source: "https://github.com/sg-ai-safety-hub/zk-inference-prover/blob/eb95bfa887299d1637550228d42086c27cbb2b3b/harness/witness/quant.py#L15-L19"
-    note: "SASH's own statement covers weight matmuls: exact int8 x int8 accumulations, one scale per output channel. The 8 is the int8 code alone; the per-output-channel scale is not counted in it. SASH states no width for the embedding table or the RMSNorm weights, which active_per_token counts, so it covers part of the active weights. SASH quantizes the pinned BF16 files at load time, so file size (2 bytes per parameter) does not give the proved width (RFC-0003 WB-1)."
+    note: "SASH's own statement covers weight matmuls: exact int8 x int8 accumulations, one scale per output channel. The 8 is the int8 code alone; the per-output-channel scale is not counted in it. SASH states no width for the embedding table or the RMSNorm weights, which active_per_token counts, so it covers part of the active weights. SASH quantizes the pinned BF16 files at load time, so file size (2 bytes per parameter) does not give the proved width (STANDARD.md §4.2 #20)."
 prompts:
   generator: "corpus-window/1"
   corpus_digest: "sha256:cedd5c414e7c70b99348140c4ddfde8754446c3d3085f77d5d29a4e7324f639a"

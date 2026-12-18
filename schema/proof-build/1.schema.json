@@ -31,7 +31,7 @@
       }
     },
     {
-      "$comment": "a stopped build reached no verdict on the theorem and says why (RFC-0018 MC-4a); only a stopped build carries a stop",
+      "$comment": "a stopped build reached no verdict on the theorem and says why (STANDARD.md §8.5); only a stopped build carries a stop",
       "else": {
         "not": {
           "required": [
@@ -104,7 +104,7 @@
       ]
     },
     "stop": {
-      "$comment": "why a build reached no verdict (RFC-0018 MC-4a): timeout (the build's own time limit stopped it) or signal (the build, or a process it started, was killed by a signal, the kernel's out-of-memory kill among them, as its exit code or output shows). A job whose setup failed never started the build and writes no record",
+      "$comment": "why a build reached no verdict (STANDARD.md §8.5): timeout (the build's own time limit stopped it) or signal (the build, or a process it started, was killed by a signal, the kernel's out-of-memory kill among them, as its exit code or output shows). A job whose setup failed never started the build and writes no record",
       "additionalProperties": false,
       "properties": {
         "cause": {
@@ -204,6 +204,6 @@
     "last_lines",
     "axioms_reported"
   ],
-  "title": "Proof build of a publisher's machine-checked theorem (RFC-0018 MC-4, MC-4a, MC-5)",
+  "title": "Proof build of a publisher's machine-checked theorem (STANDARD.md §8.5)",
   "type": "object"
 }

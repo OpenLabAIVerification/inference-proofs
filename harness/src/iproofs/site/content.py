@@ -35,7 +35,7 @@ def request_words(view: Mapping[str, Any]) -> str:
 
 
 def reference_words(view: Mapping[str, Any], n: Names) -> str:
-    """Each model's reference precision (FI-1): "16-bit for A and B, 32-bit for C"."""
+    """Each model's reference precision (§7.1): "16-bit for A and B, 32-bit for C"."""
     by: dict[str, list[str]] = {}
     for rung in view["rungs"]:
         by.setdefault(n.precision[rung["reference_dtype"]], []).append(rung["model"])
@@ -46,7 +46,6 @@ def slots(view: Mapping[str, Any], n: Names) -> dict[str, object]:
     """The level file's constants as the site prints them, by slot."""
     r, c = view["request"], view["constants"]
     return {
-        "gap": f"{c['group_gap_s']:g}\u202fs",
         "reference": reference_words(view, n),
         "slots": c["slots"],
         "attempts": c["attempts_per_slot"],

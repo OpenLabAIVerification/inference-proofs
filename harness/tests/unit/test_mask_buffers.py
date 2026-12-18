@@ -1,4 +1,4 @@
-"""RFC-0018 FI-9a: the copy of a GPT-2 release without its causal-mask buffers, against a
+"""STANDARD.md §7.1: the copy of a GPT-2 release without its causal-mask buffers, against a
 hand-built safetensors file."""
 
 import json
@@ -51,7 +51,7 @@ def test_mask_bytes_by_hand() -> None:
 def test_the_copy_leaves_out_the_mask_and_nothing_else(tmp_path: Path) -> None:
     source = release(tmp_path)
     record = drop_mask_buffers(source, tmp_path / "copy")
-    assert record == {"rule": "RFC-0018 FI-9a", "file": FILE, "dropped": ["h.0.attn.bias"],
+    assert record == {"file": FILE, "dropped": ["h.0.attn.bias"],
                       "release_sha256": file_digest(source / FILE),
                       "copy_sha256": file_digest(tmp_path / "copy" / FILE)}  # fmt: skip
     header, data = read(tmp_path / "copy" / FILE)

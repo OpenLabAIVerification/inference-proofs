@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Probe of a GPU host against `prover-h200` (bare metal, docker) or `prover-h200-hosted` (a
-container a provider starts), before the harness is installed (docs/runbooks/h200-host.md,
-docs/runbooks/hf-jobs.md).
+container a provider starts), before the harness is installed (docs/runbooks/hf-jobs.md;
+STANDARD.md §4.6, §10.4).
 
 Runs in a few seconds with the Python standard library only and prints one JSON object on
 stdout: the GPUs (nvidia-smi), their Confidential Computing mode, the CPU and its SHA
@@ -10,16 +10,15 @@ its cgroup, memory, free disk per path, the kernel, cgroup and systemd, Docker E
 cgroup driver, the NVIDIA Container Toolkit, whether madvise(MADV_WIPEONFORK) succeeds, whether
 it runs as root, and whether ghcr.io, huggingface.co and the pinned adapter images answer.
 
-`requirements` compares each value with the chosen profile in reference/v0.1.yaml (RFC-0006
-§H200 profiles), scope `profile`, and with FlashProve's own machine needs
-(systems/flashprove/README.md), scope `flashprove`. In a container without a docker engine the
+`requirements` compares each value with the chosen profile in reference/v0.1.yaml (§4.6), scope
+`profile`, and with FlashProve's own machine needs (systems/flashprove/README.md), scope
+`flashprove`. In a container without a docker engine the
 docker, systemd, OS and disk-kind rows are `n/a`: under the hosted profile because the provider
 started the container, and under `prover-h200` because a container is not a bare-metal host
 (the row `bare_metal` then fails and says to pass `--profile prover-h200-hosted`). The GPU the
-job would bind needs a NUMA node, as `iproofs run --gpu` refuses a GPU without one (RFC-0006
-§CPU and memory selection), so `cpus_on_gpu_numa_node` fails when sysfs gives it none. The same
-verdicts go to
-stderr one per line. `failed` lists the profile's failures and `failed_flashprove` FlashProve's;
+job would bind needs a NUMA node, as `iproofs run --gpu` refuses a GPU without one (§4.6), so
+`cpus_on_gpu_numa_node` fails when sysfs gives it none. The same verdicts go to stderr one per
+line. `failed` lists the profile's failures and `failed_flashprove` FlashProve's;
 the exit status is 1 when `failed` is not empty, else 0.
 
 It prints no hostname, IP address, MAC address, serial, UUID, PCI address, user name, uid or
@@ -52,7 +51,7 @@ from typing import Any
 PROBE_VERSION = 2
 GIB = 1024**3
 MADV_WIPEONFORK = 18  # linux/mman.h; FlashProve's cp_commit and cp_prove need it
-VERIFIER_CPUS = 8  # verifier-cpu, emulated on the prover host (RFC-0006)
+VERIFIER_CPUS = 8  # verifier-cpu, emulated on the prover host (§4.6)
 # The H200 profiles of reference/v0.1.yaml (test_host_probe.py holds them equal).
 PROFILES: dict[str, dict[str, Any]] = {
     "prover-h200": {
@@ -87,7 +86,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "kernel_min": "5.19",
         "driver": "unpinned",
     },
-    # RFC-0006 R6: the hosted serving profiles, for production serving (RFC-0015 SRV-6)
+    # the hosted serving profiles, for the baseline (§4.5, §4.6)
     "serving-h200x1-hosted": {
         "id": "serving-h200x1-hosted",
         "hosted": True,
@@ -116,7 +115,22 @@ PROFILES: dict[str, dict[str, Any]] = {
         "kernel_min": "5.19",
         "driver": "unpinned",
     },
-    # RFC-0018 FI-8: the Maverick fidelity job (reference/v1.0.yaml)
+    # the one-GPU fidelity jobs (§4.6, the 8B top-token scoring, reference/v1.1.yaml)
+    "fidelity-h200x1-hosted": {
+        "id": "fidelity-h200x1-hosted",
+        "hosted": True,
+        "gpu_model": "NVIDIA H200",
+        "gpu_memory_mib_min": 140000,
+        "gpu_count": 1,
+        "logical_cpus_on_gpu_numa_node": 15,
+        "logical_cpus_total_min": 23,
+        "host_memory_gib_min": 200,
+        "disk_free_gib_min": 500,
+        "disk_nvme": False,
+        "kernel_min": "5.19",
+        "driver": "unpinned",
+    },
+    # the Maverick fidelity job (§7.1, reference/v1.0.yaml)
     "fidelity-h200x8-hosted": {
         "id": "fidelity-h200x8-hosted",
         "hosted": True,
@@ -132,7 +146,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "driver": "unpinned",
     },
 }
-CUDA_DRIVER_MIN = "12.9"  # SASH's image is CUDA 12.9 (systems/sash/README.md, RFC-0006 Q3)
+CUDA_DRIVER_MIN = "12.9"  # SASH's image is CUDA 12.9 (systems/sash/README.md)
 CUDA_DRIVER_MIN_FLASHPROVE = "13.2"  # FlashProve's image is CUDA 13.2 Update 2
 FLASHPROVE_COMMIT_B = 330 * 10**9  # run.sh does not start commit below 330 GB available
 # (external, reported, systems/flashprove/README.md §Machine needs)
@@ -221,7 +235,7 @@ def gpus(root: Path, runner: Runner) -> dict[str, Any]:
     devices = []
     for line in filter(None, (raw.strip() for raw in out.splitlines())):
         index, name, memory, driver, bus, mode = (f.strip() for f in line.split(","))
-        domain, _, rest = bus.partition(":")  # NVML's 8-digit domain, sysfs's 4 (RFC-0006)
+        domain, _, rest = bus.partition(":")  # NVML's 8-digit domain, sysfs's 4
         sysfs = f"{int(domain, 16):04x}:{rest}".lower() if rest else bus.lower()
         node = read(root, f"sys/bus/pci/devices/{sysfs}/numa_node")
         devices.append({
@@ -290,7 +304,7 @@ def memory(root: Path) -> dict[str, Any]:
 
 def cgroup(root: Path) -> dict[str, Any]:
     """The CPU quota and memory limit of this process's cgroup, and which of the counters the
-    hosted runner reads (RFC-0011) are readable."""
+    hosted runner reads (§4.2 #12) are readable."""
     base = root / "sys/fs/cgroup"
     quota, _, period = (read(root, "sys/fs/cgroup/cpu.max") or "max").strip().partition(" ")
     limit = (read(root, "sys/fs/cgroup/memory.max") or "").strip()
@@ -475,7 +489,7 @@ def _gpu(report: dict[str, Any], p: dict[str, Any]) -> dict[str, Any] | None:
 
 def _bound_gpus(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, Any]]:
     """The GPUs a job of this profile binds: `_gpu`'s one, or for a profile of several GPUs the
-    first `gpu_count` H200 by index, as hf-job.sh binds them (RFC-0006 R6), the first of them
+    first `gpu_count` H200 by index, as hf-job.sh binds them (§4.6), the first of them
     the one whose NUMA node the runner checks."""
     if p["gpu_count"] == 1:
         one = _gpu(report, p)
@@ -516,8 +530,8 @@ def requirements(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, An
     row("suggested_gpu_index", "an idle H200 with the most usable CPUs on its NUMA node",
         bound and bound["index"], None, "info")  # fmt: skip
     driver = bound and bound["driver_version"]
-    if p["driver"] == "unpinned":  # RFC-0006 Q3, Q5: record this value for the pin
-        row("driver", "pinned from a host of this profile (RFC-0006 Q3, Q5)", driver, None,
+    if p["driver"] == "unpinned":  # record this value for the pin
+        row("driver", "pinned from a host of this profile", driver, None,
             "record")  # fmt: skip
     else:
         row("driver", p["driver"], driver, None if driver is None else driver == p["driver"])
@@ -535,7 +549,7 @@ def requirements(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, An
     on_node = n.get("allowed_cpus_per_node", {}).get(node) if node is not None else None
     if bound and bound["numa_node"] is None:  # iproofs run refuses it before any step
         row("cpus_on_gpu_numa_node", f">= {n_prover} usable; iproofs run refuses a GPU with no "
-            "NUMA node (RFC-0006 §CPU and memory selection)", "no NUMA node", False)  # fmt: skip
+            "NUMA node (§4.6)", "no NUMA node", False)  # fmt: skip
     else:
         row("cpus_on_gpu_numa_node", f">= {n_prover} usable", on_node,
             None if on_node is None else on_node >= n_prover)  # fmt: skip
@@ -575,10 +589,10 @@ def requirements(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, An
                        "docker_cgroup_driver", "nvidia_container_toolkit")  # fmt: skip
     no_engine = k.get("docker_engine") is None and bool(s.get("container"))
     if hosted:
-        why = "hosted: the provider started the container (RFC-0006 §Hosted execution)"
+        why = "hosted: the provider started the container (§4.6)"
         for rid in bare_metal_rows:
             not_applicable(rid, why)
-        row("runs_as_root", "root, so the adapter runs as its own uid (RFC-0006 Q6)",
+        row("runs_as_root", "root, so the adapter runs as its own uid",
             s.get("root"), None, "info")  # fmt: skip
         row("proc1_environ", "readable (the image's environment)",
             s.get("proc1_environ_readable"), s.get("proc1_environ_readable"))  # fmt: skip

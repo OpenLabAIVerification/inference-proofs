@@ -1,22 +1,16 @@
-/* Cost, the words and figures around its drawings: what the section covers, one-time work and one more proved reply,
-   the notes under the parts of a reply, time to check, proof size, in USD, and the lines one fold down that say from
-   which reply the one-time work is a set share of the total and why the two sides have no figure. */
+/* Cost, the words and figures around its drawings: what the section covers, one-time work and one more proved reply in
+   held GPU-seconds (STANDARD.md §4.2 #1 to #8, §4.6), the notes under the parts of a reply, time to check, proof size,
+   and the lines one fold down: from which reply the one-time work is a set share of the total, and the
+   device use during prove (#12). */
 
 import { val } from '../../card/model';
 import type { Figure } from '../../data/ip';
 import { type Ctx, figureOf } from './ctx';
-import { count, type Kind, nilWord, num, plain, plural, sig, span } from './figures';
+import { count, type Kind, num, plain, plural, span } from './figures';
 import { fill } from './grading';
 
-/* a line of In USD: its figure, or why there is none */
-export type Usd = { name: string; n: string | null; nil: string };
-const usd = (name: string, o: Figure | null | undefined, kind: Kind): Usd => {
-  const v = val(o);
-  return { name, n: v == null ? null : num(v, kind), nil: nilWord(o) };
-};
-
-/* a setup run every session loads, with its GPU time */
-export type Setup = { key: string; record: string; h: string };
+/* a setup run every session loads, with its held GPU-seconds */
+export type Setup = { key: string; record: string; seconds: string };
 
 export type CostView = {
   /* what the section covers, between its two words of the glossary (the second only with a row) */
@@ -27,97 +21,97 @@ export type CostView = {
   servedSub: string;
   routes: string | null;
   partsNote: string | null;
-  sidesNil: boolean;
   verifyNote: string | null;
   sizeNote: string | null;
-  usd: Usd[];
-  gpuHour: { name: string; n: string };
+  /* §4.2 #14: the verifier inputs given once, outside proof size, each with its size */
+  inputsNote: string | null;
   summary: string;
 };
 export function costView(c: Ctx): CostView {
-  const { s, row, d, ip, gpu } = c;
+  const { s, row, d, gpu } = c;
   const r = s.rungRef;
   const dc = d?.cost;
   const n = s.sessions.length;
   const bound = s.machine.gpus_bound?.[0];
   const tile = (k: string): string | null => dc?.tiles.find((x) => x.k === k)?.note || null;
   const setups = s.once.setups;
-  const sp = row?.further_split;
-  const sd = s.sides;
+  const sp = row?.split;
   return {
     covers: `${n ? ` · ${plural(n, 'session')}` : ''}${bound ? ` · ${bound} × ${gpu}` : ''}${row ? ' · ' : ''}`,
     ours: !!row,
     setups: setups.length
       ? {
           words: `including ${setups.length === 1 ? '1 reused setup run' : `${count(setups.length)} reused setup runs`} `,
-          list: setups.map((u) => ({ key: u.setup_id, record: u.record, h: num(u.gpu_seconds, 'gpuh') })),
+          list: setups.map((u) => ({ key: u.id, record: u.record, seconds: num(u.seconds, 'gpus') })),
         }
       : null,
-    servedSub: val(r.serving.gpu_s) == null ? r.serving.cause || '' : dc?.served_note || '',
+    servedSub: val(r.serving.seconds) == null ? r.serving.cause || '' : dc?.served_note || '',
     routes: dc?.routes
       ? 'Generating and proving inside this system costs the total multiple; serving elsewhere and proving afterwards costs only the proving share (not benchmarked here).'
       : null,
     partsNote:
-      dc && sp && sp.source === 'adapter_phases' && sp.tolerance != null
+      dc && sp && sp.source === 'adapter' && sp.tolerance != null
         ? fill(dc.parts_note, { tolerance: plain(sp.tolerance * 100) })
         : null,
-    sidesNil: !(sd && val(sd.prompt.proving_x) != null),
     verifyNote: tile('Verify time'),
     sizeNote: tile('Proof size'),
-    usd: [
-      usd('further reply', s.usd_per_reply, 'usd'),
-      usd('baseline serving', r.serving.usd_per_reply, 'usd'),
-      usd('one-time work', s.once.usd, 'usd1'),
-    ],
-    gpuHour: { name: `${gpu}, per GPU-h`, n: sig(ip.usd_per_gpu_hour) },
-    summary: dc?.summary || 'Measurement details and hardware',
+    inputsNote: inputsWords(row?.verifier_inputs ?? []),
+    summary: dc?.summary || 'Held time, hardware and serving',
   };
 }
 
-/* one fold down, beside the records they rest on: from which reply the one-time work is a set share of the total, and
-   why the two sides have no figure */
-export type Plateau = { share: string; marks: string; record: string | null };
-export type FoldLines = { plateau: Plateau | null; sidesWhy: string | null };
-function sidesWhy(c: Ctx): string | null {
-  const { s } = c;
-  const sd = s.sides;
-  if (sd && val(sd.prompt.proving_x) != null) return null;
-  if (sd?.cause) return `not measured: ${sd.cause}`;
-  if (val(s.proving_x) == null) {
-    const cause = s.rungRef.serving.cause;
-    return nilWord(s.proving_x) + (cause ? `: ${cause}` : '');
-  }
-  return 'not measured: the board holds neither figure for this prover';
+/* §4.2 #14: the verifier inputs given once per model or commitment, each in MB as proof size is, its range over the
+   sessions where they differ */
+function inputsWords(list: readonly { name: string; bytes: readonly number[] }[]): string | null {
+  if (!list.length) return null;
+  const size = (b: readonly number[]): string => {
+    const lo = num(Math.min(...b), 'mb');
+    const hi = num(Math.max(...b), 'mb');
+    return lo === hi ? `${lo} MB` : `${lo} to ${hi} MB`;
+  };
+  return `Given to the verifier once, outside it: ${list.map((x) => `${x.name} ${size(x.bytes)}`).join(', ')}.`;
 }
-export function foldLines(c: Ctx): FoldLines {
+
+/* one fold down, beside the record it rests on: from which reply the one-time work is at most the level's share of the
+   total (§4.2 #8) */
+export type Mark = { share: string; marks: string; record: string | null };
+export function onceMark(c: Ctx): Mark | null {
   const { s, view } = c;
   const marks = val(s.once.mark_replies);
-  const plateau = view.constants?.plateau;
+  const share = view.constants?.one_time_share;
+  return marks != null && share != null
+    ? {
+        share: `at most ${plain(share * 100)} % of the total from `,
+        marks: count(marks),
+        record: figureOf(c, 'one_time_mark_replies')?.source ?? null,
+      }
+    : null;
+}
+
+/* device use during prove (§4.2 #12), each figure with its n and range, or none where the record holds none */
+export type DeviceLine = { name: string; n: string; words: string };
+export function deviceView(c: Ctx): { lines: DeviceLine[]; cpu: string | null } {
+  const dv = c.s.device;
+  const line = (name: string, o: Figure | null, kind: Kind, unit: string): DeviceLine[] => {
+    const v = val(o);
+    if (v == null) return [];
+    const range = span(o, kind, { unit });
+    return [{ name, n: num(v, kind), words: `${unit}${range ? ` · ${range}` : ''}` }];
+  };
   return {
-    plateau:
-      marks != null && plateau != null
-        ? {
-            share: `at most ${plain(plateau * 100)} % of the total from `,
-            marks: count(marks),
-            record: figureOf(c, 'one_time_mark_replies')?.source ?? null,
-          }
-        : null,
-    sidesWhy: sidesWhy(c),
+    lines: [
+      ...line('GPU utilisation', dv.gpu_util_pct, 'pct', '%'),
+      ...line('Peak GPU memory', dv.gpu_memory_mib, 'gb', 'GB'),
+      ...line('CPU time a reply', dv.cpu_s_per_reply, 's', 'CPU-s'),
+      ...line('CPUs busy', dv.cpus_busy, 's', 'CPUs'),
+      ...line('Peak host memory', dv.host_memory_gib, 's', 'GiB'),
+    ],
+    cpu: dv.cpu_model,
   };
 }
 
-/* the fold of a prover the view holds no row for: what the card's record says of its runs */
-export type Bare = { util: string | null; utilWords: string; mem: string | null; memWords: string; ran: string };
-export function bareView(c: Ctx): Bare {
-  const { s, gpu } = c;
-  const gu = val(s.gpu_util_pct);
-  const gm = val(s.gpu_memory_mib);
-  const m = s.machine;
-  return {
-    util: gu == null ? null : num(gu, 'pct'),
-    utilWords: `% · ${span(s.gpu_util_pct, 'pct')}`,
-    mem: gm == null ? null : num(gm, 'gb'),
-    memWords: `GB · ${span(s.gpu_memory_mib, 'gb')}`,
-    ran: `${(m.provider ?? []).join(', ')}, ${m.gpus_bound?.[0]} × ${gpu}; verifier on ${(m.verifier_cpus ?? [])[0]} CPUs of an ${(m.cpu_model ?? [])[0]}`,
-  };
+/* the fold of a prover the view holds no row for: where the card's record says its runs ran */
+export function bareRan(c: Ctx): string {
+  const m = c.s.machine;
+  return `${(m.provider ?? []).join(', ')}, ${m.gpus_bound?.[0]} × ${c.gpu}; verifier on ${(m.verifier_cpus ?? [])[0]} CPUs`;
 }

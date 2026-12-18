@@ -1,59 +1,12 @@
-/* Cost, one fold down (records.ts): how the figures were taken (Conditions.tsx), the two sides as a table, the replies
-   served at once, and each figure's record. */
+/* Cost, one fold down (records.ts): how the figures were taken (Conditions.tsx), the replies served at once, and each
+   figure's record. */
 
 import { cx } from '../../lib/cx';
 import { Rec, Svg, T } from './bits';
 import { Bare, Conditions } from './Conditions';
 import type { Ctx } from './ctx';
-import { ladder, records, sidesTable } from './records';
+import { ladder, records } from './records';
 import { pc } from './scale';
-
-function SidesTable({ c }: { c: Ctx }) {
-  const v = sidesTable(c);
-  if (!v) return null;
-  return (
-    <>
-      <h3 className="d prover-h4">{T(v.head)}</h3>
-      <div className="prover-scroll scroll">
-        <table className="prover-table prover-sdt prover-stack" aria-label="Prompt and reply breakdown">
-          <thead>
-            <tr>
-              <th className="label">
-                <span className="sr">Part of the reply</span>
-              </th>
-              {v.cols.map((x) => (
-                <th key={x.name} className="label n">
-                  {x.name}
-                  <span>{x.unit}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {v.rows.map((r) => (
-              <tr key={r.name}>
-                <th scope="row">{r.name}</th>
-                {r.cells.map((x) =>
-                  x.n == null ? (
-                    <td key={x.l} className="n" data-l={x.l}>
-                      <span className="muted">none</span>
-                    </td>
-                  ) : (
-                    <td key={x.l} className="n data" data-l={x.l} data-u={x.u}>
-                      {x.n}
-                      {x.range ? <span className="prover-sub">{T(x.range)}</span> : null}
-                    </td>
-                  ),
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {v.cause ? <p className="prover-sub prover-foot-note">{T(v.cause)}</p> : null}
-    </>
-  );
-}
 
 function Ladder({ c }: { c: Ctx }) {
   const v = ladder(c);
@@ -80,7 +33,7 @@ function Ladder({ c }: { c: Ctx }) {
               </td>
               <td className="n data">{l.rate}</td>
               <td>
-                <Svg h={14} label={`${l.rate} replies per GPU-second`}>
+                <Svg h={14} label={l.w ? `${l.rate} replies per GPU-second` : l.rate}>
                   <rect className={cx('prover-grow', l.full && 'is-white')} x="0" y="2" width={pc(l.w)} height="10" />
                 </Svg>
               </td>
@@ -109,7 +62,6 @@ function Records({ c }: { c: Ctx }) {
               <th className="label n">n</th>
               <th className="label">Scope</th>
               <th className="label">Grade</th>
-              <th className="label">Tier</th>
               <th className="label">Record</th>
             </tr>
           </thead>
@@ -135,9 +87,6 @@ function Records({ c }: { c: Ctx }) {
                 <td className="muted" data-l="Grade">
                   {T(r.grade)}
                 </td>
-                <td className="muted" data-l="Tier">
-                  {T(r.tier)}
-                </td>
                 <td data-l="Record">{r.source ? <Rec path={r.source} label={`record of ${r.name}`} /> : ''}</td>
               </tr>
             ))}
@@ -152,7 +101,6 @@ export function CostFold({ c }: { c: Ctx }) {
   return (
     <>
       {c.row && c.vr ? <Conditions c={c} /> : <Bare c={c} />}
-      <SidesTable c={c} />
       <Ladder c={c} />
       <Records c={c} />
     </>

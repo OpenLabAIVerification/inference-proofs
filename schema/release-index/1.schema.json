@@ -141,14 +141,14 @@
             "type": "boolean"
           },
           "load_point": {
-            "$comment": "RFC-0015 SRV-1: a production-serving configuration's load point (absent: matched)",
+            "$comment": "a production-serving configuration's load point (absent: matched)",
             "enum": [
               "matched",
               "high"
             ]
           },
           "overhead_conditions": {
-            "$comment": "RFC-0004 INV-DERIVE-9: the conditions of a system configuration's overhead, each generated from the records; the site prints every conditions string from this block",
+            "$comment": "INV-DERIVE-9: the conditions of a system configuration's overhead, each generated from the records; the site prints every conditions string from this block",
             "additionalProperties": false,
             "properties": {
               "batch": {
@@ -421,7 +421,7 @@
             "type": "object"
           },
           "overhead_headline": {
-            "$comment": "RFC-0004 INV-DERIVE-10, -11: which overhead statistic is a system configuration's headline, the prover's scope and serving's scope in it, and whose start-up is inside it (excluded: neither side's; prover_only: the prover's session, D-OVERHEAD-WARM); written by release code for every system configuration with an overhead statistic",
+            "$comment": "INV-DERIVE-10, -11: which overhead statistic is a system configuration's headline, the prover's scope and serving's scope in it, and whose start-up is inside it (excluded: neither side's; prover_only: the prover's session, D-OVERHEAD-WARM); written by release code for every system configuration with an overhead statistic",
             "additionalProperties": false,
             "properties": {
               "formula": {
@@ -482,7 +482,7 @@
             "type": "object"
           },
           "steady_boundary": {
-            "$comment": "RFC-0004 INV-SCOPE-5: present when a completed run of the configuration at batch size above 1 was recorded before the batch-membership rule; its steady figures keep the first-proof boundary (APP-1) and join no D-OVERHEAD-S",
+            "$comment": "INV-SCOPE-5: present when a completed run of the configuration at batch size above 1 was recorded before the batch-membership rule; its steady figures keep the first-proof boundary (APP-1) and join no D-OVERHEAD-S",
             "const": "first-proof boundary (before 2026-11-09)"
           },
           "system": {
@@ -511,7 +511,7 @@
         "additionalProperties": false,
         "properties": {
           "counts": {
-            "$comment": "structural counts of control records, plain integers (RFC-0012 §Labelled quantity)",
+            "$comment": "structural counts of control records, plain integers",
             "additionalProperties": false,
             "properties": {
               "accepted": {
@@ -613,7 +613,7 @@
       "type": "array"
     },
     "freeze_derived": {
-      "$comment": "RFC-0004 Q3: values the freeze evaluated for runs stored before their formula existed, by run id and metric id; D-STAT inputs point here",
+      "$comment": "values the freeze evaluated for runs stored before their formula existed, by run id and metric id; D-STAT inputs point here",
       "additionalProperties": {
         "additionalProperties": {
           "$ref": "#/$defs/value"
@@ -730,6 +730,6 @@
     "reference",
     "inputs_digest"
   ],
-  "title": "Frozen release index: releases/<release>/index.json (RFC-0009 §Release record, §Freeze algorithm)",
+  "title": "Frozen release index: releases/<release>/index.json (v0.x releases; STANDARD.md §12: a published release is a fixed file)",
   "type": "object"
 }

@@ -3,17 +3,19 @@
 import type { Figure } from '../../data/ip';
 import { assertNever } from '../../lib/assert';
 import { params, times } from '../../lib/format';
-import { causeOf, NIL, noBase, rungOf, shortModel, val } from './read';
+import { publisher } from './prover';
+import { causeOf, NIL, noBase, ranOn, rungOf, shortModel, val } from './read';
 import { type Rank, standing } from './standing';
 import type { Item, Side, Sys, World } from './types';
 
-function rankWords(rank: Rank | null): string {
+/* an incomplete row's sentence names every figure it lacks (STANDARD.md §4.1), the card face only the first */
+function rankWords(rank: Rank | null, missing: readonly string[]): string {
   if (!rank) return '';
   switch (rank.at) {
     case 'placed':
-      return `, ${rank.word} of ${rank.of} passed on this model`;
-    case 'unranked':
-      return ', not ranked';
+      return `, ${rank.word} of ${rank.of} ranked on this model`;
+    case 'incomplete':
+      return `, not ranked: ${missing.join(', ')} missing`;
     default:
       return assertNever(rank);
   }
@@ -32,14 +34,19 @@ function prover(w: World, d: Sys, side: Side): string {
       tx == null
         ? `Generating and proving one reply vs. serving: ${miss(d.total_x)}`
         : `Generating and proving one reply costs ${times(tx)} plain serving`;
-    return `${d.name} (back). ${cost}. Checks: ${st.detail}.`;
+    return `${d.name} on ${ranOn(w, d)} (back). ${cost}. Checks: ${st.detail}.`;
   }
   const px = val(d.proving_x);
   const cost =
     px == null
       ? `Proving one reply vs. serving: ${miss(d.proving_x)}`
       : `Proving one reply costs ${times(px)} plain serving`;
-  return `${d.name} on ${r ? shortModel(r.model) : d.rung}. ${st.word}, ${st.detail}${rankWords(st.rank)}. ${cost}.`;
+  const pub = publisher(w, d);
+  const by = pub?.kind === 'person' ? `${pub.handle} on GitHub` : pub?.name;
+  return `${d.name} on ${ranOn(w, d)}. ${st.word}, ${st.detail}${rankWords(
+    st.rank,
+    d.incomplete.map((m) => m.name),
+  )}. ${cost}.${by ? ` Published by ${by}.` : ''}`;
 }
 
 /* what a card is called, at every size: the name it prints */

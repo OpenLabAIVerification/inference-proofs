@@ -1,4 +1,4 @@
-# FlashProve adapter (RFC-0005), built by the RFC-0014 rules and following upstream's
+# FlashProve adapter (systems/README.md), built by the Dockerfile rules (STANDARD.md §11.1) and following upstream's
 # prover/docs/build.md at the pin: Ubuntu 24.04, gcc and g++ 13, make, python3, CUDA 13.2
 # Update 2 (nvcc 13.2.86) from NVIDIA's PyPI packages with the three library links the link step
 # needs, then `../verifier/build.sh` and the default `./build.sh` from prover/. No GPU is needed
@@ -23,10 +23,10 @@ ADD --keep-git-dir=true https://github.com/anthropics/FlashProve.git#9e2bdd8ff5b
 # build without a GPU lacks, so NVIDIA's link stub from its CUDA 13.2 image stands in. The programs
 # load the driver's own libcuda.so.1 at run time.
 COPY --from=docker.io/nvidia/cuda@sha256:44a9504c6dfb50b1241464241b02a93871928f373de6f5a644cf5fe9f080aa63 /usr/local/cuda/lib64/stubs/libcuda.so /fetch/stubs/libcuda.so
-# strace: the runner traces each verify call's file opens (RFC-0018 CH-4).
+# strace: the runner traces each verify call's file opens (STANDARD.md §6.4).
 # The fit (examples/maverick/run.sh, stage fit): its calibration inputs, and Python 3.13 with
 # upstream's hash-locked requirements.txt (torch 2.9.1) through uv, which checks the interpreter
-# download against its own pinned sums. Level 1's replies (RFC-0018 AD-3): a second Python 3.13
+# download against its own pinned sums. Level 1's replies (STANDARD.md §4.3): a second Python 3.13
 # environment with the integer model package as its README installs it, from upstream's
 # hash-locked integrations/vllm/requirements.txt (vLLM 0.29.0, torch 2.13.0) and the package's
 # tests/requirements.txt (pytest, for its float64 check), then the package itself.

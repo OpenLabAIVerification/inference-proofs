@@ -1,5 +1,4 @@
-/* Sessions (runs.ts): one row a counted session, why a figure is missing said once under the table, and the runs
-   not counted. */
+/* Sessions (runs.ts): one row a counted session, its cost in held GPU-seconds, and the sessions not counted. */
 import { Fragment } from 'react';
 import { NoRecord, Rec, T, Term } from './bits';
 import type { Ctx } from './ctx';
@@ -50,7 +49,7 @@ export function Sessions({ c }: { c: Ctx }) {
                   <Fragment key={u.key}>
                     {i ? ', ' : null}
                     <Rec path={u.record}>
-                      <b className="data">{u.h}</b> GPU-h
+                      <b className="data">{u.seconds}</b> GPU-s
                     </Rec>
                   </Fragment>
                 ))}
@@ -64,30 +63,20 @@ export function Sessions({ c }: { c: Ctx }) {
           <colgroup>
             <col className="prover-c-slot" />
             <col />
-            <col className="prover-c-n" />
             {v.cols.map((x) => (
               <col key={x.name} className="prover-c-n" />
             ))}
           </colgroup>
           <thead>
-            <tr className="prover-ses-g">
-              <th colSpan={2} />
-              <th className="label n">GPU-h</th>
-              <th className="label n" colSpan={v.cols.length}>
-                <span>GPU-s/reply</span>
-              </th>
-            </tr>
             <tr>
               <th className="label">Slot</th>
               <th className="label">Run</th>
-              <th className="label n">
-                <Term word="one-time work" label="One-time work, in the glossary">
-                  One-time work
-                </Term>
-              </th>
               {v.cols.map((x) => (
                 <th key={x.name} className="label n">
-                  <Term word={x.term}>{x.name}</Term>
+                  <Term word={x.term} label={`${x.name}, in the glossary`}>
+                    {x.name}
+                  </Term>
+                  <span>{x.unit}</span>
                 </th>
               ))}
             </tr>
@@ -101,15 +90,12 @@ export function Sessions({ c }: { c: Ctx }) {
                 <td className="prover-run" data-l="Run">
                   <Run x={x} />
                 </td>
-                <td className="n data" data-l="One-time work" data-u="GPU-h">
-                  {x.once}
-                </td>
                 {x.cells.map((cell) => (
                   <td
                     key={cell.col}
                     className="n data"
                     data-l={cell.col}
-                    data-u={cell.n == null ? undefined : 'GPU-s/reply'}
+                    data-u={cell.n == null ? undefined : cell.unit}
                   >
                     {cell.n == null ? <span className="muted">none</span> : cell.n}
                   </td>
@@ -119,8 +105,6 @@ export function Sessions({ c }: { c: Ctx }) {
           </tbody>
         </table>
       </div>
-      {v.groups ? <p className="prover-sub prover-foot-note">{T(v.groups)}</p> : null}
-      {v.why ? <p className="prover-sub prover-foot-note">{T(v.why)}</p> : null}
       {v.kept ? (
         <>
           <p className="prover-sub prover-foot-note">{T(v.kept.words)}</p>

@@ -1,37 +1,34 @@
-"""Typed readers of every file the site reads (RFC-0018 §Site).
+"""Typed readers of every file the site reads (STANDARD.md §12).
 
-The level file, the board file of the newest Level 1 release (or one given for a preview), the
-claim cards, `web/content/facts.json` and the Learn pages' words (`web/content/`). No git call and
-no clock: the same files give the same view in a full clone, a depth-1 clone or a tree with no
-`.git` (CLI-4). Each file is read once per build.
+The level file, a board file (a release's or a preview's), the claim cards,
+`web/content/facts.json` and the Learn pages' words (`web/content/`). No git call and no clock:
+the same files give the same view in a full clone, a depth-1 clone or a tree with no `.git`.
+Each file is read once per build.
 """
 
-import json
 import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
 from iproofs.errors import ErrorKind, IProofsError
-from iproofs.level import with_joined
 from iproofs.model import SiteFacts, load
 from iproofs.provenance import file_digest
-from iproofs.schema import SchemaRegistry, parse_tree
+from iproofs.schema import SchemaRegistry, load_document, parse_tree
 from iproofs.serialize import load_yaml
 
-REPOSITORY = "https://github.com/ai-verification-observatory/inference-proofs"
+REPOSITORY = "https://github.com/OpenLabAIVerification/inference-proofs"
 FACTS = "web/content/facts.json"
 LEVEL = "levels/L1.yaml"
-BOARD = "board.json"
 LEARN = "web/content"  # the Learn pages' words: index.yaml and one Markdown file per page
 ABOUT = "about.yaml"  # About's words, beside index.yaml
 MOCK = "autoresearch-mock.yaml"  # the Autoresearch page's mock-up, beside index.yaml
-SLOT = re.compile(r"\{([a-z][a-z0-9_]*)\}")  # a slot of the site's words: {lead}, {se3a}
+SLOT = re.compile(r"\{([a-z][a-z0-9_]*)\}")  # a slot of the site's words: {lead}, {level}
 SLUG = re.compile(r"^[a-z][a-z0-9-]{1,31}$")  # a Learn page's address, as a system's name is
-# RFC-0018 SI-4: the one fixed reason a system not run is listed with
-REASONS = ("licence", "no public verifier", "no configuration at the request",
-           "another kind of check", "a different statement", "not yet run")  # fmt: skip
-RELEASE = re.compile(r"^v1\.(0|[1-9]\d*)$")  # Level 1 releases (RFC-0018 §Terms)
+# §1.4: the one fixed reason a system not run is listed with, in the rule's order
+REASONS = ("another kind of check", "a different statement", "no public verifier", "licence",
+           "no configuration at the request", "not yet run")  # fmt: skip
+BOARD = "board/2"  # the schema of the board files the site reads
 
 
 def config(message: str) -> IProofsError:
@@ -49,32 +46,25 @@ def read_yaml(path: Path) -> dict[str, Any]:
 
 
 def level(root: Path, registry: SchemaRegistry) -> tuple[dict[str, Any], str]:
-    """The level file (`levels/L1.yaml`, schema `level/1`) with the systems that joined after
-    its freeze (RFC-0018 LV-1a), and the digest of the level file's own bytes."""
+    """The level file (`levels/L1.yaml`, schema `level/1`) and the digest of its bytes, printed
+    as a record, never compared (STANDARD.md §3.1)."""
     path = root / LEVEL
     if not path.is_file():
         raise config(f"no level file at {LEVEL}")
-    return with_joined(root, path.stem, read_yaml(path), registry), file_digest(path)
-
-
-def newest_board(root: Path) -> Path | None:
-    """`releases/<newest Level 1 release>/board.json`, or None while no Level 1 release has one."""
-    found = []
-    for path in root.glob(f"releases/*/{BOARD}"):
-        m = RELEASE.match(path.parent.name)
-        if m:
-            found.append((int(m[1]), path))
-    return max(found)[1] if found else None
+    schema_id, tree = load_document(path, registry)
+    if schema_id != "level/1":
+        raise config(f"{LEVEL} is not a level document ({schema_id})")
+    return tree, file_digest(path)
 
 
 def board(path: Path, registry: SchemaRegistry) -> dict[str, Any]:
-    """A board file (`board/1`), validated against its schema."""
+    """A board file (`BOARD`), validated against its schema."""
     if not path.is_file():
         raise config(f"no board file at {path}")
     tree = parse_tree(path)
-    if tree.get("schema") != "board/1":
-        raise config(f"{path}: schema {tree.get('schema')!r}, the site reads 'board/1'")
-    if errors := registry.errors("board/1", tree):
+    if tree.get("schema") != BOARD:
+        raise config(f"{path}: schema {tree.get('schema')!r}, the site reads {BOARD!r}")
+    if errors := registry.errors(BOARD, tree):
         raise config("\n".join(f"{path}: {e}" for e in errors))
     return dict(tree)
 
@@ -161,17 +151,6 @@ def _filled(value: Any, slots: dict[str, str]) -> Any:
     return value
 
 
-def about_sessions(root: Path) -> dict[str, dict[str, str]]:
-    """About's sentences on the board's replaced (`se3a`) and ineligible (`se3b`) sessions: each
-    the clause of a row that has any (`row`) and the words for none (`none`); {} in a tree
-    without About's words."""
-    path = root / LEARN / ABOUT
-    if not path.is_file():
-        return {}
-    return {k: {"row": str(v["row"]), "none": str(v["none"])}
-            for k, v in (read_yaml(path).get("sessions") or {}).items()}  # fmt: skip
-
-
 def about(root: Path, slots: dict[str, str]) -> dict[str, Any] | None:
     """About's words (`ABOUT`): its title, its headline and its parts, each a list of rows (a key,
     an anchor, the sources cited as [words, address], a text, a list), every slot filled from
@@ -207,19 +186,11 @@ def about(root: Path, slots: dict[str, str]) -> dict[str, Any] | None:
     return filled
 
 
-ERRATA = "web/content/errata.json"
 CORPUS = "workloads/prompts/corpus.yaml"
 
 
-def errata(root: Path) -> dict[str, Any]:
-    """Corrections the site prints in place of a frozen level file's value (`ERRATA`), each
-    with what it removes and where it was read; {} when there is none."""
-    path = root / ERRATA
-    return dict(json.loads(path.read_text())) if path.is_file() else {}
-
-
 def corpus(root: Path) -> dict[str, Any] | None:
-    """What the prompts are cut from (RFC-0003): the corpus file's text count, hosts and
+    """What the prompts are cut from (§3.2): the corpus file's text count, hosts and
     licences; None in a tree without it."""
     path = root / CORPUS
     if not path.is_file():
@@ -234,7 +205,7 @@ def corpus(root: Path) -> dict[str, Any] | None:
 
 
 def original(root: Path, rung: dict[str, Any]) -> dict[str, Any] | None:
-    """Where the rung's fidelity reference was fetched from (FI-1): the level's `reference.source`,
+    """Where the rung's fidelity reference was fetched from (§7.1): the level's `reference.source`,
     or the serving record's copy when the reference uses the serving files, beside the
     publisher's own repository the serving record names."""
     path = root / "workloads" / "serving" / f"{rung.get('serving')}.yaml"

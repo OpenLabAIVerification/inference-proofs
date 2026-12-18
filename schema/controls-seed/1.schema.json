@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "properties": {
     "control_seed": {
-      "$comment": "drawn once from os.urandom by iproofs controls --draw-seed (RFC-0008 SPLIT-1)",
+      "$comment": "drawn once from os.urandom by iproofs controls --draw-seed (STANDARD.md §6.2)",
       "pattern": "^0x[0-9a-f]{16}$",
       "type": "string"
     },
@@ -31,6 +31,6 @@
     "control_seed",
     "drawn_at"
   ],
-  "title": "The one control_seed of a run's split control suite, written once next to its run.json (RFC-0008 §Split suites)",
+  "title": "The one control_seed of a run's split control suite, written once next to its run.json (STANDARD.md §6.2)",
   "type": "object"
 }

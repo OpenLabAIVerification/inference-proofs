@@ -409,7 +409,7 @@
       ],
       "value": 489.53333333333336
     },
-    "rule": "T_green = (mean(rerun) + mean(Q8_0)) / 2 and T_upper = (mean(Q8_0) + mean(Q4_K_M)) / 2 over the same n prompts; a row is shown above T when the FI-4 paired sign-flip test on d_i = 2*s_i - (a_i + b_i), a and b the two controls' scores on prompt i, gives p < alpha",
+    "rule": "T_green = (mean(rerun) + mean(Q8_0)) / 2 and T_upper = (mean(Q8_0) + mean(Q4_K_M)) / 2 over the same n prompts; a row is shown above T when the §7.3 paired sign-flip test on d_i = 2*s_i - (a_i + b_i), a and b the two controls' scores on prompt i, gives p < alpha",
     "seed_rule": "SEED_RULE with a = the row's system id and b = \"T_green\" or \"T_upper\"",
     "upper": {
       "cause": null,

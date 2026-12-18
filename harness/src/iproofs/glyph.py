@@ -1,13 +1,13 @@
-"""The glyph of a row (RFC-0018 §The glyph, GL-1 to GL-9): five petals, each a step on its own
-question, never a total (GL-8). It never moves a position (GL-4).
+"""The glyph of a row (STANDARD.md §8): five petals, each a step on its own
+question, never a total (§8.1). It never moves a position (§8.1).
 
 Four statement petals are computed from the facts a reviewer copies into
-`systems/<name>/properties.yaml` (schema `properties/2`): no state is typed (GL-1). Tests only
-lower them (GL-2). `faithful_model` is measured: it reads the step tests that `iproofs fidelity
+`systems/<name>/properties.yaml` (schema `properties/2`): no state is typed (§8.1). Tests only
+lower them (§8.1). `faithful_model` is measured: it reads the step tests that `iproofs fidelity
 score` stores in the rung's `fidelity.json`. Each decision function follows its table line by
-line (UF-1 to UF-9, MC-1 to MC-7, WH-1 to WH-6, FM-1 to FM-7, NT-1 to NT-6): the first matching
-line wins. A statement petal that rests on our reading is printed Mostly met at most (GL-10).
-Each decision also computes the petal's next step on the same path (GL-11): what the row lacks
+line (§8.2, §8.5, §8.3, §8.4, §8.6): the first matching
+line wins. A statement petal that rests on our reading is printed Mostly met at most (§4.4).
+Each decision also computes the petal's next step on the same path: what the row lacks
 for the step above, and who acts. It sets nothing.
 Every function here is pure except `load_properties` and `load_proof_build`.
 """
@@ -18,8 +18,6 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from iproofs.errors import ErrorKind, IProofsError
-from iproofs.fidelity import sign_flip_p, step_diffs
 from iproofs.proof_build import publisher_command, record_path
 from iproofs.serialize import load_yaml
 
@@ -38,7 +36,7 @@ NOT_READ, NOT_DECIDED, PROOF_BUILD_NOT_RUN = HOLLOW_CAUSES
 PROPERTIES_SCHEMA = "properties/2"
 NO_PROPERTIES = "no properties file"
 EXACT_MATCH = "exact_match"
-# GL-2: the checks whose failure lowers a petal (Machine-checked only where it was green)
+# §8.1: the checks whose failure lowers a petal (Machine-checked only where it was green)
 LOWERED_BY: Mapping[str, tuple[str, ...]] = {
     "unforgeable": ("model", "prompt", "reply"),
     "weights_hidden": ("no_weight_file",),
@@ -48,7 +46,7 @@ LOWERED_BY: Mapping[str, tuple[str, ...]] = {
 }
 _CHECK_NAMES = {"model": "Model", "prompt": "Prompt", "reply": "Reply",
                 "no_weight_file": "Verify without weights", "fidelity": "Fidelity"}  # fmt: skip
-# what a machine-checked proof reaches, as printed (RFC-0018 `reach`, amended 2026-11-16); the
+# what a machine-checked proof reaches, as printed (§8.5 `reach`); the
 # site's REACH_LABEL holds the same words
 _REACH_WORDS = {"part": "part of the protocol",
                 "protocol": "an abstraction of the protocol (the protocol without the model, or "
@@ -63,27 +61,27 @@ SCOPE_ROWS = ("soundness", "zero_knowledge", "completeness")
 SCOPE_COLS = ("protocol", "verifier_run", "prover_run")
 # the two cells of the scope card that ask a property of the wrong party: soundness holds against
 # a cheating prover and is the verifier's; zero knowledge holds against a cheating verifier and is
-# the prover's (amended 2026-11-15)
+# the prover's
 DOES_NOT_APPLY = "does_not_apply"
 SCOPE_NOT_APPLICABLE = frozenset({("soundness", "prover_run"), ("zero_knowledge", "verifier_run")})
-# MC-7: the axioms a build may report for a step above amber in lesser part, by the tool's first
+# §8.5: the axioms a build may report for a step above amber in lesser part, by the tool's first
 # word: Lean's three standard axioms (a proof with `sorry` reports `sorryAx`). For a tool not
 # named here, no reported axiom may name a gap (`sorry`, `admit`, `Admitted`)
 STANDARD_AXIOMS = {"Lean": frozenset({"propext", "Classical.choice", "Quot.sound"})}
 _GAP_WORDS = ("sorry", "admit")
 _STEP_WORDS = {GREEN: "Met", AMBER_UPPER: "Mostly met", AMBER_LOWER: "Partly met",
                RED: "Not met"}  # fmt: skip
-# GL-11: who acts on a need of a petal's next step
+# who acts on a need of a petal's next step
 PUBLISHER, US = "publisher", "us"
 READING_NEED = "a sentence of the publisher's that says it, in place of our reading"
 Need = tuple[str, str]  # (what the row lacks, who acts)
-# what one stated bound covers, as a reason prints it after the bound (UF, GL-5)
+# what one stated bound covers, as a reason prints it after the bound (§8.2)
 _UNIT_WORDS = {"proof": "per proof", "reply": "per reply", "part": "per part of a proof",
                "round": "per round"}  # fmt: skip
 _ZK_KIND_WORDS = {"statistical": "statistical", "computational": "computational",
                   "perfect": "perfect"}  # fmt: skip
 _ZK_MODEL_WORDS = {"random_oracle": "random-oracle model", "standard": "standard model"}
-# the facts whose quotes a board petal carries, in the properties order (spec 1.5)
+# the facts whose quotes a board petal carries, in the properties order (§8.1)
 _QUOTED = {
     "unforgeable": ("bound", ("stated", "expression", "basis", "unit", "batch", "adversary",
                               "parameters", "conditions_shown", "program")),
@@ -110,20 +108,20 @@ class Petal:
     lowered_by: tuple[str, ...] = ()
     formal: Mapping[str, object] | None = None
     visible: Sequence[Mapping[str, object]] | None = None
-    reading: bool = False  # a fact the decision read carries a note: the reader's reading (N1)
-    notes: tuple[str, ...] = ()  # those notes, printed with the petal (GL-10, amended 2026-11-15)
+    reading: bool = False  # a fact the decision read carries a note: the reader's reading (§4.4)
+    notes: tuple[str, ...] = ()  # those notes, printed with the petal (§4.4)
     sources: tuple[Mapping[str, str], ...] = ()  # R-SILENT: the documents read, linked at the pin
     forms: Sequence[Mapping[str, object]] | None = None  # Weights hidden: the stated ZK forms
     visible_at_least: bool = False  # Weights hidden: the publisher's list is a lower bound
-    next_step: Mapping[str, object] | None = None  # GL-11: the step above and what it lacks
-    # GL-11 (amended 2026-11-17): everything the row lacks for Met, in groups by the step each
+    next_step: Mapping[str, object] | None = None  # the step above and what it lacks
+    # everything the row lacks for Met, in groups by the step each
     # group reaches, each item a key the site words, with who acts and its numbers; None takes
     # the next step's needs as one group of their own words
     to_met: tuple[Mapping[str, object], ...] | None = None
     # the facts with a note that the step or a need for Met rests on, each with its note and
-    # the note's plain words where the properties file gives them (GL-10)
+    # the note's plain words where the properties file gives them (§4.4)
     read_facts: tuple[Mapping[str, object], ...] = ()
-    why: Mapping[str, object] | None = None  # the page's "Why" line's inputs (UF-9, WH-6, MC-6)
+    why: Mapping[str, object] | None = None  # the page's "Why" line's inputs (§8.2, §8.3, §8.5)
     facts: Mapping[str, object] | None = None  # the facts the page words the petal from
     rebuilt: bool = False  # Formally verified: a matching proof build of ours decided the step
 
@@ -133,7 +131,7 @@ class Petal:
 
     @property
     def came_from(self) -> str | None:
-        """What the step comes from, the board's `sources` (GL-5, amended 2026-11-17): our test,
+        """What the step comes from, the board's `sources`: our test,
         the publisher's words, our rebuild of its theorem, our reading; None on a Not stated or
         Not decided petal."""
         if self.step is None or self.cause == NOT_STATED:
@@ -246,7 +244,7 @@ def _quote(q: Quote) -> dict[str, str]:
 
 
 def _next(to: str | None, *needs: Need) -> dict[str, object]:
-    """GL-11: a petal's next step, the step it would move to (None: a hollow petal's decision or
+    """A petal's next step, the step it would move to (None: a hollow petal's decision or
     a failed petal's repair) and each need with who acts, in the order the rule reads them."""
     return {"to": to, "needs": [{"text": t, "by": b} for t, b in needs]}
 
@@ -261,7 +259,7 @@ FACTS_KEY = {"unforgeable": "bound", "weights_hidden": "hiding", "faithful_model
 
 
 def _item(need: str, by: str, **params: object) -> dict[str, object]:
-    """GL-11 (amended 2026-11-17): one thing a petal lacks for Met, as a key the site words,
+    """One thing a petal lacks for Met, as a key the site words,
     who acts, and the numbers and names it is worded with."""
     return {"need": need, "by": by, **params}
 
@@ -280,8 +278,8 @@ def _read_facts(group: Mapping[str, object], keys: Sequence[str],
                 used: Collection[str] | None = None) -> tuple[dict[str, object], ...]:  # fmt: skip
     """The facts of `keys` that carry a note, in the order given, each once: the note, its plain
     words (`plain`, where the properties file gives them) and `used`, whether the decision that
-    set the step read it (N1; `used` None: every key was read). A fact the step did not read is
-    one only Met's rule reads: Met needs the publisher's words in its place (GL-11)."""
+    set the step read it (§4.4; `used` None: every key was read). A fact the step did not read is
+    one only Met's rule reads: Met needs the publisher's words in its place."""
     out: list[dict[str, object]] = []
     for k in dict.fromkeys(keys):
         fact = _m(group.get(k))
@@ -301,7 +299,7 @@ def _ordered(order: Sequence[str], *keys: Sequence[str]) -> list[str]:
 class _Facts:
     """The facts of one group as a decision reads them, in order. `noted` turns true once a fact
     read carries a `note`: the value is then the reader's reading, not the publisher's words
-    (N1)."""
+    (§4.4)."""
 
     def __init__(self, group: Mapping[str, object]) -> None:
         self.group = group
@@ -331,7 +329,7 @@ def _pin(props: Mapping[str, object]) -> str:
 def read(
     props: Mapping[str, object] | None, commit: str | None
 ) -> tuple[Mapping[str, object] | None, str | None]:
-    """The file's petals, or None and why it is not read (GL-3: not read is not silent)."""
+    """The file's petals, or None and why it is not read (§8.1: not read is not silent)."""
     if props is None:
         return None, NO_PROPERTIES
     schema = props.get("schema")
@@ -346,7 +344,7 @@ def read(
 
 
 def failed(checks: Mapping[str, str], ids: Sequence[str]) -> list[str]:
-    """GL-2: the failed checks among `ids`; an undecided check lowers nothing."""
+    """§8.1: the failed checks among `ids`; an undecided check lowers nothing."""
     return [c for c in ids if checks.get(c) == "failed"]
 
 
@@ -358,8 +356,8 @@ def _check_failed(
     visible: Sequence[Mapping[str, object]] | None = None,
     need: str | None = None,
 ) -> Petal:
-    """R-CF: red, cause check_failed, basis test, naming the failed checks (GL-2). Its next step
-    (GL-11) is `need`, by default the checks passing at a new pin."""
+    """§8.1: red, cause check_failed, basis test, naming the failed checks (§8.1). Its next step
+    is `need`, by default the checks passing at a new pin."""
     names = ", ".join(_CHECK_NAMES[c] for c in ids)
     need = need or f"the {names} {_plural(len(ids), 'check')} passing at a new pin"
     return Petal(pid, RED, CHECK_FAILED, TEST, f"our {names} check failed", quotes, tuple(ids),
@@ -405,19 +403,19 @@ def petal_quotes(pid: str, petal: Mapping[str, object]) -> tuple[Quote, ...]:
     return tuple(out)
 
 
-# ---------------------------------------------------------------- Unforgeable (UF-1 to UF-9)
+# ---------------------------------------------------------------- Unforgeable (§8.2)
 
 
 def _verifiers(props: Mapping[str, object] | None) -> tuple[str | None, str | None]:
     """The verifier program the row runs and the one the publisher's bound and theorem are stated
-    for, as the properties file names them (GL-5), None where it names none."""
+    for, as the properties file names them, None where it names none."""
     found = _m(_m(props).get("verifiers"))
     run, stated = _v(found.get("run")), _v(found.get("stated"))
     return (str(run) if run else None), (str(stated) if stated else None)
 
 
 def _bound_head(b: Mapping[str, object], stated_for: str | None) -> str:
-    """UF (amended 2026-11-15): the stated bound as the reason opens with it, the publisher's
+    """The stated bound as the reason opens with it, the publisher's
     expression with what it is stated per and the verifier it is stated for."""
     expr = str(_v(b.get("expression")))
     head = f"at most {expr}" if _EXPONENT.search(expr) else expr
@@ -457,12 +455,12 @@ Failing = tuple[str, Need, dict[str, object]]  # (reason words, next-step need, 
 def _failing(
     b: Mapping[str, object], coverage: Coverage, run: str | None, stated_for: str | None
 ) -> list[Failing]:
-    """UF-9 (amended 2026-11-16): every condition that keeps the bound from covering the run, the
-    program condition first, then the basis, the adversary, the unit, the batch, the parameters
-    and the conditions, each with its need for the next step (GL-11) and its item for Met
-    (amended 2026-11-17), so the reason, the next step and the items cannot drift; empty when the
-    bound covers it. Read for the reason only: the step is decided by `_covers`, which reads each
-    fact only when the conditions before it hold (N1)."""
+    """§8.2: every condition that keeps the bound from covering the run, the
+     program condition first, then the basis, the adversary, the unit, the batch, the parameters
+     and the conditions, each with its need for the next step and its item for Met
+    , so the reason, the next step and the items cannot drift; empty when the
+     bound covers it. Read for the reason only: the step is decided by `_covers`, which reads each
+     fact only when the conditions before it hold (§4.4)."""
     out: list[Failing] = []
     program = _program_short(b, run, stated_for)
     if program is not None:
@@ -516,7 +514,7 @@ def _failing(
     return out
 
 
-# the facts UF-7 reads for Met, in the properties order
+# the facts §8.2 reads for Met, in the properties order
 _UF_MET = ("basis", "unit", "batch", "adversary", "parameters", "conditions_shown", "program")
 
 
@@ -526,8 +524,8 @@ def _terms(b: Mapping[str, object]) -> list[int]:
 
 
 def _uf_passing(b: Mapping[str, object], coverage: Coverage) -> list[str]:
-    """GL-11 (amended 2026-11-17): the facts UF-7 reads whose value meets Met's condition and
-    carries a note: Met needs the publisher's words in place of each reading (GL-10)."""
+    """The facts §8.2 reads whose value meets Met's condition and
+    carries a note: Met needs the publisher's words in place of each reading (§4.4)."""
     unit, n = _v(b.get("unit")), coverage.batch_size
     ok = {"basis": _v(b.get("basis")) == "proved",
           "unit": unit == "reply" or (unit == "proof" and coverage.one_reply),
@@ -546,7 +544,7 @@ _Q_TERM = re.compile(r"\bq\s*/\s*2\s*(?:\^|\*\*)\s*[{(]?\s*(\d+)")
 def q_cross(b: Mapping[str, object]) -> list[int] | None:
     """For a first term written q/2^t, when `after` names q: the exponents of q, t - 100 and
     t - 80, at which that term reaches 2^-100 and 2^-80. Printed; the rule reads the written
-    exponents and fixes no q (U1). None otherwise."""
+    exponents and fixes no q (§8.2). None otherwise."""
     after = _v(b.get("after"))
     if not isinstance(after, str) or not re.match(r"q\b", after.strip()):
         return None
@@ -578,7 +576,7 @@ def _bound_facts(
     stated_for: str | None,
     props: Mapping[str, object],
 ) -> dict[str, object]:
-    """Integrity's facts as the page words them (amended 2026-11-17); they set nothing."""
+    """Integrity's facts as the page words them; they set nothing."""
     out: dict[str, object] = {k: _v(b.get(k)) for k in (
         "expression", "basis", "unit", "batch", "adversary", "parameters", "conditions_shown",
         "program", "after")}  # fmt: skip
@@ -597,7 +595,7 @@ def _bound_facts(
 
 def _covers(v: _Facts, coverage: Coverage) -> bool:
     """U5, U6: whether a proved bound covers the run. Each fact is read only when the conditions
-    before it hold, so `v.noted` names the readings the step rests on (N1)."""
+    before it hold, so `v.noted` names the readings the step rests on (§4.4)."""
     if v("adversary") != "any_prover":
         return False
     unit = v("unit")
@@ -611,7 +609,7 @@ def _covers(v: _Facts, coverage: Coverage) -> bool:
     return v("program") in ("proved", "stated")
 
 
-# GL-11: what a silent bound needs for Partly met, by the publisher (UF-3 to UF-6)
+# what a silent bound needs for Partly met, by the publisher (§8.2)
 UF_STATED_NEEDS = tuple((n, PUBLISHER) for n in (
     "a stated bound with its exponents", "against any prover", "every exponent 80 or more",
     "proved, or every exponent 100 or more"))  # fmt: skip
@@ -628,23 +626,23 @@ def unforgeable(  # noqa: PLR0911 (one return per line of the table)
     petal = _m(petals.get(pid)) if petals is not None else {}
     quotes = petal_quotes(pid, petal) if petals is not None else ()
     f = failed(checks, LOWERED_BY[pid])
-    if f:  # UF-1
+    if f:  # §8.2
         return _check_failed(pid, f, quotes)
-    if petals is None or props is None:  # UF-2
+    if petals is None or props is None:  # §8.2
         return _not_read(pid, nr or NO_PROPERTIES)
     b = _m(petal.get("bound"))
     v = _Facts(b)
     terms = _terms(b)
     run, stated_for = _verifiers(props)
     facts = _bound_facts(b, coverage, run, stated_for, props)
-    if v("stated") is not True or not terms:  # UF-3
+    if v("stated") is not True or not terms:  # §8.2
         return Petal(pid, RED, NOT_STATED, STATEMENT, _silent(petal, props), quotes,
                      reading=v.noted, notes=v.notes,
                      next_step=_next(AMBER_LOWER, *UF_STATED_NEEDS), facts=facts)  # fmt: skip
     head = _bound_head(b, stated_for)
-    passing = _uf_passing(b, coverage)  # GL-11: the readings Met needs replaced by words
+    passing = _uf_passing(b, coverage)  # the readings Met needs replaced by words
 
-    # UF-4 to UF-8 (amended 2026-11-16): the deciding fact first, then the stated bound, as UF-9
+    # §8.2: the deciding fact first, then the stated bound, as §8.2
     def decided(step: str, cause: str | None, *why: str, to: Mapping[str, object] | None,
                 to_met: tuple[dict[str, object], ...] | None = None) -> Petal:  # fmt: skip
         reason = "; ".join((*why, f"stated bound: {head}"))
@@ -665,8 +663,8 @@ def unforgeable(  # noqa: PLR0911 (one return per line of the table)
         return out
 
     least = min(terms)
-    # GL-11, Not met to Partly met: every UF-4 to UF-6 line the bound meets, read from the facts
-    # without marking them read (N1: the step's reading is the decision's)
+    # Not met to Partly met: every §8.2 line the bound meets, read from the facts
+    # without marking them read (§4.4: the step's reading is the decision's)
     raw_basis = _v(b.get("basis"))
     up = [need for hit, need in (
         (_v(b.get("adversary")) == "weaker", "a bound that holds against any prover"),
@@ -674,26 +672,26 @@ def unforgeable(  # noqa: PLR0911 (one return per line of the table)
         (raw_basis != "proved" and least < 100, "a proved bound, or every exponent 100 or more"),
     ) if hit]  # fmt: skip
     not_met = _next(AMBER_LOWER, *((n, PUBLISHER) for n in up))
-    if v("adversary") == "weaker":  # UF-4
+    if v("adversary") == "weaker":  # §8.2
         return decided(RED, STATED, "stated against a weaker prover", to=not_met)
-    if least < 80:  # UF-5
+    if least < 80:  # §8.2
         return decided(RED, STATED, f"exponent {least}, under 80", to=not_met)
     basis = v("basis")
-    if basis != "proved" and least < 100:  # UF-6
+    if basis != "proved" and least < 100:  # §8.2
         said = "conjectured, not proved" if basis == "conjectured" else "not said to be proved"
         return decided(RED, STATED, f"{said}, and exponent {least}, under 100", to=not_met)
     covers = basis == "proved" and _covers(v, coverage)
-    if covers and least >= 128:  # UF-7
+    if covers and least >= 128:  # §8.2
         return decided(GREEN, None, "covers each reply as the row runs it, every exponent 128 or "
                        "more", to=None, to_met=_groups((GREEN, met_items(least))))  # fmt: skip
-    if covers and least >= 100:  # UF-8
+    if covers and least >= 100:  # §8.2
         needs: list[Need] = [("every exponent 128 or more", PUBLISHER)]
         if v.noted:
             needs.append((READING_NEED, PUBLISHER))
         return decided(AMBER_UPPER, None, "covers each reply as the row runs it, with exponent "
                        f"{least}, under 128", to=_next(GREEN, *needs),
                        to_met=_groups((GREEN, met_items(least))))  # fmt: skip
-    # UF-9 (amended 2026-11-16): the deciding fact first, every failing condition, program first,
+    # §8.2: the deciding fact first, every failing condition, program first,
     # then the stated bound
     failing = _failing(b, coverage, run, stated_for)
     cover = len(failing)  # the conditions of covering the run, items 1 to `cover` (the Why line)
@@ -712,7 +710,7 @@ def unforgeable(  # noqa: PLR0911 (one return per line of the table)
     return replace(decided(AMBER_LOWER, None, to=upward, to_met=to_met), reason=reason, why=why)
 
 
-# ---------------------------------------------------------------- Machine-checked (MC-1 to MC-6)
+# ---------------------------------------------------------------- Machine-checked (§8.5)
 
 
 def stated_reach_step(
@@ -734,7 +732,7 @@ def stated_reach_step(
 
 
 def standard_axioms(tool: object, reported: set[str]) -> bool:
-    """MC-7: whether a build's reported axioms are only its tool's standard ones (for Lean, the
+    """§8.5: whether a build's reported axioms are only its tool's standard ones (for Lean, the
     three; for another tool, none that names a gap such as `sorry` or `admit`)."""
     standard = STANDARD_AXIOMS.get(str(tool).split(" ")[0]) if tool else None
     if standard is not None:
@@ -745,7 +743,7 @@ def standard_axioms(tool: object, reported: set[str]) -> bool:
 def ceiling(
     stated: str, conclusion: object, tool: object = None, reported: set[str] | None = None
 ) -> str:
-    """MC-7 (amended 2026-11-15): the most a matching proof build can give. A step above amber
+    """§8.5: the most a matching proof build can give. A step above amber
     in lesser part needs a theorem whose conclusion is about a reference definition of the model
     (`conclusion` is `model`) and, once built, only its tool's standard axioms, so no `sorry`;
     otherwise the stated step stops at amber in lesser part."""
@@ -792,7 +790,7 @@ def _formal_tree(formal: Mapping[str, object], stated: str, top: str) -> dict[st
                        for row in SCOPE_ROWS},
         "scope_bounds": {row: _scope_bound(card, row) for row in SCOPE_ROWS},
         # the limits the publisher states that no rule reads, each in plain words with its
-        # quotes (amended 2026-11-17); printed, they set nothing
+        # quotes; printed, they set nothing
         "limits": [{"plain": str(i.get("plain")), "quotes": [_quote(q) for q in _quotes(i)]}
                    for i in _list(formal.get("limits"))],
         "said": said(formal),  # each fact's own quotes, printed with it; it sets nothing
@@ -814,9 +812,9 @@ def _toolchain(found: object) -> str:
 
 def _mc_tail(fm: Mapping[str, object], r: object, run: str | None, stated_for: str | None,
              top: str | None) -> str:  # fmt: skip
-    """Machine-checked's reason after its first clause (amended 2026-11-15): the verifier the
+    """Machine-checked's reason after its first clause: the verifier the
     theorem is stated for against the one the row runs, the most a build can give (and, when the
-    `model` conclusion that ceiling rests on carries a note, that it is our reading, GL-10), and
+    `model` conclusion that ceiling rests on carries a note, that it is our reading, §4.4), and
     that no outside reader of the tool has reviewed the statement (none is recorded at Level 1)."""
     out = []
     conclusion = _m(fm.get("conclusion"))
@@ -835,13 +833,13 @@ def _mc_tail(fm: Mapping[str, object], r: object, run: str | None, stated_for: s
     return "".join(f"; {w}" for w in out)
 
 
-# GL-11: what a row with nothing machine-checked needs first, by the publisher (MC-2)
+# what a row with nothing machine-checked needs first, by the publisher (§8.5)
 MC_THEOREM_NEED = ("a named machine-checked soundness theorem of part of the protocol at least, "
                    "with its tool and toolchain pinned")  # fmt: skip
 
 
 def _build_tree(build: Mapping[str, object], path: str) -> dict[str, object]:
-    """The stored proof build as the board carries it (GL-5): where the record is, the toolchain,
+    """The stored proof build as the board carries it: where the record is, the toolchain,
     the publisher's command without our wrapper, its start, seconds, exit code and status."""
     used = _m(build.get("toolchain"))
     argv = build.get("argv")
@@ -853,7 +851,7 @@ def _build_tree(build: Mapping[str, object], path: str) -> dict[str, object]:
         "seconds": build.get("seconds"),
         "exit_code": build.get("exit_code"),
         "status": str(build.get("status")),
-        "axioms": sorted(_axioms(build.get("axioms_reported"))),  # amended 2026-11-17
+        "axioms": sorted(_axioms(build.get("axioms_reported"))),
     }
 
 
@@ -866,7 +864,7 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
 ) -> Petal:
     pid = "machine_checked"
     petals, nr = read(props, commit)
-    if petals is None or props is None:  # MC-1
+    if petals is None or props is None:  # §8.5
         return _not_read(pid, nr or NO_PROPERTIES)
     petal = _m(petals.get(pid))
     fm = _m(petal.get("formal"))
@@ -882,7 +880,7 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
     run, stated_for = _verifiers(props)
     reach_run = _item("reach_run", PUBLISHER, run=run)
     rebuild = _item("rebuild", US, new=formal.get("build") is not None)
-    if stated == RED:  # MC-2
+    if stated == RED:  # §8.5
         first = _next(AMBER_LOWER, (MC_THEOREM_NEED, PUBLISHER),
                       ("then our recorded build of it", US))  # fmt: skip
         ladder = _groups((AMBER_LOWER, [_item("named_theorem", PUBLISHER), rebuild]),
@@ -896,7 +894,7 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
                      formal=formal, reading=v.noted, notes=v.notes, next_step=first,
                      to_met=ladder)  # fmt: skip
     f = failed(checks, LOWERED_BY[pid])
-    if f and stated == GREEN:  # MC-3
+    if f and stated == GREEN:  # §8.5
         return _check_failed(pid, f, quotes, formal=formal)
     pin = _pin(props)
     pin7 = pin[:7]
@@ -916,7 +914,7 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
         status, code = recorded.get("status"), recorded.get("exit_code")
         repair = _next(None, ("a build of the named theorem that succeeds and reports only the "
                               "declared axioms", PUBLISHER))  # fmt: skip
-        if status == "stopped":  # MC-4a: a stop reached no verdict on the theorem
+        if status == "stopped":  # §8.5: a stop reached no verdict on the theorem
             cause = _m(recorded.get("stop")).get("cause")
             return Petal(pid, None, PROOF_BUILD_NOT_RUN, STATEMENT,
                          f"the recorded proof build stopped before a verdict ({cause}, exit code "
@@ -924,12 +922,12 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
                          formal=formal, reading=v.noted, notes=v.notes,
                          next_step=_next(None, ("our build of the named theorem, run to a "
                                                 "verdict", US)))  # fmt: skip
-        if status != "built" or code != 0:  # MC-4
+        if status != "built" or code != 0:  # §8.5
             return Petal(pid, RED, CHECK_FAILED, TEST,
                          f"the recorded proof build has status {status}, exit code {code}", quotes,
                          ("proof_build",), formal, next_step=repair)  # fmt: skip
         declared = _axioms(fm.get("axioms"))
-        if reported != declared:  # MC-4
+        if reported != declared:  # §8.5
             return Petal(pid, RED, CHECK_FAILED, TEST,
                          f"the build reports axioms {', '.join(sorted(reported))}, the publisher "
                          f"declares {', '.join(sorted(declared))}", quotes, ("proof_build",),
@@ -937,7 +935,7 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
     reach = _REACH_WORDS.get(str(r), str(r))
     tool = _v(fm.get("tool"))
     tool_word = str(tool).split(" ")[0] if tool else None
-    if not match:  # MC-5
+    if not match:  # §8.5
         if at_pin and not pinned:
             reason = "the publisher pins no toolchain, so no proof build can match"
         elif at_pin:
@@ -951,7 +949,7 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
         else:
             reason = "no build of the named proof is recorded yet"
         reason += _mc_tail(fm, r, run, stated_for, top)
-        # GL-11: what decides it; a missing theorem or toolchain is the publisher's to name
+        # what decides it; a missing theorem or toolchain is the publisher's to name
         chain = _m(_v(fm.get("toolchain")))
         if theorem is None:
             decide: Need = ("a named theorem", PUBLISHER)
@@ -964,8 +962,8 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
                       f"reporting {axioms}", US)  # fmt: skip
         return Petal(pid, None, PROOF_BUILD_NOT_RUN, STATEMENT, reason, quotes, formal=formal,
                      reading=v.noted, notes=v.notes, next_step=_next(None, decide))  # fmt: skip
-    step = ceiling(stated, conclusion, tool, reported)  # MC-7
-    reason = f"built at {pin7}: {reach}"  # MC-6 (amended 2026-11-16): the scale label
+    step = ceiling(stated, conclusion, tool, reported)  # §8.5
+    reason = f"built at {pin7}: {reach}"  # §8.5: the scale label
     gaps: list[Need] = []
     if r == "verifier_run" and stated == AMBER_UPPER:
         unverified = v("input_code_unverified")
@@ -977,7 +975,7 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
             gaps.append(("its trusted base listed", PUBLISHER))
         if _v(fm.get("input_code_unverified")) is not False:
             gaps.append(("no input-reading code outside the proof", PUBLISHER))
-    if step != stated:  # MC-7: the conclusion or the reported axioms stop it
+    if step != stated:  # §8.5: the conclusion or the reported axioms stop it
         reason += (", but its conclusion is not stated about a reference definition of the model"
                    if conclusion != "model" else
                    f", but the build reports axioms {', '.join(sorted(reported))}, not only its "
@@ -987,7 +985,7 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
     groups: list[tuple[str | None, list[dict[str, object]]]] = []
     reading = [_item("reading", PUBLISHER, facts=list(v.keys))] if v.keys else []
     why: dict[str, object] | None = None
-    if step == AMBER_LOWER:  # GL-11: name only what `reach` or MC-7 lacks
+    if step == AMBER_LOWER:  # name only what `reach` or §8.5 lacks
         lacks = [(need, key) for hit, need, key in (
             (r in ("part", "protocol"), "the whole protocol, model included", "whole_method"),
             (conclusion != "model", "its conclusion about a reference definition of the model",
@@ -1020,7 +1018,7 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
                  read_facts=_read_facts(fm, v.keys))  # fmt: skip
 
 
-# ---------------------------------------------------------------- Weights hidden (WH-1 to WH-6)
+# ---------------------------------------------------------------- Weights hidden (§8.3)
 
 
 def _visible(hiding: Mapping[str, object]) -> list[Mapping[str, object]]:
@@ -1034,7 +1032,7 @@ def _forms(hiding: Mapping[str, object]) -> list[Mapping[str, object]]:
 
 
 def _zk_proved(h: Mapping[str, object], proof: object, n: int | None) -> list[str]:
-    """WH-6 (amended 2026-11-15): what zero knowledge is proved for, its form and what one proof
+    """§8.3: what zero knowledge is proved for, its form and what one proof
     of it covers, in the publisher's facts (`zk_kind`, `zk_model`, `zk_unit`), then the row's
     batch when one statement covers one request. Printed; sets no step."""
     if proof != "protocol":
@@ -1067,10 +1065,10 @@ def weights_hidden(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of t
     visible = _visible(h) if petals is not None else None
     quotes = petal_quotes(pid, petal) if petals is not None else ()
     f = failed(checks, LOWERED_BY[pid])
-    if f:  # WH-1
+    if f:  # §8.3
         return _check_failed(pid, f, quotes, visible=visible,
                              need="verdicts reached with no model file and no GPU")  # fmt: skip
-    if petals is None or props is None or visible is None:  # WH-2
+    if petals is None or props is None or visible is None:  # §8.3
         return _not_read(pid, nr or NO_PROPERTIES)
     forms, at_least = _forms(h), _v(h.get("visible_at_least")) is True
     n = coverage.batch_size if coverage else None
@@ -1098,7 +1096,7 @@ def weights_hidden(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of t
                      facts=facts)  # fmt: skip
 
     def met_items() -> list[dict[str, object]]:
-        """GL-11 (amended 2026-11-17): what Met adds to a zero-knowledge theorem, in WH-5's
+        """What Met adds to a zero-knowledge theorem, in §8.3's
         order, each the publisher's to give."""
         programs = _v(h.get("programs"))
         out = []
@@ -1118,14 +1116,14 @@ def weights_hidden(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of t
     zk_theorem = [_item("zk_theorem", PUBLISHER)]
 
     hidden_need: Need = ("a statement that they stay hidden", PUBLISHER)
-    if v("verifier_gets_weights") is True:  # WH-3
+    if v("verifier_gets_weights") is True:  # §8.3
         return decided(RED, STATED, "the verifier receives the weights",
                        ("a verifier that is not given the weights", PUBLISHER),
                        *([hidden_need] if _v(h.get("stated")) is not True else []))  # fmt: skip
     stated = v("stated")
-    if stated is False:  # WH-3
+    if stated is False:  # §8.3
         return decided(RED, STATED, "stated not to hide the weights", hidden_need)
-    if stated is not True:  # WH-3: not_stated
+    if stated is not True:  # §8.3: not_stated
         return decided(RED, NOT_STATED, _silent(petal, props),
                        ("a statement that the weights stay hidden from the verifier, with a "
                         "verifier that is not given them", PUBLISHER),
@@ -1133,17 +1131,17 @@ def weights_hidden(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of t
                                       (AMBER_UPPER, zk_theorem),
                                       (GREEN, met_items())))  # fmt: skip
     proof = v("proof")
-    if proof not in ("protocol", "configuration_run"):  # WH-4 (none)
+    if proof not in ("protocol", "configuration_run"):  # §8.3 (none)
         return decided(AMBER_LOWER, None, "hiding is stated, with no zero-knowledge theorem",
                        ("a proved zero-knowledge theorem", PUBLISHER),
                        to_met=_groups((AMBER_UPPER, zk_theorem), (GREEN, met_items())))  # fmt: skip
     programs, listed = v("programs"), v("visible_listed") is True
     if (proof == "configuration_run" and programs == "stated" and listed and visible
-            and not fitted):  # WH-5 (W1: a listed set is copied, not empty)  # fmt: skip
+            and not fitted):  # §8.3: a listed set is copied, not empty)  # fmt: skip
         return decided(GREEN, None, "zero knowledge proved for the configuration the row runs, "
                        "with no listed visible value that depends on the weights",
                        to_met=_groups((GREEN, met_items())))  # fmt: skip
-    missing = _zk_proved(h, proof, n)  # WH-6
+    missing = _zk_proved(h, proof, n)  # §8.3
     needs: list[Need] = []
     if proof != "configuration_run":
         batches = f", its {n}-reply batches included" if n is not None and n > 1 else ""
@@ -1171,13 +1169,13 @@ def weights_hidden(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of t
                    to_met=_groups((GREEN, items)), why={"n": len(items)})  # fmt: skip
 
 
-# the facts WH-5 reads for Met, in the properties order
+# the facts §8.3 reads for Met, in the properties order
 _WH_MET = ("stated", "verifier_gets_weights", "proof", "programs", "visible_listed")
 
 
 def _wh_passing(h: Mapping[str, object], visible: Sequence[Mapping[str, object]],
                 fitted: Sequence[str]) -> list[str]:  # fmt: skip
-    """GL-11 (amended 2026-11-17): the facts WH-5 reads whose value meets Met's condition and
+    """The facts §8.3 reads whose value meets Met's condition and
     carries a note."""
     ok = {"stated": _v(h.get("stated")) is True,
           "verifier_gets_weights": _v(h.get("verifier_gets_weights")) is not True,
@@ -1188,16 +1186,16 @@ def _wh_passing(h: Mapping[str, object], visible: Sequence[Mapping[str, object]]
     return [k for k in _WH_MET if ok[k] and _m(h.get(k)).get("note")]
 
 
-# ---------------------------------------------------------------- Trust assumptions (NT)
+# ---------------------------------------------------------------- Trust assumptions (§8.6)
 
 
 def no_trusted_party(  # noqa: PLR0911 (one return per line of the table)
     props: Mapping[str, object] | None, commit: str | None
 ) -> Petal:
-    """NT-1 to NT-6; no check lowers it."""
+    """§8.6; no check lowers it."""
     pid = "no_trusted_party"
     petals, nr = read(props, commit)
-    if petals is None or props is None:  # NT-1
+    if petals is None or props is None:  # §8.6
         return _not_read(pid, nr or NO_PROPERTIES)
     petal = _m(petals.get(pid))
     t = _m(petal.get("trust"))
@@ -1217,31 +1215,31 @@ def no_trusted_party(  # noqa: PLR0911 (one return per line of the table)
                      read_facts=_read_facts(t, v.keys))  # fmt: skip
 
     r = v("rests_on")
-    rests_noted = v.noted  # N1: the value of rests_on is the reader's reading
-    if r not in ("transparent", "open_ceremony", "fixed_parties", *_REST_WORDS):  # NT-2
+    rests_noted = v.noted  # §4.4: the value of rests_on is the reader's reading
+    if r not in ("transparent", "open_ceremony", "fixed_parties", *_REST_WORDS):  # §8.6
         return decided(RED, NOT_STATED, _silent(petal, props),
                        "a statement of what soundness rests on")  # fmt: skip
-    if r in _REST_WORDS:  # NT-3
+    if r in _REST_WORDS:  # §8.6
         return decided(RED, STATED, f"soundness rests on {_REST_WORDS[str(r)]}",
                        "no setup run by one party, no hardware or trusted key")  # fmt: skip
-    # GL-11, Partly met to Mostly met: each NT-4 line the row meets, read without marking (N1)
+    # Partly met to Mostly met: each §8.6 line the row meets, read without marking (§4.4)
     up = [need for hit, need in (
         (r == "fixed_parties",
          "an open setup ceremony with a public transcript, or no setup secret"),
         (_v(t.get("publicly_checkable")) is False, "proof files anyone can check"),
     ) if hit]  # fmt: skip
-    if r == "fixed_parties":  # NT-4
+    if r == "fixed_parties":  # §8.6
         return decided(AMBER_LOWER, None, "soundness rests on one honest party among a fixed set",
                        *up)  # fmt: skip
-    if v("publicly_checkable") is False:  # NT-4
+    if v("publicly_checkable") is False:  # §8.6
         return decided(AMBER_LOWER, None, "proofs are not publicly checkable", *up)
-    if r == "open_ceremony":  # NT-5 (N2)
+    if r == "open_ceremony":  # §8.6
         facts["clause"] = "ceremony"  # Mostly met's second case
         return decided(AMBER_UPPER, None, "soundness rests on an open setup ceremony whose "
                        "secret stays unknown if one participant was honest",
                        "no setup that produced a secret, as the publisher states",
                        to_met=_groups((GREEN, [_item("no_setup_secret", PUBLISHER)])))  # fmt: skip
-    if rests_noted:  # NT-6, N1, GL-10: no quote says it in words, so Mostly met at most
+    if rests_noted:  # §8.6, §4.4: no quote says it in words, so Mostly met at most
         facts["clause"] = "reading"  # Mostly met's first case
         return decided(AMBER_UPPER, None, "cryptography only, as we read the publisher: no setup "
                        "produced a secret; no quoted sentence says so in words, so Mostly met at "
@@ -1250,7 +1248,7 @@ def no_trusted_party(  # noqa: PLR0911 (one return per line of the table)
                        "secret",
                        to_met=_groups((GREEN, [_item("rests_sentence", PUBLISHER)])))  # fmt: skip
     return decided(GREEN, None, "stated to rest on cryptographic assumptions alone, with no "
-                   "setup that produced a secret", to_met=())  # NT-6  # fmt: skip
+                   "setup that produced a secret", to_met=())  # §8.6  # fmt: skip
 
 
 def statement_petals(
@@ -1261,8 +1259,8 @@ def statement_petals(
     build: Mapping[str, object] | None,
     build_path: str | None = None,
 ) -> dict[str, Petal]:
-    """The four statement petals, each decided on its own (GL-7), none above Mostly met when it
-    rests on our reading (GL-10)."""
+    """The four statement petals, each decided on its own (§8.1), none above Mostly met when it
+    rests on our reading (§4.4)."""
     found = {
         "unforgeable": unforgeable(props, checks, commit, coverage),
         "weights_hidden": weights_hidden(props, checks, commit, coverage),
@@ -1273,9 +1271,9 @@ def statement_petals(
 
 
 def read_as(p: Petal) -> Petal:
-    """GL-10 (amended 2026-11-15): a statement petal whose decision read a fact with a note rests
+    """§4.4: a statement petal whose decision read a fact with a note rests
     on our reading of the publisher's documents, not a sentence that says it: it is printed Mostly
-    met at most, its reason says why, and its next step is the publisher's sentence (GL-11)."""
+    met at most, its reason says why, and its next step is the publisher's sentence."""
     if not p.reading or p.basis != STATEMENT or p.step != GREEN:
         return p
     facts = [str(f["fact"]) for f in p.read_facts]
@@ -1284,36 +1282,30 @@ def read_as(p: Petal) -> Petal:
                    to_met=_groups((GREEN, [_item("reading", PUBLISHER, facts=facts)])))  # fmt: skip
 
 
-# ---------------------------------------------------------------- Fidelity (FM-1 to FM-7)
+# ---------------------------------------------------------------- Fidelity (§8.4)
 
 
-def _scores(found: object) -> list[int] | None:
-    scores = _m(found).get("scores")
-    if not isinstance(scores, list) or not scores or not all(isinstance(s, int) for s in scores):
-        return None
-    return [int(s) for s in scores]
+def _agreement(found: object) -> float | None:
+    """A row's or a control's mean top-token agreement in percent (§8.4), None when it has
+    none."""
+    value = _m(found).get("mean_agreement")
+    return float(value) if isinstance(value, int | float) else None
 
 
 _THRESHOLD_NAMES = (("green", "T_green"), ("upper", "T_upper"))
-FM5_ENGINE = "llama.cpp"  # FM-5: the engine whose slot count can make a fidelity run one at a time
-# FM (amended 2026-11-15): a control as a reason names it, by its type or recipe
+# a control as a reason names it, by its type or recipe
 _CONTROL_WORDS = {"q8_0": "the 8-bit copy", "q4_k_m": "the 4-bit copy",
                   "rerun": "the original run again"}  # fmt: skip
 # a halfway point's two controls by their words, where a step stores no list of its controls
 _THRESHOLD_PAIRS = {"green": ("the original run again", "the 8-bit copy"),
                     "upper": ("the 8-bit copy", "the 4-bit copy")}  # fmt: skip
-# the precision of the rung's fidelity reference (FI-1), as a reason names the original
+# the precision of the rung's fidelity reference (§7.1), as a reason names the original
 _REFERENCE_WORDS = {"bf16": "16-bit", "f16": "16-bit", "f32": "32-bit"}
 
 
-def tokens(x: float) -> str:
-    """A mean count of leading tokens as a reason prints it: three significant digits below 100,
-    whole above (29.7, 5.27, 106), never a gratuitous second decimal."""
-    if abs(x) >= 100:
-        return f"{x:,.0f}"
-    if abs(x) >= 10:
-        return f"{x:.1f}"
-    return f"{x:.3g}"
+def percent(x: float) -> str:
+    """A mean agreement or a threshold as a reason prints it, to one decimal: 85.2 %."""
+    return f"{x:.1f} %"
 
 
 def control_word(doc: Mapping[str, object], cid: str) -> str:
@@ -1326,123 +1318,33 @@ def control_word(doc: Mapping[str, object], cid: str) -> str:
 
 
 def control_means(doc: Mapping[str, object]) -> dict[str, tuple[str, float]]:
-    """Each stored control with scores: its words (`_CONTROL_WORDS`, by recipe for the rerun)
-    and its mean score, by id."""
+    """Each stored control with top-token scores: its words (`_CONTROL_WORDS`, by recipe for
+    the rerun) and its mean agreement in percent, by id."""
     out: dict[str, tuple[str, float]] = {}
     for c in doc.get("controls") or ():  # type: ignore[attr-defined]
-        found = _scores(c)
+        found = _agreement(c)
         if found is None:
             continue
         cid = str(_m(c).get("id"))
         key = "rerun" if _m(c).get("recipe") == "rerun" else cid
-        out[cid] = (_CONTROL_WORDS.get(key, cid), sum(found) / len(found))
+        out[cid] = (_CONTROL_WORDS.get(key, cid), found)
     return out
 
 
-def recheck(doc: Mapping[str, object]) -> dict[str, list[int]]:
-    """Spec 1.4, rule 3: each stored threshold is recomputed from its controls' scores with the
-    same expression; any difference stops the board. Returns each threshold's per-prompt score
-    sums a_i + b_i, by step key."""
-    steps = doc.get("steps")
-    if not isinstance(steps, Mapping):
-        return {}
-    controls = {str(_m(c).get("id")): _m(c) for c in doc.get("controls") or ()}  # type: ignore[attr-defined]
-    totals: dict[str, list[int]] = {}
-    for key, name in _THRESHOLD_NAMES:
-        threshold = _m(steps.get(key))
-        stored = threshold.get("value")
-        if stored is None:
-            continue
-        ids = threshold.get("controls")
-        found = [_scores(controls.get(str(i))) for i in ids] if isinstance(ids, list) else []
-        if len(found) != 2 or found[0] is None or found[1] is None or (
-                len(found[0]) != len(found[1])):  # fmt: skip
-            raise IProofsError(ErrorKind.CONFIG, f"fidelity.json {name} {stored}, its controls "
-                               "give no value")  # fmt: skip
-        a, b = found[0], found[1]
-        computed = (sum(a) + sum(b)) / (2 * len(a))
-        if computed != stored:
-            raise IProofsError(
-                ErrorKind.CONFIG, f"fidelity.json {name} {stored}, its controls give {computed}"
-            )
-        totals[key] = [x + y for x, y in zip(a, b, strict=True)]
-    return totals
-
-
-def _tie_step_tests(
-    steps: Mapping[str, object],
-    tests: Mapping[str, object],
-    scores: Sequence[int],
-    totals: Mapping[str, Sequence[int]],
-    system: str,
-    test: Mapping[str, object] | None = None,
-) -> None:
-    """F5: each stored step test is the test of the row's scores over its stored threshold: its
-    threshold name, value and n match, its method is the one n calls for under the stored
-    `test.exact_up_to` (exact up to it, Monte Carlo above), and its p is computed again: an
-    exact test's by counting, a Monte Carlo test's from its stored seed and the stored
-    `test.resamples`. A mismatch stops the board (rule 3)."""
-    n = len(scores)
-    rule = _m(test)
-    exact_up_to, resamples = rule.get("exact_up_to"), rule.get("resamples")
-    for key, name in _THRESHOLD_NAMES:
-        found = tests.get(key)
-        if found is None:
-            continue
-        stored = _m(found)
-        value = _m(steps.get(key)).get("value")
-        where = f"fidelity.json {system} step test {key}"
-        if stored.get("threshold") != name or stored.get("value") != value or (
-                stored.get("n") != n):  # fmt: skip
-            raise IProofsError(ErrorKind.CONFIG, f"{where} is for {stored.get('threshold')} = "
-                               f"{stored.get('value')} over n = {stored.get('n')}, the stored "
-                               f"step is {name} = {value} over n = {n}")  # fmt: skip
-        method = stored.get("method")
-        if isinstance(exact_up_to, int) and method != ("exact" if n <= exact_up_to else
-                                                       "monte-carlo"):  # fmt: skip
-            raise IProofsError(ErrorKind.CONFIG, f"{where} is {method} over n = {n}, the "
-                               f"stored test is exact up to n = {exact_up_to}")  # fmt: skip
-        p: float | None = None
-        if method == "exact" and key in totals:
-            diffs = step_diffs(scores, totals[key])  # FM-5: paired by prompt
-            p = sign_flip_p(diffs, exact_up_to=n, resamples=1, seed=0)
-        seed = stored.get("seed")
-        seeded = isinstance(seed, str) and re.fullmatch(r"0x[0-9a-f]+", seed) is not None
-        if (method == "monte-carlo" and key in totals and isinstance(resamples, int)
-                and resamples >= 1 and seeded):  # fmt: skip
-            diffs = step_diffs(scores, totals[key])
-            p = sign_flip_p(diffs, exact_up_to=0, resamples=resamples, seed=int(str(seed), 16))
-        if p is not None and p != stored.get("p"):
-            raise IProofsError(ErrorKind.CONFIG, f"{where} has p = {stored.get('p')}, the "
-                               f"scores give {p}")  # fmt: skip
-
-
-def _alpha(doc: Mapping[str, object], level_alpha: float | None) -> float:
-    """F5: the stored test's alpha, which equals the level's `fidelity.alpha` when it is given;
-    never a default."""
-    found = _m(doc.get("test")).get("alpha")
-    if not isinstance(found, int | float) or isinstance(found, bool):
-        raise IProofsError(ErrorKind.CONFIG, "fidelity.json stores step tests but no test alpha")
-    if level_alpha is not None and float(found) != float(level_alpha):
-        raise IProofsError(ErrorKind.CONFIG, f"fidelity.json alpha {found}, the level's "
-                           f"fidelity.alpha is {level_alpha}")  # fmt: skip
-    return float(found)
-
-
-def faithful_model(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of the table)
+def faithful_model(  # noqa: PLR0911 (one return per line of the table)
     fidelity_state: str,
     fidelity_cause: str | None,
     doc: Mapping[str, object] | None,
     system: str,
     policy: str | None,
-    level_alpha: float | None = None,
     reference: str | None = None,
     weight_bits: float | None = None,
 ) -> Petal:
-    """FM-1 to FM-7 (basis test throughout). The step tests are read from `doc`, never run; an
-    exact one is counted again to tie it to the stored threshold (F5). `reference` is the
-    precision of the rung's fidelity reference (FI-1), which the reason names; `weight_bits`
-    the proved copy's weight bits (the workload record), which selects a printed sentence."""
+    """§8.4 (basis test throughout). `doc` is the rung's fidelity with the row in it, as
+    `iproofs.fidelity` computes it from the stored records (`RungFidelity.document`): the step
+    tests are read from it, never run here. `reference` is the precision of the rung's fidelity
+    reference (§7.1), which the reason names; `weight_bits` the proved copy's weight bits (the
+    workload record), which selects a printed sentence."""
     pid = "faithful_model"
 
     def petal(step: str | None, reason: str, cause: str | None = None, *needs: Need) -> Petal:
@@ -1450,23 +1352,22 @@ def faithful_model(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of t
         return Petal(pid, step, cause, TEST, reason,
                      next_step=_next(to, *needs) if needs else None)  # fmt: skip
 
-    decide: Need = ("a fidelity run that decides the Fidelity check", US)  # GL-11, FM-2
-    if fidelity_state == "failed":  # FM-1
+    decide: Need = ("a fidelity run that decides the Fidelity check", US)
+    if fidelity_state == "failed":  # a failed FIDELITY check makes the petal red (§8.1)
         return Petal(pid, RED, CHECK_FAILED, TEST,
                      "the rung's bar scores above the row's replies", lowered_by=("fidelity",),
                      next_step=_next(None, ("replies that score above the bar",
                                             PUBLISHER)))  # fmt: skip
-    if doc is None:  # FM-2
+    if doc is None:
         return petal(None, "no fidelity record stored for the rung", NOT_DECIDED, decide)
     if fidelity_state != "held":
         return petal(None, f"the Fidelity check is not decided: {fidelity_cause or 'no cause'}",
                      NOT_DECIDED, decide)  # fmt: skip
     row = _m(_m(doc.get("rows")).get(system))
-    scores = _scores(row)
-    if scores is None:
-        return petal(None, "no fidelity scores stored for the row", NOT_DECIDED, decide)
-    totals = recheck(doc)
-    if policy != EXACT_MATCH:  # FM-3
+    mean = _agreement(row)
+    if mean is None:
+        return petal(None, "no top-token scores for the row", NOT_DECIDED, decide)
+    if policy != EXACT_MATCH:  # a claim policy other than exact match: Partly met
         return petal(
             AMBER_LOWER,
             f"the claim's policy is {policy}, not exact match"
@@ -1475,15 +1376,10 @@ def faithful_model(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of t
             None,
             ("a claim card whose policy is exact match", PUBLISHER),
         )
-    steps, tests = doc.get("steps"), row.get("step_tests")
-    stored: Need = ("the step tests of the fidelity run stored", US)
-    if not isinstance(steps, Mapping) or not isinstance(tests, Mapping):  # FM-4
-        return petal(AMBER_LOWER, "no step tests stored for the rung", None, stored)
-    _tie_step_tests(steps, tests, scores, totals, system, _m(doc.get("test")))
-    # FM (amended 2026-11-16): the verdict on each halfway point first, each point with its two
-    # controls' means, in FI-3's unit, then the row's own mean; p, alpha and n stay in the record
+    steps, tests = _m(doc.get("steps")), _m(row.get("step_tests"))
+    # the verdict on each halfway point first, each point with its two controls' means, in
+    # top-token agreement (§7.3), then the row's own mean; p, alpha and n stay in the record
     means = control_means(doc)
-    ran = {str(_m(c).get("id")) for c in doc.get("controls") or () if _scores(c) is not None}  # type: ignore[attr-defined]
 
     def ids(key: str) -> list[str]:
         found = _m(steps.get(key)).get("controls")
@@ -1494,86 +1390,66 @@ def faithful_model(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of t
         for i in ids(key):
             m = means.get(i)
             words = m[0] if m else control_word(doc, i)
-            said.append(f"{words} ({tokens(m[1])})" if m and with_means else words)
+            said.append(f"{words} ({percent(m[1])})" if m and with_means else words)
         return " and ".join(said or _THRESHOLD_PAIRS[key])
 
-    for key, _ in _THRESHOLD_NAMES:  # FM-4 (F1): a control missing or failed
+    for key, _ in _THRESHOLD_NAMES:  # a threshold's control missing or failed: Partly met
         threshold = _m(steps.get(key))
         if threshold.get("value") is None:
-            cause = threshold.get("cause") or "no value stored"
-            missing = [i for i in ids(key) if i not in ran] or ids(key)
+            cause = threshold.get("cause") or "no value"
+            missing = [i for i in ids(key) if i not in means] or ids(key)
             needs = ([(f"{control_word(doc, i)} run and scored", US) for i in missing]
                      or [(f"{w} run and scored", US) for w in _THRESHOLD_PAIRS[key]])  # fmt: skip
             return petal(AMBER_LOWER, f"the halfway point between {between(key, False)} has no "
                          f"value ({cause}), and the steps above need it", None, *needs)  # fmt: skip
     g, u = _m(tests.get("green")), _m(tests.get("upper"))
-    if not g or not u:  # FM-4
-        return petal(AMBER_LOWER, "no step tests stored for the rung", None, stored)
-    alpha = _alpha(doc, level_alpha)
+    alpha = float(_m(doc.get("test"))["alpha"])  # type: ignore[arg-type]
     pg, vg = float(g["p"]), float(g["value"])  # type: ignore[arg-type]
     pu, vu = float(u["p"]), float(u["value"])  # type: ignore[arg-type]
     original = f"the {_REFERENCE_WORDS[reference]} original" if reference in _REFERENCE_WORDS \
         else "the original"  # fmt: skip
-    mean = tokens(sum(scores) / len(scores))
-    tail = f"this row matches {mean} leading tokens of {original}'s replies, on average"
+    tail = (f"this row's proved tokens are {original}'s top choice at {percent(mean)} of fresh "
+            "positions, on average over its replies")  # fmt: skip
 
     def half(key: str, value: float) -> str:
-        return f"{tokens(value)}, halfway between {between(key)}"
+        return f"{percent(value)}, halfway between {between(key)}"
 
     green_shown, upper_shown = pg < alpha, pu < alpha
-    slots = doc.get("slots")
-    facts = fidelity_facts(doc, scores, ids("upper"), ids("green"), upper_shown, green_shown,
+    facts = fidelity_facts(doc, mean, ids("upper"), ids("green"), upper_shown, green_shown,
                            policy, weight_bits)  # fmt: skip
     facts.update(alpha=alpha, method=g.get("method"))
     above = {k: _item("above", PUBLISHER, key=k, value=facts[k]["display"])  # type: ignore[index]
              for k in ("upper", "green")}  # fmt: skip
-    # FM-5: every part of the run in llama.cpp, one request at a time; a vLLM part counts no slot
-    vllm = facts.get("rerun_engine") == "vllm"
-    one_item = [_item("one_at_a_time", US, slots=slots, engine=FM5_ENGINE, vllm=vllm)] \
-        if slots != 1 else []  # fmt: skip
 
     def counted(p: Petal, *groups: tuple[str | None, list[dict[str, object]]]) -> Petal:
         return replace(p, to_met=_groups(*groups), facts=facts)
 
-    if green_shown and slots == 1:  # FM-5 (F2)
+    if green_shown:  # Met
         return counted(petal(GREEN, f"shown above {half('green', vg)}; {tail}"))
-    cause = doc.get("slots_cause")
-    one = "Met needs a fidelity run of one request at a time"
-    had = f"the fidelity run had {slots} at a time and Met needs one" if slots is not None else (
-        f"{cause}, and {one}" if cause else f"no slot count is stored, and {one}")  # fmt: skip
-    one_at_a_time: Need = ("our fidelity run at one request at a time on this model", US)
-    green_need: Need = (f"replies shown above {tokens(vg)}, halfway between "
+    green_need: Need = (f"replies shown above {percent(vg)}, halfway between "
                         f"{between('green', False)}", PUBLISHER)  # fmt: skip
-    upper_need: Need = (f"replies shown above {tokens(vu)} leading tokens on average, halfway "
-                        f"between {between('upper', False)}; this row has {mean}",
-                        PUBLISHER)  # fmt: skip
-    if upper_shown:  # FM-6 (F3)
-        if green_shown:
-            return counted(petal(AMBER_UPPER, f"shown above {half('green', vg)}, but {had}; "
-                                 f"{tail}", None, one_at_a_time), (GREEN, one_item))  # fmt: skip
+    upper_need: Need = (f"replies shown above {percent(vu)} top-token agreement on average, "
+                        f"halfway between {between('upper', False)}; this row has "
+                        f"{percent(mean)}", PUBLISHER)  # fmt: skip
+    if upper_shown:  # Mostly met
         return counted(petal(AMBER_UPPER, f"shown above {half('upper', vu)}; not shown above "
-                             f"{half('green', vg)}; {tail}", None, green_need,
-                             *([one_at_a_time] if slots != 1 else [])),
-                       (GREEN, [above["green"], *one_item]))  # fmt: skip
-    if green_shown:  # FM-7 (F4)
-        return counted(petal(AMBER_LOWER, f"not shown above {half('upper', vu)}; shown above "
-                             f"{half('green', vg)}, but {had}; {tail}", None, upper_need),
-                       (AMBER_UPPER, [above["upper"]]), (GREEN, one_item))  # fmt: skip
+                             f"{half('green', vg)}; {tail}", None, green_need),
+                       (GREEN, [above["green"]]))  # fmt: skip
     return counted(petal(AMBER_LOWER, f"not shown above {half('upper', vu)}; {tail}", None,
                          upper_need),
                    (AMBER_UPPER, [above["upper"]]),
-                   (GREEN, [above["green"], *one_item]))  # FM-7  # fmt: skip
+                   (GREEN, [above["green"]]))  # Partly met  # fmt: skip
 
 
 def tenth(x: float) -> float:
-    """A mean or a threshold as the page prints it, to one decimal place (amended 2026-11-17).
+    """A mean or a threshold as the page prints it, to one decimal place.
     A threshold is rounded from its unrounded value, never from two rounded means."""
     return round(x, 1)
 
 
 def fidelity_facts(
     doc: Mapping[str, object],
-    scores: Sequence[int],
+    mean: float,
     upper_ids: Sequence[str],
     green_ids: Sequence[str],
     upper_shown: bool,
@@ -1581,14 +1457,13 @@ def fidelity_facts(
     policy: str | None,
     weight_bits: float | None,
 ) -> dict[str, object]:
-    """The Fidelity petal's facts as the page words them (amended 2026-11-17): the row's mean,
-    each control's and each threshold's, unrounded and to one decimal; whether each threshold
-    is shown; the slots; the engine the original runs in; whether the claim's policy caps the
-    step (FM-3); and whether the copy proved at 8 bits or more scores below the 8-bit copy
-    (`below_own_width`). They set nothing."""
+    """The Fidelity petal's facts as the page words them: the row's mean top-token agreement
+    over the rung's `n` replies, each control's and each threshold's, in percent, unrounded and
+    to one decimal; whether each threshold is shown; the engine the original runs in; whether the
+    claim's policy caps the step (§8.4); and whether the copy proved at 8 bits or more scores
+    below the 8-bit copy (`below_own_width`). They set nothing."""
     steps = _m(doc.get("steps"))
     means = control_means(doc)
-    mean = sum(scores) / len(scores)
     controls = {cid: {"words": w, "mean": m, "display": tenth(m)} for cid, (w, m) in means.items()}
 
     def threshold(key: str, found: Sequence[str], shown: bool) -> dict[str, object]:
@@ -1596,22 +1471,21 @@ def fidelity_facts(
         return {"value": value, "display": tenth(value), "controls": list(found), "shown": shown}
 
     bar = _m(doc.get("bar"))
-    found = bar.get("mean_prefix")
-    bar_mean = tenth(float(found)) if isinstance(found, int | float) else None
+    found = bar.get("percent")  # §7.3: the bar is set on top-token agreement, in percent
+    bar_percent = tenth(float(found)) if isinstance(found, int | float) else None
     q8 = means.get("q8_0")
     rerun = next((str(_m(c).get("id")) for c in _list(doc.get("controls"))
                   if c.get("recipe") == "rerun"), None)  # fmt: skip
     below = weight_bits is not None and weight_bits >= 8 and q8 is not None and mean < q8[1]
     return {
-        "n": len(scores),
+        "n": doc.get("n"),
         "mean": mean,
         "display": tenth(mean),
         "controls": controls,
         "rerun": rerun,
-        "bar": {"control": bar.get("control"), "display": bar_mean},
+        "bar": {"control": bar.get("control"), "display": bar_percent},
         "upper": threshold("upper", upper_ids, upper_shown),
         "green": threshold("green", green_ids, green_shown),
-        "slots": doc.get("slots"),
         "rerun_engine": _m(doc.get("engine")).get("tool"),
         "policy_cap": policy != EXACT_MATCH,
         "below_own_width": below,
@@ -1619,11 +1493,11 @@ def fidelity_facts(
 
 
 def glyph(petals: Mapping[str, Petal]) -> list[dict[str, object]]:
-    """The five petals in drawing order (no field sums them, GL-8)."""
+    """The five petals in drawing order (no field sums them, §8.1)."""
     return [petals[p].tree() for p in PETALS]
 
 
-# ---------------------------------------------------------------- offline checks (GL-1, GL-9)
+# ---------------------------------------------------------------- offline checks (§8.1)
 
 
 def _all_quotes(tree: object) -> list[Quote]:
@@ -1641,7 +1515,7 @@ def _all_quotes(tree: object) -> list[Quote]:
     return out
 
 
-# U1: the exponent t of each 2^-t, 2^(-t) and /2^t in a stated bound
+# §8.2: the exponent t of each 2^-t, 2^(-t) and /2^t in a stated bound
 _EXPONENT = re.compile(
     r"2\s*(?:\^|\*\*)\s*[{(]?\s*[-\u2212]\s*(\d+)"
     r"|/\s*2\s*(?:\^|\*\*)\s*[{(]?\s*(\d+)"
@@ -1649,10 +1523,10 @@ _EXPONENT = re.compile(
 )
 
 
-def properties_problems(  # noqa: PLR0912, PLR0915 (one branch per offline rule of spec 1.2)
+def properties_problems(  # noqa: PLR0912, PLR0915 (one branch per offline rule of §8.1)
     doc: Mapping[str, object], system_dir: Path, system_pin: str | None
 ) -> list[str]:
-    """What the properties/2 schema cannot check (spec 1.2): the pin, the directory, the quote
+    """What the properties/2 schema cannot check (§8.1): the pin, the directory, the quote
     urls, and that the expression, terms, trusted base and axioms are copied from the quotes."""
     problems: list[str] = []
     upstream = _m(doc.get("upstream"))
@@ -1676,7 +1550,7 @@ def properties_problems(  # noqa: PLR0912, PLR0915 (one branch per offline rule 
         raw = bound.get("terms")
         terms = [int(t) for t in raw] if isinstance(raw, list) else []
         exps = [int(next(g for g in m if g)) for m in _EXPONENT.findall(expr)]
-        if exps and sorted(set(exps)) != sorted(set(terms)):  # U1: both ways
+        if exps and sorted(set(exps)) != sorted(set(terms)):  # §8.2: both ways
             problems.append(f"expression exponents {exps} differ from terms {terms}")
         whole = sorted({int(x) for x in re.findall(r"\d+", expr)})
         if not exps and terms and whole != sorted(set(terms)):  # no 2^-t form: both ways too
@@ -1695,12 +1569,12 @@ def properties_problems(  # noqa: PLR0912, PLR0915 (one branch per offline rule 
     for a in axioms if isinstance(axioms, list) else []:
         if str(a) not in base_items:
             problems.append(f"axiom {a!r} is not in trusted_base")
-    # amended 2026-11-15: a printed fact's words are copied from one of its quotes
+    # a printed fact's words are copied from one of its quotes
     named = _m(doc.get("verifiers"))
     card = _m(formal.get("scope_card"))
     copied = [(f"verifiers.{k}", _m(named.get(k))) for k in ("run", "stated")]
     copied += [(f"scope_card.{r}.bound", _m(_m(card.get(r)).get("bound"))) for r in SCOPE_ROWS]
-    copied.append(("bound.after", _m(bound.get("after"))))  # amended 2026-11-17
+    copied.append(("bound.after", _m(bound.get("after"))))
     for where, fact in copied:
         words = _v(fact)
         texts = [str(q.get("text")).lower() for q in _quotes(fact)]
@@ -1712,15 +1586,3 @@ def properties_problems(  # noqa: PLR0912, PLR0915 (one branch per offline rule 
         if not first or str(form.get("item")) not in str(first[0].get("text")):
             problems.append(f"form {form.get('item')!r} is not in its first quote")
     return problems
-
-
-def not_read_rows(board: Mapping[str, object]) -> list[str]:
-    """GL-9: every petal of the board that is hollow because its properties file is not read."""
-    out = []
-    for rung in board.get("rungs") or ():  # type: ignore[attr-defined]
-        for row in _m(rung).get("rows") or ():  # type: ignore[attr-defined]
-            for p in _m(row).get("glyph") or ():  # type: ignore[attr-defined]
-                if _m(p).get("state") == HOLLOW and _m(p).get("cause") == NOT_READ:
-                    out.append(f"{_m(rung).get('id')}/{_m(row).get('system')}: "
-                               f"{_m(p).get('id')} not read")  # fmt: skip
-    return out
