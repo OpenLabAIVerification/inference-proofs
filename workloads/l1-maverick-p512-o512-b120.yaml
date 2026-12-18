@@ -7,20 +7,26 @@
 # the places past the 120 requests itself (prove.py L81-L85), so the adapter adds none.
 # FlashProve's verifier requires the documented start token before the prompt (system.yaml
 # `start_token`, §3.2): the proved prompt is 513 ids, so a request holds 1,025 positions.
-# The model is the release FlashProve's guide/model.md L9 names, Meta's bf16 checkpoint. Its
-# repository is gated: the file list was read on 2026-12-18 from the Hub's public tree listing at
-# main (73d14711bcc77c16df3470856949c3764056b617) and matched blob by blob to unsloth's ungated
-# copy, whose 55 weight shards (same LFS pointers as Meta's) are the rung's reference files at
-# 86c5ecb6 with the sha256 recorded at their fetch (results/v1.0/fidelity/llama-4-maverick/
-# fidelity-run.json); config.json (unsloth d96317d8), chat_template.jinja (unsloth c79edebc) and
-# the other small files have Meta's git blob ids. `iproofs fetch-model` checks every file.
+# The model is Meta's bf16 checkpoint, the release FlashProve's guide/model.md L7-L9 names, at
+# Meta's main (73d14711, 2025-05-22): the revision that guide names, dff10dcb, is not a commit of
+# the repository (the Hub answers "Invalid rev id", 2026-12-18; systems/flashprove/README.md,
+# UPSTREAM-ISSUE-revision.md). The files are those upstream's convert, setup and exact writer read
+# from the checkpoint folder: config.json and generation_config.json (functions/ints/known.py),
+# the index and its 55 shards (known.py files_of), tokenizer.json, tokenizer_config.json,
+# special_tokens_map.json and chat_template.jinja (run/text.py template, L194-L201). Each sha256 is
+# the Hub's LFS oid at 73d14711 for an LFS file and the sha256 of the bytes fetched at 73d14711 for
+# the others (their git blob ids checked against the tree listing); the repository is gated, so
+# fetch-model passes HF_TOKEN. The 55 shards and tokenizer.json are the bytes of unsloth's copy at
+# 86c5ecb6, the rung's reference files; config.json, tokenizer_config.json and chat_template.jinja
+# differ from it. The digest is the listing digest of these files (provenance.listing_digest),
+# which `iproofs fetch-model` checks over the fetched folder.
 schema: "workload/1"
 id: "l1-maverick-p512-o512-b120"
 version: 1
 division: "native"
 model:
   source: {hub: "huggingface", repo: "meta-llama/Llama-4-Maverick-17B-128E-Instruct"}
-  revision: "dff10dcbf5f6c311daf14b037cb3dc51ed94c832"
+  revision: "73d14711bcc77c16df3470856949c3764056b617"
   files:
     - {path: "chat_template.jinja", sha256: "fb76136a36a8422930f25fbe3326e9ae0d67e82259c7917b1b71d18ae6934cef", bytes: 7346}
     - {path: "config.json", sha256: "793d9ac715167b775b1426244d8b02e59872dbf8b46ef70bab5cdad0311065c8", bytes: 1995}
@@ -83,7 +89,8 @@ model:
     - {path: "model.safetensors.index.json", sha256: "40d9c9d803a9e0c6416cc44d438a50bd60658c05b0971b8d6a4d6625255fc7fa", bytes: 103759}
     - {path: "special_tokens_map.json", sha256: "39aa13d7e53f700671e7af6464a745ed2d23ac3d2edba757a77b28ecb9a615cf", bytes: 448}
     - {path: "tokenizer.json", sha256: "172c9eb4beafc72601690da3ccfcede5c2e6806a8d5ec1fca33e22acea8023a4", bytes: 27948578}
-  digest: "sha256:aa871ca7b418af4f9f129d6dbfbb25a8623dd61855684394b42cbc38e8ae06b6"
+    - {path: "tokenizer_config.json", sha256: "6ad41db74e6e7ed16ff738172fc55859a0d9a1a84a146ad97afedc365ffe105f", bytes: 231753}
+  digest: "sha256:6973dd167bbc03bc30f86d64e8837f158ed4975238089d496ff66111397df8ab"
   licence: {name: "Llama 4 Community License", url: "https://github.com/meta-llama/llama-models/blob/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama4/LICENSE", gated: true}
   parameters: {total: 400000000000, active_per_token: 17000000000, source: "https://huggingface.co/unsloth/Llama-4-Maverick-17B-128E-Instruct/blob/86c5ecb6f2fbddf604c60120125fb202e09f2556/README.md#L138-L140"}
   tokenizer_file: "tokenizer.json"

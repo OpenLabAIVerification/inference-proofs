@@ -515,6 +515,7 @@ class AdapterOut(Document):
     perturbation: Mapping[str, object] | None = None  # perturb, §6.2
     mutated: Mapping[str, object] | None = None  # mutate_reply, §6.2
     kernels: Mapping[str, object] | None = None  # commit and prove: a device-kernel store
+    converted_digest: str | None = None  # commit, §6.2: W as committed, made on the GPUs
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)

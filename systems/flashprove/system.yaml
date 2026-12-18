@@ -7,11 +7,11 @@ upstream:
   repo: "anthropics/FlashProve"
   url: "https://github.com/anthropics/FlashProve"
   commit: "c0b901329435f3060a9b98720529ef1d5575ae69"  # 0.20.0, FlashProve 2
-# FOR THE MAINTAINERS TO FILL IN (STANDARD.md §11.1; systems/README.md §6). FlashProve 2 is a new
-# prover base: the images workflow builds systems/flashprove/Dockerfile from a clean checkout of
-# main, pushes it, and prints the manifest digest to pin here as `base` and in Dockerfile.adapter's
-# FROM; the adapter image (Dockerfile.adapter, FROM that base) is then `image`, and plan.yaml's
-# images follow. Until then both are the all-zero placeholder, so the runner refuses every job.
+# STANDARD.md §11.1; systems/README.md §6. `base`: the FlashProve 2 prover base the images workflow
+# built from systems/flashprove/Dockerfile at commit 2dd3a792 (clean) and pushed, by its manifest
+# digest, also Dockerfile.adapter's FROM. FOR THE MAINTAINERS TO FILL IN: `image`, the adapter
+# image (Dockerfile.adapter over that base), once built; plan.yaml's adapter jobs follow. Until
+# then it is the all-zero placeholder, so the runner refuses every adapter job.
 # The v1.0 sessions ran sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1
 # (0.16.0, pin 9e2bdd8), under their own identity.
 image:
@@ -19,7 +19,7 @@ image:
   digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 base:
   repository: "ghcr.io/openlabaiverification/flashprove"
-  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  digest: "sha256:1d5570db2518e702cce41d89b1ab54586f0e35cc80c4646a3c80413f15d5724d"
 # FOR THE MAINTAINERS TO REPLACE: the identity of the row's stored sessions, those of 0.16.0 (pin
 # 9e2bdd8, results/v1.0/flashprove), which count only under the level file they ran at
 # (levels/archive): today's rung names l1-maverick-p512-o512-b120 for this system, so they are
@@ -28,7 +28,11 @@ base:
 # RUN_DIR` of its first counted session prints it.
 identity:
   session: "legacy:sha256:b2c235f8b7645aeac59cf473fe54c68fdb9d3ef9099a4fbba15a24944d4cdb1c"
-# No `w_prime` yet: `perturb` is not built (README.md, Deviations), so no W' digest exists (§6.2).
+# FOR THE MAINTAINERS TO FILL IN: `w_prime`. perturb converts W on the prover's cards, so W''s
+# bytes are known only once the w-prime job runs: its perturbed.json records their digest
+# (`model_digest`), which is copied here after that job and before its controls are imported
+# (STANDARD.md §6.2); until then no C3 or P1 record counts for the board (checks.py
+# _record_counts).
 # No `p1_refusals`: a site set up on W' proves its own commitment and refuses nothing; P1 is then
 # decided by the verify of those proofs against W's commitment.
 # l1-maverick-p512-o512-b120 (STANDARD.md §3.1): the level's prompts, one batch of 120 a session,

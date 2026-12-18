@@ -22,18 +22,37 @@
 #                                            --make-setup): info, setup and commit with no
 #                                            prompt, the state commit left kept as state.tar
 #                                            beside its setup record, uploaded with its archive
-#   hf-job.sh campaign SYSTEM WORKLOAD:level=ID[:sessions=K,K...][:probe][:perturbed]
+#   hf-job.sh campaign SYSTEM WORKLOAD[:level=ID][:sessions=K,K...][:probe[:prompt=I]][:perturbed]
 #                                            the same, then one in-place campaign on this host's
 #                                            disk (STANDARD.md §10.5): a setup run whose state
 #                                            stays in $WORK/in-place (iproofs run --make-setup
 #                                            --in-place), each session K (default 1,2,3) on that
 #                                            state with its proofs kept, then with `perturbed`
 #                                            W' set up in place and P1's prove trials on it; the
-#                                            in-place state is deleted before the upload
+#                                            in-place state is deleted before the upload. `probe`
+#                                            makes each session the probe of §10.4, `prompt=I`
+#                                            that probe the slot's prompt I alone. Without level=
+#                                            each K is one run of the workload, outside a level (a
+#                                            trial, such as a toy model's). Each completed
+#                                            session is handed off as it ends (W' below)
+#   hf-job.sh w-prime SYSTEM WORKLOAD:level=ID:campaign=JOB_ID
+#                                            the same, then W' on this host's disk, beside the
+#                                            campaign of plan job JOB_ID on another host of the
+#                                            profile (§10.5): W' set up in place (iproofs controls
+#                                            --prepare-perturbed --in-place), then, once that
+#                                            campaign hands off a completed session through the
+#                                            bucket (below), P1's prove trials on W''s state
+#                                            against it; uploads W''s perturbed commitment and
+#                                            the trials, never its state
 #   hf-job.sh lean-build SYSTEM              no probe and no GPU: systems/SYSTEM/lean-build.sh
 #                                            builds the programs that system's adapter reads
 #                                            (FlashProve 2's Lean programs), stored by digest under
 #                                            out/inputs/lean/<hex>/ (iproofs inputs pack)
+#   hf-job.sh upstream-toy SYSTEM            probe, install, binding check and self-test, then
+#                                            systems/SYSTEM/upstream-toy.sh OUT GPUS: upstream's own
+#                                            toy on the bound GPUs, no adapter and no harness run
+#                                            (a trial), its folder, log and exit code uploaded
+#                                            under out/upstream-toy/
 #   hf-job.sh seed SYSTEM RUN_PATH           the harness only, then the seed record of a stored
 #                                            run's split control suite, written once
 #   hf-job.sh reverify SYSTEM RUN_PATH [PROOF_ID]
@@ -89,6 +108,18 @@
 # A failed sync is tried again every 10 min until 30 min before the budget ends; with keep-io
 # or keep-proofs each released proof goes up while the run goes on (proof_uploader).
 #
+# The hand-off (STANDARD.md §10.5, iproofs.handoff): a campaign writes handoff/<label>.json at
+# the bucket's top as it starts, before its fetch (its upload folder, commit and start), and, as each level session
+# completes, sends the files that session keeps (keep-proofs: never io/state nor the prover side
+# of its commitment store), checks them in the bucket listing and writes
+# <folder>/sessions/slot-<K>.json, each kept file with its sha256. A w-prime job reads the
+# pointer of its campaign's label (<system>-<job id>, as launch names jobs) and takes only a
+# campaign of its own commit that started at most IPROOFS_HANDOFF_SKEW_S (3600) before it (an
+# earlier launch of the same label is never taken), polls for the lowest slot's record until IPROOFS_HANDOFF_WAIT_S,
+# copies the run through the bucket API and checks every file against the record (iproofs
+# handoff check). seed, reverify and controls take a session with such a record as stored, before
+# its campaign's upload.done.
+#
 # `seed`, `controls` and `merge` (STANDARD.md §10.5) work on a stored run, RUN_PATH =
 # runs/<UTC>-<label>/dev-results/<release>/SYSTEM/<run id> in the mounted bucket. `seed` runs
 # `iproofs controls --draw-seed` and writes controls-seed.json into the stored run, once.
@@ -124,11 +155,20 @@
 #                         prover profile of several GPUs (prover-h200x8-hosted) binds IPROOFS_GPUS
 #   IPROOFS_GPUS          such a profile's bound GPUs, comma-separated (default: 0 to its
 #                         gpu.count - 1); the runner refuses another count than gpu.count
-#   IPROOFS_LEAN          run, setup, campaign, controls and reverify: a stored input that a
+#   IPROOFS_LEAN          run, setup, campaign, w-prime, controls and reverify: a stored input a
 #                         lean-build job uploaded, runs/<folder>/inputs/lean/<hex> in the mounted
 #                         bucket; loaded before any weights, every file checked against its
 #                         MANIFEST (iproofs inputs load), and given to every adapter call at
 #                         /io/inputs/lean (--inputs)
+#   IPROOFS_W_PRIME       controls only: the upload folder of the W' job of the stored run's
+#                         campaign, runs/<folder>; its perturbed commitment (_controls/) goes
+#                         beside the copy for C3, and for P1 its trials of that run (controls-p1/)
+#                         into the copy (§10.5)
+#   IPROOFS_HANDOFF_WAIT_S  w-prime only (required): the seconds the job waits, after W''s setup,
+#                         for its campaign's first completed session; IPROOFS_HANDOFF_POLL_S the
+#                         seconds between two looks (default 60)
+#   IPROOFS_UPLOAD_RESERVE_S  the seconds kept for the upload at the end (default 900, 3600 for a
+#                         job that keeps proofs): a short job, such as a toy's, keeps less
 #   IPROOFS_DEV_IMAGE     a development run from the public engine image the job was started
 #                         from, <repository>@sha256:<digest>: systems/SYSTEM/dev_install.py puts
 #                         the adapter files from this checkout where the Dockerfile puts them and
@@ -183,7 +223,7 @@ RELEASE=${IPROOFS_RELEASE:-v0.1}  # v1.0 for Level 1 jobs (a step with level=L1 
 PROFILE=${IPROOFS_PROFILE:-prover-h200-hosted}
 PROVIDER="Hugging Face Jobs"
 BUDGET=${IPROOFS_JOB_BUDGET_S:-}        # checked once the log is open; launch sets it
-RESERVE=900                          # seconds kept for the upload at the end
+RESERVE=${IPROOFS_UPLOAD_RESERVE_S:-900}  # seconds kept for the upload at the end
 IO_KEEP_MAX_K=1048576                # a development run's io/ is uploaded only without a file
                                      # above 1 GiB or a weights file (prune)
 KEEP_IO=0                            # a step keeps io/: .archive stays out of the upload
@@ -371,6 +411,10 @@ copy_dev() {  # DEST: the self-test record, the run directories, then the proof 
 }
 
 HFCLI_VERSION=2.4.0                  # the hf CLI the API upload runs (its bucket commands)
+POINTERS=handoff                     # campaigns' pointers at the bucket's top (iproofs.handoff)
+# a W' job is launched with its campaign: a pointer whose campaign started more than this before
+# the W' job is an earlier launch's of the same label, and is never taken
+HANDOFF_SKEW_S=${IPROOFS_HANDOFF_SKEW_S:-3600}
 hfcli() { uv tool run --quiet --from "huggingface_hub==$HFCLI_VERSION" hf "$@"; }
 
 verify_upload() {  # FOLDER: every file of out/ is in the bucket with its size (job.log excepted)
@@ -452,6 +496,100 @@ proof_uploader() {  # keep-io, in the background: each released proof goes up as
   done
 }
 
+sync_records() {  # WHAT: campaign and w-prime: the records so far, never io/ or the prover's side
+  if hfcli buckets sync "$OUT" "hf://buckets/$IPROOFS_UPLOAD_BUCKET/$UPLOAD_FOLDER" --quiet \
+    --exclude '*/io/*' --exclude '*/commitment/prover/*' --exclude '*/prover-ro/*' \
+    --exclude '*/.staging-*' --exclude '*/.controls-p1-staging/*'; then
+    log "upload: records after $1 sent"
+  else
+    log "upload: records after $1 FAILED; the end of the job sends them again"
+  fi
+}
+
+# The hand-off of STANDARD.md §10.5 (iproofs.handoff; the head of this file).
+handoff_pointer() {  # the campaign's pointer, handoff/<label>.json at the bucket's top
+  local label=${IPROOFS_LABEL:-$MODE}
+  "$IP" handoff pointer --label "$label" --folder "$UPLOAD_FOLDER" --commit "$IPROOFS_COMMIT" \
+    --started "$START" > "$OUT/handoff.json" \
+    && hfcli buckets cp "$OUT/handoff.json" "hf://buckets/$IPROOFS_UPLOAD_BUCKET/$POINTERS/$label.json" --quiet
+}
+
+handoff_sent() {  # STAGE PREFIX RECORD: STAGE synced to PREFIX, every listed file there with its size
+  hfcli buckets sync "$1" "hf://buckets/$IPROOFS_UPLOAD_BUCKET/$2" --quiet || return 1
+  hfcli buckets ls "$IPROOFS_UPLOAD_BUCKET/$2" --recursive > "$WORK/handoff-listing.txt" || return 1
+  "$IP" handoff listed "$3" "$1" "$WORK/handoff-listing.txt" --prefix "$2"
+}
+
+handoff_session() {  # RUN_DIR: a completed level session's kept files up and checked, then its record
+  local run=${1%/} id rel record slot
+  id=$(basename "$run")
+  rel="dev-results/$RELEASE/$SYSTEM/$id"
+  record="$WORK/handoff/$id.json"
+  mkdir -p "$WORK/handoff" "$OUT/sessions"
+  rm -rf "${WORK:?}/handoff/$id"
+  if ! "$IP" handoff record "$run" "$rel" > "$record" \
+    || ! "$IP" handoff stage "$run" "$record" "$WORK/handoff/$id"; then
+    log "hand-off: $id could not be recorded; no other job takes it before the final upload"
+    return 1
+  fi
+  slot=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["slot"])' "$record")
+  # one try: the next session never waits on it; the final upload sends the files all the same
+  if ! handoff_sent "$WORK/handoff/$id" "$UPLOAD_FOLDER/$rel" "$record"; then
+    log "hand-off: session $slot ($id) not in the bucket as recorded; a W' job takes a later one"
+    rm -rf "${WORK:?}/handoff/$id"
+    return 1
+  fi
+  cp "$record" "$OUT/sessions/slot-$slot.json"
+  if hfcli buckets cp "$record" "hf://buckets/$IPROOFS_UPLOAD_BUCKET/$UPLOAD_FOLDER/sessions/slot-$slot.json" --quiet; then
+    log "hand-off: session $slot ($id) in the bucket, checked: sessions/slot-$slot.json"
+  else
+    log "hand-off: session $slot ($id) sent, its record FAILED; the final upload sends it"
+  fi
+  rm -rf "${WORK:?}/handoff/$id"
+}
+
+handoff_take() {  # LABEL: the lowest slot its campaign hands off, copied and checked; sets TAKEN
+  local label=$1 waited=0 limit folder slot record run_path
+  local poll=${IPROOFS_HANDOFF_POLL_S:-60} remote="hf://buckets/$IPROOFS_UPLOAD_BUCKET"
+  limit=$IPROOFS_HANDOFF_WAIT_S
+  mkdir -p "$WORK/handoff"
+  TAKEN=""
+  log "hand-off: waiting for a session of $label (commit $IPROOFS_COMMIT, a campaign started at most $HANDOFF_SKEW_S s before this job), at most $limit s"
+  while :; do
+    folder="" slot=""
+    if hfcli buckets cp "$remote/$POINTERS/$label.json" "$WORK/handoff/pointer.json" --quiet 2>/dev/null \
+      && folder=$("$IP" handoff folder "$WORK/handoff/pointer.json" --commit "$IPROOFS_COMMIT" \
+        --not-before "$((START - HANDOFF_SKEW_S))" 2>/dev/null) \
+      && hfcli buckets ls "$IPROOFS_UPLOAD_BUCKET/$folder/sessions" --recursive > "$WORK/handoff/sessions.txt" 2>/dev/null; then
+      slot=$("$IP" handoff lowest "$WORK/handoff/sessions.txt" 2>/dev/null)
+    fi
+    [ -n "$slot" ] && break
+    if [ "$waited" -ge "$limit" ] || [ "$(left)" -lt "$STEP_FLOOR_S" ]; then
+      log "hand-off: no session of $label after $waited s (folder ${folder:-not found}); P1 not started"
+      return 1
+    fi
+    sleep "$poll"
+    waited=$((waited + poll))
+  done
+  record="$WORK/handoff/$slot"
+  if ! hfcli buckets cp "$remote/$folder/sessions/$slot" "$record" --quiet; then
+    log "hand-off: $folder/sessions/$slot could not be read"
+    return 1
+  fi
+  run_path=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["run_path"])' "$record")
+  TAKEN="$WORK/handoff-copy/$run_path"
+  log "hand-off: $folder/sessions/$slot after $waited s; copying $run_path, at most $(left) s"
+  rm -rf "$TAKEN" && mkdir -p "$TAKEN"
+  if ! budgeted uv tool run --quiet --from "huggingface_hub==$HFCLI_VERSION" hf buckets sync \
+      "$remote/$folder/$run_path" "$TAKEN" --quiet \
+    || ! "$IP" handoff check "$TAKEN" "$record"; then
+    log "hand-off: the copy of $run_path failed or does not match its record; P1 not started"
+    TAKEN=""
+    return 1
+  fi
+  log "hand-off: $run_path of $folder copied, every file checked against its record"
+}
+
 upload_api() {  # STATUS FOLDER: through the bucket API, which returns once the files are sent
   local status=$1 folder=$2 ok=1
   local dest="hf://buckets/$IPROOFS_UPLOAD_BUCKET/$folder"
@@ -502,9 +640,10 @@ upload() {
       return
     fi
     # the small files first, so a slow copy of the runs still leaves the log and the probe
-    cp "$OUT"/*.json "$OUT/job.log" "$dest/" 2>/dev/null || true
-    [ -d "$OUT/controls" ] && cp -R "$OUT/controls" "$dest/"
-    [ -d "$OUT/inputs" ] && cp -R "$OUT/inputs" "$dest/"
+    cp "$OUT"/*.json "$OUT"/*.log "$dest/" 2>/dev/null || true
+    for part in controls inputs sessions upstream-toy w-prime; do
+      [ -d "$OUT/$part" ] && cp -R "$OUT/$part" "$dest/"
+    done
     if copy_dev "$dest/dev-results"; then
       if [ "$unchecked" = 1 ]; then
         # after a failed API upload: no upload.done, so no later job takes this folder as whole
@@ -568,6 +707,9 @@ fi
 case "$BUDGET" in
   ''|*[!0-9]*|0) log "IPROOFS_JOB_BUDGET_S is not a positive number of seconds ('$BUDGET'): launch sets it from the plan; stopping"; exit 2 ;;
 esac
+case "${IPROOFS_UPLOAD_RESERVE_S:-0}" in
+  ''|*[!0-9]*) log "IPROOFS_UPLOAD_RESERVE_S is not a number of seconds ('$IPROOFS_UPLOAD_RESERVE_S'); stopping"; exit 2 ;;
+esac
 if [ -n "${IPROOFS_UPLOAD_DIR:-}" ]; then
   if mkdir -p "$IPROOFS_UPLOAD_DIR/runs" 2>/dev/null && [ -w "$IPROOFS_UPLOAD_DIR/runs" ]; then
     log "upload bucket: writable"
@@ -595,7 +737,7 @@ if [ "$MODE" = run ] && [ $# -ge 1 ]; then
     # a kept SASH run uploads its 44.6 GB proof (the H100 run's manifest) and io/state, not the
     # .archive copy; the bucket's write speed is not documented: 3,600 s is enough for the proof
     # at 12.4 MB/s or more, an assumption (hf-jobs.md stage 2)
-    RESERVE=3600
+    RESERVE=${IPROOFS_UPLOAD_RESERVE_S:-3600}
     KEEP_IO=1
     UPLOAD_FOLDER="runs/$(date -u +%Y%m%dT%H%M%SZ)-${IPROOFS_LABEL:-$MODE}"
   done
@@ -647,25 +789,37 @@ if [ "$MODE" = run ] && [ $# -ge 2 ]; then  # setup=PATH: a stored setup, checke
     done
   done
 fi
-if [ "$MODE" = campaign ]; then  # STANDARD.md §10.5: refused before the probe
+if [ "$MODE" = campaign ] || [ "$MODE" = w-prime ]; then  # STANDARD.md §10.5: refused before the probe
   if [ $# -ne 2 ]; then
-    log "usage: hf-job.sh campaign SYSTEM WORKLOAD:level=ID[:sessions=K,K...][:probe][:perturbed]"
+    log "usage: hf-job.sh campaign SYSTEM WORKLOAD[:level=ID][:sessions=K,K...][:probe[:prompt=I]][:perturbed]"
+    log "       hf-job.sh w-prime SYSTEM WORKLOAD:level=ID:campaign=JOB_ID"
     exit 2
   fi
   IFS=: read -r CAMPAIGN_WORKLOAD campaign_opts <<< "$2"
   IFS=: read -r -a campaign_flags <<< "${campaign_opts:-}"
-  CAMPAIGN_LEVEL="" SESSIONS=1,2,3 CAMPAIGN_PROBE=0 CAMPAIGN_PERTURBED=0
+  CAMPAIGN_LEVEL="" SESSIONS=1,2,3 CAMPAIGN_PROBE=0 CAMPAIGN_PERTURBED=0 PROBE_PROMPT="" FROM_JOB=""
   for flag in ${campaign_flags[@]+"${campaign_flags[@]}"}; do
-    case "$flag" in
-      level=?*) CAMPAIGN_LEVEL=${flag#level=} ;;
-      sessions=?*) SESSIONS=${flag#sessions=} ;;
-      probe) CAMPAIGN_PROBE=1 ;;
-      perturbed) CAMPAIGN_PERTURBED=1 ;;
-      *) log "a campaign takes level=ID, sessions=K,K..., probe and perturbed, not $flag"; exit 2 ;;
+    case "$MODE:$flag" in
+      *:level=?*) CAMPAIGN_LEVEL=${flag#level=} ;;
+      campaign:sessions=?*) SESSIONS=${flag#sessions=} ;;
+      campaign:probe) CAMPAIGN_PROBE=1 ;;
+      campaign:prompt=?*) PROBE_PROMPT=${flag#prompt=} ;;
+      campaign:perturbed) CAMPAIGN_PERTURBED=1 ;;
+      w-prime:campaign=?*) FROM_JOB=${flag#campaign=} ;;
+      campaign:*) log "a campaign takes level=ID, sessions=K,K..., probe, prompt=I and perturbed, not $flag"; exit 2 ;;
+      *) log "a w-prime job takes level=ID and campaign=JOB_ID, not $flag"; exit 2 ;;
     esac
   done
-  if [ -z "$CAMPAIGN_LEVEL" ]; then
-    log "a campaign is a level's sessions: add level=ID"
+  if [ "$MODE" = w-prime ] && { [ -z "$CAMPAIGN_LEVEL" ] || [ -z "$FROM_JOB" ]; }; then
+    log "W' is the Model check's of a level's campaign: give level=ID and campaign=JOB_ID"
+    exit 2
+  fi
+  if [ -z "$CAMPAIGN_LEVEL" ] && { [ "$CAMPAIGN_PROBE" = 1 ] || [ "$CAMPAIGN_PERTURBED" = 1 ]; }; then
+    log "probe and perturbed are a level's (§10.4, §6.2): add level=ID"
+    exit 2
+  fi
+  if [ -n "$PROBE_PROMPT" ] && { [ "$CAMPAIGN_PROBE" != 1 ] || ! printf '%s' "$PROBE_PROMPT" | grep -Eqx '[0-9]+'; }; then
+    log "prompt=I is a probe's: one prompt of the slot by its 0-based index, with probe ($PROBE_PROMPT)"
     exit 2
   fi
   if ! printf '%s' "$SESSIONS" | grep -Eqx '[1-9](,[1-9])*' \
@@ -674,14 +828,35 @@ if [ "$MODE" = campaign ]; then  # STANDARD.md §10.5: refused before the probe
     exit 2
   fi
   if [ -z "${HF_TOKEN:-}" ] || [ -z "${IPROOFS_UPLOAD_BUCKET:-}" ]; then
-    log "a campaign sends each proof as it is released and its records after each part: set HF_TOKEN and IPROOFS_UPLOAD_BUCKET"
+    log "a $MODE job sends its outputs as they appear through the bucket API, and hands off sessions there: set HF_TOKEN and IPROOFS_UPLOAD_BUCKET"
     exit 2
   fi
+  if [ "$MODE" = w-prime ]; then
+    case "${IPROOFS_HANDOFF_WAIT_S:-}" in
+      ''|*[!0-9]*|0) log "IPROOFS_HANDOFF_WAIT_S is not a positive number of seconds: the plan sets how long W' waits for its campaign's session"; exit 2 ;;
+    esac
+    case "${IPROOFS_HANDOFF_POLL_S:-60}" in
+      ''|*[!0-9]*|0) log "IPROOFS_HANDOFF_POLL_S is not a positive number of seconds"; exit 2 ;;
+    esac
+  fi
   RELEASE=v1.0
-  # its sessions keep their proofs as keep-proofs does; nothing of the prover's state goes up
-  RESERVE=3600
+  # its sessions keep their proofs as keep-proofs does; nothing of the prover's state goes up.
+  # Its tars are verifier files and proof parts, never a state archive: all go up, checked.
+  RESERVE=${IPROOFS_UPLOAD_RESERVE_S:-3600}
   KEEP_IO=1
+  export IPROOFS_UPLOAD_ARCHIVES=1
   UPLOAD_FOLDER="runs/$(date -u +%Y%m%dT%H%M%SZ)-${IPROOFS_LABEL:-$MODE}"
+fi
+if [ "$MODE" = upstream-toy ]; then  # a trial: upstream's own toy, refused before the probe
+  if [ $# -ne 1 ]; then
+    log "usage: hf-job.sh upstream-toy SYSTEM"
+    exit 2
+  fi
+  if [ ! -f "systems/$1/upstream-toy.sh" ]; then
+    log "systems/$1 has no upstream-toy.sh: no upstream toy to run"
+    exit 2
+  fi
+  export IPROOFS_UPLOAD_ARCHIVES=1  # the toy's folder goes up whole, any file name
 fi
 if [ "$MODE" = lean-build ]; then
   if [ $# -ne 1 ]; then
@@ -697,7 +872,7 @@ fi
 LEAN_PATH=""
 if [ -n "${IPROOFS_LEAN:-}" ]; then  # a stored input, checked before any install
   case "$MODE" in
-    run|setup|campaign|controls|reverify) ;;
+    run|setup|campaign|w-prime|controls|reverify) ;;
     *) log "IPROOFS_LEAN is for the modes that run the adapter, not $MODE"; exit 2 ;;
   esac
   LEAN_PATH=${IPROOFS_LEAN%/}
@@ -718,6 +893,26 @@ if [ -n "${IPROOFS_LEAN:-}" ]; then  # a stored input, checked before any instal
     exit 2
   fi
 fi
+stored_done() {  # RUN_PATH: its folder's upload finished, or its campaign handed the run off
+  # (sessions/slot-<K>.json names it: its kept files were in the bucket, checked, §10.5)
+  local folder=${1%%/dev-results/*}
+  [ -f "$IPROOFS_UPLOAD_DIR/$folder/upload.done" ] && return 0
+  python3 - "$IPROOFS_UPLOAD_DIR/$folder" "${1#"$folder"/}" <<'PYEOF'
+import json
+import sys
+from pathlib import Path
+
+folder, run_path = Path(sys.argv[1]), sys.argv[2]
+for record in sorted((folder / "sessions").glob("slot-*.json")):
+    try:
+        if json.loads(record.read_text()).get("run_path") == run_path:
+            sys.exit(0)
+    except ValueError:
+        continue
+sys.exit(1)
+PYEOF
+}
+
 stored_checks() {  # SYSTEM RUN_PATH: a stored run that seed, controls and merge can use
   CSYSTEM=$1 RUN_PATH=${2%/}
   if [ -z "${IPROOFS_UPLOAD_DIR:-}" ]; then
@@ -734,8 +929,8 @@ stored_checks() {  # SYSTEM RUN_PATH: a stored run that seed, controls and merge
     log "no stored run at $RUN_PATH (run.json and manifest.json)"
     exit 2
   fi
-  if [ ! -f "$IPROOFS_UPLOAD_DIR/$folder/upload.done" ]; then
-    log "the upload of $folder did not finish (no upload.done): its copy may be partial"
+  if ! stored_done "$RUN_PATH"; then
+    log "the upload of $folder did not finish (no upload.done), nor did its campaign hand this run off (sessions/): its copy may be partial"
     exit 2
   fi
   if [ -e "$STORED/controls.json" ]; then
@@ -844,8 +1039,8 @@ case "$MODE" in
     esac
     STORED="$IPROOFS_UPLOAD_DIR/$RUN_PATH"
     READ_FROM=${IPROOFS_STORED_DIR:-$STORED}
-    if [ ! -f "$IPROOFS_UPLOAD_DIR/${RUN_PATH%%/dev-results/*}/upload.done" ]; then
-      log "the upload of ${RUN_PATH%%/dev-results/*} did not finish (no upload.done)"
+    if ! stored_done "$RUN_PATH"; then
+      log "the upload of ${RUN_PATH%%/dev-results/*} did not finish (no upload.done), nor did its campaign hand this run off (sessions/)"
       exit 2
     fi
     if [ ! -d "$READ_FROM/io/proofs" ] || [ ! -d "$READ_FROM/commitment" ]; then
@@ -879,6 +1074,34 @@ case "$MODE" in
     if [ ! -f "$READ_FROM/controls-seed.json" ]; then
       log "$RUN_PATH has no controls-seed.json: draw it once with hf-job.sh seed $CSYSTEM $RUN_PATH"
       exit 2
+    fi
+    # §10.5: W' set up in a job of its own; its outputs mirror the run's layout in its folder
+    CONTROLS_FROM="$(dirname "$STORED")/_controls" P1_FROM="$READ_FROM/controls-p1"
+    if [ -n "${IPROOFS_W_PRIME:-}" ]; then
+      W_PRIME=${IPROOFS_W_PRIME%/}
+      case "$W_PRIME" in
+        runs/*/*) W_PRIME="" ;;
+        runs/?*) ;;
+        *) W_PRIME="" ;;
+      esac
+      if [ -z "$W_PRIME" ]; then
+        log "IPROOFS_W_PRIME is a W' job's upload folder, runs/<folder>, not $IPROOFS_W_PRIME"
+        exit 2
+      fi
+      if [ ! -f "$IPROOFS_UPLOAD_DIR/$W_PRIME/upload.done" ]; then
+        log "the upload of $W_PRIME did not finish (no upload.done): its W' may be partial"
+        exit 2
+      fi
+      mirror="$IPROOFS_UPLOAD_DIR/$W_PRIME/dev-results/${RUN_PATH#*/dev-results/}"
+      CONTROLS_FROM="$(dirname "$mirror")/_controls" P1_FROM="$mirror/controls-p1"
+      if [ ! -d "$CONTROLS_FROM" ]; then
+        log "$W_PRIME holds no perturbed commitment for this system (_controls/)"
+        exit 2
+      fi
+      if [ -e "$READ_FROM/controls-p1" ]; then
+        log "$RUN_PATH has controls-p1/ of its own and IPROOFS_W_PRIME names others: one set of P1's trials"
+        exit 2
+      fi
     fi
     known=" C1 C2 C3 P1 C4 C5 C6 C7 C8 "
     IFS=, read -ra asked <<< "$IDS"
@@ -1140,6 +1363,38 @@ EOF
 fi
 
 [ "$MODE" = probe ] && exit 0
+if [ "$MODE" = upstream-toy ]; then  # upstream's toy on the bound GPUs: a trial, never a run record
+  if [ "$BOUND" -ne 0 ]; then
+    log "the binding check failed; stopping before the toy"
+    exit 3
+  fi
+  SYSTEM=$1
+  toy="$OUT/upstream-toy" gpus=${GPUS:-$GPU}
+  count=$(( $(printf '%s' "$gpus" | tr -cd , | wc -c) + 1 ))
+  mkdir -p "$toy"
+  log "upstream-toy: systems/$SYSTEM/upstream-toy.sh on $count GPUs ($gpus), at most $(left) s (out/upstream-toy.log)"
+  toy_start=$(date +%s)
+  budgeted env -u HF_TOKEN CUDA_VISIBLE_DEVICES="$gpus" bash "systems/$SYSTEM/upstream-toy.sh" \
+    "$toy" "$count" > "$OUT/upstream-toy.log" 2>&1
+  rc=$?
+  tail -n 20 "$OUT/upstream-toy.log"
+  python3 - "$OUT/upstream-toy.json" "$SYSTEM" "$rc" "$(( $(date +%s) - toy_start ))" "$count" \
+    "$OUT/upstream-toy.log" "$toy/steps.jsonl" <<'PYEOF'
+import json
+import os
+import sys
+
+path, system, rc, seconds, gpus, log, steps = sys.argv[1:]
+lines = [line for line in open(log, errors="replace").read().splitlines() if line.strip()]
+# each step's exit code, as the system's script records them (none if it stopped before one)
+done = [json.loads(line) for line in open(steps)] if os.path.isfile(steps) else []
+json.dump({"trial": "upstream-toy", "system": system, "exit_code": int(rc),
+           "seconds": int(seconds), "gpus": int(gpus), "steps": done, "last_lines": lines[-5:]},
+          open(path, "w"), indent=1)
+PYEOF
+  log "upstream-toy exit $rc (out/upstream-toy.json)"
+  exit "$rc"
+fi
 if [ "$MODE" = controls ]; then
   # STANDARD.md §10.5: one part of the suite, against a copy of the stored run on this disk
   SEED=$(record_seed "$READ_FROM/controls-seed.json")
@@ -1153,10 +1408,14 @@ if [ "$MODE" = controls ]; then
     log "$RUN_PATH already has controls-p1/: P1's trials are proved once"
     exit 2
   fi
+  if [ "$NGPU" -gt 0 ] && [ -n "${IPROOFS_W_PRIME:-}" ]; then
+    log "IPROOFS_W_PRIME feeds a verifier host's controls; P1's trials of a W' job are proved there"
+    exit 2
+  fi
   case ",$IDS," in
     *,P1,*)
-      if [ "$NGPU" -eq 0 ] && [ ! -d "$READ_FROM/controls-p1" ]; then
-        log "$RUN_PATH has no controls-p1/: prove P1's trials first (hf-job.sh controls $CSYSTEM $RUN_PATH P1 on a GPU host)"
+      if [ "$NGPU" -eq 0 ] && [ ! -d "$P1_FROM" ]; then
+        log "no controls-p1/ for $RUN_PATH at ${P1_FROM#"$IPROOFS_UPLOAD_DIR"/}: prove P1's trials first (hf-job.sh controls $CSYSTEM $RUN_PATH P1 on a GPU host, or a w-prime job)"
         exit 2
       fi ;;
   esac
@@ -1166,11 +1425,16 @@ if [ "$MODE" = controls ]; then
   fi
   copy_stored || exit 3
   # STANDARD.md §6.2, C3 and P1: the workload's perturbed commitment, kept beside the stored run in its
-  # folder (<release>/<system>/_controls/), goes beside the copy, where the controls read it;
-  # every part of a suite shares it (§10.5)
-  if [ -d "$(dirname "$STORED")/_controls" ]; then
-    cp -R "$(dirname "$STORED")/_controls" "$(dirname "$RUN")/_controls"
-    log "perturbed commitment: $(dirname "$RUN_PATH")/_controls"
+  # folder (<release>/<system>/_controls/) or in its W' job's (IPROOFS_W_PRIME), goes beside the
+  # copy, where the controls read it; every part of a suite shares it (§10.5)
+  if [ -d "$CONTROLS_FROM" ]; then
+    cp -R "$CONTROLS_FROM" "$(dirname "$RUN")/_controls"
+    log "perturbed commitment: ${CONTROLS_FROM#"$IPROOFS_UPLOAD_DIR"/}"
+  fi
+  if [ -n "${IPROOFS_W_PRIME:-}" ] && [ -d "$P1_FROM" ]; then  # the W' job's trials of this run
+    cp -R "$P1_FROM" "$RUN/controls-p1"
+    [ -d "$(dirname "$P1_FROM")/controls-raw" ] && cp -R "$(dirname "$P1_FROM")/controls-raw" "$RUN/controls-raw"
+    log "P1's trials: ${P1_FROM#"$IPROOFS_UPLOAD_DIR"/}"
   fi
   extra=()
   if [ "$NGPU" -gt 0 ]; then  # the binding check passed (above)
@@ -1387,10 +1651,12 @@ print(next(r for r in load_level(Path.cwd()).rungs if r.id == sys.argv[1]).servi
   log "fidelity run exit $rc"
   exit "$rc"
 fi
-if { [ "$MODE" != run ] && [ "$MODE" != setup ] && [ "$MODE" != campaign ]; } || [ $# -lt 2 ]; then
+if { [ "$MODE" != run ] && [ "$MODE" != setup ] && [ "$MODE" != campaign ] && [ "$MODE" != w-prime ]; } \
+  || [ $# -lt 2 ]; then
   log "usage: hf-job.sh probe | hf-job.sh run SYSTEM WORKLOAD:REPETITIONS[:controls][:keep-io|:keep-proofs][:high][:from=DIR][:level=L1][:session=K][:ladder][:perturbed][:setup=PATH]..."
   log "       hf-job.sh setup SYSTEM WORKLOAD[:level=ID]"
-  log "       hf-job.sh campaign SYSTEM WORKLOAD:level=ID[:sessions=K,K...][:probe][:perturbed] | hf-job.sh lean-build SYSTEM"
+  log "       hf-job.sh campaign SYSTEM WORKLOAD[:level=ID][:sessions=K,K...][:probe[:prompt=I]][:perturbed]"
+  log "       hf-job.sh w-prime SYSTEM WORKLOAD:level=ID:campaign=JOB_ID | hf-job.sh lean-build SYSTEM | hf-job.sh upstream-toy SYSTEM"
   log "       hf-job.sh seed|merge SYSTEM RUN_PATH | hf-job.sh controls SYSTEM RUN_PATH ID[,ID...]"
   exit 2
 fi
@@ -1438,7 +1704,7 @@ elif [ -n "${IPROOFS_IMAGE:-}" ]; then
 fi
 case " $* " in
   *level=*)  # a level's prompts are drawn from the corpus: have it, checked, before any weights
-    if [ "$MODE" != setup ] && ! "$PY" -c 'from pathlib import Path
+    if [ "$MODE" != setup ] && [ "$MODE" != w-prime ] && ! "$PY" -c 'from pathlib import Path
 from iproofs.workloads import fetch_corpus
 print("corpus:", len(fetch_corpus(Path.cwd())), "texts in the cache, each with its sha256")'; then
       log "the prompt corpus is not in the cache and could not be fetched; stopping before any weights"
@@ -1448,19 +1714,21 @@ print("corpus:", len(fetch_corpus(Path.cwd())), "texts in the cache, each with i
 esac
 if [ "$MODE" = campaign ]; then  # STANDARD.md §10.5: one job, one host, the state in place
   workload=$CAMPAIGN_WORKLOAD
+  level_args=()
+  [ -n "$CAMPAIGN_LEVEL" ] && level_args=(--level "$CAMPAIGN_LEVEL")
   common=(--system "$SYSTEM" --workload "$workload" --profile "$PROFILE" --hosted "${GPU_ARGS[@]}"
-          --provider "$PROVIDER" --allow-nonconforming --results "$DEV" --level "$CAMPAIGN_LEVEL"
+          --provider "$PROVIDER" --allow-nonconforming --results "$DEV" ${level_args[@]+"${level_args[@]}"}
           --in-place "$INPLACE" ${image_args[@]+"${image_args[@]:0:2}"}
           ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"})
-  sync_records() {  # WHAT: the records so far, never io/ or the prover's side, to the bucket
-    if hfcli buckets sync "$OUT" "hf://buckets/$IPROOFS_UPLOAD_BUCKET/$UPLOAD_FOLDER" --quiet \
-      --exclude '*.tar' --exclude '*/io/*' --exclude '*/commitment/prover/*' \
-      --exclude '*/prover-ro/*' --exclude '*/.staging-*' --exclude '*/.controls-p1-staging/*'; then
-      log "upload: records after $1 sent"
+  # §10.5: where W' finds its session, written before the fetch so that it replaces an earlier
+  # launch's pointer of this label as early as it can
+  if [ -n "$CAMPAIGN_LEVEL" ] && [ "$CAMPAIGN_PROBE" = 0 ]; then
+    if handoff_pointer; then
+      log "hand-off: $POINTERS/${IPROOFS_LABEL:-$MODE}.json names $UPLOAD_FOLDER at $IPROOFS_COMMIT"
     else
-      log "upload: records after $1 FAILED; the end of the job sends them again"
+      log "hand-off: the pointer FAILED; a W' job of this campaign finds no session"
     fi
-  }
+  fi
   log "fetch-model $workload, at most $(left) s"
   if ! fetch_weights "$workload"; then
     log "fetch-model $workload failed or reached the deadline; stopping"
@@ -1491,23 +1759,29 @@ if [ "$MODE" = campaign ]; then  # STANDARD.md §10.5: one job, one host, the st
   first=""
   IFS=, read -r -a slots <<< "$SESSIONS"
   for k in "${slots[@]}"; do
-    probe_args=()
-    [ "$CAMPAIGN_PROBE" = 1 ] && probe_args=(--probe)
+    session_args=(--repetitions 1)  # outside a level: one run of the workload
+    [ -n "$CAMPAIGN_LEVEL" ] && session_args=(--session "$k")
+    [ "$CAMPAIGN_PROBE" = 1 ] && session_args+=(--probe)
+    [ -n "$PROBE_PROMPT" ] && session_args+=(--probe-prompt "$PROBE_PROMPT")
     before=$(ls -d "$DEV/$RELEASE/$SYSTEM"/*/ 2>/dev/null || true)
     log "campaign: session $k on the setup's state, at most $(left) s"
-    budgeted env -u HF_TOKEN "$IP" run "${common[@]}" --session "$k" --setup "$setup_dir" \
-      --keep-io ${probe_args[@]+"${probe_args[@]}"}
+    budgeted env -u HF_TOKEN "$IP" run "${common[@]}" "${session_args[@]}" --setup "$setup_dir" \
+      --keep-io
     rc=$?
     log "session $k exit $rc"
     [ "$rc" -eq 0 ] || failed=1
+    sync_records "session $k"
     for made in "$DEV/$RELEASE/$SYSTEM"/*/; do
       case "$before" in *"$made"*) continue ;; esac
       status=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' \
         "$made/run.json" 2>/dev/null)
       log "session $k: ${made#"$DEV"/} ${status:-not written}"
-      [ "$status" = completed ] && [ -z "$first" ] && first=${made%/}
+      [ "$status" = completed ] || continue
+      [ -z "$first" ] && first=${made%/}
+      # §10.5: a W' job and the verify jobs take it as soon as it is in the bucket, checked
+      # a hand-off that fails fails no session: its W' job waits for a later one
+      if [ -n "$CAMPAIGN_LEVEL" ] && [ "$CAMPAIGN_PROBE" = 0 ]; then handoff_session "$made" || true; fi
     done
-    sync_records "session $k"
     if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then break; fi  # the deadline: nothing more starts
   done
   if [ "$CAMPAIGN_PERTURBED" = 1 ] && [ "$(left)" -gt 600 ]; then  # §6.2: C3 and P1, in place
@@ -1537,6 +1811,53 @@ if [ "$MODE" = campaign ]; then  # STANDARD.md §10.5: one job, one host, the st
   keep_proofs_only
   drop_in_place
   exit "$failed"
+fi
+if [ "$MODE" = w-prime ]; then  # STANDARD.md §10.5: W''s site on its own machine of the profile
+  workload=$CAMPAIGN_WORKLOAD
+  log "fetch-model $workload (W, which perturb changes), at most $(left) s"
+  if ! fetch_weights "$workload"; then
+    log "fetch-model $workload failed or reached the deadline; stopping"
+    exit 3
+  fi
+  rm -rf "$INPLACE"
+  mkdir -p "$INPLACE" && chmod 0755 "$INPLACE"
+  log "w-prime: W' set up in place ($INPLACE/perturbed), at most $(left) s"
+  budgeted env -u HF_TOKEN "$IP" controls --prepare-perturbed "$workload" --system "$SYSTEM" \
+    --profile "$PROFILE" --hosted "${GPU_ARGS[@]}" --level "$CAMPAIGN_LEVEL" --results "$DEV" \
+    --in-place "$INPLACE" ${image_args[@]+"${image_args[@]:0:2}"} ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}
+  rc=$?
+  log "prepare-perturbed exit $rc"
+  sync_records "W''s setup"  # C3 needs no more of this job: its commitment goes up now
+  if [ "$rc" -ne 0 ]; then
+    log "W' was not set up: the campaign's sessions record C3 and P1 from no W' job"
+    drop_in_place
+    exit 4
+  fi
+  if ! handoff_take "$SYSTEM-$FROM_JOB"; then
+    drop_in_place
+    exit 4
+  fi
+  # P1 reads W''s perturbed commitment beside the copy, where this job wrote it
+  ln -s "$DEV/$RELEASE/$SYSTEM/_controls" "$(dirname "$TAKEN")/_controls"
+  log "controls ${TAKEN#"$WORK"/} --only P1 --prove on W''s state, at most $(left) s"
+  budgeted env -u HF_TOKEN "$IP" controls "$TAKEN" --only P1 --prove --hosted "${GPU_ARGS[@]}" \
+    --provider "$PROVIDER" --in-place "$INPLACE" ${INPUT_ARGS[@]+"${INPUT_ARGS[@]}"}
+  rc=$?
+  log "P1's prove step exit $rc"
+  # the trials, as the copy's layout: <release>/<system>/<run id>/controls-p1 in this folder,
+  # where a controls job finds them (IPROOFS_W_PRIME); unfinished trials kept as evidence
+  kept="$DEV/$RELEASE/$SYSTEM/$(basename "$TAKEN")"
+  mkdir -p "$kept" "$OUT/w-prime"
+  for part in controls-p1 controls-raw; do
+    [ -d "$TAKEN/$part" ] && cp -R "$TAKEN/$part" "$kept/$part"
+  done
+  [ -d "$TAKEN/.controls-p1-staging" ] && cp -R "$TAKEN/.controls-p1-staging" "$kept/controls-p1-unfinished"
+  cp "$TAKEN/logs/harness.jsonl" "$OUT/w-prime/harness.jsonl" 2>/dev/null || true
+  drop_in_place
+  rm -rf "$WORK/handoff-copy"
+  [ "$rc" -eq 0 ] || exit 4
+  log "w-prime: P1's trials of $(basename "$TAKEN") in $UPLOAD_FOLDER/dev-results/$RELEASE/$SYSTEM/"
+  exit 0
 fi
 failed=0
 FETCHED=" "   # serving records fetched and checked by an earlier step of this job

@@ -2,14 +2,14 @@
 # plus this checkout's adapter file and nothing else (ADAPTER-STAGE). Upstream's source,
 # toolchain and built programs are the base's bytes; no layer below is rebuilt, and
 # /opt/iproofs/inputs.json stays the base's. An image rebuilt over the same base is the same
-# prover; sessions and controls run it. The FROM below is the all-zero placeholder until the images
-# workflow has pushed the FlashProve 2 base (Dockerfile at upstream c0b90132): its digest goes here
-# and in system.yaml `base` together.
+# prover; sessions and controls run it. The FROM below is the FlashProve 2 base the images workflow
+# pushed (Dockerfile at upstream c0b90132, from commit 2dd3a792): its digest goes here and in
+# system.yaml `base` together.
 # Build with the systems/ directory as context (the images workflow, dockerfile Dockerfile.adapter):
 #   docker build --build-arg IPROOFS_ADAPTER_COMMIT=$(git rev-parse HEAD) \
 #     --build-arg IPROOFS_ADAPTER_DIRTY=$(test -z "$(git status --porcelain)" && echo false || echo true) \
 #     -f systems/flashprove/Dockerfile.adapter systems
-FROM ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000
+FROM ghcr.io/openlabaiverification/flashprove@sha256:1d5570db2518e702cce41d89b1ab54586f0e35cc80c4646a3c80413f15d5724d
 COPY flashprove/entrypoint /opt/flashprove/entrypoint
 ARG IPROOFS_ADAPTER_COMMIT=unknown
 ARG IPROOFS_ADAPTER_DIRTY=true

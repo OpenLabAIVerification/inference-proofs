@@ -3,7 +3,7 @@
 Maverick, length keys up to 8K, exact mode, on eight H200 (STANDARD.md §4.6,
 `prover-h200x8-hosted`).
 
-Usage: entrypoint <info|setup|commit|prove|verify|verifier_setup> /io/job.json /io/out.json
+Usage: entrypoint <info|setup|commit|prove|verify|verifier_setup|perturb> /io/job.json /io/out.json
 
 U below is https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69.
 Upstream's own entry points `start.py all` and `./fp commit|run|prove` refuse every card that is not
@@ -31,12 +31,29 @@ program they call, with the arguments they pass (U/run/all.py, the one command, 
   places itself (U/run/prove.py L8, L80-L85). OUT/verifier is check.py's FOLDER for the batch
   (U/run/prove.py L9, L43-L51). Each request's proof directory holds the batch's files, its keep as
   one tar file, and that request's receipt line, and is released by rename.
+- `verifier_setup`, once per commitment on a CPU with no weights: the client's own key, "Read the
+  texts in HOME/kit (model, prove, constraints, par), and give these" to `./fp index MODEL
+  CONSTRAINTS PAR KEYS --from HOME/public` (U/guide/client.md L44; U/README.md L119), which
+  plans, keeps with Lean, makes the key from the provider's index records and keeps it again
+  (U/run/index.py L154-L181). `./fp index` builds the clients' programs alone, so no H100 check
+  is reached without --cards (U/fp L286-L289; U/start.py L140-L141). The key must
+  have COMMITMENTS' digest.
 - `verify`, on a CPU with no weights: `python3 -I check.py VK COMMITMENTS FOLDER --requests REQUESTS
   --text TEXT --exact` (U/check.py L9; U/start.py L312-L315 runs it so; `--exact` as U/fp L36 says
-  behind run/reply.py). VK, COMMITMENTS and TEXT are commit's recorded files, REQUESTS one line
-  written from the job's request and claimed reply, FOLDER the proof's parts with the verifier's
-  programs from SITE/public/lean (U/check.py L21). The verdict is check.py's exit code and the word
-  that opens its last line (U/check.py L27-L29; U/client/src/road/main.rs L32, L546-L550).
+  behind run/reply.py). VK is verifier_setup's key, COMMITMENTS and TEXT are commit's recorded
+  files, REQUESTS one line written from the job's request and claimed reply, FOLDER the proof's
+  parts with the verifier's programs from SITE/public/lean (U/check.py L21). The verdict is
+  check.py's exit code and the word that opens its last line (U/check.py L27-L29;
+  U/client/src/road/main.rs L32, L546-L550).
+- `perturb` (STANDARD.md §6.2), on the prover's cards: W' is the checkpoint with its `ten`
+  conversion beside it, in which one integer of block 0's attention output weights (`layer0/o`)
+  moved by one step toward zero: the only byte that differs from W's conversion. Upstream's setup
+  takes a converted folder by design (`--converted DIR`, U/run/setup.py L5, L8, L11), so the C3
+  commit on W' sets up from it and converts nothing. The digests are `run/convert.py sum`'s.
+- The toy (a trial, never counted): with the workload TOY_WORKLOAD the site is upstream's toy of
+  fastest, `run/toy.py make` and `run/setup.py ... --cards` (U/run/toy.py L5-L7); /models is not
+  read. A toy's key takes the toy's own flag, which system.yaml forbids and no call passes, so its
+  checks end in NO VERDICT, "this key is a toy's" (U/check.py L501-L502, L611-L613).
 
 Every upstream process leaves its whole stdout and stderr in /io/raw/<call>.{out,err} and one
 line in /io/commands.jsonl (STANDARD.md §4.3, §5.2), whose `request_args` mark the arguments
@@ -49,6 +66,7 @@ stub that IPROOFS_FLASHPROVE_EXEC names; the logged argv is unchanged.
 
 import hashlib
 import json
+import lzma
 import os
 import re
 import shutil
@@ -60,19 +78,21 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 UPSTREAM_COMMIT = "c0b901329435f3060a9b98720529ef1d5575ae69"  # INV-ADAPTER-2
-WORKLOADS = ["l1-maverick-p512-o512-b120"]
+TOY_WORKLOAD = "flashprove-toy"  # a trial on upstream's toy of fastest, never counted
+WORKLOADS = ["l1-maverick-p512-o512-b120", TOY_WORKLOAD]
 PROFILE = "prover-h200x8-hosted"
 INPUTS = Path(os.environ.get("IPROOFS_INPUTS", "/opt/iproofs/inputs.json"))  # B5
 STUB = os.environ.get("IPROOFS_FLASHPROVE_EXEC")
 CALLS = {"sub": "", "next": 0}  # set by main(): the subcommand, the next command-log line
-# verifier_setup: the verifier makes and keeps the unlisted key itself (§6.4). No perturb yet: W'
-# for fastest's integers is not built (README.md, Deviations)
-OPTIONAL = ["verifier_setup"]
+# perturb: W' for the MODEL check (§6.2); verifier_setup: the verifier makes and keeps the unlisted
+# key itself (§6.4)
+OPTIONAL = ["perturb", "verifier_setup"]
 SRC = "/src"  # upstream's tree at the pin, built (Dockerfile)
 PYTHON = "/opt/venv/bin/python3"  # the Python of upstream's requirements, hash-locked (Dockerfile)
 MODELS = "/models"  # the checkpoint as released (U/guide/model.md L7-L17), read only
 STATE = "/io/state"  # the setup in place: a link to the job's own folder (STANDARD.md §10.5)
 VHOME = "/io/verifier-home"  # the verifier's own home, one per commitment in a job (§6.4)
+KEYS = f"{VHOME}/keys"  # ./fp index's KEYS; KEYS/verifier is the key (U/run/index.py L9)
 CPUINFO = Path("/proc/cpuinfo")
 LEAN = "/io/inputs/lean"  # Lean's programs, keyed by the digest of MANIFEST (§11.1)
 WORK = "/io/work"
@@ -95,6 +115,9 @@ VERDICTS = {0: ("PASSED", "accept"), 1: ("NO", "reject"), 2: ("NOT PASSED", "rej
             3: ("NO VERDICT", "no_verdict"), 4: ("ALARM", "reject"), 5: ("PENDING", "no_verdict"),
             6: ("CONSISTENT", "no_verdict")}  # fmt: skip
 NOT_OFFERED = "run/lean.py offer laid no verifier's programs (exit 2): verify may give no verdict"
+TOY_TRIAL = ("a trial on upstream's toy of fastest, which \"hides and proves nothing\" "
+             "(U/run/toy.py L3): its checks take the toy's flag, which system.yaml forbids, so "
+             "verify has no verdict")  # fmt: skip
 RAW_LINE = 4096  # adapter-out/1: raw_last_line's maxLength
 # OUT/verifier's files (U/run/prove.py L44-L49). Its keep/ is SITE/public/keep, the commit proofs,
 # which go once per model in commit's public.tar (STANDARD.md §4.2 #14), with the files of a linked
@@ -109,6 +132,19 @@ RECEIPT_KEYS = ("prompt", "reply", "seed", "temperature")  # U/run/prove.py L36,
 PIN = re.compile(r"^Clients pin: ([0-9a-f]{64}) (\S+) ([0-9a-f]{64}) ([0-9a-f]{64})$", re.M)
 # ids.json's names as COMMITMENTS has them (U/fp L240)
 NAMES = {"weights": "model", "safeguard": "safeguards"}
+# run/convert.py's last line, one SHA-256 for the converted files (U/run/convert.py L170-L182,
+# L234-L235); it lists be869eb9... as ten "Of the revisions in guide/model.md" (L36-L41)
+SUMMED = re.compile(r"^([0-9a-f]{64}): (?:the listed files of (\w+)|no listed files)$", re.M)
+# ./fp index's line for the key it made (U/run/index.py L182-L184)
+MADE_KEY = re.compile(r"^verifier key: .* ([0-9a-f]{64}) \((?:not )?listed\)$", re.M)
+# The texts of a key, as a client reads them in its kit (U/statement/keys.py L88-L89; the kit has
+# them once, U/run/rooms.py L279); prove is there only for some specs.
+TEXTS = ("model", "prove", "constraints", "par")
+# W': block 0's attention output weights in fastest's integers, written as digit planes of 8
+# bits: "o" has WEIGHT_BITS 9 unless the settings or the layer give more (U/functions/ints/
+# settings.py L53-L60, L576-L585; convert.py L196-L204, L809-L816, L1004-L1008)
+PERTURBED = "layer0/o"
+O_BITS = 9
 
 
 class Ran(NamedTuple):
@@ -185,7 +221,7 @@ def run(argv: list[str], *, home: str, env: dict[str, str] | None = None,
     weakening = [a for a in argv if any(a.startswith(f) for f in FORBIDDEN_FLAGS)]
     if weakening:
         raise SystemExit(f"flashprove: refusing {weakening} (system.yaml forbidden_flags)")
-    script = next((a for a in argv if a.endswith(".py")), argv[0])
+    script = next((a for a in argv[1:] if a.startswith(SRC + "/")), argv[0])  # upstream's program
     program = re.sub(r"[^A-Za-z0-9_.-]", "_", Path(script).name)
     call = f"{CALLS['sub']}-{CALLS['next']:03d}-{program}"
     CALLS["next"] += 1
@@ -217,12 +253,39 @@ def upstream(script: str, *words: str) -> list[str]:
     return [PYTHON, f"{SRC}/{script}", *words]
 
 
+def has_lean() -> bool:
+    return (host(LEAN) / "MANIFEST").is_file() and (host(LEAN) / "programs").is_dir()
+
+
 def lean() -> tuple[dict[str, str], tuple[str, ...]]:
     """KL for the calls that plan, keep or set up, and the file that keys Lean's programs."""
-    if not (host(LEAN) / "MANIFEST").is_file() or not (host(LEAN) / "programs").is_dir():
+    if not has_lean():
         raise SystemExit(f"flashprove: Lean's programs are not at {LEAN} (MANIFEST, programs/): "
                          "the job loads them before any call (IPROOFS_LEAN)")  # fmt: skip
     return {"KL": f"{LEAN}/programs"}, (f"{LEAN}/MANIFEST",)
+
+
+def is_toy(job: dict[str, Any]) -> bool:
+    return bool(job.get("workload", {}).get("id") == TOY_WORKLOAD)
+
+
+def conversion(out: str, call: str) -> dict[str, Any]:
+    """run/convert.py's last line: the sum of the converted files, and whether upstream lists it
+    (and as which conversion)."""
+    found = SUMMED.findall(out)
+    if not found:
+        raise SystemExit(f"flashprove: {call} printed no sum of the converted files")
+    digest, listed = found[-1]
+    return {"sum": digest, "listed": listed or None}
+
+
+def not_listed(record: dict[str, Any], call: str) -> list[str]:
+    """A conversion upstream does not list as ten is recorded as such, never failed (Revision 3
+    of the row's design; U/guide/model.md L40: other cards "may give other files")."""
+    if record["listed"] == "ten":
+        return []
+    return [f"{call}: the converted files' sum {record['sum']} is not the one upstream lists as "
+            "ten (U/run/convert.py L36-L41)"]  # fmt: skip
 
 
 def place_tree() -> None:
@@ -304,18 +367,22 @@ def chat_form(text: Path) -> dict[str, Any]:
     return chat
 
 
-def make_site(model: str) -> None:
+def make_site(model: str, converted: str | None = None) -> None:
     """The one-time work, as U/run/all.py does it for fastest with --length-keys all and --exact:
     convert (L155-L157), plan (L158, L169), keep PK ahead of setup (L174-L175, which skip it for a
     listed plan: whether this one is listed is known only once it is made, so the adapter always
     keeps), set up with the checkpoint as served (L176-L181; U/run/long/setup.py L759 takes
     `--served` equal to the checkpoint), keep the index records, and offer the verifier's programs
-    (L382-L387). A step whose folder says it ended is not run again (U/run/all.py L86-L92, L155)."""
+    (L382-L387). A step whose folder says it ended is not run again (U/run/all.py L86-L92, L155).
+    `converted` is W''s conversion (perturb), which setup takes as it is: nothing is converted."""
     kl, keyed = lean()
     place_tree()
-    home, ten, pk, site = f"{STATE}/home", f"{STATE}/ten", f"{STATE}/pk", f"{STATE}/site"
-    if not (state() / "ten/done").exists():
-        run(upstream("run/convert.py", "ten", model, ten), home=home)
+    home, pk, site = f"{STATE}/home", f"{STATE}/pk", f"{STATE}/site"
+    ten, converting = (converted, False) if converted else (f"{STATE}/ten", True)
+    made: dict[str, Any] | None = None
+    if converting and not (state() / "ten/done").exists():
+        ran = run(upstream("run/convert.py", "ten", model, ten), home=home)
+        made = conversion(ran.out, "run/convert.py ten")
     if not (state() / "pk/record").exists():
         run(upstream("run/kit.py", "plan", pk, "--spec", "fastest", "--length-keys", "all",
                      "--settings", ten), home=home, env=kl, inputs=keyed)  # fmt: skip
@@ -329,18 +396,17 @@ def make_site(model: str) -> None:
                   env=kl, inputs=keyed, check=False)  # fmt: skip
     if offered.code not in (0, 2):
         raise SystemExit(f"flashprove: run/lean.py offer exited {offered.code}\n{tail(offered)}")
-    found = PIN.findall(setup.out)
-    if len(found) != 1:
-        raise SystemExit(f"flashprove: run/setup.py printed {len(found)} lines `Clients pin:`, "
-                         "not one")  # fmt: skip
-    model, _, vk, text = found[0]
-    # COMMITMENTS as `./fp commit` prints it (U/fp L236-L240): SITE/public/ids.json's commitments
-    # under check.py's names (U/check.py L11-L15), and the key's and the texts' digests
-    ids = json.loads((state() / "site/public/ids.json").read_text())
-    pins = {NAMES.get(k, k): v for k, v in ids.items()} | {"vk": vk, "text": text}
-    if model not in (pins.get("model"), pins.get("root")):
-        raise SystemExit(f"flashprove: setup pinned {model}, which SITE/public/ids.json lacks")
-    record = {"commitment_id": model, "offered": offered.code == 0, "pins": pins}
+    commitment, pins = pinned(setup.out, "run/setup.py")
+    # the conversion's sum as this setup's convert call printed it: none if a call before it
+    # converted, or if W' brought its own conversion, whose sums perturb recorded
+    write_site_record({"commitment_id": commitment, "offered": offered.code == 0, "pins": pins,
+                       "conversion": made})  # fmt: skip
+
+
+def write_site_record(record: dict[str, Any]) -> None:
+    """commit's files: the verifier files of STATE/verifier, and flashprove.json, written last,
+    the only prover file, which says the site is committed."""
+    pins = record["pins"]
     folder = state() / "verifier"
     folder.mkdir(mode=0o755, exist_ok=True)
     (folder / "commitments.json").write_text(json.dumps(pins, sort_keys=True) + "\n")
@@ -349,10 +415,46 @@ def make_site(model: str) -> None:
     (state() / "flashprove.json").write_text(json.dumps(record, sort_keys=True) + "\n")
 
 
+def pinned(setup_out: str, call: str) -> tuple[str, dict[str, Any]]:
+    """The model's commitment from setup's last line, and COMMITMENTS as `./fp commit` prints it
+    (U/fp L236-L240): SITE/public/ids.json's commitments under check.py's names (U/check.py
+    L11-L15), and the key's and the texts' digests."""
+    found = PIN.findall(setup_out)
+    if len(found) != 1:
+        raise SystemExit(f"flashprove: {call} printed {len(found)} lines `Clients pin:`, not one")
+    model, _, vk, text = found[0]
+    ids = json.loads((state() / "site/public/ids.json").read_text())
+    pins = {NAMES.get(k, k): v for k, v in ids.items()} | {"vk": vk, "text": text}
+    if model not in (pins.get("model"), pins.get("root")):
+        raise SystemExit(f"flashprove: setup pinned {model}, which SITE/public/ids.json lacks")
+    return model, pins
+
+
+def make_toy_site() -> None:
+    """Upstream's toy of fastest, a trial: `run/toy.py make OUT --fastest` writes its keys,
+    safeguard and made-up checkpoint (U/run/toy.py L5, L8), and `run/setup.py OUT/maverick
+    OUT/plan SITE --safeguards OUT/guard --cards` commits to it on the cards (L7). With Lean's
+    programs the keys have schedules (L10); a toy needs none. A prompt of 16 tokens fits the toys
+    in integers (L9), and the made-up tokenizer's start token is 5 (U/run/made_up.py L131)."""
+    kl, keyed = lean() if has_lean() else ({}, ())
+    if kl:
+        place_tree()
+    home, toy, site = f"{STATE}/home", f"{STATE}/toy", f"{STATE}/site"
+    if not (state() / "toy/maverick/config.json").exists():
+        run(upstream("run/toy.py", "make", toy, "--fastest"), home=home, env=kl, inputs=keyed)
+    setup = run(upstream("run/setup.py", f"{toy}/maverick", f"{toy}/plan", site, "--safeguards",
+                         f"{toy}/guard", "--cards"), home=home, env=kl, inputs=keyed)  # fmt: skip
+    model, pins = pinned(setup.out, "run/setup.py")
+    # nothing is offered: no verifier's check of the toy reads Lean's programs (TOY_TRIAL)
+    write_site_record({"commitment_id": model, "offered": False, "pins": pins,
+                       "conversion": None})  # fmt: skip
+
+
 def prover_bytes() -> int:
-    """The bytes the prover keeps: the converted weights, PK and the site (links not followed)."""
+    """The bytes the prover keeps: the converted weights, PK and the site, or the toy's folder
+    and site (links not followed)."""
     total = 0
-    for name in ("ten", "pk", "site"):
+    for name in ("ten", "pk", "site", "toy"):
         for at, _, files in os.walk(state() / name):
             total += sum(os.lstat(Path(at, f)).st_size for f in files
                          if not Path(at, f).is_symlink())  # fmt: skip
@@ -375,9 +477,25 @@ def info(job: dict[str, Any]) -> dict[str, Any]:
 
 def setup(job: dict[str, Any]) -> dict[str, Any]:
     """Nothing is made: every one-time step needs the weights, so commit makes them. Lean's
-    programs must be there, since commit's planning and keeping read them."""
-    lean()
+    programs must be there, since commit's planning and keeping read them; the toy needs none."""
+    if not is_toy(job):
+        lean()
     return {**base("setup"), "ready": True, "log_files": []}
+
+
+def w_prime_conversion(job: dict[str, Any]) -> str | None:
+    """W''s conversion, which perturb laid beside its checkpoint, for the C3 commit on W' alone: a
+    released checkpoint holds no conversion, and W' always does."""
+    model, control = job["model_dir"], job.get("control")
+    c3 = isinstance(control, dict) and control.get("id") == "C3"
+    brought = (host(model) / "ten/done").is_file()
+    if c3 and not brought:
+        raise SystemExit(f"flashprove: C3 sets up from W''s conversion, and {model} holds none "
+                         "(ten/done): perturb lays it beside W'")  # fmt: skip
+    if brought and not c3:
+        raise SystemExit(f"flashprove: {model} holds a conversion (ten/done): only C3's commit "
+                         "on W' sets up from one")  # fmt: skip
+    return f"{model}/ten" if c3 else None
 
 
 def commit(job: dict[str, Any]) -> dict[str, Any]:
@@ -389,17 +507,25 @@ def commit(job: dict[str, Any]) -> dict[str, Any]:
     committed = (state() / "flashprove.json").is_file()
     if restored is not None and not committed:
         raise SystemExit(f"flashprove: setup_state is given, but {STATE} holds no committed site")
-    if not committed:
-        make_site(job["model_dir"])
+    if not committed and is_toy(job):
+        make_toy_site()
+    elif not committed:
+        make_site(job["model_dir"], w_prime_conversion(job))
     drop_work()  # §10.5: an in-place setup leaves nothing in io beside /io/state
     record = pins_record()
     if restored is not None and restored.get("commitment_id") != record["commitment_id"]:
         raise SystemExit(f"flashprove: the site in {STATE} commits to {record['commitment_id']}, "
                          f"not to the setup's {restored.get('commitment_id')}")  # fmt: skip
-    warnings = [] if record["offered"] else [NOT_OFFERED]
+    warnings = [TOY_TRIAL] if is_toy(job) else [] if record["offered"] else [NOT_OFFERED]
+    if not committed and record.get("conversion"):
+        warnings += not_listed(record["conversion"], "run/convert.py ten")
     verifier = [f"{STATE}/verifier/{n}" for n in ("commitments.json", "public.tar", "text.tar")]
     phase = "setup" if not committed else "reuse"
-    return {**base("commit"), "commitment_id": record["commitment_id"], "verifier_files": verifier,
+    # §6.2: W as this site committed it, `run/convert.py ten`'s sum, which perturb's digest_w
+    # must equal (perturb converts W again); none when this setup converted nothing
+    converted = {"converted_digest": record["conversion"]["sum"]} if record.get("conversion") else {}
+    return {**base("commit"), **converted, "commitment_id": record["commitment_id"],
+            "verifier_files": verifier,
             "prover_files": [f"{STATE}/flashprove.json"], "warnings": warnings,
             "sizes": {"verifier_bytes": sum(Path(mapped(p)).stat().st_size for p in verifier),
                       "prover_bytes": prover_bytes()},
@@ -605,43 +731,90 @@ def verifier_env(kl: dict[str, str] | None = None) -> dict[str, str]:
     return {"XDG_CACHE_HOME": f"{VHOME}/home/.cache", **(kl or {})}
 
 
+def packed_text(packed: Path, name: str) -> bytes | None:
+    """A plain file of the packed key's top folder, or None if it holds no such member."""
+    with tarfile.open(packed, "r:xz") as tar:
+        if name not in tar.getnames():
+            return None
+        reader = tar.extractfile(tar.getmember(name))
+        if reader is None or not tar.getmember(name).isfile():
+            raise SystemExit(f"flashprove: the key's {name} is no plain file")
+        return reader.read()
+
+
+def key_texts(public: Path, into: Path) -> list[str]:
+    """The texts of the provider's key, which a client reads and gives to ./fp index ("Read the
+    texts in HOME/kit (model, prove, constraints, par), and give these", U/guide/client.md L44):
+    from SITE/public/kit.txz, or from the folder kit whose files may be packed one by one
+    (U/run/rooms.py L292-L301). Returns their names; model, constraints and par must be there."""
+    into.mkdir()
+    packed, folder = public / "kit.txz", public / "kit"
+    for name in TEXTS:
+        data: bytes | None = None
+        if packed.is_file():
+            data = packed_text(packed, name)
+        elif (folder / name).is_file():
+            data = (folder / name).read_bytes()
+        elif (folder / f"{name}.xz").is_file():
+            data = lzma.decompress((folder / f"{name}.xz").read_bytes())
+        if data is not None:
+            (into / name).write_bytes(data)
+    lacking = [n for n in TEXTS if n != "prove" and not (into / n).is_file()]
+    if lacking:
+        raise SystemExit(f"flashprove: the provider's key has no {', '.join(lacking)} among its "
+                         "texts (SITE/public/kit.txz or kit/)")  # fmt: skip
+    return [n for n in TEXTS if (into / n).is_file()]
+
+
 def verifier_setup(job: dict[str, Any]) -> dict[str, Any]:
     """STANDARD.md §6.4: the verifier's one-time work for this commitment, in the home every
     verify call of the job shares. fastest's key is not listed, and at the pin a check gives no
-    verdict on such a key "unless you made and kept all of it yourself" (U/run/README.md L141;
-    U/client/src/road/unkept.txt L1 "refused"; U/client/src/road/main.rs L453-L468). So the
-    verifier plans the key as the provider did, from its public settings (`--settings
-    PUBLIC/record`, `--length-keys all`), keeps it with Lean ahead of make and behind it with the
-    index records, and makes the verifier key from SITE/public (U/run/README.md L136-L141;
-    U/run/kit.py L5-L6, L170-L180), with Lean's programs from /io/inputs."""
+    verdict on such a key "unless you made and kept all of it yourself" (U/run/README.md L145;
+    U/client/src/road/unkept.txt L1 "refused"; U/client/src/road/main.rs L453-L468, whose refusal
+    names `fp index --from` first, L467). So the verifier gives the key's texts to `./fp index
+    TEXTS... KEYS --from PUBLIC` (U/guide/client.md L44), which "needs no weights" and plans,
+    keeps with Lean, makes the key from the provider's index records, "which are checked", and
+    keeps it again (U/run/index.py L4, L10, L154-L181), with Lean's programs from /io/inputs. The
+    key it makes must be the one COMMITMENTS pins. A toy's texts take the toy's flag (index.py
+    L123), which no call passes: on the toy nothing is made, and its checks have no verdict."""
     started = time.monotonic()
     fv_runs_here()
-    kl, keyed = lean()
-    place_tree()
     files, home = verifier_files(job), host(VHOME)
     if not home.is_dir() or any(home.iterdir()):
         raise SystemExit(f"flashprove: {VHOME} is not an empty folder the harness made")
     for name in ("public.tar", "text.tar"):
         unpack(files[name], home)
     (home / "commitments.json").write_bytes(files["commitments.json"].read_bytes())
-    h, pk, public = f"{VHOME}/home", f"{VHOME}/pk", f"{VHOME}/public"
-    env = verifier_env(kl)
-    run(upstream("run/kit.py", "plan", pk, "--spec", "fastest", "--length-keys", "all",
-                 "--settings", f"{public}/record"), home=h, env=env, inputs=keyed)  # fmt: skip
-    run(upstream("run/lean.py", "keep", pk, "--own"), home=h, env=env, inputs=keyed)
-    run(upstream("run/kit.py", "make", pk, public, f"{VHOME}/vk"), home=h, env=env, inputs=keyed)
-    run(upstream("run/lean.py", "keep", pk, "--own", "--index-records", f"{public}/keep"), home=h,
-        env=env, inputs=keyed)  # fmt: skip
+    warnings: list[str] = []
+    if is_toy(job):
+        warnings.append("the toy's key takes the toy's flag (U/run/index.py L123; U/check.py "
+                        "L501-L502), which system.yaml forbids: no key is made, and its checks "
+                        "have no verdict")  # fmt: skip
+    else:
+        kl, keyed = lean()
+        place_tree()
+        texts = key_texts(home / "public", home / "kit")
+        argv = [PYTHON, f"{SRC}/fp", "index", *(f"{VHOME}/kit/{n}" for n in texts), KEYS,
+                "--from", f"{VHOME}/public"]  # fmt: skip
+        ran = run(argv, home=f"{VHOME}/home", env=verifier_env(kl), inputs=keyed)
+        made = MADE_KEY.findall(ran.out)
+        pinned_vk = json.loads(files["commitments.json"].read_text()).get("vk")
+        if made[-1:] != [pinned_vk]:
+            raise SystemExit(f"flashprove: ./fp index made the key {made[-1:] or 'none'}, and "
+                             f"COMMITMENTS pins {pinned_vk}")  # fmt: skip
     drop_work()
     phases = [{"name": "verifier_key", "seconds": time.monotonic() - started}]
-    return {**base("verifier_setup"), "ready": True, "log_files": [], "phases": phases}
+    return {**base("verifier_setup"), "ready": True, "log_files": [], "phases": phases,
+            "warnings": warnings}  # fmt: skip
 
 
 def verify(job: dict[str, Any]) -> dict[str, Any]:
     """check.py on one request, with the verifier key that verifier_setup made in the job's
     verifier home and that home's cache (U/check.py L9, L68)."""
     files = verifier_files(job)
-    if job.get("verifier_home") != VHOME or not (host(VHOME) / "vk").exists():
+    # the key verifier_setup made; on the toy its own, which has no verdict here (TOY_WORKLOAD)
+    vk = f"{VHOME}/public/kit.txz" if is_toy(job) else f"{KEYS}/verifier"
+    if job.get("verifier_home") != VHOME or not host(vk).exists():
         raise SystemExit(f"flashprove: verify needs {VHOME} with the key verifier_setup made")
     if (host(VHOME) / "commitments.json").read_bytes() != files["commitments.json"].read_bytes():
         raise SystemExit(f"flashprove: {VHOME} was made for another commitment")
@@ -672,7 +845,7 @@ def verify(job: dict[str, Any]) -> dict[str, Any]:
     request["reply"] = list(job["claimed_output"])
     (work / "requests.jsonl").write_text(json.dumps(request) + "\n")
     rel = f"{WORK}/verify"
-    argv = [PYTHON, "-I", f"{SRC}/check.py", f"{VHOME}/vk", f"{rel}/commitments.json",
+    argv = [PYTHON, "-I", f"{SRC}/check.py", vk, f"{rel}/commitments.json",
             f"{rel}/folder", "--requests", f"{rel}/requests.jsonl", "--text", f"{rel}/text",
             "--exact"]  # fmt: skip
     t = time.monotonic()
@@ -683,6 +856,85 @@ def verify(job: dict[str, Any]) -> dict[str, Any]:
     verdict = verdict_of(ran.code, last)
     return {**base("verify"), "verdict": verdict, "raw_exit_code": ran.code,
             "raw_last_line": last[:RAW_LINE], "seconds": seconds}  # fmt: skip
+
+
+def o_digits(ten: Path) -> int:
+    """How many digit planes of 8 bits hold layer 0's o: weight_digits("o", settings, layer)
+    (U/functions/ints/settings.py L576-L585), from the bits that settings.json and layer0.json
+    give (convert.py L673-L682, L892, L1006)."""
+    bits = O_BITS
+    for told in (json.loads((ten / "settings.json").read_text()),
+                 json.loads((ten / "layer0.json").read_text())):  # fmt: skip
+        more = told.get("bits", {}) if isinstance(told, dict) else {}
+        bits = int(more.get("o", bits)) if isinstance(more, dict) else bits
+    return (bits + 7) // 8
+
+
+def signed(byte: int) -> int:
+    return byte - 256 if byte > 127 else byte
+
+
+def one_step(path: Path, digits: int) -> tuple[int, int, int]:
+    """Moves the first integer of a file of digit planes whose step toward zero changes its
+    lowest digit alone by one, in place: save() writes digit d of x as int8 of x >> 8d, rounded
+    (U/functions/ints/convert.py L196-L204), so x = sum of digit_d * 256^d with signed digits.
+    Returns its index, and its value before and after."""
+    size = path.stat().st_size
+    if size == 0 or size % digits:
+        raise SystemExit(f"flashprove: {path} has {size} bytes, not {digits} planes of integers")
+    count = size // digits
+    with path.open("r+b") as f:
+        for start in range(0, count, 1 << 20):
+            planes = []
+            for d in range(digits):
+                f.seek(d * count + start)
+                planes.append(f.read(min(1 << 20, count - start)))
+            for k, low in enumerate(planes[0]):
+                value = sum(signed(planes[d][k]) << 8 * d for d in range(digits))
+                moved = signed(low) - (value > 0) + (value < 0)
+                if value != 0 and -128 <= moved <= 127:
+                    f.seek(start + k)
+                    f.write(bytes([moved & 0xFF]))
+                    return start + k, value, value - (value > 0) + (value < 0)
+    raise SystemExit(f"flashprove: {path} has no integer that one step toward zero moves alone")
+
+
+def perturb(job: dict[str, Any]) -> dict[str, Any]:
+    """STANDARD.md §6.2: W' in /io/perturbed is the checkpoint's files with `ten`, the conversion of
+    W by `run/convert.py ten` (on the cards, U/run/convert.py L3-L5), in which one integer of block
+    0's attention output weights, layer0/o, moved by one step toward zero, the only byte that
+    differs. The two digests are `run/convert.py sum`'s over the converted files (L8, L170-L182).
+    The conversion's mark of this call's account (.own, U/own.py L260-L263) is no part of W'."""
+    if PERTURBED not in str(job["change"]):
+        raise SystemExit(f"flashprove: perturb changes {PERTURBED}, not {job['change']!r}")
+    model, out = job["model_dir"].rstrip("/"), job["out_dir"].rstrip("/")
+    if host(out).exists():
+        raise SystemExit(f"flashprove: {out} exists; perturb writes W' anew")
+    shutil.copytree(host(model), host(out))  # a link's target is copied: W' holds plain files
+    for path in [host(out), *host(out).rglob("*")]:
+        path.chmod(0o755 if path.is_dir() else 0o644)
+    home, ten = f"{WORK}/perturb/home", f"{out}/ten"
+    w = conversion(run(upstream("run/convert.py", "ten", model, ten), home=home).out,
+                   "run/convert.py ten")  # fmt: skip
+    folder = host(ten)
+    index, old, new = one_step(folder / PERTURBED, o_digits(folder))
+    (folder / ".own").unlink(missing_ok=True)
+    w_prime = conversion(run(upstream("run/convert.py", "sum", ten), home=home).out,
+                         "run/convert.py sum")  # fmt: skip
+    if w_prime["sum"] == w["sum"]:
+        raise SystemExit("flashprove: W''s converted files have W's sum")
+    drop_work()
+    unit = (f"one step toward zero of integer {index} of {PERTURBED}, block 0's attention output "
+            "weights in fastest's ten conversion (model.layers.0.self_attn.o_proj; "
+            f"U/functions/ints/convert.py L809-L816): {old} to {new}, the lowest digit alone, the "
+            "only byte of the converted files that differs; W' is the checkpoint with that "
+            "conversion in ten/, which the C3 commit gives setup as --converted")  # fmt: skip
+    return {**base("perturb"), "warnings": not_listed(w, "run/convert.py ten"),
+            "perturbation": {
+                "tensor": f"ten/{PERTURBED}", "index": index, "old": old, "new": new,
+                "unit": unit, "digest_w": w["sum"], "digest_w_prime": w_prime["sum"],
+                "digest_tool": "run/convert.py sum: one SHA-256 over the converted weights' and "
+                               "settings' files (U/run/convert.py L8, L170-L182)"}}  # fmt: skip
 
 
 def main() -> int:
@@ -697,6 +949,7 @@ def main() -> int:
         "prove": prove,
         "verify": verify,
         "verifier_setup": verifier_setup,
+        "perturb": perturb,
     }
     if sub not in handlers:
         raise SystemExit(f"flashprove: no subcommand {sub!r}")

@@ -203,7 +203,9 @@
             "run",
             "setup",
             "campaign",
+            "w-prime",
             "lean-build",
+            "upstream-toy",
             "seed",
             "controls",
             "merge",
@@ -386,6 +388,11 @@
               "type": "null"
             }
           ]
+        },
+        "stop_factor": {
+          "$comment": "STANDARD.md §10.2: when set, every job's timeout_s lies between its estimate and this many times it, so the platform stops a job past that multiple of its estimate (in place of 3 times the estimate, and of the platform's maximum for a job that saves no partial result)",
+          "minimum": 1,
+          "type": "number"
         }
       },
       "required": [

@@ -23,7 +23,10 @@ cores, 38 GB of memory and 45 GB of disk. Here:
    (klv, klq, klb, klt, klo, klr, kle, kld, emit) and its certificates (run/lean.py:192-205), and
    under tree/ what it leaves in the tree at the same path, proved/out/lower (proved/build.sh
    lower, run/lean.py:196-197), which `lean.py keep` runs to lower kept files
-   (run/lean.py:25). lean-build.json there names the inputs and what `klv note` prints. No
+   (run/lean.py:25). `run/lean.py build` goes on past a failed lower unless it builds --checked
+   (run/lean.py:197), so when it leaves no proved/out/lower the build runs `sh proved/build.sh
+   lower` once itself, upstream's own call, and its exit code stops the build there.
+   lean-build.json there names the inputs and what `klv note` prints. No
    program may need a library that ldd cannot find or finds under the work folder or the tree,
    since the jobs that load them have neither.
 
@@ -148,6 +151,16 @@ def upstream_env(base: Mapping[str, str], account: Account, work: Path) -> dict[
     path = f"{work / LEAN_DIR / 'bin'}:{base.get('PATH', '/usr/bin:/bin')}"
     return env | {"HOME": str(account.home), "XDG_CACHE_HOME": str(work / "cache"),
                   "KL": str(work / "kl"), "PATH": path}  # fmt: skip
+
+
+def lowered(step: "Step", tree: Path) -> None:
+    """proved/out/lower, which `run/lean.py build` makes by `sh proved/build.sh lower` and
+    does not stop without (run/lean.py:196-197): when it is missing, that call once more, as the
+    tree's owner, whose failure stops the build with its exit code."""
+    if all((tree / path).is_file() for path in IN_TREE):
+        return
+    log("run/lean.py build left no proved/out/lower: sh proved/build.sh lower")
+    step.run(["sh", "proved/build.sh", "lower"], tree)
 
 
 def collected(kl: Path, tree: Path, out: Path) -> list[str]:
@@ -290,6 +303,7 @@ def build(out: Path, tree: Path = TREE) -> None:
     for package in PACKAGES:
         clone(step, package, tree / PACKAGES_DIR)
     step.run(["python3", "run/lean.py", "build"], tree)
+    lowered(step, tree)
     note = step.said([str(work / "kl/klv"), "note"], tree)
     log(f"klv note: {note}")
     programs = made_folder(out / "programs", account)

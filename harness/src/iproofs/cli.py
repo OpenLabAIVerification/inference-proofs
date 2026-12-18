@@ -107,8 +107,15 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
     p.add_argument(
         "--probe",
         action="store_true",
-        help="with --level and --session: the probe of §10.4, the slot's first batch only (one "
-        "request at batch size 1); never a complete session",
+        help="with --level and --session: the probe of §10.4, the slot's first batch only; "
+        "never a complete session",
+    )
+    p.add_argument(
+        "--probe-prompt",
+        type=int,
+        metavar="I",
+        help="with --probe: the slot's prompt of 0-based index I alone, at batch size 1 (§10.4: "
+        "the prompt most likely to trip the prover's input checks)",
     )
     p.add_argument("--provider", metavar="NAME")
     p.add_argument("--prompts-from", type=Path, metavar="RUN_DIR")
@@ -336,6 +343,49 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
     p.add_argument("dest", type=Path, help="a new folder")
     p.set_defaults(handler=inputs_load)
 
+    handoff = sub.add_parser("handoff", help="a campaign's session handed to another job (§10.5)")
+    handoff_sub = handoff.add_subparsers(dest="handoff_command", required=True, metavar="ACTION")
+    p = command("record", "print the session record of a completed session (its kept files' "
+                "sha256)", handoff_sub, "handoff record")  # fmt: skip
+    p.add_argument("run_dir", type=Path)
+    p.add_argument("run_path", help="the run directory's path in its upload folder")
+    p.set_defaults(handler=handoff_record)
+    p = command("stage", "hard-link the files a session record lists into a new folder",
+                handoff_sub, "handoff stage")  # fmt: skip
+    p.add_argument("run_dir", type=Path)
+    p.add_argument("record", type=Path)
+    p.add_argument("dest", type=Path)
+    p.set_defaults(handler=handoff_stage)
+    p = command("check", "check a copied session against its record; remove what it does not "
+                "list", handoff_sub, "handoff check")  # fmt: skip
+    p.add_argument("copy", type=Path)
+    p.add_argument("record", type=Path)
+    p.set_defaults(handler=handoff_check)
+    p = command("listed", "exit 0 when a bucket listing holds every file of a session record, "
+                "with the staged copy's size", handoff_sub, "handoff listed")  # fmt: skip
+    p.add_argument("record", type=Path)
+    p.add_argument("staged", type=Path)
+    p.add_argument("listing", type=Path, help="hf buckets ls BUCKET/PREFIX --recursive")
+    p.add_argument("--prefix", required=True, help="the run directory's path in the bucket")
+    p.set_defaults(handler=handoff_listed)
+    p = command("lowest", "print the lowest slot's record a listing of <folder>/sessions holds",
+                handoff_sub, "handoff lowest")  # fmt: skip
+    p.add_argument("listing", type=Path)
+    p.set_defaults(handler=handoff_lowest)
+    p = command("pointer", "print a campaign's pointer: its label, upload folder and commit",
+                handoff_sub, "handoff pointer")  # fmt: skip
+    for name in ("--label", "--folder", "--commit"):
+        p.add_argument(name, required=True)
+    p.add_argument("--started", type=int, required=True, help="UTC seconds")
+    p.set_defaults(handler=handoff_pointer)
+    p = command("folder", "print the upload folder a pointer names, if it runs COMMIT and its "
+                "campaign started at NOT_BEFORE or later", handoff_sub,
+                "handoff folder")  # fmt: skip
+    p.add_argument("pointer", type=Path)
+    p.add_argument("--commit", required=True)
+    p.add_argument("--not-before", type=int, required=True, help="UTC seconds")
+    p.set_defaults(handler=handoff_folder)
+
     prompts = sub.add_parser("prompts", help="prompt sets (§3)")
     prompts_sub = prompts.add_subparsers(dest="prompts_command", required=True, metavar="ACTION")
     p = command(
@@ -534,6 +584,8 @@ def run(args: argparse.Namespace) -> int:
     if args.probe and args.session is None:
         raise IProofsError(ErrorKind.CONFIG, "--probe proves a slot's first batch: give "
                            "--level and --session (§10.4)")  # fmt: skip
+    if args.probe_prompt is not None and not args.probe:
+        raise IProofsError(ErrorKind.CONFIG, "--probe-prompt is a probe's: give --probe")
     if args.level is not None and args.repetitions is not None:
         message = "--repetitions does not apply under --level: one run is one session"
         raise IProofsError(ErrorKind.CONFIG, f"{message}; run each slot with --session K")
@@ -553,7 +605,16 @@ def run(args: argparse.Namespace) -> int:
         raise IProofsError(ErrorKind.CONFIG, f"{args.system} needs --prompts-from a system run")
     claims = recorded_claims(args.prompts_from) if args.prompts_from and recompute else None
     level = (
-        level_run(root, registry, args.level, args.system, wl.id, args.session, probe=args.probe)
+        level_run(
+            root,
+            registry,
+            args.level,
+            args.system,
+            wl.id,
+            args.session,
+            probe=args.probe,
+            probe_prompt=args.probe_prompt,
+        )
         if args.level is not None
         else None
     )
@@ -1055,6 +1116,78 @@ def inputs_load(args: argparse.Namespace) -> int:
     from iproofs.inputs import load  # noqa: PLC0415
 
     print(load(args.stored, args.dest))
+    return 0
+
+
+def handoff_record(args: argparse.Namespace) -> int:
+    """`iproofs handoff record RUN_DIR RUN_PATH` (iproofs.handoff)."""
+    from iproofs.handoff import session_record  # noqa: PLC0415
+
+    print(json.dumps(session_record(args.run_dir, args.run_path), indent=1, sort_keys=True))
+    return 0
+
+
+def handoff_stage(args: argparse.Namespace) -> int:
+    """`iproofs handoff stage RUN_DIR RECORD DEST` (iproofs.handoff)."""
+    from iproofs.handoff import load_record, stage  # noqa: PLC0415
+
+    record = load_record(args.record)
+    if record["run_id"] != args.run_dir.name:
+        raise IProofsError(ErrorKind.CONFIG, f"{args.record} is the record of {record['run_id']}")
+    stage(args.run_dir, record["files"], args.dest)
+    print(f"staged {len(record['files'])} files of {record['run_id']}")
+    return 0
+
+
+def handoff_check(args: argparse.Namespace) -> int:
+    """`iproofs handoff check COPY RECORD` (iproofs.handoff)."""
+    from iproofs.handoff import check_copy, load_record  # noqa: PLC0415
+
+    record = load_record(args.record)
+    removed = check_copy(args.copy, record)
+    for rel in removed:
+        print(f"removed {rel}: not in the session record")
+    print(f"checked {len(record['files'])} files of {record['run_id']}")
+    return 0
+
+
+def handoff_listed(args: argparse.Namespace) -> int:
+    """`iproofs handoff listed RECORD STAGED LISTING --prefix P` (iproofs.handoff): 1 and the
+    files the listing lacks, else 0."""
+    from iproofs.handoff import load_record, unlisted  # noqa: PLC0415
+
+    missing = unlisted(load_record(args.record), args.staged, args.listing.read_text(),
+                       args.prefix)  # fmt: skip
+    for rel in missing[:20]:
+        print(f"not in the bucket with its size: {rel}")
+    print(f"{len(missing)} files of the session record missing or of another size")
+    return 1 if missing else 0
+
+
+def handoff_lowest(args: argparse.Namespace) -> int:
+    """`iproofs handoff lowest LISTING` (iproofs.handoff): the record's name, or exit 1."""
+    from iproofs.handoff import lowest_slot  # noqa: PLC0415
+
+    found = lowest_slot(args.listing.read_text())
+    if found is None:
+        return 1
+    print(found)
+    return 0
+
+
+def handoff_pointer(args: argparse.Namespace) -> int:
+    """`iproofs handoff pointer --label --folder --commit --started` (iproofs.handoff)."""
+    from iproofs.handoff import pointer  # noqa: PLC0415
+
+    print(json.dumps(pointer(args.label, args.folder, args.commit, args.started), sort_keys=True))
+    return 0
+
+
+def handoff_folder(args: argparse.Namespace) -> int:
+    """`iproofs handoff folder POINTER --commit C --not-before T` (iproofs.handoff)."""
+    from iproofs.handoff import pointed_folder  # noqa: PLC0415
+
+    print(pointed_folder(args.pointer, args.commit, args.not_before))
     return 0
 
 

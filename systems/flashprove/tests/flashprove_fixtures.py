@@ -91,7 +91,7 @@ def load(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, lean: bool = True) 
     monkeypatch.setenv("IPROOFS_FLASHPROVE_EXEC", str(stub))
     for var in ("IPROOFS_FLASHPROVE_STUB_FAIL", "IPROOFS_FLASHPROVE_STUB_CHECK",
                 "IPROOFS_FLASHPROVE_STUB_IDS", "IPROOFS_FLASHPROVE_STUB_LINKED",
-                "IPROOFS_FLASHPROVE_PYTHON",
+                "IPROOFS_FLASHPROVE_STUB_UNLISTED", "IPROOFS_FLASHPROVE_PYTHON",
                 "IPROOFS_ADAPTER_COMMIT", "IPROOFS_ADAPTER_DIRTY", "KL"):  # fmt: skip
         monkeypatch.delenv(var, raising=False)
     loader = importlib.machinery.SourceFileLoader("flashprove", str(SYSTEM / "entrypoint"))
@@ -129,12 +129,14 @@ def commands(adapter: ModuleType) -> list[list[str]]:
 
 
 def scripts(adapter: ModuleType) -> list[str]:
-    """Each logged call as its program and first word: `run/setup.py`, `run/lean.py keep`."""
+    """Each logged call as its program and first word: `run/setup.py`, `run/lean.py keep`,
+    `fp index`."""
     out = []
     for argv in commands(adapter):
-        script = next(a for a in argv if a.endswith(".py")).removeprefix("/src/")
-        after = argv[argv.index(next(a for a in argv if a.endswith(".py"))) + 1]
-        out.append(f"{script} {after}" if script in ("run/lean.py", "run/kit.py") else script)
+        at = next(i for i, a in enumerate(argv) if a.startswith("/src/"))
+        script = argv[at].removeprefix("/src/")
+        worded = ("run/lean.py", "run/kit.py", "run/convert.py", "run/toy.py", "fp")
+        out.append(f"{script} {argv[at + 1]}" if script in worded else script)
     return out
 
 

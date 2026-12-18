@@ -1,10 +1,11 @@
+import json
 import shutil
 from pathlib import Path
 
 import pytest
 
 from iproofs.errors import ErrorKind, IProofsError
-from iproofs.provenance import file_digest
+from iproofs.provenance import file_digest, listing_digest
 from iproofs.schema import SchemaRegistry
 from iproofs.workloads import (
     asserted_inputs,
@@ -16,6 +17,7 @@ from iproofs.workloads import (
 
 ROOT = Path(__file__).resolve().parents[3]
 EXAMPLE = ROOT / "schema/workload/examples/valid/fake-tiny-ci.yaml"
+FIDELITY_RUN = "results/v1.0/fidelity/llama-4-maverick/fidelity-run.json"
 
 
 @pytest.fixture(scope="module")
@@ -301,3 +303,34 @@ def test_closed_workload_needs_class(tree: Path, registry: SchemaRegistry) -> No
     edit(tree, 'division: "closed"', 'division: "closed"\nclaim_class: "other/other/other"')
     wl = load_workload("fake-tiny-ci", root=tree, registry=registry)
     assert (wl.division, wl.claim_class) == ("closed", "other/other/other")
+
+
+def test_every_workload_digest_is_its_listing(registry: SchemaRegistry) -> None:
+    """§11.1: fetch-model accepts exactly the listed files, so a workload's model digest must be
+    the listing digest of its own `model.files`; a typed digest that differs fails only at fetch."""
+    for path in sorted((ROOT / "workloads").glob("*.yaml")):
+        wl = load_workload(path.stem, root=ROOT, registry=registry)
+        assert wl.model.digest == listing_digest({f.path: f.sha256 for f in wl.model.files}), path
+
+
+def test_flashprove_2_weights(registry: SchemaRegistry) -> None:
+    """FlashProve 2's workload pins Meta's gated checkpoint at 73d14711 with exactly the files
+    upstream's convert, setup and exact writer read, and its 55 shards and tokenizer.json are the
+    bytes the rung's reference fetched from unsloth's copy (the stored v1.0 fidelity record)."""
+    wl = load_workload("l1-maverick-p512-o512-b120", 1, root=ROOT, registry=registry)
+    assert (wl.model.source.repo, wl.model.revision, wl.model.licence.gated) == (
+        "meta-llama/Llama-4-Maverick-17B-128E-Instruct",
+        "73d14711bcc77c16df3470856949c3764056b617",
+        True,
+    )
+    shards = {f"model-{i:05d}-of-00055.safetensors" for i in range(1, 56)}
+    read = {"config.json", "generation_config.json", "model.safetensors.index.json"}
+    text = {"tokenizer.json", "tokenizer_config.json", "special_tokens_map.json"}
+    assert {f.path for f in wl.model.files} == shards | read | text | {"chat_template.jinja"}
+    record = json.loads((ROOT / FIDELITY_RUN).read_text())["reference"]["files"]
+    same = {
+        f.path: f"sha256:{f.sha256}"
+        for f in wl.model.files
+        if f.path in shards | {"tokenizer.json"}
+    }
+    assert same == {path: record[path] for path in same}

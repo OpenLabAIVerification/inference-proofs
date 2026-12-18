@@ -223,3 +223,61 @@ def test_a_lean_build_job_makes_no_adapter_call(tree: Path) -> None:
                                          "profile": "verifier-cpu-hosted"})  # fmt: skip
     doc["time_limits_s"] = {"prover-h200-hosted": doc["time_limits_s"]["prover-h200-hosted"]}
     assert problems(tree, doc, "lean") == []
+
+
+def w_prime_plan() -> dict[str, Any]:
+    """campaign() without W' in its job, and a W' job on another h200x8 naming it."""
+    doc = campaign("fake-tiny-ci:level=L1")
+    step = "fake-tiny-ci:level=L1:campaign=session"
+    doc["jobs"].append(doc["jobs"][0] | {"id": "w-prime", "mode": "w-prime", "counted": False,
+                                         "args": ["fake", step]})  # fmt: skip
+    return doc
+
+
+def test_a_counted_campaign_commits_w_prime_in_a_w_prime_job_of_its_plan(tree: Path) -> None:
+    """§10.5: W' set up on another machine of the profile, in a job that names the campaign,
+    is the campaign's W'; the W' job names a limit for every call it makes."""
+    doc = w_prime_plan()
+    assert problems(tree, doc) == []
+    assert problems(tree, doc, "w-prime") == []
+    doc["time_limits_s"]["prover-h200x8-hosted"]["perturb"] = None
+    assert problems(tree, doc, "w-prime")
+    for step in ("fake-tiny-ci:level=L1:campaign=nothing", "fake-tiny-ci:level=L1",
+                 "other:level=L1:campaign=session"):  # fmt: skip
+        doc = w_prime_plan()
+        doc["jobs"][1]["args"] = ["fake", step]
+        assert problems(tree, doc, "w-prime"), step
+        if "campaign=session" not in step:
+            assert any("perturbed" in f for f in problems(tree, doc)), step
+
+
+@pytest.mark.parametrize(("timeout", "ok"), [(7200, True), (10800, True), (10801, False),
+                                             (7199, False), (21600, False)])  # fmt: skip
+def test_a_stop_factor_holds_every_timeout_to_its_estimate(
+    tree: Path, timeout: int, ok: bool
+) -> None:
+    """The plan's stop factor 1.5 and an estimate of 7,200 s: a timeout from 7,200 to 10,800 s
+    passes, 3 x the estimate does not; a job that saves no partial result is held the same."""
+    doc = complete()
+    doc["campaign"]["stop_factor"] = 1.5
+    doc["jobs"][0] |= {"timeout_s": timeout}
+    assert (problems(tree, doc) == []) is ok
+    doc["jobs"][0] |= {"saves_partial": False}
+    assert (problems(tree, doc) == []) is ok
+
+
+def test_a_base_job_starts_from_the_prover_base(tree: Path) -> None:
+    """A lean-build or upstream-toy job runs no adapter call: its image is system.yaml's base,
+    which exists before an adapter image is built over it."""
+    base = IMAGE.replace("a" * 64, "c" * 64)
+    system = (tree / "systems/fake/system.yaml").read_text()
+    repo, digest = base.split("@")
+    (tree / "systems/fake/system.yaml").write_text(
+        system + f'base: {{repository: "{repo}", digest: "{digest}"}}\n')  # fmt: skip
+    doc = complete()
+    for mode in ("lean-build", "upstream-toy"):
+        doc["jobs"].append(doc["jobs"][0] | {"id": mode, "mode": mode, "args": ["fake"],
+                                             "counted": False, "image": base})  # fmt: skip
+        assert problems(tree, doc, mode) == []
+        doc["jobs"][-1]["image"] = IMAGE
+        assert any("base" in f for f in problems(tree, doc, mode))

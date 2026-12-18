@@ -991,17 +991,27 @@ def merge_parts(parts: Mapping[str, Mapping[str, Any]]) -> dict[str, object]:
     report the controls no part ran as not run. The records go in control order and `summary`
     and `disclosure_pending` are recomputed, so the document is the one a single run with the
     same seed writes from the same verify results. Parts made at different harness commits, or
-    with another image over the same base, merge (§11.2)."""
+    with another image over the same base, merge (§11.2). The perturbed commitment is shared by
+    the parts that hold C3 or P1, the controls that read it; a part without them may have run
+    before W' was there, so when any part holds one the document takes theirs."""
     if not parts:
         raise IProofsError(ErrorKind.CONFIG, "--merge: no part given")
     names = list(parts)
     first = parts[names[0]]
+    w_prime = [name for name in names
+               if {str(r["id"]) for r in parts[name]["controls"]} & {"C3", "P1"}]  # fmt: skip
     for name in names[1:]:
-        differ = [key for key in PART_KEYS if parts[name][key] != first[key]]
+        differ = [key for key in PART_KEYS if key != "perturbed_commitment"
+                  and parts[name][key] != first[key]]  # fmt: skip
         if differ:
             raise IProofsError(
                 ErrorKind.CONFIG, f"{name} differs from {names[0]} in {', '.join(differ)}"
             )
+    sharing = w_prime or names  # the parts whose perturbed commitment the document takes
+    for name in sharing[1:]:
+        if parts[name]["perturbed_commitment"] != parts[sharing[0]]["perturbed_commitment"]:
+            raise IProofsError(ErrorKind.CONFIG, f"{name} differs from {sharing[0]} in "
+                               "perturbed_commitment")  # fmt: skip
     owner: dict[str, str] = {}
     for name in names:
         ids = [str(r["id"]) for r in parts[name]["controls"]]
@@ -1019,6 +1029,6 @@ def merge_parts(parts: Mapping[str, Mapping[str, Any]]) -> dict[str, object]:
     return controls_document(
         str(first["run_id"]),
         str(first["control_seed"]),
-        first["perturbed_commitment"],
+        parts[sharing[0]]["perturbed_commitment"],
         [by_id[cid] for cid in CONTROL_IDS if cid in by_id],
     )

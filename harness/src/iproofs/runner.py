@@ -255,6 +255,7 @@ class LevelRun:
     timed_batches: int = 0
     ladder_prompts: int = 0
     probe: bool = False  # §10.4: the slot's first batch only, never a complete session
+    probe_prompt: int | None = None  # §10.4: or this prompt of the slot alone, at batch size 1
 
     def block(self) -> dict[str, object]:
         """The `level` block a record of this run stores (schema `levelRef`)."""
@@ -271,12 +272,15 @@ def level_run(
     slot: int | None,
     *,
     probe: bool = False,
+    probe_prompt: int | None = None,
 ) -> LevelRun:
     """`iproofs run --level ID --session K`: the level file, the rung on which `system` runs
     `workload`, and slot K. A workload on no rung, or a slot outside 1..slots, is `config`.
     Without a slot (`--load ladder`, §4.5) the rung is the one any system runs `workload` on,
     or whose serving record serves it (the reference systems' workload, §4.5).
-    `probe` (§10.4) proves the slot's first batch only (one request at batch size 1)."""
+    `probe` (§10.4) proves the slot's first batch only; with `probe_prompt` the slot's prompt of
+    that 0-based index alone, at batch size 1 (the prompt most likely to trip the prover's input
+    checks), refused outside 0..N-1."""
     from iproofs.level import (  # noqa: PLC0415 (Level 1 only)
         beacon_file,
         constant_digests,
@@ -297,6 +301,10 @@ def level_run(
     if slot is not None and not 1 <= slot <= level.sessions.slots:
         raise IProofsError(ErrorKind.CONFIG, f"--session {slot}: {level_id} has slots 1 to "
                            f"{level.sessions.slots}")  # fmt: skip
+    if probe_prompt is not None and not (probe and 0 <= probe_prompt < rung.requests_per_session):
+        raise IProofsError(ErrorKind.CONFIG, f"--probe-prompt {probe_prompt}: a probe proves one "
+                           f"of the slot's {rung.requests_per_session} prompts, 0 to "
+                           f"{rung.requests_per_session - 1}")  # fmt: skip
     beacon = (
         load_beacon(root, level, registry=registry)
         if beacon_file(root, level.id).is_file()
@@ -308,7 +316,7 @@ def level_run(
                     level.sessions.slots, rung.requests_per_session,
                     level.request.prompt_tokens, level.request.output_tokens, beacon,
                     tuple(b.ladder), b.warmup_batches, b.timed_batches, b.prompts,
-                    probe)  # fmt: skip
+                    probe, probe_prompt)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -1282,8 +1290,9 @@ class Runner:
                 f"{job.spec.workload} lists no proving system whose token rule a reference row"
                 " counts by (§4.5)",
             )
-        if self.level is not None and self.level.probe:  # §10.4: one batch
-            job.run_shape = (_run_shape(job)[0], 1)
+        if self.level is not None and self.level.probe:  # §10.4: one batch, or one prompt
+            alone = self.level.probe_prompt is not None
+            job.run_shape = (1 if alone else _run_shape(job)[0], 1)
         batch, batches = _run_shape(job)
         count = batch * batches
         if self.level is not None and self.load == "ladder":
@@ -1400,7 +1409,10 @@ class Runner:
                                    f"no levels/{lv.id}-beacon.json is stored yet")  # fmt: skip
             seed = lv.beacon
         job.seed = generator_seed(wl, seed)  # the manifest's prompt_seed
-        return materialise_prompts(self.root, wl, job.models, seed, slot=lv.slot)[:count]
+        prompts = materialise_prompts(self.root, wl, job.models, seed, slot=lv.slot)
+        if lv.probe_prompt is not None:  # §10.4: that prompt of the slot alone
+            return prompts[lv.probe_prompt : lv.probe_prompt + 1]
+        return prompts[:count]
 
     def _resolve_inputs(
         self, job: Job, log: JsonlLogger | None = None, *, models: bool = True
@@ -2516,6 +2528,14 @@ class Runner:
         pinned = job.system.w_prime if job.system is not None else None
         if pinned is not None and record.model_digest != pinned:
             return f"W' {record.model_digest} is not the W' system.yaml records ({pinned})"
+        # §6.2: where W's committed form is made on the prover's GPUs, perturb converted W again;
+        # W' is one code from W only if that conversion is the one the session's setup committed
+        committed = job.commit.converted_digest if job.commit is not None else None
+        made_from = record.perturbation.get("digest_w")
+        if committed is not None and made_from != committed:
+            return (f"W' was made from a conversion of W of digest {made_from}, not the "
+                    f"session's setup's ({committed}): it may differ from W by more than the "
+                    "level's model change")  # fmt: skip
         return record
 
     def _mutator(self, job: Job, work: Path, log: JsonlLogger | None) -> Mutator:
@@ -3345,9 +3365,11 @@ class Runner:
                 and job.workload.prompts.generator == BEACON_WINDOW:  # fmt: skip
             beacon = {"round": lv.beacon["round"], "seed": f"0x{job.seed:016x}"}
         requests = lv.requests if lv.slot is not None and not lv.probe else len(job.prompts)
-        return {"level": dict(job.level),
-                "session": {"slot": lv.slot, "rung": lv.rung, "requests": requests,
-                            "beacon": beacon}}  # fmt: skip
+        session: dict[str, object] = {"slot": lv.slot, "rung": lv.rung, "requests": requests,
+                                      "beacon": beacon}  # fmt: skip
+        if lv.probe_prompt is not None:  # §10.4: which of the slot's prompts the probe proved
+            session["probe_prompt"] = lv.probe_prompt
+        return {"level": dict(job.level), "session": session}
 
     def _serving_workload(self, job: Job) -> dict[str, object]:
         """§5.2: manifest `workload` fields of a production-serving run (§3.2, §4.5)."""

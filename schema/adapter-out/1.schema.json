@@ -98,6 +98,7 @@
         "properties": {
           "binding_report": false,
           "commitment_id": false,
+          "converted_digest": false,
           "kernels": false,
           "log_files": false,
           "mutated": false,
@@ -136,6 +137,7 @@
           "binding_report": false,
           "commitment_id": false,
           "contract_versions": false,
+          "converted_digest": false,
           "image_inputs": false,
           "kernels": false,
           "mutate_reply_digest": false,
@@ -175,6 +177,7 @@
           "binding_report": false,
           "commitment_id": false,
           "contract_versions": false,
+          "converted_digest": false,
           "image_inputs": false,
           "kernels": false,
           "mutate_reply_digest": false,
@@ -251,6 +254,7 @@
         "properties": {
           "commitment_id": false,
           "contract_versions": false,
+          "converted_digest": false,
           "image_inputs": false,
           "log_files": false,
           "mutate_reply_digest": false,
@@ -289,6 +293,7 @@
           "binding_report": false,
           "commitment_id": false,
           "contract_versions": false,
+          "converted_digest": false,
           "image_inputs": false,
           "kernels": false,
           "log_files": false,
@@ -329,6 +334,7 @@
           "binding_report": false,
           "commitment_id": false,
           "contract_versions": false,
+          "converted_digest": false,
           "image_inputs": false,
           "kernels": false,
           "log_files": false,
@@ -370,6 +376,7 @@
           "binding_report": false,
           "commitment_id": false,
           "contract_versions": false,
+          "converted_digest": false,
           "image_inputs": false,
           "kernels": false,
           "log_files": false,
@@ -431,6 +438,11 @@
       },
       "minItems": 1,
       "type": "array"
+    },
+    "converted_digest": {
+      "$comment": "commit, STANDARD.md §6.2: where the committed representation is made only on the prover's GPUs, the digest of W in it as upstream's own tool prints it for the setup this commit made or found; a W' whose perturbation names another digest_w gives C3 and P1 no W'",
+      "minLength": 1,
+      "type": "string"
     },
     "image_inputs": {
       "items": {

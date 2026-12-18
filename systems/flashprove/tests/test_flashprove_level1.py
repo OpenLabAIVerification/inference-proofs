@@ -5,6 +5,8 @@ documented exit code, the controls C1, C2 and C3 and P1's path (§6.2, §10.1), 
 rule 4 guard. Every upstream process is flashprove_stub.py, which replays upstream's documented
 lines in shape; the probe stores the real ones (systems/README.md §7)."""
 
+import contextlib
+import io
 import json
 import re
 import shutil
@@ -25,7 +27,6 @@ from flashprove_fixtures import (
     run_step,
     scripts,
     system,
-    write_model,
 )
 
 from iproofs.adapter import IoDirs, check_proofs, check_requests
@@ -33,7 +34,7 @@ from iproofs.errors import IProofsError
 from iproofs.model import AdapterOut
 from iproofs.proved_prompt import check_proved
 
-CHAIN = ["run/convert.py", "run/kit.py plan", "run/lean.py keep", "run/setup.py",
+CHAIN = ["run/convert.py ten", "run/kit.py plan", "run/lean.py keep", "run/setup.py",
          "run/lean.py keep", "run/lean.py offer"]  # fmt: skip
 
 
@@ -96,8 +97,8 @@ def test_info_names_the_row(adapter: ModuleType) -> None:
         "c0b901329435f3060a9b98720529ef1d5575ae69",
         "prover-h200x8-hosted",
     )
-    assert out["workloads"] == ["l1-maverick-p512-o512-b120"]
-    assert out["optional_subcommands"] == ["verifier_setup"]
+    assert out["workloads"] == ["l1-maverick-p512-o512-b120", "flashprove-toy"]
+    assert out["optional_subcommands"] == ["perturb", "verifier_setup"]
 
 
 def test_setup_makes_nothing_and_needs_no_state(adapter: ModuleType) -> None:
@@ -227,10 +228,8 @@ def test_a_sessions_commit_refuses_another_site(adapter: ModuleType, tmp_path: P
 
 def test_a_conversion_already_done_is_not_run_again(adapter: ModuleType) -> None:
     """U/run/all.py L155: a step whose folder says it ended is skipped."""
-    (adapter.state() / "ten").mkdir()
-    (adapter.state() / "ten/stacks").mkdir()
-    (adapter.state() / "ten/stacks/0").write_text(stub.tree_digest(adapter.host("/models")))
-    (adapter.state() / "ten/done").write_bytes(b"")
+    with contextlib.redirect_stdout(io.StringIO()):
+        stub.convert(["ten", str(adapter.host("/models")), str(adapter.state() / "ten")])
     commit(adapter)
     assert scripts(adapter) == CHAIN[1:]
 
@@ -380,7 +379,7 @@ def test_verify_accepts_the_honest_proof(adapter: ModuleType) -> None:
     assert out["raw_last_line"].startswith("PASSED")
     w = "/io/work/verify"
     assert commands(adapter)[-1] == [
-        "/opt/venv/bin/python3", "-I", "/src/check.py", "/io/verifier-home/vk",
+        "/opt/venv/bin/python3", "-I", "/src/check.py", "/io/verifier-home/keys/verifier",
         f"{w}/commitments.json", f"{w}/folder", "--requests", f"{w}/requests.jsonl",
         "--text", f"{w}/text", "--exact"]  # fmt: skip
     assert command_lines(adapter)[-1]["env"]["XDG_CACHE_HOME"] == "/io/verifier-home/home/.cache"
@@ -415,27 +414,24 @@ def test_verify_after_a_bucket_round_trip_without_weights_or_state(
 
 
 def test_the_verifier_makes_and_keeps_the_unlisted_key_itself(adapter: ModuleType) -> None:
-    """verifier_setup plans the key from the provider's public settings, keeps it ahead of make
-    and behind it with the index records, and makes VK (U/run/README.md L136-L141), with Lean's
-    programs; once per commitment, so the job's later verifies run check.py alone."""
+    """verifier_setup gives the key's texts to `./fp index --from PUBLIC` (U/guide/client.md
+    L44), which makes and keeps the key with Lean's programs; once per commitment, so the job's
+    later verifies run check.py alone, on KEYS/verifier."""
     done = session(adapter, 2)
     before = len(commands(adapter))
     for i in (0, 1):
         assert verify(adapter, done["commit"], i, done["prove"]["proofs"][i]["claimed_output"])[
             "verdict"] == "accept"  # fmt: skip
-    h, pk, public = "/io/verifier-home/home", "/io/verifier-home/pk", "/io/verifier-home/public"
-    py = "/opt/venv/bin/python3"
+    v, py = "/io/verifier-home", "/opt/venv/bin/python3"
     assert commands(adapter)[before:-2] == [
-        [py, "/src/run/kit.py", "plan", pk, "--spec", "fastest", "--length-keys", "all",
-         "--settings", f"{public}/record"],
-        [py, "/src/run/lean.py", "keep", pk, "--own"],
-        [py, "/src/run/kit.py", "make", pk, public, "/io/verifier-home/vk"],
-        [py, "/src/run/lean.py", "keep", pk, "--own", "--index-records", f"{public}/keep"],
+        [py, "/src/fp", "index", f"{v}/kit/model", f"{v}/kit/constraints", f"{v}/kit/par",
+         f"{v}/keys", "--from", f"{v}/public"],
     ]  # fmt: skip
+    assert commands(adapter)[-1][3] == f"{v}/keys/verifier"
     lines = command_lines(adapter)[before:]
-    assert all(line["env"]["HOME"] == h for line in lines)
-    assert all(line["env"]["KL"] == "/io/inputs/lean/programs" for line in lines[:4])
-    assert [scripts(adapter)[-1], scripts(adapter)[-2]] == ["check.py", "check.py"]
+    assert all(line["env"]["HOME"] == f"{v}/home" for line in lines)
+    assert lines[0]["env"]["KL"] == "/io/inputs/lean/programs"
+    assert scripts(adapter)[before:] == ["fp index", "check.py", "check.py"]
 
 
 def test_without_the_verifiers_own_key_there_is_no_verdict(adapter: ModuleType) -> None:
@@ -528,13 +524,6 @@ def test_c2_a_changed_prompt_token_is_refused(adapter: ModuleType, position: int
     assert (out["verdict"], out["raw_exit_code"]) == ("reject", 1)
 
 
-# the record a perturb would return (adapter-job/1 control.perturbation); the stub's W' is the
-# checkpoint with other bytes, since this adapter has no perturb yet
-PERTURBATION = {"tensor": "stub", "index": 0, "old": 0, "new": 1, "unit": "byte",
-                "digest_w": "sha256:" + "a" * 64, "digest_w_prime": "sha256:" + "b" * 64,
-                "digest_tool": None}  # fmt: skip
-
-
 def stored(adapter: ModuleType, c: dict[str, Any]) -> dict[str, Any]:
     """The commit's verifier files as the harness keeps them, copies in its commitment store."""
     store = adapter.host("/io/store")
@@ -544,35 +533,44 @@ def stored(adapter: ModuleType, c: dict[str, Any]) -> dict[str, Any]:
     return {**c, "verifier_files": [f"/io/store/{Path(f).name}" for f in c["verifier_files"]]}
 
 
-def w_prime_commit(adapter: ModuleType, tmp_path: Path) -> dict[str, Any]:
-    """C3's commit: W' at /models, /io/state a link to ROOT/perturbed/state (B's campaign)."""
-    write_model(adapter.host("/models"), salt="W'")
+CHANGE = "one integer of layer0/o moved by one step toward zero"
+
+
+def w_prime_commit(
+    adapter: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """perturb's W' in /io/perturbed, then C3's commit with W' at /models and /io/state a link
+    to ROOT/perturbed/state (B's campaign). Returns the commit's out and the perturbation."""
+    made = run_step(adapter, "perturb", change=CHANGE, model_dir="/models",
+                    out_dir="/io/perturbed")  # fmt: skip
+    monkeypatch.setenv("IPROOFS_MODELS", str(adapter.host("/io/perturbed")))
     lay_state(tmp_path, adapter.host("/io"), "perturbed")
-    return commit(adapter)
+    control = {"id": "C3", "perturbation": made["perturbation"]}
+    return commit(adapter, control=control), made["perturbation"]
 
 
 def test_c3_the_honest_proof_against_the_commitment_of_other_weights(
-    adapter: ModuleType, tmp_path: Path
+    adapter: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     done = session(adapter, 1)
     honest = done["commit"]
     shutil.copytree(adapter.host("/io/proofs"), tmp_path / "kept-proofs")
-    other = w_prime_commit(adapter, tmp_path)
+    other, _ = w_prime_commit(adapter, tmp_path, monkeypatch)
     assert other["commitment_id"] != honest["commitment_id"]
-    assert scripts(adapter)[-6:] == CHAIN  # W' gets its own site
+    assert scripts(adapter)[-5:] == CHAIN[1:]  # W' gets its own site, from its own conversion
     out = verify(adapter, other, 0, done["prove"]["proofs"][0]["claimed_output"])
     assert (out["verdict"], out["raw_exit_code"]) == ("reject", 1)
 
 
 def test_p1_proofs_made_on_other_weights_are_refused_against_ws_commitment(
-    adapter: ModuleType, tmp_path: Path
+    adapter: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """P1: the site set up on W' proves the requests, the harness gives W's commitment, and the
     proofs are verified against W's verifier files (B's campaign, step 4)."""
     honest = stored(adapter, commit(adapter))
-    other = w_prime_commit(adapter, tmp_path)
+    other, perturbation = w_prime_commit(adapter, tmp_path, monkeypatch)
     p = prove(adapter, other, 1, commitment_id=honest["commitment_id"],
-              control={"id": "P1", "perturbation": PERTURBATION})  # fmt: skip
+              control={"id": "P1", "perturbation": perturbation})  # fmt: skip
     assert p["warnings"][0].startswith("control job P1")
     out = verify(adapter, honest, 0, p["proofs"][0]["claimed_output"])
     assert (out["verdict"], out["raw_exit_code"]) == ("reject", 1)

@@ -50,7 +50,11 @@ LAUNCH_ENV = frozenset(
      "IPROOFS_CALL_LIMIT_S", "IPROOFS_RATE_LOAD_S", "IPROOFS_RATE_UNIT_S"}
 )  # fmt: skip
 RATE_KINDS = ("top-token",)  # §10: the rung jobs whose run holds them to their rate_check
-SYSTEM_MODES = ("run", "setup", "campaign", "lean-build", "seed", "controls", "merge", "reverify")
+SYSTEM_MODES = ("run", "setup", "campaign", "w-prime", "lean-build", "upstream-toy", "seed",
+                "controls", "merge", "reverify")  # fmt: skip
+# Jobs that run a repository script in the prover base image and no adapter call: their image is
+# system.yaml's `base` (§11.1), which exists before any adapter image is built over it.
+BASE_MODES = ("lean-build", "upstream-toy")
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,12 +271,12 @@ def _empty(value: object, where: str) -> list[str]:
 
 
 def _steps(job: Mapping[str, Any]) -> list[tuple[str, list[str]]]:
-    """(workload, options) of each step of a run, setup or campaign job:
-    WORKLOAD[:REPETITIONS][:OPT...], with no REPETITIONS in a setup or a campaign."""
+    """(workload, options) of each step of a run, setup, campaign or W' job:
+    WORKLOAD[:REPETITIONS][:OPT...], with no REPETITIONS in a setup, a campaign or a W' job."""
     found = []
     for step in list(job["args"])[1:]:
         parts = str(step).split(":")
-        options = parts[1:] if job["mode"] in ("setup", "campaign") else parts[2:]
+        options = parts[1:] if job["mode"] in ("setup", "campaign", "w-prime") else parts[2:]
         found.append((parts[0], options))
     return found
 
@@ -285,8 +289,11 @@ def job_calls(
     a plan says by naming that call on the verifier profile."""
     mode = job["mode"]
     once = ("verifier_setup",) if verifier_setup else ()
-    if mode == "setup":
-        return ("info", "setup", "commit")
+    fixed = {"setup": ("info", "setup", "commit"),
+             # §10.5: W' set up in place on its own machine, then P1's proves
+             "w-prime": ("info", "setup", "commit", "perturb", "prove")}  # fmt: skip
+    if mode in fixed:
+        return fixed[mode]
     if mode == "campaign":  # §10.5: setup in place, then its sessions, then W' and P1's proves
         perturbed = any("perturbed" in opts for _, opts in _steps(job))
         return ("info", "setup", "commit", "prove", *(["perturb"] if perturbed else []))
@@ -370,8 +377,9 @@ def job_problems(plan: Plan, root: Path, registry: SchemaRegistry, job_id: str) 
     """§10, §13: what keeps job `job_id` from launching. Every entry the job rests on is set
     (the probe needs only its own entries, the campaign's and its limits); the job's image is
     its system's pin; each call it makes has a limit on its profile; its timeout is at least 3
-    times its estimate, or the platform's maximum where it cannot save partial results; a
-    counted session keeps its proofs and commits W'; its cost can be computed."""
+    times its estimate, or the platform's maximum where it cannot save partial results, or, in a
+    plan with a stop factor, at most that many times its estimate; a counted session keeps its
+    proofs and commits W' (in its job or in a W' job of the plan); its cost can be computed."""
     measured = measured_calls(root)
     ctx = _Context(root, registry, measured)
     found = plan_problems(plan, root, registry, measured=measured)
@@ -382,10 +390,11 @@ def job_problems(plan: Plan, root: Path, registry: SchemaRegistry, job_id: str) 
     if not plan.rung and plan.tree["kind"] == "prover" and not job["probe"]:
         found += _whole_plan(plan, ctx)
     found += _job_system(job, system, plan)
+    found += _w_prime_campaign(plan, job)
     found += _image(job, system, ctx)
     found += _job_limits(plan, job, system, ctx)
     found += _timeout(plan, job)
-    found += _counted(job)
+    found += _counted(plan, job)
     cost = next(c for c in plan_cost(plan, root) if c.job == job_id)
     if cost.usd is None:
         found.append(f"job {job_id}: no cost: {cost.reason}")
@@ -439,9 +448,28 @@ def _job_system(job: Mapping[str, Any], system: str, plan: Plan) -> list[str]:
     return []
 
 
+def _w_prime_campaign(plan: Plan, job: Mapping[str, Any]) -> list[str]:
+    """A W' job names, by `campaign=ID`, a campaign job of its plan on the same workload: the
+    one whose session its P1 trials prove on (§10.5)."""
+    if job["mode"] != "w-prime":
+        return []
+    steps = _steps(job)
+    named = [o.removeprefix("campaign=") for _, opts in steps for o in opts
+             if o.startswith("campaign=")]  # fmt: skip
+    campaigns = {str(j["id"]): j for j in plan.jobs() if j["mode"] == "campaign"}
+    if len(steps) != 1 or len(named) != 1 or named[0] not in campaigns:
+        return [f"job {job['id']}: a W' job is one step naming a campaign job of this plan "
+                "(campaign=ID)"]  # fmt: skip
+    theirs = [w for w, _ in _steps(campaigns[named[0]])]
+    if theirs != [steps[0][0]]:
+        return [f"job {job['id']}: W' of {steps[0][0]}, but campaign {named[0]} runs {theirs}"]
+    return []
+
+
 def _image(job: Mapping[str, Any], system: str, ctx: _Context) -> list[str]:
     """The job starts from its system's pinned image; from the engine image when it installs
-    the adapter there (IPROOFS_DEV_IMAGE); from a scoring image it names (IPROOFS_IMAGE)."""
+    the adapter there (IPROOFS_DEV_IMAGE); from a scoring image it names (IPROOFS_IMAGE); from the
+    prover base when it runs no adapter call (BASE_MODES)."""
     from iproofs.model import System, load  # noqa: PLC0415
 
     path = ctx.root / "systems" / system / "system.yaml"
@@ -457,6 +485,8 @@ def _image(job: Mapping[str, Any], system: str, ctx: _Context) -> list[str]:
     else:
         want = f"{loaded.image.repository}@{loaded.image.digest}" if loaded.image else None
         what = f"systems/{system}/system.yaml's image"
+        if job["mode"] in BASE_MODES and loaded.base_ref is not None:  # no adapter call
+            want, what = loaded.base_ref, f"systems/{system}/system.yaml's base"
     if job["image"] != want or ("IPROOFS_DEV_IMAGE" in env and env["IPROOFS_DEV_IMAGE"] != want):
         return [f"job {job['id']}: image {job['image']} is not {what} ({want})"]
     return []
@@ -503,7 +533,14 @@ def _system_plan(ctx: _Context, system: str) -> Plan | None:
 
 
 def _timeout(plan: Plan, job: Mapping[str, Any]) -> list[str]:
+    """§10.2: a job's timeout is a hang guard of at least 3 times its estimate, the platform's
+    maximum for a job that saves no partial result. A plan whose campaign names a stop factor
+    holds every job to its estimate instead: the platform stops the job at most that many times
+    its estimate, so its spend has a bound (STANDARD.md §10.2), and never before the estimate."""
     timeout, estimate = job["timeout_s"], job["estimate_s"]
+    stop = plan.campaign.get("stop_factor")
+    if stop is not None:
+        return _stopped(job, float(stop))
     maximum = plan.campaign.get("platform_max_timeout_s")
     found = []
     if timeout is not None and estimate is not None and timeout < GUARD * estimate:
@@ -518,10 +555,34 @@ def _timeout(plan: Plan, job: Mapping[str, Any]) -> list[str]:
     return found
 
 
-def _counted(job: Mapping[str, Any]) -> list[str]:
+def _stopped(job: Mapping[str, Any], stop: float) -> list[str]:
+    """A plan's stop factor: estimate <= timeout <= stop x estimate, and room after the image
+    pull."""
+    timeout, estimate = job["timeout_s"], job["estimate_s"]
+    if timeout is None or estimate is None:
+        return []  # an empty entry, reported as such
+    found = []
+    if not estimate <= timeout <= stop * estimate:
+        found.append(f"job {job['id']}: timeout_s {timeout} s is not between its estimate "
+                     f"{estimate:g} s and {stop:g} x it, {stop * estimate:g} s (the plan's "
+                     f"stop factor, {SECTION})")  # fmt: skip
+    if timeout <= IMAGE_PULL_S:
+        found.append(f"job {job['id']}: timeout_s {timeout} s leaves nothing after the image "
+                     f"pull ({IMAGE_PULL_S} s)")  # fmt: skip
+    return found
+
+
+def _w_prime_jobs(plan: Plan, job_id: str) -> list[str]:
+    """The plan's W' jobs (hf-job.sh w-prime) whose step names the campaign `job_id`
+    (`campaign=ID`): W' set up on its own machine, P1 proved on that campaign's session."""
+    return [str(j["id"]) for j in plan.jobs() if j["mode"] == "w-prime"
+            and any(f"campaign={job_id}" in opts for _, opts in _steps(j))]  # fmt: skip
+
+
+def _counted(plan: Plan, job: Mapping[str, Any]) -> list[str]:
     """§10.5: counted sessions keep their proofs (keep-proofs, or keep-io where hf-job.sh allows
-    it; a campaign always keeps them) and commit W' in the session's job (perturbed), for P1
-    (§6.2)."""
+    it; a campaign always keeps them) and commit W' for P1 (§6.2): in the session's job
+    (perturbed), or, for a campaign, in a W' job of the plan that names it."""
     if not job["counted"]:
         return []
     steps = _steps(job) if job["mode"] in ("run", "campaign") else []
@@ -532,7 +593,9 @@ def _counted(job: Mapping[str, Any]) -> list[str]:
         if job["mode"] == "run" and not {"keep-proofs", "keep-io"} & set(options):
             found.append(f"job {job['id']}: {workload}: a counted session keeps its proofs "
                          "(keep-proofs) (§10.5)")  # fmt: skip
-        if "perturbed" not in options:
+        if "perturbed" not in options and not (
+            job["mode"] == "campaign" and _w_prime_jobs(plan, str(job["id"]))
+        ):
             found.append(f"job {job['id']}: {workload}: a counted session commits W' (perturbed) "
                          "for P1 (§6.2)")  # fmt: skip
     return found

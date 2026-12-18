@@ -113,3 +113,33 @@ def test_a_library_of_the_build_ties_a_program_to_it(lb: ModuleType) -> None:
     tied = ldd + ("\tlibleanshared.so => /opt/flashprove-home/lean-build/lean-4.33.1-linux/lib/"
                   "lean/libleanshared.so (0x00007f01)\n\tlibgmp.so.10 => not found\n")  # fmt: skip
     assert len(lb.linked_problems("klv", tied, (work, src))) == 2
+
+
+class Steps:
+    """A Step double: records each call; `fails` makes every call end with exit 1."""
+
+    def __init__(self, lb: ModuleType, fails: bool) -> None:
+        self.lb, self.fails = lb, fails
+        self.calls: list[tuple[list[str], Path]] = []
+
+    def run(self, argv: list[str], cwd: Path) -> None:
+        self.calls.append((argv, cwd))
+        if self.fails:
+            raise self.lb.Stop(f"{' '.join(argv)} ended with exit 1")
+
+
+def test_a_missing_lower_is_built_once_by_upstreams_call(lb: ModuleType, tmp_path: Path) -> None:
+    """run/lean.py build goes on past a failed lower (run/lean.py:197): the build then calls
+    `sh proved/build.sh lower` itself, and its failure stops the build before any collection."""
+    done = Steps(lb, fails=False)
+    (tmp_path / "proved/out").mkdir(parents=True)
+    (tmp_path / "proved/out/lower").write_bytes(b"lower")
+    lb.lowered(done, tmp_path)
+    assert done.calls == []
+    (tmp_path / "proved/out/lower").unlink()
+    lb.lowered(done, tmp_path)
+    assert done.calls == [(["sh", "proved/build.sh", "lower"], tmp_path)]
+    failing = Steps(lb, fails=True)
+    with pytest.raises(lb.Stop) as stop:
+        lb.lowered(failing, tmp_path)
+    assert stop.value.code == 1

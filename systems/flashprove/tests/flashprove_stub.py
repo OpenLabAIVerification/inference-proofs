@@ -6,8 +6,21 @@ names this file. It answers the argv the adapter builds as upstream's programs w
 in substance: the files each one leaves where the adapter reads them, and the lines it prints
 that the adapter parses. U is upstream's tree at the pin.
 
-- `run/convert.py ten CHECKPOINT OUT` writes OUT/stacks and OUT/done, and prints its last line
-  `<digest>: no listed files` (U/run/convert.py L152-L163, L234-L235).
+- `run/convert.py ten CHECKPOINT OUT` writes what the adapter reads of a conversion: OUT/.own
+  (16 random bytes, U/own.py L260-L263), settings.json and layer0.json with o's bits (10, two
+  digit planes), layer0/o (the planes of 64 integers, U/functions/ints/convert.py L196-L204: the
+  first is 0, the second has its low digit at -128, so a step toward zero moves the third), and
+  OUT/done; its last line is the sum over layer*/*, embedding/*, head/* and settings.json, `HEX:
+  the listed files of ten` for its own unchanged files, else (or with
+  IPROOFS_FLASHPROVE_STUB_UNLISTED set) `HEX: no listed files` (L170-L182, L234-L235).
+  `run/convert.py sum OUT` prints that line alone.
+- `run/toy.py make OUT --fastest` writes OUT/maverick (config.json with "toy"), OUT/plan/record
+  and OUT/guard/question (U/run/toy.py L5-L8).
+- `fp index TEXTS... KEYS --from PUBLIC` needs KL, the texts model, constraints and par, and
+  refuses a toy's texts without --toy (exit 3, U/run/index.py L123); it writes KEYS/verifier, the
+  key planned from these texts with PUBLIC's records (PUBLIC/kit.txz's bytes if the texts are the
+  kit's, other bytes if not), notes it made in the cache (U/run/lean.py L398-L404) and prints
+  `verifier key: KEYS/verifier DIGEST (not listed)` (U/run/index.py L182-L184).
 - `run/kit.py plan PK --spec fastest --length-keys all --settings DIR` needs KL and DIR a
   conversion (DIR/done) or a provider's PUBLIC/record (settings.json, which setup writes),
   prints `Planning in PK. ...` (U/run/kit.py L150) and writes PK/record.
@@ -16,10 +29,12 @@ that the adapter parses. U is upstream's tree at the pin.
   `Nothing is offered: ...` and exits 2 (U/run/lean.py L944-L948).
 - `run/setup.py CHECKPOINT PK SITE --converted TEN --served CHECKPOINT` refuses a call without
   --converted (`Fastest takes --converted.`, U/run/setup.py L1318), makes SITE/public (ids.json,
-  kit.txz, keep/), SITE/text (tokenizer.json, chat.json) and SITE/private, prints a step line
-  `== NAME: N s, X GiB` for each step and last `Clients pin: MODEL SAFEGUARD VK TEXT`
-  (U/run/long/setup.py L704-L709). MODEL is a digest of the checkpoint's files, so other weights
-  give another commitment. With IPROOFS_FLASHPROVE_STUB_IDS=root, ids.json names it `root`.
+  kit.txz, a packed tar of the key's texts model, constraints and par, keep/), SITE/text
+  (tokenizer.json, chat.json) and SITE/private, prints a step line `== NAME: N s, X GiB` for each
+  step and last `Clients pin: MODEL SAFEGUARD VK TEXT` (U/run/long/setup.py L704-L709). MODEL is
+  the conversion's sum, so other converted files give another commitment. With
+  IPROOFS_FLASHPROVE_STUB_IDS=root, ids.json names it `root`. A toy's checkpoint (config.json
+  "toy") takes --safeguards and --cards instead (U/run/toy.py L7); its site's start token is 5.
 - `run/reply.py SITE ASKED REPLIES` refuses as upstream does (exit 3, `Refused: ...`,
   U/run/reply.py L289-L303) a line whose keys are not prompt, seed, temperature, limit and stops,
   whose prompt does not begin with the start token, whose stops are not the site's or whose limit
@@ -33,15 +48,15 @@ that the adapter parses. U is upstream's tree at the pin.
   (L43-L51), whose `receipt` binds the site's commitment; then `proved: OUT` (L110). With
   IPROOFS_FLASHPROVE_STUB_FAIL=receipt the last line gets none, `Line N gets no receipt, ...`,
   and it exits 2 (L49, L111).
-- `run/kit.py make PK PUBLIC VK` writes VK (PUBLIC/kit.txz's bytes, the key planned from the
-  same settings) and notes it made in the cache (XDG_CACHE_HOME, else HOME/.cache: U/check.py
-  L68; U/run/lean.py L398-L404), and prints its digest.
 - `check.py VK COMMITMENTS FOLDER --requests REQUESTS --text TEXT [--exact]` prints one last line
   that opens with a word of the road (U/client/src/road/main.rs L32) and exits with its code
   (U/check.py L27-L29): `NO VERDICT: ...` 3 when VK or TEXT is not COMMITMENTS', FOLDER lacks a
   file or the verifier's programs (lean/), or the cache has no note that VK was made here
-  (U/client/src/road/main.rs L453-L468, unkept.txt "refused"); `NO: ...` 1 when the proof is of
-  another model or a request has no receipt that holds; `PASSED (...)` 0 under --exact, else
+  (U/client/src/road/main.rs L453-L468, unkept.txt "refused") or VK is a toy's and --toy is not
+  given (`NO VERDICT: this key is a toy's, which takes --toy`, U/check.py L501-L502, L611-L613);
+  `NO: the proof is about other commitments` 1 when the proof is of another model
+  (U/client/src/road/tool.rs L137), `NO: ...` 1 when a request has no receipt that holds;
+  `PASSED (...)` 0 under --exact, else
   `CONSISTENT, too few to judge` 6 (one reply, U/README.md L129).
   IPROOFS_FLASHPROVE_STUB_CHECK="CODE|LINE" prints LINE and exits CODE instead, for the verdict
   of each documented code.
@@ -51,14 +66,19 @@ Any other program exits 99.
 """
 
 import hashlib
+import io
 import json
 import os
 import shutil
 import sys
+import tarfile
 from pathlib import Path
 from typing import Any
 
 START, STOPS, MOST = 200000, [200001, 200007, 200008], 8192
+# the toy's start token (U/run/made_up.py L130-L131); its stops and room are the stub's own
+TOY_START, TOY_STOPS, TOY_MOST = 5, [7], 64
+O_COUNT = 64  # integers of the stub's layer0/o
 KEYS = ("prompt", "reply", "seed", "temperature")
 FAIL = os.environ.get("IPROOFS_FLASHPROVE_STUB_FAIL", "")
 
@@ -88,15 +108,70 @@ def need_kl() -> Path:
     return kl
 
 
+def summed(out: Path) -> str:
+    """The last line of run/convert.py: one SHA-256 over its weights' and settings' files."""
+    files = sorted(p for pattern in ("layer*/*", "embedding/*", "head/*", "settings.json")
+                   for p in out.glob(pattern) if p.is_file() and not p.suffix)  # fmt: skip
+    files += [out / "settings.json"]
+    lines = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(out)}\n"
+                    for p in sorted(set(files)))  # fmt: skip
+    found = hashlib.sha256(lines.encode()).hexdigest()
+    return f"{found}: " + ("the listed files of ten" if listed(out) else "no listed files")
+
+
+def o_values(weights: str) -> list[int]:
+    """The stub's conversion of layer 0's o for a checkpoint: 0 first, then 128, whose low digit
+    is -128, then integers that the checkpoint's digest picks."""
+    seed = int(weights[:6], 16)
+    return [0, 128] + [(seed + 37 * i) % 900 - 450 for i in range(O_COUNT - 2)]
+
+
+def listed(out: Path) -> bool:
+    """The stub lists every conversion it wrote, unchanged, but with IPROOFS_FLASHPROVE_STUB_
+    UNLISTED (U/run/convert.py L36-L41 lists upstream's own)."""
+    weights = json.loads((out / "settings.json").read_text())["of"]
+    same = (out / "layer0/o").read_bytes() == planes(o_values(weights))
+    return same and not os.environ.get("IPROOFS_FLASHPROVE_STUB_UNLISTED")
+
+
+def planes(values: list[int]) -> bytes:
+    """Two digit planes as save() writes them (U/functions/ints/convert.py L196-L204)."""
+    low = bytes(v & 0xFF for v in values)
+    high = bytes(((v + 128) >> 8) & 0xFF for v in values)
+    return low + high
+
+
 def convert(words: list[str]) -> int:
-    kind, checkpoint, out = words
+    kind, *rest = words
+    if kind == "sum":
+        print(summed(Path(rest[0])))
+        return 0
     assert kind == "ten"
-    out = Path(out)
-    (out / "stacks").mkdir(parents=True, exist_ok=True)
-    weights = tree_digest(Path(checkpoint))
-    (out / "stacks/0").write_text(weights + "\n")
-    print(f"{digest('ten', weights)}: no listed files")
+    checkpoint, out = Path(rest[0]), Path(rest[1])
+    out.mkdir(parents=True, exist_ok=True)
+    (out / ".own").write_bytes(os.urandom(16))
+    weights = tree_digest(checkpoint)
+    (out / "layer0").mkdir(exist_ok=True)
+    (out / "layer0/o").write_bytes(planes(o_values(weights)))
+    (out / "layer0.json").write_text(json.dumps({"bits": {"o": 10, "down": 10}}))
+    (out / "settings.json").write_text(json.dumps({"bits": {"o": 9}, "of": weights}))
+    print("layer0")
+    print(summed(out))
     (out / "done").write_bytes(b"")
+    return 0
+
+
+def toy(words: list[str]) -> int:
+    sub, out, *rest = words
+    if sub != "make" or rest != ["--fastest"]:
+        return 99
+    folder = Path(out)
+    (folder / "maverick").mkdir(parents=True)
+    (folder / "maverick/config.json").write_text('{"model_type": "llama4", "toy": true}\n')
+    (folder / "plan").mkdir()
+    (folder / "plan/record").write_text(json.dumps({"spec": "toy", "kl": "KL" in os.environ}))
+    (folder / "guard").mkdir()
+    (folder / "guard/question").write_text("Code? Yes or No.")
     return 0
 
 
@@ -108,15 +183,6 @@ def cache() -> Path:
 def kit(words: list[str]) -> int:
     need_kl()
     sub, pk, *rest = words
-    if sub == "make":  # PK PUBLIC VK: the key of PK's plan, noted as made here (L170-L180)
-        public, vk = map(Path, rest)
-        if not Path(pk, "record").exists() or vk.exists():
-            sys.exit(f"{pk} is no prover key, or {vk} exists.")
-        vk.write_bytes((public / "kit.txz").read_bytes())
-        (cache() / "lean/made").mkdir(parents=True, exist_ok=True)
-        (cache() / "lean/made" / digest(vk.read_bytes().hex())).touch()
-        print(digest(vk.read_bytes().hex()))
-        return 0
     settings = option(rest, "--settings")
     if sub != "plan" or option(rest, "--spec") != "fastest" or settings is None:
         sys.exit("plan takes --spec, and --settings with fastest alone.")
@@ -147,31 +213,100 @@ def lean(words: list[str]) -> int:
     return 99
 
 
+def packed_kit(texts: dict[str, bytes]) -> bytes:
+    """A key packed as setup lays it in SITE/public/kit.txz: a tar.xz of its files, the same
+    bytes for the same files (U/run/rooms.py L319-L325)."""
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:xz") as tar:
+        for name, data in sorted(texts.items()):
+            member = tarfile.TarInfo(name)
+            member.size, member.mode = len(data), 0o644
+            tar.addfile(member, io.BytesIO(data))
+    return buffer.getvalue()
+
+
+def key_of(settings: str, toy: bool) -> dict[str, bytes]:
+    """The key's texts and its ranges' header: they follow from the spec and the public
+    settings, not from the weights (U/run/README.md L140)."""
+    kind = "Toy" if toy else "Fastest"
+    return {"model": f"model {kind} {{ settings = {settings} }}\n".encode(),
+            "constraints": f"constraints Rules for {kind} {{ start_token = 200000 }}\n".encode(),
+            "par": f"protocol {kind}8K {{ keys = [to1K, to2K, to4K, to8K] }}\n".encode(),
+            "ranges.thin": json.dumps({"toy": toy}, separators=(",", ":")).encode()}  # fmt: skip
+
+
 def setup(words: list[str]) -> int:
     checkpoint, pk, site, *rest = words
+    config = Path(checkpoint, "config.json")
+    toy = config.is_file() and "toy" in json.loads(config.read_text())
     converted = option(rest, "--converted")
-    if converted is None:
+    if toy and (converted is not None or option(rest, "--safeguards") is None
+                or "--cards" not in rest):  # fmt: skip
+        sys.exit("The stub takes a toy with --safeguards OUT/guard --cards (U/run/toy.py L7).")
+    if not toy and converted is None:
         sys.exit("Fastest takes --converted.")
-    if option(rest, "--served") != checkpoint or not Path(pk, "kept").exists():
+    if not toy and (option(rest, "--served") != checkpoint or not Path(pk, "kept").exists()):
         sys.exit("The stub takes --served CHECKPOINT, behind lean.py keep.")
     public, text, private = Path(site, "public"), Path(site, "text"), Path(site, "private")
     for folder in (public / "keep", public / "record", text, private):
         folder.mkdir(parents=True, exist_ok=True)
     (public / "record/settings.json").write_text('{"stub": "fitted settings"}\n')
-    weights = Path(converted, "stacks/0").read_text().strip()
+    if toy:
+        weights, settings = tree_digest(Path(checkpoint)), "toy"
+    else:
+        weights = summed(Path(str(converted))).split(":")[0]
+        settings = hashlib.sha256(Path(str(converted), "settings.json").read_bytes()).hexdigest()
     model, safeguard = digest("model", weights), digest("safeguard", weights)
     (private / "weights").write_text(weights + "\n")
     (private / "written").write_text("")
-    (public / "kit.txz").write_bytes(b"stub verifier key " + Path(pk, "record").read_bytes())
+    (public / "kit.txz").write_bytes(packed_kit(key_of(settings, toy)))
     (public / "keep/0.jsonl").write_text(json.dumps({"commit": model}) + "\n")
     name = "root" if os.environ.get("IPROOFS_FLASHPROVE_STUB_IDS") == "root" else "weights"
     (public / "ids.json").write_text(json.dumps({name: model, "safeguard": safeguard}) + "\n")
     (text / "tokenizer.json").write_text('{"stub": true}\n')
-    (text / "chat.json").write_text(json.dumps({"start": START, "stops": STOPS, "most": MOST}))
+    start, stops, most = (TOY_START, TOY_STOPS, TOY_MOST) if toy else (START, STOPS, MOST)
+    (text / "chat.json").write_text(json.dumps({"start": start, "stops": stops, "most": most}))
     for step in ("text", "model", "packed", "commit"):
         print(f"== {step}: 1 s, 0.1 GiB")
     vk, texts = digest(Path(public, "kit.txz").read_bytes().hex()), tree_digest(text)
     print("Clients pin:", model, safeguard, vk, texts)
+    return 0
+
+
+def unpacked(packed: Path) -> dict[str, bytes]:
+    """A packed key's files by name."""
+    with tarfile.open(packed, "r:xz") as tar:
+        readers = {m.name: tar.extractfile(m) for m in tar.getmembers()}
+        return {name: r.read() for name, r in readers.items() if r is not None}
+
+
+def index(words: list[str]) -> int:
+    """`fp index TEXTS... KEYS --from PUBLIC` on CPUs (U/run/index.py L4-L16)."""
+    need_kl()
+    public = option(words, "--from")
+    paths = [w for w in words if not w.startswith("--") and w != public]
+    *texts, keys = map(Path, paths)
+    named = {p.name: p.read_bytes() for p in texts}
+    if public is None or not {"model", "constraints", "par"} <= set(named):
+        sys.stderr.write("index takes MODEL CONSTRAINTS PAR KEYS; -h has the options.\n")
+        return 3
+    if b"model Toy" in named["model"] and "--toy" not in words:
+        sys.stderr.write("These parameters are a toy's, which hides and proves nothing. "
+                         "It takes --toy.\n")  # fmt: skip
+        return 3
+    if keys.exists() and any(keys.iterdir()):
+        sys.stderr.write(f"{keys} was begun with other texts.\n")
+        return 3
+    kit = unpacked(Path(public, "kit.txz"))
+    made = kit if all(kit.get(n) == x for n, x in named.items()) else {**kit, **named}
+    keys.mkdir(parents=True, exist_ok=True)
+    print(f"Deriving in {keys}/derived.")
+    (keys / "verifier").write_bytes(packed_kit(made))
+    vk = digest((keys / "verifier").read_bytes().hex())
+    (cache() / "lean/made").mkdir(parents=True, exist_ok=True)
+    (cache() / "lean/made" / vk).touch()
+    print(f"commit key and prover key: {keys}/prover")
+    print("verifier key:", keys / "verifier", vk, "(not listed)")
     return 0
 
 
@@ -243,7 +378,7 @@ def prove(words: list[str]) -> int:
 def refusal(folder: Path, requests: Path, model: str) -> str | None:
     """Why the batch's proof does not hold for these requests under this model, if it does not."""
     if json.loads((folder / "proof").read_text())["model"] != model:
-        return "the proof isn't of the committed model"
+        return "the proof is about other commitments"  # U/client/src/road/tool.rs L137
     receipts = lines_of(folder / "receipts")
     for i, line in enumerate(lines_of(requests), 1):
         same = [r for r in receipts if [r[k] for k in KEYS] == [line[k] for k in KEYS]]
@@ -252,7 +387,10 @@ def refusal(folder: Path, requests: Path, model: str) -> str | None:
     return None
 
 
-def no_verdict(vk: Path, pins: dict[str, Any], folder: Path, text: Path) -> str | None:
+def no_verdict(vk: Path, pins: dict[str, Any], folder: Path, text: Path,
+               toy: bool) -> str | None:  # fmt: skip
+    if b'"toy":true' in unpacked(vk).get("ranges.thin", b"") and not toy:  # U/check.py L501
+        return "this key is a toy's, which takes --toy"
     if pins.get("vk") != digest(vk.read_bytes().hex()) or pins.get("text") != tree_digest(text):
         return "the key or the texts aren't COMMITMENTS'"
     missing = [n for n in ("proof", "receipts", "keep", "lean") if not (folder / n).exists()]
@@ -273,7 +411,7 @@ def check(words: list[str]) -> int:
     requests, text = Path(str(option(words, "--requests"))), Path(str(option(words, "--text")))
     pins = json.loads(commitments.read_text())
     model = pins.get("model") or pins.get("root")
-    if (unchecked := no_verdict(vk, pins, folder, text)) is not None:
+    if (unchecked := no_verdict(vk, pins, folder, text, "--toy" in words)) is not None:
         print(f"NO VERDICT: {unchecked}")
         return 3
     if (why := refusal(folder, requests, str(model))) is not None:
@@ -286,9 +424,14 @@ def check(words: list[str]) -> int:
     return 6
 
 
+def index_of_fp(words: list[str]) -> int:
+    """./fp's commands that the adapter calls: index alone (U/fp L286-L289)."""
+    return index(words[1:]) if words[:1] == ["index"] else 99
+
+
 PROGRAMS = {"run/convert.py": convert, "run/kit.py": kit, "run/lean.py": lean,
             "run/setup.py": setup, "run/reply.py": reply, "run/prove.py": prove,
-            "check.py": check}  # fmt: skip
+            "run/toy.py": toy, "fp": index_of_fp, "check.py": check}  # fmt: skip
 
 
 def main() -> int:
