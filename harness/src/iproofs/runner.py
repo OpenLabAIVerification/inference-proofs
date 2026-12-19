@@ -1282,8 +1282,12 @@ class Runner:
         assert job.workload is not None
         assert job.models is not None
         self._image(job)  # named before anything below can fail
-        self._require_limits(job, ("info", "setup", "prove") if _reference(job)
-                             else ("info", "setup", "commit", "prove", "verify"))  # fmt: skip
+        # a counted session, or a job that holds a GPU, runs no verify (§6.4): its plan names
+        # verify's limit on the verifier profile, where the verify job runs
+        calls = ("info", "setup", "prove") if _reference(job) else ("info", "setup", "commit",
+                                                                    "prove")  # fmt: skip
+        self._require_limits(job, calls if self._no_verify() or _reference(job)
+                             else (*calls, "verify"))  # fmt: skip
         if _reference(job) and self._coverage(job) is None:
             raise IProofsError(
                 ErrorKind.CONFIG,

@@ -152,8 +152,11 @@ def make_repo(repo: Path) -> Path:
     (repo / f"workloads/{WORKLOAD}.yaml").write_text(yaml.safe_dump(stub_workload()))
     flashprove = repo / "systems/flashprove"
     edit_yaml(flashprove / "system.yaml", lambda d: d.update(workloads=[*d["workloads"], WORKLOAD]))
+    # CPU-test values for the calls the plan names on each profile, and no other: a call the
+    # plan leaves out on the prover profile (verify) stays out, as in the real campaign
     edit_yaml(flashprove / "plan.yaml", lambda d: d["time_limits_s"].update(
-        {PROFILE: dict(LIMITS), "verifier-cpu-hosted": dict(LIMITS)}))  # fmt: skip
+        {PROFILE: {k: LIMITS[k] for k in d["time_limits_s"]["prover-h200x8-hosted"]},
+         "verifier-cpu-hosted": dict(LIMITS)}))  # fmt: skip
     subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
     commit_tree(repo)
     return repo
