@@ -131,9 +131,9 @@ campaign:
   platform_max_timeout_s: 86400
   stop_factor: 1.5
   round_trip: "every prover row's proofs go up through the same bucket API, and separate cpu-xl jobs found and verified each by its digest (preview/deepprove/2026-12-15/slot-*/reverify, preview/zkvm-inference/2026-12-16/slot-*/reverify); FlashProve 2's request directories are regular files of the same kind"
-  anonymous_pull: "the base image answers an anonymous ghcr.io pull token and a manifest GET with 200 (2026-12-18); the adapter image, once built, must too"
+  anonymous_pull: "the base image answers an anonymous ghcr.io pull token and a manifest GET with 200 (2026-12-18), and so does the adapter image (2026-12-19)"
 # IPROOFS_LEAN is runs/<folder>/inputs/lean/<hex>, the lean-build job's upload (its log prints
-# it): null until that job has run. Each job besides its calls holds about 900 s (image pull,
+# it): that of job 6b261d38 (2026-12-19, commit b75ad2fe, klv 106367c5). Each job besides its calls holds about 900 s (image pull,
 # harness install, self-test, upload); the h200x8 jobs also fetch and check the 748 GiB
 # checkpoint (U/guide/model.md L12). A RUN_PATH null below is a stored run's path, known once
 # the job that stores it has run.
@@ -174,7 +174,7 @@ jobs:
     # the toy's start token (5, not fastest's 200000) for its prompts: not launchable until then,
     # nor are the three jobs below, which read its upload (README.md, `commit` on the toy)
     args: ["flashprove", null]
-    env: {IPROOFS_LEAN: null, IPROOFS_UPLOAD_RESERVE_S: "900"}
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_UPLOAD_RESERVE_S: "900"}
     flavor: "h200"
     profile: "prover-h200-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -189,7 +189,7 @@ jobs:
     computes: "a trial: every kept proof of toy-campaign's first run verified on verifier-cpu-hosted with no GPU (a toy's key: check.py gives no verdict without upstream's toy flag, which the adapter never passes)"
     mode: "reverify"
     args: ["flashprove", null]
-    env: {IPROOFS_LEAN: null, IPROOFS_UPLOAD_RESERVE_S: "300"}
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_UPLOAD_RESERVE_S: "300"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -218,7 +218,7 @@ jobs:
     computes: "a trial: C1 and C2 against toy-campaign's first run on verifier-cpu-hosted, with the recorded seed"
     mode: "controls"
     args: ["flashprove", null, "C1,C2"]
-    env: {IPROOFS_LEAN: null, IPROOFS_UPLOAD_RESERVE_S: "300"}
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_UPLOAD_RESERVE_S: "300"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -233,7 +233,7 @@ jobs:
     computes: "the probe (§10.4) in place on one h200x8: one setup, then slot 1's prompt #18 alone as a probe session on it (0-based, the slot-1 prompt whose v1.0 reference reply holds control token 200017 at position 506, the one most likely to trip the input checks), its proof kept; one batch of to2K's 152 places, as a session's, with fillers in the others (U/run/prove.py L8)"
     mode: "campaign"
     args: ["flashprove", "l1-maverick-p512-o512-b120:level=L1:sessions=1:probe:prompt=18"]
-    env: {IPROOFS_LEAN: null}
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -248,7 +248,7 @@ jobs:
     computes: "the verifier's own key made once (verifier_setup) and the probe's proof verified on verifier-cpu-hosted with no GPU and no model file, timed untraced and traced apart (§6.4)"
     mode: "reverify"
     args: ["flashprove", null, "req-0"]  # the probe's stored run path
-    env: {IPROOFS_LEAN: null}
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -263,7 +263,7 @@ jobs:
     computes: "the row's campaign in place on one h200x8 (§10.5): one setup timed as its own call, counted sessions 1, 2 and 3 on it with their proofs kept and uploaded as each is released, each completed session handed off through the bucket (handoff/flashprove-campaign.json, sessions/slot-K.json) for the w-prime job and the verify jobs; the site's state is deleted when the job ends"
     mode: "campaign"
     args: ["flashprove", "l1-maverick-p512-o512-b120:level=L1"]
-    env: {IPROOFS_LEAN: null}
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -280,7 +280,7 @@ jobs:
     args: ["flashprove", "l1-maverick-p512-o512-b120:level=L1:campaign=campaign"]
     # IPROOFS_HANDOFF_WAIT_S: from the probe, the campaign's setup and first prove less W''s own
     # perturb and setup, with a margin
-    env: {IPROOFS_LEAN: null, IPROOFS_HANDOFF_WAIT_S: null}
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_HANDOFF_WAIT_S: null}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -295,7 +295,7 @@ jobs:
     computes: "every kept proof of session 1 verified on verifier-cpu-hosted with no GPU and no model file, as soon as the campaign hands the session off"
     mode: "reverify"
     args: ["flashprove", null]
-    env: {IPROOFS_LEAN: null}  # verifier_setup keeps the key with Lean's programs
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -310,7 +310,7 @@ jobs:
     computes: "every kept proof of session 2 verified on verifier-cpu-hosted with no GPU and no model file, as soon as the campaign hands the session off"
     mode: "reverify"
     args: ["flashprove", null]
-    env: {IPROOFS_LEAN: null}  # verifier_setup keeps the key with Lean's programs
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -325,7 +325,7 @@ jobs:
     computes: "every kept proof of session 3 verified on verifier-cpu-hosted with no GPU and no model file, as soon as the campaign hands the session off"
     mode: "reverify"
     args: ["flashprove", null]
-    env: {IPROOFS_LEAN: null}  # verifier_setup keeps the key with Lean's programs
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -354,7 +354,7 @@ jobs:
     computes: "C1 and C2 against session 1's kept proofs on verifier-cpu-hosted, with the recorded seed, as soon as the campaign hands the session off: one part of its suite, which needs no W'"
     mode: "controls"
     args: ["flashprove", null, "C1,C2"]
-    env: {IPROOFS_LEAN: null}
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -369,7 +369,7 @@ jobs:
     computes: "C3 against session 1's kept proofs on verifier-cpu-hosted, with the recorded seed, against the perturbed commitment the w-prime job uploaded (IPROOFS_W_PRIME), once that job's upload is done: one part of its suite"
     mode: "controls"
     args: ["flashprove", null, "C3"]
-    env: {IPROOFS_LEAN: null, IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -384,7 +384,7 @@ jobs:
     computes: "P1's verify on verifier-cpu-hosted: the W' trials the w-prime job proved on session 1 (its controls-p1/, IPROOFS_W_PRIME), verified against W's commitment with the recorded seed; one part of its suite"
     mode: "controls"
     args: ["flashprove", null, "P1"]
-    env: {IPROOFS_LEAN: null, IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
