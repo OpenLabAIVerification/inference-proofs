@@ -208,6 +208,9 @@ export const viewRow = {
   kl: opt(z.object({ value: opt(num), unit: opt(str), n: opt(num), note: opt(str), source: opt(str) })),
   /* §4.8, §7.2: the row's matched leading tokens, a detail */
   matched_leading_tokens: opt(z.object({ n: num, mean_prefix: num })),
+  /* §3.1, §4.8: for a system whose reply writer ends a reply at the model's end tokens, the replies that ended early
+     and the reply tokens proved; absent for any other */
+  ended_early: opt(z.object({ end_tokens: z.array(num), replies: opt(Figure), tokens_proved: opt(Figure) })),
   machine: opt(
     z.object({
       sessions: opt(num),

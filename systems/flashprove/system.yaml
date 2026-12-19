@@ -58,5 +58,16 @@ start_token:
     file: "examples/fastest.constraints"
     line: 3
     quote: "start_token = 200000"
+# STANDARD.md §3.1: run/reply.py, the only documented reply writer, refuses a request whose stops
+# are not the model's (run/reply.py L298-L299) and ends a reply at its first stop; a reply with a
+# control token before its last is no honest reply (run/text.py L167-L170). The model's stops are
+# the checkpoint's eos_token_id (run/text.py L275, L330): generation_config.json (sha256
+# bab4cab4..., pinned by the workload) names 200001, 200007 and 200008, as ENDS.md lists them for E
+end_tokens:
+  ids: [200001, 200007, 200008]
+  source:
+    file: "spec/ENDS.md"
+    line: 49
+    quote: "or if it names none at 2, 11, 200001, 200007 or 200008"
 # each weakens what a verdict states, in upstream's words: README.md §Forbidden flags
 forbidden_flags: ["--published", "--unkept", "--toy", "--go-on", "--take-padded", "--given", "--drawn"]

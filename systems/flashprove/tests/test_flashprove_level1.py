@@ -30,6 +30,7 @@ from flashprove_fixtures import (
 )
 
 from iproofs.adapter import IoDirs, check_proofs, check_requests
+from iproofs.end_tokens import end_ids
 from iproofs.errors import IProofsError
 from iproofs.model import AdapterOut
 from iproofs.proved_prompt import check_proved
@@ -635,11 +636,24 @@ def test_a_long_last_line_is_cut_to_the_schemas_limit(
     assert (out["verdict"], len(out["raw_last_line"])) == ("reject", adapter.RAW_LINE)
 
 
-def test_a_short_reply_fails_the_harness_coverage_check(adapter: ModuleType) -> None:
-    """INV-REQ-2: a released reply shorter than the shape is the adapter's error at the harness,
-    not hidden by the adapter (AGENTS.md rule 5)."""
+def test_a_short_reply_passes_the_harness_unless_an_end_token_comes_before_its_last(
+    adapter: ModuleType,
+) -> None:
+    """INV-REQ-2, STANDARD.md §3.1: system.yaml declares the model's stops, so a released reply
+    of 10 tokens that ends at 200008 holds, one of 9 that the writer cut short of a closed token
+    holds for check.py to judge (§5.1), and one with 200008 before its last is the adapter's
+    error at the harness, not hidden by the adapter (AGENTS.md rule 5)."""
+    ends = end_ids(system().end_tokens)
+    assert ends == {200001, 200007, 200008}
     done = session(adapter, 1)
-    out = dict(done["prove"])
-    out["proofs"] = [{**out["proofs"][0], "claimed_output": out["proofs"][0]["claimed_output"][:9]}]
+    first = done["prove"]["proofs"][0]
+
+    def claimed(reply: list[int]) -> AdapterOut:
+        return AdapterOut.from_tree(
+            {**done["prove"], "proofs": [{**first, "claimed_output": reply}]}
+        )
+
+    check_requests(claimed([*first["claimed_output"][:9], 200008]), 512, 1, ends)
+    check_requests(claimed(first["claimed_output"][:9]), 512, 1, ends)
     with pytest.raises(IProofsError, match="INV-REQ-2"):
-        check_requests(AdapterOut.from_tree(out), 512)
+        check_requests(claimed([*first["claimed_output"][:9], 200008, 5]), 512, 1, ends)

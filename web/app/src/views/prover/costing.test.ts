@@ -6,7 +6,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { board } from '../../app/board';
 import { type DataName, parse } from '../../data/load';
-import { onceMark } from './costing';
+import { endedView, onceMark } from './costing';
 import { ctxOf } from './ctx';
 
 const dir = path.resolve(__dirname, '..', '..', '..', 'data');
@@ -42,4 +42,30 @@ describe('the one-time mark', () => {
     const none = { ...fp, once: { ...fp.once, mark_replies: null } };
     expect(onceMark(ctxOf(b, view, words, none))).toBeNull();
   });
+});
+
+describe('the replies that ended early', () => {
+  /* three sessions of 120 replies: 7, 5 and 10 ended at an end token (22 in all), 61,000 to 61,300 of their 61,440 reply
+     tokens proved, 183,700 in all */
+  const fp = sys('flashprove');
+  const at = (ended: unknown) => ({
+    ...view,
+    rungs: view.rungs.map((r) => ({
+      ...r,
+      rows: r.rows.map((x) => (x.system === 'flashprove' ? { ...x, ended_early: ended } : x)),
+    })),
+  });
+  it('prints the count and the tokens proved, each with n and its range a session', () => {
+    const ended = {
+      end_tokens: [200001, 200007, 200008],
+      replies: { value: 22, unit: 'count', n: 3, stats: { min: 5, max: 10 } },
+      tokens_proved: { value: 183700, unit: 'token', n: 3, stats: { min: 61000, max: 61300 } },
+    };
+    expect(endedView(ctxOf(b, at(ended) as typeof view, words, fp)).map((x) => [x.name, x.n])).toEqual([
+      ['Ended early', '22'],
+      ['Tokens proved', '183,700'],
+    ]);
+  });
+  it('prints nothing for a row whose system declares no end tokens', () =>
+    expect(endedView(ctxOf(b, at(undefined) as typeof view, words, fp))).toEqual([]));
 });

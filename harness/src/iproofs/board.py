@@ -35,6 +35,7 @@ from iproofs.checks import (
 from iproofs.controls import LEVEL_SUITE
 from iproofs.derive import (
     QuantityTree,
+    ended_early,
     generation_seconds,
     held_seconds,
     one_time_mark,
@@ -44,6 +45,7 @@ from iproofs.derive import (
     served_rate,
     whole_phases,
 )
+from iproofs.end_tokens import row_ends
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.fidelity import (
     RUN_RECORD,
@@ -1108,7 +1110,9 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
               for s, reasons in row.sessions.ineligible)],
         "archived_sessions": [{"run_id": s.run_id, "slot": s.slot}
                               for s in row.sessions.archived],
-        "details": {"kl": kl, "matched_leading_tokens": _matched_leading_tokens(row.fidelity)},
+        "details": {"kl": kl, "matched_leading_tokens": _matched_leading_tokens(row.fidelity),
+                    **({"ended_early": e} if (e := _ended_early(row, tokens, tokens_ref))
+                       else {})},  # §3.1: only a row whose system declares end tokens
     }  # fmt: skip
     t.captured += capture.checks([s.run for s in row.sessions.counted_in_order()],
                                  [s.run for s in row.sessions.all], LEVEL_SUITE)  # fmt: skip
@@ -1117,6 +1121,35 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
         tree, baseline_block, None if top_token_cause is None else {"top_token": top_token_cause}
     )
     return tree
+
+
+def _ended_early(row: _Row, tokens: int, tokens_ref: str) -> dict[str, object] | None:
+    """§3.1, §4.8: for a row whose counted sessions declared end tokens, the replies that ended
+    early and the reply tokens proved over its counted sessions, each with n and the range of
+    the sessions' own values; None for any other row (a detail prints only where it applies)."""
+    counted = row.sessions.counted_in_order()
+    ends = row_ends(s.run.manifest for s in counted)
+    if ends is None:
+        return None
+    refs = [f"{s.path}/run.json#/proofs" for s in counted]
+    replies = [session_replies(s.run.verified_run()) for s in counted]
+    found = None if not replies or None in replies or not tokens else \
+        ended_early([[len(r) for r in rs] for rs in replies if rs is not None], tokens)  # fmt: skip
+    why = "no counted session with accepted replies in every request"
+
+    def quantity(i: int, total: int | None, unit: Unit, formula: str) -> QuantityTree:
+        q = _quantity(total, unit, None, formula, [*refs, tokens_ref], None if found else why)
+        if found is not None:
+            own = [float(x[i]) for x in found.sessions]
+            q["stats"] = _stats(len(own), statistics.mean(own), min(own), max(own),
+                                statistics.median(own))  # fmt: skip
+        return q
+
+    return {"end_tokens": sorted(ends),
+            "replies": quantity(0, None if found is None else found.replies, Unit.COUNT,
+                                "D-L1-ENDED-EARLY"),
+            "tokens_proved": quantity(1, None if found is None else found.tokens, Unit.TOKEN,
+                                      "D-L1-TOKENS-PROVED")}  # fmt: skip
 
 
 def _verifier_inputs(figures: Sequence[SessionFigures]) -> list[dict[str, object]]:

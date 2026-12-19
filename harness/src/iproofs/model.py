@@ -555,6 +555,15 @@ class StartToken(Document):
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class EndTokens(Document):
+    """§3.1: the model's end tokens at which the system's documented reply writer ends a reply,
+    with the upstream line at the pin that names them."""
+
+    ids: tuple[int, ...]
+    source: StartTokenSource
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class UpstreamSpec(Document):
     repo: str
     url: str
@@ -653,6 +662,7 @@ class System(Document):
     w_prime: str | None = None  # the W' model digest `perturb` must reach (§6.2)
     generation_phase: str | None = None  # the prove phase that generates the reply (§4.3)
     start_token: StartToken | None = None  # the documented start token of its prompts (§3.2)
+    end_tokens: EndTokens | None = None  # the end tokens its reply writer ends a reply at (§3.1)
 
     @property
     def base_ref(self) -> str | None:

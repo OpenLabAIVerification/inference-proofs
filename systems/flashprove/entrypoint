@@ -614,8 +614,10 @@ def release(out: Path, batch: list[tuple[int, dict[str, Any]]],
 
 def prove(job: dict[str, Any]) -> dict[str, Any]:
     """STANDARD.md §4.3: every batch's replies first, between the marks, then each batch's proof.
-    The harness checks the released replies' lengths (INV-REQ-2); a reply that ended early is
-    released as upstream wrote it (AGENTS.md rule 5)."""
+    A reply that ended at one of the model's stops is released as upstream wrote it (AGENTS.md
+    rule 5): run/reply.py writes no further, so system.yaml declares the stops (`end_tokens`,
+    STANDARD.md §3.1) and the harness checks each reply against them (INV-REQ-2): at most the
+    shape's tokens, a shorter one ending at a declared end token."""
     started = time.monotonic()
     size, batches, length = job["batch_size"], job["batches"], job["shape"]["output_tokens"]
     prompts = lines_of(host(job["prompts_file"]))[: size * batches]

@@ -76,6 +76,7 @@ Validated by [`schema/system/1.schema.json`](../schema/system/1.schema.json). Th
 - `forbidden_flags`: flag prefixes that weaken the system's statement. No job passes one: the harness sends no flag, and a measured run whose command log holds one fails (AGENTS.md rule 4).
 - `p1_refusals`: upstream's documented stops that count as a refused P1 trial ([§6.2](../STANDARD.md#62-controls-model-prompt-reply)).
 - `start_token`: a start token the system's verifier requires, with the upstream file, line and quote at the pin that fix it; the harness puts it before the level's ids in every request it sends the adapter, and the adapter reports each proof's `proved_prompt` from upstream's own record ([§3.2](../STANDARD.md#32-prompts)).
+- `end_tokens`: the model's end tokens at which the system's documented reply writer ends a reply, where no documented call continues past them, with the upstream file, line and quote at the pin that name them; the system is then proved on the replies it writes, each at most the request's reply tokens, a shorter one ending at one of these ids, and the harness refuses any other (INV-REQ-2, [§3.1](../STANDARD.md#31-request-and-rungs)). Without it, every reply holds exactly the request's tokens.
 
 Run `uv run iproofs validate systems/<name>` to check the file.
 

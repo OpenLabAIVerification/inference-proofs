@@ -13,11 +13,12 @@ import stat
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Protocol
 
+from iproofs.end_tokens import reply_problem
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.measure import Capture, drain, join_all, kill_group, timed_call
 from iproofs.model import AdapterOut, System, load
@@ -190,12 +191,20 @@ def check_proofs(dirs: IoDirs, out: AdapterOut, system: System) -> list[str]:
     return warnings
 
 
-def check_requests(out: AdapterOut, output_tokens: int, requests: int | None = None) -> None:
-    """INV-REQ-2 (§2 Request, §6.1 REPLY): the proofs of one request claim exactly the
-    workload's output tokens, so the request shape printed beside a per-request figure is what
-    `verify` is given (the harness passes each proof's `claimed_output` from its own record).
-    With `requests`, every proof names one of the job's requests."""
-    claimed: dict[int, int] = {}
+def check_requests(
+    out: AdapterOut,
+    output_tokens: int,
+    requests: int | None = None,
+    ends: Collection[int] | None = None,
+) -> None:
+    """INV-REQ-2 (§2 Request, §3.1, §6.1 REPLY): the proofs of one request claim, joined in
+    order, exactly the workload's output tokens, so the request shape printed beside a
+    per-request figure is what `verify` is given (the harness passes each proof's
+    `claimed_output` from its own record). With `ends`, the end tokens the system declares
+    (§3.1), a request's reply holds 1 to `output_tokens` tokens and no declared end token before
+    its last (`iproofs.end_tokens.reply_problem`). With
+    `requests`, every proof names one of the job's requests."""
+    replies: dict[int, list[int]] = {}
     for proof in out.proofs or ():
         if requests is not None and not 0 <= proof.request_index < requests:
             raise _adapter_error(
@@ -203,14 +212,19 @@ def check_requests(out: AdapterOut, output_tokens: int, requests: int | None = N
                 f"{requests}",
                 "prove",
             )
-        claimed[proof.request_index] = claimed.get(proof.request_index, 0) + len(
-            proof.claimed_output
-        )
-    wrong = {i: n for i, n in sorted(claimed.items()) if n != output_tokens}
+        replies.setdefault(proof.request_index, []).extend(proof.claimed_output)
+    if ends is None:  # every reply holds exactly the shape's tokens
+        wrong: dict[int, object] = {i: len(r) for i, r in sorted(replies.items())
+                                    if len(r) != output_tokens}  # fmt: skip
+        rule = ""
+    else:
+        wrong = {i: problem for i, reply in sorted(replies.items())
+                 if (problem := reply_problem(reply, output_tokens, ends)) is not None}  # fmt: skip
+        rule = f", ending early only at a declared end token {sorted(ends)}"
     if wrong:
         raise _adapter_error(
             f"INV-REQ-2: output tokens claimed per request {wrong}, the workload's shape has "
-            f"{output_tokens}",
+            f"{output_tokens}{rule}",
             "prove",
         )
 

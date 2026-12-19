@@ -12,6 +12,7 @@ from functools import lru_cache, partial
 from itertools import batched
 from pathlib import Path
 
+from iproofs.end_tokens import end_tokens_problems
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.glyph import PROPERTIES_SCHEMA, properties_problems
 from iproofs.log.patterns import IPV4_ALLOWED, PATTERNS, is_ipv6
@@ -364,8 +365,9 @@ def g2_properties(root: Path, files: list[str]) -> list[Finding]:
 
 
 def g2_start_token(root: Path, files: list[str], *, registry: SchemaRegistry) -> list[Finding]:
-    """START-TOKEN (STANDARD.md §3.2): what system/1 cannot check of a declared start token:
-    its id is a number of its quote, and an upstream pin holds the line it quotes."""
+    """START-TOKEN (STANDARD.md §3.2) and END-TOKENS (§3.1): what system/1 cannot check of a
+    declared start token or end tokens: each id is a number of its quote, and an upstream pin
+    holds the line it quotes."""
     found: list[Finding] = []
     for rel in files:
         if not re.fullmatch(r"systems/[^/]+/system\.yaml", rel):
@@ -374,6 +376,8 @@ def g2_start_token(root: Path, files: list[str], *, registry: SchemaRegistry) ->
         if isinstance(system, System):
             found += [Finding("G2", rel, "START-TOKEN", m, ErrorKind.CONFIG, "/start_token")
                       for m in start_token_problems(system)]  # fmt: skip
+            found += [Finding("G2", rel, "END-TOKENS", m, ErrorKind.CONFIG, "/end_tokens")
+                      for m in end_tokens_problems(system)]  # fmt: skip
     return found
 
 

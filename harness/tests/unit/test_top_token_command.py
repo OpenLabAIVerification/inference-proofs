@@ -287,6 +287,19 @@ def test_a_line_the_run_did_not_ask_for_stops_it(tmp_path: Path) -> None:
         cmd.finished(tmp_path, {asked: {}}, 4)
 
 
+def test_a_reply_that_ended_early_has_one_top_token_per_position(tmp_path: Path) -> None:
+    """§3.1, §7.4: a request whose reply ended at 3 of 4 tokens is scored at its 3 positions;
+    a line of 4 tops for it is not its score."""
+    (tmp_path / "top-token").mkdir()
+    asked = {"sha256:" + "1" * 64: {"reply": [5, 6, 200001]}}
+    path = tmp_path / "top-token" / "scores.jsonl"
+    path.write_text(json.dumps({"key": "sha256:" + "1" * 64, "top": [5, 6, 9]}) + "\n")
+    assert cmd.finished(tmp_path, asked, 4) == {"sha256:" + "1" * 64: (5, 6, 9)}
+    path.write_text(json.dumps({"key": "sha256:" + "1" * 64, "top": [5, 6, 9, 9]}) + "\n")
+    with pytest.raises(IProofsError, match="not a score of a key this run asked for"):
+        cmd.finished(tmp_path, asked, 4)
+
+
 def test_stored_runs_of_one_identity_must_agree_on_the_conversion() -> None:
     ident = "sha256:" + "3" * 64
     runs = [("run-a.json", {"identity_digest": ident, "reference_gguf": GGUF}),

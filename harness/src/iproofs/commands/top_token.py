@@ -158,8 +158,10 @@ def reply_sets(
     """Every set of the rung in prompt order: `reference` (the reference's own replies, §7.1),
     each control of the level file with stored replies, each row's claimed replies over its
     counted sessions (§7.2); each set without replies, with why; and the start token each row
-    with one proved its prompts after (§3.2)."""
+    with one proved its prompts after (§3.2). Each reply holds the request's reply tokens, or,
+    in a row whose counted sessions declared end tokens, ended at one (§3.1)."""
     from iproofs.checks import row_sessions  # noqa: PLC0415
+    from iproofs.end_tokens import reply_problem, row_ends  # noqa: PLC0415
     from iproofs.fidelity import (  # noqa: PLC0415
         RUN_RECORD,
         control_sets,
@@ -175,11 +177,15 @@ def reply_sets(
                            f"{rung.id}: the rung's fidelity run (§7.1) is not stored")  # fmt: skip
     found, causes = stored
     starts: dict[str, int] = {}
+    ends: dict[str, frozenset[int]] = {}  # §3.1: a row whose replies may end early
     for system in sorted(rung.workloads):
         sessions = row_sessions(root, release, level, rung.id, system)
         start = row_start(s.run.manifest for s in sessions.counted.values())
         if start is not None:
             starts[system] = start
+        declared = row_ends(s.run.manifest for s in sessions.counted.values())
+        if declared is not None:
+            ends[system] = declared
         by_slot = {slot: replies for slot, s in sessions.counted.items()
                    if (replies := session_replies(s.run.verified_run())) is not None}  # fmt: skip
         row = row_replies(by_slot, level.sessions.slots, rung.requests_per_session)
@@ -187,11 +193,13 @@ def reply_sets(
             causes[system] = NO_ROW
         else:
             found[system] = row
-    want = (level.sessions.slots * rung.requests_per_session, level.request.output_tokens)
+    count, tokens = level.sessions.slots * rung.requests_per_session, level.request.output_tokens
     for ident, replies in found.items():
-        if (len(replies), {len(r) for r in replies}) != (want[0], {want[1]}):
-            raise IProofsError(ErrorKind.INTEGRITY, f"{ident}: not {want[0]} replies of "
-                               f"{want[1]} tokens")  # fmt: skip
+        problems = [p for r in replies
+                    if (p := reply_problem(r, tokens, ends.get(ident))) is not None]  # fmt: skip
+        if len(replies) != count or problems:
+            raise IProofsError(ErrorKind.INTEGRITY, f"{ident}: not {count} replies of {tokens} "
+                               f"tokens ({len(replies)}; {'; '.join(problems[:3])})")  # fmt: skip
     return found, causes, starts
 
 
@@ -382,8 +390,9 @@ def _next_name(folders: Sequence[Path], engine: str) -> str:
 
 def finished(io: Path, wanted: Mapping[str, object], positions: int) -> dict[str, tuple[int, ...]]:
     """The lines the image finished, by key. A last line with no end is a request cut by a
-    stop: it is not finished. Any other line that is not a score of a key this run asked for
-    stops the run: the image wrote what it was not asked."""
+    stop: it is not finished. Any other line that is not a score of a key this run asked for,
+    one top token per position of its reply (§3.1, §7.4), stops the run: the image wrote what it
+    was not asked."""
     from iproofs.adapter import read_untrusted  # noqa: PLC0415
     from iproofs.top_token import parse_line  # noqa: PLC0415
 
@@ -394,7 +403,10 @@ def finished(io: Path, wanted: Mapping[str, object], positions: int) -> dict[str
     found: dict[str, tuple[int, ...]] = {}
     for n, line in enumerate(text.split("\n")[:-1], start=1):
         key, top = parse_line(line, positions)
-        if key is None or top is None or key not in wanted or found.get(key, top) != top:
+        asked = wanted.get(key) if key is not None else None
+        reply = asked.get("reply") if isinstance(asked, Mapping) else None
+        if (key is None or top is None or not isinstance(reply, list)
+                or len(top) != len(reply) or found.get(key, top) != top):  # fmt: skip
             raise IProofsError(ErrorKind.INTEGRITY, f"/io/top-token/scores.jsonl line {n} is "
                                f"not a score of a key this run asked for")  # fmt: skip
         found[key] = top

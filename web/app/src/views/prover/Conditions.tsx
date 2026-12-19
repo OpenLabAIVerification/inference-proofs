@@ -5,14 +5,16 @@
 import type { ReactNode } from 'react';
 import { Html } from '../../frame/Html';
 import { html, Kv, Out, Rec, T, Term } from './bits';
-import { bareRan, deviceView, onceMark } from './costing';
+import { bareRan, deviceView, endedView, onceMark } from './costing';
 import type { Ctx } from './ctx';
 import { type Captured, captured, commitWords, conditions } from './records';
 
-/* the lines of the fold that need no row of the view: the one-time work's share, the device use */
+/* the lines of the fold that need no row of the view: the one-time work's share, the device use; then, from the row
+   where it has them, the replies that ended at a declared end token (STANDARD.md §3.1, §4.8) */
 function Lines({ c }: { c: Ctx }) {
   const m = onceMark(c);
   const dv = deviceView(c);
+  const ended = endedView(c);
   return (
     <>
       {m ? (
@@ -40,6 +42,14 @@ function Lines({ c }: { c: Ctx }) {
         </div>
       ))}
       <Kv k="Prover CPU">{dv.cpu}</Kv>
+      {ended.map((x) => (
+        <div key={x.name}>
+          <dt className="label">{x.name}</dt>
+          <dd>
+            <b className="data">{x.n}</b> <span className="muted">{T(x.words)}</span>
+          </dd>
+        </div>
+      ))}
     </>
   );
 }

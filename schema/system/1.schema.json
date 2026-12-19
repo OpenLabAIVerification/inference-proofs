@@ -133,6 +133,50 @@
     "deterministic_proofs": {
       "type": "boolean"
     },
+    "end_tokens": {
+      "$comment": "STANDARD.md §3.1: the model's end tokens at which the system's documented reply writer ends a reply, where no documented call continues past them; the system is proved on the replies it writes, each 1 to the request's reply tokens, a shorter one ending at one of these ids and none holding one before its last (INV-REQ-2). Absent: ignore_eos and exactly the request's reply tokens",
+      "additionalProperties": false,
+      "properties": {
+        "ids": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "source": {
+          "$comment": "the line of the upstream repository at upstream.commit that names the end tokens: `quote` is a substring of line `line` of `file` once whitespace runs are collapsed, and holds each id as a whole number (gate G2 END-TOKENS); the harness builds the link from upstream.repo and upstream.commit",
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$))[^\\t\\n#]+$",
+              "type": "string"
+            },
+            "line": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "quote": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "file",
+            "line",
+            "quote"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "ids",
+        "source"
+      ],
+      "type": "object"
+    },
     "engine": {
       "additionalProperties": false,
       "properties": {

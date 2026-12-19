@@ -17,8 +17,9 @@ request (8 prompt ids and a 4-token reply) and the corpus (the fake's), with one
 of 6 requests a session, on the fake's toy model. The rung's other records are laid as their own
 jobs store them, by hand: a serving run of the rung, whose full load is a test double (as in
 harness/tests/unit/test_board.py), and the fidelity run and top-token scores of §7, whose reference
-agrees with each proved reply at 3 of its 4 tokens. They are another row's and another job's
-records, so `validate` is run on the row's own."""
+agrees with each proved reply at all of its tokens but the first. They are another row's and
+another job's records, so `validate` is run on the row's own. Each session's first reply ends
+early at the site's first stop, as upstream's writer ends one (§3.1, system.yaml `end_tokens`)."""
 
 import json
 import os
@@ -71,6 +72,7 @@ VERIFIER_CPUS = 16  # verifier-cpu-hosted's cpu.logical_cpus
 PROMPT, OUTPUT, N = 8, 4, 6  # the stub level's request and the rung's requests a session
 SLOTS = 3
 START = 200000  # system.yaml start_token
+SHORT = 3  # the first reply of each session: the stub's END_AT tokens, then the stop 200001
 COPY = ["schema", "systems/flashprove", "systems/fake", "workloads", "reference", "levels",
         "harness/tests/fixtures/prompts", "uv.lock", "pyproject.toml"]  # fmt: skip
 LIMITS = {"info": 60, "setup": 60, "commit": 120, "prove": 120, "verify": 60,
@@ -480,9 +482,13 @@ def test_a_stub_campaign_reaches_the_board_with_every_figure(
     row's one-time work, every session held 8 GPUs and its generation is read from the marks;
     the proving batch is the workload's 6; the GPUs are 80 % busy with 1,000 MiB in use and the
     cgroup holds 2 GiB (#12); the baseline serves a reply in 0.5 GPU-seconds, so 4 tokens in
-    8 tokens a GPU-second (#9, #11); the reference agrees with each reply at 3 of its 4 fresh
-    positions, 75 % over 18 replies (#16); the claim card states 10 bits and its security
-    level (#19, #20); C1 at its three positions and C2 refused every trial."""
+    8 tokens a GPU-second (#9, #11); each session's first reply ended at the stop 200001 after 2
+    tokens (§3.1): 3 replies ended early, 5 x 4 + 3 = 23 reply tokens proved a session, 69 in
+    all; the reference agrees with each reply at all its fresh positions but the first, 15 x 3 +
+    3 x 2 = 51 of 15 x 4 + 3 x 3 = 69 over 18 replies (#16); the claim card states 10 bits and
+    its security level (#19, #20); C1 at its three positions (the interior one of a 3-token
+    reply, position 1) and C2 refused every trial."""
+    monkeypatch.setenv("IPROOFS_FLASHPROVE_STUB_END", "1")
     c = Campaign(repo, tmp_path, monkeypatch)
     job = tmp_path / "job/results"  # the campaign job's results root
     monkeypatch.setattr("iproofs.commands.results.JOB_ROOT", f"{job}/")
@@ -515,8 +521,15 @@ def test_a_stub_campaign_reaches_the_board_with_every_figure(
     assert value(row["baseline"]["seconds_per_reply"]) == 0.5
     assert value(row["baseline"]["served_tokens_per_second"]) == OUTPUT / 0.5
     top = row["top_token"]
-    assert (top["n"], top["fresh_matches"], top["fresh_positions"], top["percent"]) == (
-        SLOTS * N, SLOTS * N * (OUTPUT - 1), SLOTS * N * OUTPUT, 75.0)  # fmt: skip
+    assert (top["n"], top["fresh_matches"], top["fresh_positions"]) == (SLOTS * N, 51, 69)
+    assert top["percent"] == 51 / 69 * 100
+    ended = row["details"]["ended_early"]
+    assert ended["end_tokens"] == [200001, 200007, 200008]
+    assert (value(ended["replies"]), ended["replies"]["stats"]["min"],
+            ended["replies"]["stats"]["max"]) == (3, 1, 1)  # fmt: skip
+    assert (value(ended["tokens_proved"]), ended["tokens_proved"]["stats"]["n"],
+            ended["tokens_proved"]["stats"]["min"]) == (69, 3, 23)  # fmt: skip
+    assert sorted({len(r) for r in claimed_replies(imported)}) == [SHORT, OUTPUT]
     assert row["proved_precision"]["bits"] == CARD["precision"]["bits"]
     assert row["security"]["words"] == CARD["security"]["level"]
     checks = row["checks"]

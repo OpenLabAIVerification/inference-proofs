@@ -4,6 +4,7 @@ scored."""
 
 import hashlib
 import json
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from iproofs.top_token import (
     loop_positions,
     percent_interval,
     read_scores,
+    reply_agreement,
     runs,
     score,
     score_key,
@@ -119,13 +121,25 @@ def test_read_scores_refuses_a_key_stored_with_other_tops(tmp_path: Path) -> Non
 
 @pytest.mark.parametrize(
     "line",
-    [{"key": "sha256:" + "1" * 64, "top": [7, 7, 3]}, {"key": "x", "top": [7, 7, 3, 1]},
+    [{"key": "sha256:" + "1" * 64, "top": [7, 7, 3, 1, 1]},
+     {"key": "sha256:" + "1" * 64, "top": []}, {"key": "x", "top": [7, 7, 3, 1]},
      {"key": "sha256:" + "1" * 64, "top": [7, 7, 3, -1]}],
 )  # fmt: skip
 def test_read_scores_refuses_a_line_that_is_not_a_score(tmp_path: Path, line: object) -> None:
     _write(tmp_path, "scores-a.jsonl", [line])
     with pytest.raises(IProofsError, match="not a key"):
         read_scores(tmp_path, 4)
+
+
+def test_a_reply_that_ended_early_is_scored_over_its_own_positions(tmp_path: Path) -> None:
+    """§3.1, §7.4: a reply of 3 tokens under a request of 4 stores 3 tops and is scored over
+    them: tops 5, 6, 0 on reply 5, 6, 9 match at positions 0 and 1, all 3 fresh, so 2 / 3."""
+    key = "sha256:" + "2" * 64
+    _write(tmp_path, "scores-a.jsonl", [{"key": key, "top": [5, 6, 0]}])
+    top = read_scores(tmp_path, 4)[key]
+    found = score(top, [5, 6, 9])
+    assert found == ReplyScore(fresh_matches=2, fresh=3, matches=2, positions=3)
+    assert reply_agreement(found) == Fraction(2, 3)
 
 
 def test_runs_oldest_first_by_start(tmp_path: Path) -> None:

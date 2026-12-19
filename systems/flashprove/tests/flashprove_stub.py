@@ -40,7 +40,8 @@ that the adapter parses. U is upstream's tree at the pin.
   whose prompt does not begin with the start token, whose stops are not the site's or whose limit
   the site does not hold; else writes each line with its `reply`, a function of the site's
   weights and the prompt, notes each reply in SITE/private/written and prints `Replies in
-  REPLIES: N` (L327).
+  REPLIES: N` (L327). With IPROOFS_FLASHPROVE_STUB_END=k the reply of line k of each ASKED ends
+  early, as the writer ends one at a stop: its first END_AT tokens, then the site's first stop.
 - `run/prove.py SITE REQUESTS OUT` refuses a reply run/reply.py did not write and an OUT that
   exists (exit 3, L58-L77), and writes OUT/verifier: keep/ (SITE/public/keep, and with
   IPROOFS_FLASHPROVE_STUB_LINKED set a linked copy's keep/STACK.link, L44-L45), proof, layout,
@@ -79,6 +80,7 @@ START, STOPS, MOST = 200000, [200001, 200007, 200008], 8192
 # the toy's start token (U/run/made_up.py L130-L131); its stops and room are the stub's own
 TOY_START, TOY_STOPS, TOY_MOST = 5, [7], 64
 O_COUNT = 64  # integers of the stub's layer0/o
+END_AT = 2  # tokens of a reply the stub ends early (IPROOFS_FLASHPROVE_STUB_END) before its stop
 KEYS = ("prompt", "reply", "seed", "temperature")
 FAIL = os.environ.get("IPROOFS_FLASHPROVE_STUB_FAIL", "")
 
@@ -318,6 +320,7 @@ def reply(words: list[str]) -> int:
     site, asked, replies = map(Path, words)
     chat = json.loads((site / "text/chat.json").read_text())
     weights = (site / "private/weights").read_text().strip()
+    end = os.environ.get("IPROOFS_FLASHPROVE_STUB_END")
     out = []
     for i, line in enumerate(lines_of(asked), 1):
         why = ""
@@ -334,6 +337,8 @@ def reply(words: list[str]) -> int:
             return 3
         tokens = [int(digest(weights, line["prompt"], j)[:8], 16) % 199999 + 1
                   for j in range(line["limit"])]  # fmt: skip
+        if end == str(i):  # the writer ends a reply at a stop (U/writer/README.md L8)
+            tokens = [*tokens[:END_AT], chat["stops"][0]]
         out.append(line | {"reply": tokens})
     replies.write_text("".join(json.dumps(r) + "\n" for r in out))
     with (site / "private/written").open("a") as f:

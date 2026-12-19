@@ -392,6 +392,12 @@ FORMULAS = {
     "output_tokens / the largest and / the smallest session value",
     "D-L1-SERVED-RATE": "§4.2 #11: the request's output_tokens / the serving baseline's "
     "held seconds per reply at full load (§4.5)",
+    "D-L1-ENDED-EARLY": "§3.1, §4.8: over the counted sessions, the requests whose claimed "
+    "reply holds fewer than the request's output_tokens (it ended at a declared end token, or the "
+    "writer cut it); "
+    "range over each session's own count",
+    "D-L1-TOKENS-PROVED": "§3.1, §4.8: over the counted sessions, the sum of the claimed reply "
+    "tokens of every request; range over each session's own sum",
     "D-L1-CPU-PER-REPLY": "§4.2 #12: mean over counted sessions of prove_cpu_seconds / N",
     "D-L1-CPUS-BUSY": "§4.2 #12: mean over counted sessions of prove_cpu_seconds / "
     "prove_call_seconds",
@@ -459,21 +465,28 @@ def statistic(inputs: Sequence[Input], failed: Sequence[str], version: str) -> Q
 
 
 def tokens_per_proof(
-    kind: str, shape: Shape, declared: int | None, proof_id: str, start: int = 0
+    kind: str,
+    shape: Shape,
+    declared: int | None,
+    proof_id: str,
+    start: int = 0,
+    output: int | None = None,
 ) -> tuple[int, int]:
     """(prompt, output) positions one proof binds (§6.1, INV-TOK-1).
 
     `kind` is `system.yaml` `proofs.tokens_covered`; `declared` is the adapter's per-proof
     count from out.json, if it sent one. `start`: the positions of a start token the system is
     proved on before the level's ids (§3.2: 1 for FlashProve 2's `fastest`, whose proof holds
-    513 + 512 positions), counted with the prompt. A count that disagrees with the harness
-    count, or that the shape cannot hold, is an `adapter` error at step `prove` (INV-ADAPTER-7).
+    513 + 512 positions), counted with the prompt. `output`: the proof's claimed reply tokens
+    where the system declares end tokens (§3.1), so a reply that ended early binds its own; the
+    shape's output tokens otherwise. A count that disagrees with the harness count, or that the
+    shape cannot hold, is an `adapter` error at step `prove` (INV-ADAPTER-7).
     """
     prompt_tokens = shape.prompt_tokens + start
     if kind == "window":
         counted = (prompt_tokens, 0)
     elif kind == "prompt_plus_output":
-        counted = (prompt_tokens, shape.output_tokens)
+        counted = (prompt_tokens, shape.output_tokens if output is None else output)
     elif kind == "declared_per_proof":
         limit = prompt_tokens + shape.output_tokens
         if declared is None or not 1 <= declared <= limit:
@@ -676,3 +689,25 @@ def served_rate(tokens: int, seconds_per_reply: float) -> float:
         raise IProofsError(ErrorKind.INTERNAL, "§4.2 needs a positive held time per reply and "
                            "a request with reply tokens")  # fmt: skip
     return tokens / seconds_per_reply
+
+
+@dataclass(frozen=True)
+class EndedEarly:
+    """§3.1, §4.8 for a row whose system declares end tokens: over its counted sessions, the
+    replies that ended early (shorter than the request) and the reply tokens proved, with each
+    session's own (ended early, tokens proved) for the range and n."""
+
+    replies: int
+    tokens: int
+    sessions: tuple[tuple[int, int], ...]
+
+
+def ended_early(sessions: Sequence[Sequence[int]], tokens: int) -> EndedEarly:
+    """§3.1, §4.8: `sessions` holds each counted session's reply lengths, `tokens` the
+    request's reply tokens. A reply under `tokens` ended early; the tokens proved are the sum
+    of the lengths."""
+    if not sessions or tokens < 1 or any(not 1 <= n <= tokens for s in sessions for n in s):
+        raise IProofsError(ErrorKind.INTERNAL, f"§3.1 counts sessions of replies of 1 to "
+                           f"{tokens} tokens")  # fmt: skip
+    own = tuple((sum(n < tokens for n in s), sum(s)) for s in sessions)
+    return EndedEarly(sum(e for e, _ in own), sum(t for _, t in own), own)

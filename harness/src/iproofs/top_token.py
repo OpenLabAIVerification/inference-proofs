@@ -13,6 +13,10 @@ tops under `results/<release>/top-token/<rung>/`; this module reads them.
   positions, pooled over the set's replies, as a percentage, with a 95 % bootstrap interval over
   the replies (`percent_interval`); the loop share and the agreement over all positions are its
   details (§4.8).
+- A reply that ended at an end token its system declares (§3.1, `iproofs.end_tokens`) has
+  fewer positions than the request; it is scored over the positions it has, so its own
+  agreement is a fraction of its own fresh positions. A stored score holds one top token per
+  position of the reply it keys on.
 - A row whose system proves its prompts after a documented start token (§3.2,
   `iproofs.proved_prompt`) is scored on the prompt as it proved it: the reference receives the
   start token, the prompt, then the reply, and the key holds the token too.
@@ -148,14 +152,14 @@ def percent_interval(ident: str, scores: Sequence[ReplyScore]) -> list[float] | 
 
 def read_scores(folder: Path, positions: int) -> dict[str, tuple[int, ...]]:
     """Every stored score of the folder, by key, from each `scores-*.jsonl`. A line that is not
-    a key with `positions` token ids, or a key stored twice with other tops, stops the reading:
-    the record is not what the run wrote."""
+    a key with 1 to `positions` token ids (§3.1: a reply that ended early has fewer), or a key
+    stored twice with other tops, stops the reading: the record is not what the run wrote."""
     found: dict[str, tuple[int, ...]] = {}
     for path in sorted(folder.glob("scores-*.jsonl")):
         for n, line in enumerate(path.read_text().splitlines(), start=1):
             key, top = parse_line(line, positions)
             if key is None or top is None:
-                raise IProofsError(ErrorKind.INTEGRITY, f"{path}:{n}: not a key with "
+                raise IProofsError(ErrorKind.INTEGRITY, f"{path}:{n}: not a key with 1 to "
                                    f"{positions} top tokens")  # fmt: skip
             if found.get(key, top) != top:
                 raise IProofsError(ErrorKind.INTEGRITY, f"{path}:{n}: {key} is stored with "
@@ -165,7 +169,8 @@ def read_scores(folder: Path, positions: int) -> dict[str, tuple[int, ...]]:
 
 
 def parse_line(line: str, positions: int) -> tuple[str | None, tuple[int, ...] | None]:
-    """One scores line as (key, tops), or (None, None) when it is not one."""
+    """One scores line as (key, tops), or (None, None) when it is not one: a key and 1 to
+    `positions` top tokens, one per position of the reply it keys on (§3.1, §7.4)."""
     try:
         doc = json.loads(line)
     except ValueError:
@@ -174,7 +179,7 @@ def parse_line(line: str, positions: int) -> tuple[str | None, tuple[int, ...] |
     top = doc.get("top") if isinstance(doc, dict) else None
     if not isinstance(key, str) or not key.startswith("sha256:"):
         return None, None
-    if not isinstance(top, list) or len(top) != positions:
+    if not isinstance(top, list) or not 1 <= len(top) <= positions:
         return None, None
     if not all(isinstance(t, int) and not isinstance(t, bool) and t >= 0 for t in top):
         return None, None

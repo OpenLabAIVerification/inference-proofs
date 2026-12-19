@@ -247,6 +247,16 @@ def _split(raw: dict[str, Any]) -> dict[str, Any]:
     return {**raw, "tolerance": ADAPTER_PHASE_TOLERANCE if raw["source"] == "adapter" else None}
 
 
+def _ended_early(raw: Any, at: str, board: str) -> dict[str, Any]:
+    """§3.1, §4.8: the row's replies that ended at a declared end token and the reply tokens
+    proved, as the pages print them; nothing for a row whose system declares no end tokens."""
+    if not isinstance(raw, dict):
+        return {}
+    return {"ended_early": {"end_tokens": list(raw["end_tokens"]),
+                            **{k: figure(raw[k], f"{at}/{k}", board)
+                               for k in ("replies", "tokens_proved")}}}  # fmt: skip
+
+
 def _row(raw: dict[str, Any], at: str, board: str, rung: dict[str, Any]) -> dict[str, Any]:
     return {
         "system": raw["system"],
@@ -276,6 +286,8 @@ def _row(raw: dict[str, Any], at: str, board: str, rung: dict[str, Any]) -> dict
         "kl": raw["details"]["kl"],
         # §4.8, §7.2: matched leading tokens, a detail
         "matched_leading_tokens": raw["details"]["matched_leading_tokens"],
+        # §3.1, §4.8: replies that ended early, only for a system that declares end tokens
+        **_ended_early(raw["details"].get("ended_early"), f"{at}/details/ended_early", board),
         "security": raw["security"],
         "proved_precision": raw["proved_precision"],
         "proving_batch": raw["proving_batch"],

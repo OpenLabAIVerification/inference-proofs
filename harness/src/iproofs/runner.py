@@ -74,6 +74,9 @@ from iproofs.derive import (
     tokens_metrics,
     tokens_per_proof,
 )
+from iproofs.end_tokens import MANIFEST_KEY as ENDS_KEY
+from iproofs.end_tokens import end_ids, recorded_ends
+from iproofs.end_tokens import manifest_block as end_tokens_block
 from iproofs.errors import ErrorKind, Failure, IProofsError
 from iproofs.inputs import link_inputs
 from iproofs.log import Event, JsonlLogger, Progress
@@ -693,6 +696,9 @@ class Job:
     # ids alone), and the digest of io/proved-prompts.jsonl when there is one
     start: int | None = None
     proved_prompt_digest: str = ""
+    # §3.1: the end tokens the system's reply writer ends a reply at (None: ignore_eos, exactly
+    # the request's reply tokens)
+    ends: frozenset[int] | None = None
     image_inputs: list[dict[str, object]] = field(default_factory=list)
     adapter_build: tuple[str | None, bool | None] = (None, None)  # (commit, dirty) from info
     commitment_record: dict[str, object] | None = None
@@ -1258,6 +1264,7 @@ class Runner:
             proved = staging / "io" / PROVED_PROMPTS
             job.proved_prompt_digest = file_digest(proved) if proved.is_file() else ""
             job.start = start_id(job.system.start_token) if job.system else None
+            job.ends = end_ids(job.system.end_tokens) if job.system else None
         except IProofsError:
             job.workload = None
         job.failure = Failure.build(ErrorKind.INTERNAL, last, "runner terminated before completion")
@@ -1312,6 +1319,7 @@ class Runner:
         io.mkdir()
         assert job.system is not None
         job.start = start_id(job.system.start_token)
+        job.ends = end_ids(job.system.end_tokens)  # §3.1
         if job.start is not None:  # §3.2: written first, so a run with the set has both
             proved = proved_prompts(job.prompts, job.start)
             job.proved_prompt_digest = write_jsonl(io / PROVED_PROMPTS, proved)
@@ -2187,7 +2195,7 @@ class Runner:
                 raise IProofsError(ErrorKind.ADAPTER, f"ladder replies of another length than "
                                    f"{tokens}: {short[:5]}", step="prove")  # fmt: skip
         else:
-            check_requests(out, tokens, len(job.prompts))
+            check_requests(out, tokens, len(job.prompts), job.ends)
             check_proved(out, proved_prompts(job.prompts, job.start),
                          required=job.start is not None)  # fmt: skip
         io_root = job.staging / "io"
@@ -3315,6 +3323,7 @@ class Runner:
             | self._serving_manifest(job)
             | self._level_manifest(job)
             | self._proved_manifest(job)
+            | self._ends_manifest(job)
         )
 
     def _proved_manifest(self, job: Job) -> dict[str, object]:
@@ -3322,6 +3331,12 @@ class Runner:
         assert job.system is not None
         block = manifest_block(job.system, job.proved_prompt_digest)
         return {} if block is None else {MANIFEST_KEY: block}
+
+    def _ends_manifest(self, job: Job) -> dict[str, object]:
+        """§3.1: manifest `end_tokens` of a system whose reply writer ends a reply at them."""
+        assert job.system is not None
+        block = end_tokens_block(job.system)
+        return {} if block is None else {ENDS_KEY: block}
 
     def _system_record(self, job: Job, card: Path | None = None) -> dict[str, object]:
         """manifest `system` (and a setup record's): the system by digest, its pins, the
@@ -3414,10 +3429,12 @@ class Runner:
             return []
         entries = {p.proof_id: p for p in job.proofs.proofs or ()}
         start = 0 if job.start is None else 1  # §3.2: the start token is a proved position
+        # §3.1: a reply that ended at a declared end token binds its own tokens alone
         return [
-            tokens_per_proof(kind, job.workload.shape, entries[pid].tokens_covered, pid, start)
+            tokens_per_proof(kind, job.workload.shape, entries[pid].tokens_covered, pid, start,
+                             None if job.ends is None else len(entries[pid].claimed_output))
             for pid, _ in job.releases
-        ]
+        ]  # fmt: skip
 
     def _substituted(self, job: Job) -> bool:
         assert job.system is not None
@@ -3874,6 +3891,7 @@ def _kept_io(runner: Runner, job: Job, io: Path, manifest: Mapping[str, Any]) ->
                            f"set digest {digest}")  # fmt: skip
     job.prompts = [json.loads(line) for line in prompts.read_text().splitlines()]
     job.start = recorded_start(manifest)  # §3.2: as the run proved them, not as system.yaml is
+    job.ends = recorded_ends(manifest)  # §3.1: likewise
     for name, attr in (("commit", "commit"), ("prove", "proofs")):
         out = load(io / f"{name}.out.json", runner.registry)
         assert isinstance(out, AdapterOut)
