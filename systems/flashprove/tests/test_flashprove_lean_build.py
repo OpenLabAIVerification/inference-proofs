@@ -89,10 +89,14 @@ def test_upstream_env(lb: ModuleType) -> None:
     account = lb.Account(10001, 10001, Path("/opt/flashprove-home"))
     work = Path("/opt/flashprove-home/lean-build")
     env = lb.upstream_env({"PATH": "/usr/bin", "LEAN_PATH": "/x", "TERM": "dumb"}, account, work)
+    lib = "/opt/flashprove-home/lean-build/lean-4.33.1-linux/lib/lean"
     assert env == {"PATH": "/opt/flashprove-home/lean-build/lean-4.33.1-linux/bin:/usr/bin",
                    "TERM": "dumb", "HOME": "/opt/flashprove-home",
                    "XDG_CACHE_HOME": "/opt/flashprove-home/lean-build/cache",
-                   "KL": "/opt/flashprove-home/lean-build/kl"}  # fmt: skip
+                   "KL": "/opt/flashprove-home/lean-build/kl",
+                   "LD_LIBRARY_PATH": lib}  # fmt: skip
+    env = lb.upstream_env({"LD_LIBRARY_PATH": "/usr/local/cuda/lib64"}, account, work)
+    assert env["LD_LIBRARY_PATH"] == f"{lib}:/usr/local/cuda/lib64"
 
 
 def test_a_used_out_folder_is_a_wrong_call(lb: ModuleType, tmp_path: Path) -> None:

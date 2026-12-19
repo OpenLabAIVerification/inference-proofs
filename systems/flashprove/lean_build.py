@@ -151,11 +151,21 @@ def as_account(argv: Sequence[str], account: Account, euid: int) -> list[str]:
 
 def upstream_env(base: Mapping[str, str], account: Account, work: Path) -> dict[str, str]:
     """The environment of every upstream step: the account's home, the cache and KL under the
-    work folder, Lean's release first on PATH, and none of the variables upstream refuses."""
+    work folder, Lean's release first on PATH and its lib/lean first on LD_LIBRARY_PATH, and
+    none of the variables upstream refuses.
+
+    LD_LIBRARY_PATH: readable/build.sh links out/read/native.so with leanc -shared, which needs
+    libLake_shared.so, and HiddenSets load it (--load-dynlib, readable/lakefile.toml:91). Lake
+    sets only LEAN_PATH for the lean it starts, and native.so carries no RUNPATH, so the loader
+    finds that library only on LD_LIBRARY_PATH; without it the 32-core build of 2026-12-19 (job
+    6b25f042) failed there ("error loading library, libLake_shared.so"). `lake env` gives the
+    same first entry. The folder is the pinned release's, sha256-checked (LEAN_SHA256)."""
     env = {k: v for k, v in base.items() if k not in LEAN_STEERING}
     path = f"{work / LEAN_DIR / 'bin'}:{base.get('PATH', '/usr/bin:/bin')}"
+    first = str(work / LEAN_DIR / "lib/lean")
+    libraries = ":".join([first, *filter(None, [base.get("LD_LIBRARY_PATH")])])
     return env | {"HOME": str(account.home), "XDG_CACHE_HOME": str(work / "cache"),
-                  "KL": str(work / "kl"), "PATH": path}  # fmt: skip
+                  "KL": str(work / "kl"), "PATH": path, "LD_LIBRARY_PATH": libraries}  # fmt: skip
 
 
 def lowered(step: "Step", tree: Path) -> None:
