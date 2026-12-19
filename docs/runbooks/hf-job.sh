@@ -1185,8 +1185,23 @@ if [ "$MODE" = lean-build ]; then
   built="$WORK/lean-build"
   rm -rf "$built" && mkdir -p "$built"
   log "lean-build: systems/$SYSTEM/lean-build.sh into $built, at most $(left) s (out/lean-build.log)"
+  # upstream's check (tools/check.sh) prints nothing during its kernel replay, nor do lower and
+  # emit: the host's shape once, then what runs each minute, go to out/lean-build.ps.log. The
+  # sampler holds none of the job's pipes, so an orphaned sleep cannot keep the job open.
+  ( exec < /dev/null > /dev/null 2>&1
+    { nproc; cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max; echo; } >> "$OUT/lean-build.ps.log"
+    while :; do
+      { date -u +%FT%TZ; cat /proc/loadavg; grep -E '^(nr_throttled|throttled_usec) ' /sys/fs/cgroup/cpu.stat
+        ps -eo etimes,pcpu,rss,args --sort=-pcpu | head -n 16 | cut -c1-240
+        free -g | head -n 2; echo; } >> "$OUT/lean-build.ps.log"
+      sleep 60
+    done ) &
+  sampler=$!
   budgeted bash "systems/$SYSTEM/lean-build.sh" "$built" > "$OUT/lean-build.log" 2>&1
   rc=$?
+  kill "$sampler" 2> /dev/null
+  # the system's own logs (for FlashProve, tools/check.sh's), whatever the build ended with
+  [ ! -d "$built/logs" ] || cp -R "$built/logs" "$OUT/lean-build-logs"
   log "lean-build exit $rc"
   tail -n 20 "$OUT/lean-build.log"
   [ "$rc" -eq 0 ] || exit "$rc"

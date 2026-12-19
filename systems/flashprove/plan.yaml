@@ -139,18 +139,32 @@ campaign:
 # the job that stores it has run.
 jobs:
   - id: "lean-build"
-    computes: "Lean's programs (upstream's run/lean.py build at the pin, from pinned Lean and Lake inputs) built once on an h200x8's 184 cores, the GPUs idle, and stored by digest; the probe, the campaign, W' and every verify job load them (IPROOFS_LEAN), so it runs first, as part of the probe. It runs no adapter call, so it starts from the prover base"
+    computes: "Lean's programs (upstream's run/lean.py build at the pin, from pinned Lean and Lake inputs) built once and stored by digest; the probe, the campaign, W' and every verify job load them (IPROOFS_LEAN), so it runs first, as part of the probe. It runs no adapter call and no probe, so it starts from the prover base and no profile's host minimums apply (the profile names a call-limit table it does not use). Its first run, on an h200x8 (job 6b25c77b, 2026-12-19, 192 cores), built and walked the axioms in 57 minutes, then spent 97 minutes in tools/check.sh's silent kernel replay, reached its 9,298 s budget and stored no programs; upstream states the whole check took 75 minutes on 46 cores (U/lean/RUNS.md L193). This run and lean-build-b run side by side on two host shapes, each sampling its processes each minute (out/lean-build.ps.log) and keeping check.sh's logs however it ends (out/lean-build-logs); the first to store its programs feeds the probe, and the other is stopped, its programs being the same build's"
     mode: "lean-build"
     args: ["flashprove"]
-    flavor: "h200x8"
-    profile: "prover-h200x8-hosted"
+    flavor: "cpu-performance"
+    profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:1d5570db2518e702cce41d89b1ab54586f0e35cc80c4646a3c80413f15d5724d"
-    timeout_s: 10800  # 1.5 x the estimate; it saves no partial result, so a stop stores nothing
-    estimate_s: 7200  # projected: "three hours on 46 cores" (U/run/README.md L154), here 184; Mathlib's 25 minutes and the steps that do not spread are not shortened
+    timeout_s: 32400  # 1.5 x the estimate; it saves no partial programs, so a stop stores only its logs
+    estimate_s: 21600  # projected from upstream's 75 minutes on 46 cores for tools/check.sh (U/lean/RUNS.md L193), here 32, plus lower and emit; the h200x8 run's replay outlasted that, so the estimate is doubled
     saves_partial: false
     counted: false
     probe: true
     expected_bytes: 5000000000  # a bound: klv "0.2 GB" as a copy (U/run/README.md L158), the other programs not measured
+    repeats: "upstream commit or prover build"
+  - id: "lean-build-b"
+    computes: "lean-build on 46 cores, the host shape of upstream's stated 75-minute check (U/lean/RUNS.md L193), side by side with lean-build on 32: the same build, from the same base, on a second host shape, so that a host's own slowness does not hold the probe back; the GPUs idle"
+    mode: "lean-build"
+    args: ["flashprove"]
+    flavor: "h200x2"
+    profile: "verifier-cpu-hosted"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:1d5570db2518e702cce41d89b1ab54586f0e35cc80c4646a3c80413f15d5724d"
+    timeout_s: 16200  # 1.5 x the estimate; it saves no partial programs, so a stop stores only its logs
+    estimate_s: 10800  # projected: upstream's 75 minutes on 46 cores (U/lean/RUNS.md L193), plus lower and emit, the whole doubled after the h200x8 run's replay
+    saves_partial: false
+    counted: false
+    probe: true
+    expected_bytes: 5000000000  # as lean-build
     repeats: "upstream commit or prover build"
   - id: "upstream-toy"
     computes: "a trial: upstream's own toy on one H200 (route 4, `python3 start.py demo out/gpu --gpus 1`, and, when its card check refuses an H200 by name, examples/toy.py by hand, then check.py on its proof without the toy flag, wanted to end in the toy key's NO VERDICT: systems/flashprove/upstream-toy.sh), from the prover base with no adapter call; its folder, log, each step's exit code and last lines are stored, never counted"

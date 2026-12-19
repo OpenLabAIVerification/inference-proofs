@@ -143,3 +143,22 @@ def test_a_missing_lower_is_built_once_by_upstreams_call(lb: ModuleType, tmp_pat
     with pytest.raises(lb.Stop) as stop:
         lb.lowered(failing, tmp_path)
     assert stop.value.code == 1
+
+
+def test_check_logs_are_kept_and_a_stop_exits_124(lb: ModuleType, tmp_path: Path) -> None:
+    """tools/check.sh's logs reach OUT/logs (none past LOG_BYTES, no link); the job's SIGTERM
+    becomes a Stop with timeout's exit code."""
+    check = tmp_path / "tree" / lb.CHECK_LOGS
+    check.mkdir(parents=True)
+    (check / "replay.log").write_text("replayed KL.Open\n")
+    (check / "build.log").write_text("built\n")
+    (check / "huge.log").write_bytes(b"x" * (lb.LOG_BYTES + 1))
+    (check / "link.log").symlink_to(check / "build.log")
+    out = tmp_path / "out"
+    out.mkdir()
+    assert lb.kept_logs(tmp_path / "tree", out) == ["build.log", "replay.log"]
+    assert (out / "logs/replay.log").read_text() == "replayed KL.Open\n"
+    assert lb.kept_logs(tmp_path / "none", tmp_path / "empty") == []
+    with pytest.raises(lb.Stop) as stop:
+        lb.stopped(15, None)
+    assert stop.value.code == 124

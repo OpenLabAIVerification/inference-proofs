@@ -39,6 +39,7 @@ import json
 import os
 import pwd
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -56,6 +57,10 @@ LEAN_URL = "https://github.com/leanprover/lean4/releases/download/v4.33.1/lean-4
 LEAN_SHA256 = "890afd185370f85666025b883914ab4f4b339136f8c96167b69cfb62aecaf235"
 LEAN_DIR = "lean-4.33.1-linux"
 # Variables tools/check.sh and readable/build.sh refuse, since they would change the build.
+# tools/check.sh's logs (build.log, replay.log, axioms.*: lean/tools/check.sh:24, 44, 55, 68), the
+# only account of its silent replay; OUT/logs receives them however the build ends.
+CHECK_LOGS = Path("lean/.lake/check")
+LOG_BYTES = 64 * 2**20
 LEAN_STEERING = ("LEAN_PATH", "LEAN_SYSROOT", "LEAN_CC", "LAKE_ARTIFACT_CACHE")
 
 
@@ -319,15 +324,36 @@ def build(out: Path, tree: Path = TREE) -> None:
         log(sha256(path), path.relative_to(programs))
 
 
-def main(argv: Sequence[str]) -> int:
+def kept_logs(tree: Path, out: Path) -> list[str]:
+    """Copies tools/check.sh's logs, each up to LOG_BYTES, into out/logs; the names copied."""
+    found = sorted(p for p in (tree / CHECK_LOGS).glob("*") if p.is_file() and not p.is_symlink())
+    kept = [p for p in found if p.stat().st_size <= LOG_BYTES]
+    if kept:
+        (out / "logs").mkdir(exist_ok=True)
+    for path in kept:
+        shutil.copyfile(path, out / "logs" / path.name)
+    return [p.name for p in kept]
+
+
+def stopped(signum: int, _frame: object) -> None:
+    """The job's time limit (timeout's SIGTERM): exit through the logs' copy."""
+    raise Stop(f"stopped by signal {signum}", code=124)
+
+
+def main(argv: Sequence[str], tree: Path = TREE) -> int:
     if len(argv) != 2 or argv[0] != "build":
         print(USAGE, file=sys.stderr)
         return 2
+    signal.signal(signal.SIGTERM, stopped)
+    out = Path(argv[1])
     try:
-        build(Path(argv[1]))
+        build(out, tree)
     except Stop as stop:
         log(stop)
         return stop.code
+    finally:
+        if out.is_dir():
+            log("logs kept:", " ".join(kept_logs(tree, out)) or "none")
     return 0
 
 
