@@ -41,6 +41,7 @@ PROBE = _load()
 # has no sysfs entry. CC mode is off.
 OUTPUTS: dict[tuple[str, ...], str] = {
     ("python3", "-c", PROBE.READ_ONLY_REGISTER): "1 1\n",
+    ("python3", "-c", PROBE.CUDA_RUNTIME_STARTS): "13040 13000 0 0 0\n",
     ("nvidia-smi", "--query-gpu=index,name,memory.total,driver_version,pci.bus_id,compute_mode",
      "--format=csv,noheader,nounits"): (
         "0, NVIDIA H200, 143771, 580.95.05, 00000000:17:00.0, Default\n"
@@ -199,7 +200,8 @@ def test_verdicts_against_prover_h200(tmp_path: Path, monkeypatch: pytest.Monkey
     r = report(host(tmp_path))
     v = verdicts(r)
     for rid in ("gpu_model", "gpu_count", "gpu_memory_mib", "gpu_idle", "cuda_driver_api",
-                "cuda_driver_api_flashprove", "cc_mode_off", "avx2_pclmulqdq", "host_memory_gib",
+                "flashprove_cuda_runtime_starts", "cc_mode_off", "avx2_pclmulqdq",
+                "host_memory_gib",
                 "work_disk_nvme", "work_disk_writable", "os",
                 "cgroup_v2", "systemd", "cpu_quota", "docker_engine", "docker_cgroup_driver",
                 "nvidia_container_toolkit", "reach_ghcr.io", "reach_huggingface.co"):  # fmt: skip
@@ -230,8 +232,9 @@ def test_cc_on_busy_gpu_and_old_software_fail(tmp_path: Path) -> None:
     info = next(k for k in outputs if k[:2] == ("docker", "info"))
     outputs[info] = 'cgroupfs 1 {"runc":{"path":"runc"}}\n'
     outputs[("nvidia-ctk", "--version")] = "NVIDIA Container Toolkit CLI version 1.14.6\n"
+    outputs[("python3", "-c", PROBE.CUDA_RUNTIME_STARTS)] = "13040 12040 35\n"  # too old
     v = verdicts(report(host(tmp_path, flags=False), outputs))
-    for rid in ("cc_mode_off", "gpu_idle", "cuda_driver_api", "cuda_driver_api_flashprove",
+    for rid in ("cc_mode_off", "gpu_idle", "cuda_driver_api", "flashprove_cuda_runtime_starts",
                 "docker_engine", "docker_cgroup_driver", "nvidia_container_toolkit",
                 "avx2_pclmulqdq"):  # fmt: skip
         assert v[rid] == "fail", rid
@@ -469,6 +472,7 @@ def h200x8_outputs(
 ) -> dict[tuple[str, ...], str]:
     outputs = dict(HOSTED_OUTPUTS)
     outputs[("python3", "-c", PROBE.READ_ONLY_REGISTER)] = read_only
+    outputs[("python3", "-c", PROBE.CUDA_RUNTIME_STARTS)] = "13040 13000 0" + " 0" * 8 + "\n"
     outputs[next(k for k in outputs if k[1].startswith("--query-gpu"))] = "".join(
         f"{i}, NVIDIA H200, 143771, 580.95.05, 00000000:17:00.0, Default\n" for i in range(8)
     )
@@ -485,7 +489,7 @@ def test_eight_gpus_against_prover_h200x8_hosted(tmp_path: Path) -> None:
                [0, 1, 2, 3])  # fmt: skip
     v = verdicts(r)
     for rid in ("gpu_model", "gpu_count", "gpu_memory_mib", "host_memory_gib", "gpu_ecc",
-                "no_swap", "flashprove_memtotal_tib", "cuda_driver_api_flashprove",
+                "no_swap", "flashprove_memtotal_tib", "flashprove_cuda_runtime_starts",
                 "flashprove_read_only_host_register"):  # fmt: skip
         assert v[rid] == "pass", rid
     ecc = next(row for row in r["requirements"] if row["id"] == "gpu_ecc")
@@ -536,3 +540,14 @@ def test_a_host_without_read_only_registration_fails_flashprove(tmp_path: Path, 
                "prover-h200x8-hosted", [0, 1, 2, 3])  # fmt: skip
     assert r["failed_flashprove"] == ["flashprove_read_only_host_register"]
     assert "flashprove_read_only_host_register" not in r["failed"]
+
+
+def test_a_driver_that_cannot_start_the_images_cuda_runtime_fails_flashprove(
+    tmp_path: Path,
+) -> None:
+    """A driver older than the image's CUDA runtime allows (35, insufficient driver) on any card
+    fails FlashProve's row; an older driver whose runtime starts (13.0 under 13.4) passes."""
+    outputs = h200x8_outputs(["Enabled"] * 8)
+    outputs[("python3", "-c", PROBE.CUDA_RUNTIME_STARTS)] = "13040 12090 35\n"
+    r = report(h200x8_root(tmp_path), outputs, "prover-h200x8-hosted", [0, 1, 2, 3])
+    assert r["failed_flashprove"] == ["flashprove_cuda_runtime_starts"]

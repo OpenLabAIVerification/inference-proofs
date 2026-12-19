@@ -162,11 +162,29 @@ PROFILES: dict[str, dict[str, Any]] = {
     },
 }
 CUDA_DRIVER_MIN = "12.9"  # SASH's image is CUDA 12.9 (systems/sash/README.md)
-# FlashProve 2 (start.py at c0b90132, its `lacks`): "CUDA 13.4 with nvcc" (its image's toolkit,
-# which needs a driver of that CUDA API or later), "MemTotal" read in kB over 2^30, so TiB, at
-# least 1.7, "a machine without swap" and "ECC on all GPUs"
-CUDA_DRIVER_MIN_FLASHPROVE = "13.4"
+# FlashProve 2 (start.py at c0b90132, its `lacks`): "CUDA 13.4 with nvcc" (its image's toolkit;
+# start.py reads nvcc, not the driver), "MemTotal" read in kB over 2^30, so TiB, at least 1.7,
+# "a machine without swap" and "ECC on all GPUs"
 FLASHPROVE_MEMTOTAL_TIB = 1.7
+# The prover is built for sm_90a alone, its CUDA runtime linked in, with nvcc's cuBLASLt
+# (Makefile:38-41). CUDA's minor version compatibility runs it on a driver of the same major
+# release; instead of a driver version, the job starts nvcc's own runtime and cuBLASLt on each
+# card. It prints the runtime's and the driver's versions, then one error code a card.
+CUDA_RUNTIME_STARTS = """import ctypes, glob, os, shutil, sys
+nvcc = shutil.which("nvcc")
+if not nvcc:
+    sys.exit()
+lib = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(nvcc))), "lib64")
+rt = ctypes.CDLL(sorted(glob.glob(lib + "/libcudart.so*"))[0])
+lt = ctypes.CDLL(sorted(glob.glob(lib + "/libcublasLt.so*"))[0])
+r, d, n = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+rt.cudaRuntimeGetVersion(ctypes.byref(r)), rt.cudaDriverGetVersion(ctypes.byref(d))
+codes = [rt.cudaGetDeviceCount(ctypes.byref(n))]
+for i in range(n.value if codes[0] == 0 else 0):
+    p, h = ctypes.c_void_p(), ctypes.c_void_p()
+    codes.append(rt.cudaSetDevice(i) or rt.cudaMalloc(ctypes.byref(p), 1 << 20)
+                 or lt.cublasLtCreate(ctypes.byref(h)))
+print(r.value, d.value, *codes)"""
 # FlashProve 2's --pin, the words of every fit upstream's long setup writes (run/long/fit.py:37),
 # registers the weights' pages with cudaHostRegisterReadOnly (prover/pinners.cpp:71). That needs
 # CU_DEVICE_ATTRIBUTE_READ_ONLY_HOST_REGISTER_SUPPORTED (113) on every card: HF's H200 hosts
@@ -284,11 +302,16 @@ def gpus(root: Path, runner: Runner) -> dict[str, Any]:
         device["ecc_mode"] = modes.get(str(device["index"]))
     header = runner(["nvidia-smi"]) or ""
     cuda = re.search(r"CUDA Version:\s*([0-9.]+)", header)
+    ran = (runner(["python3", "-c", CUDA_RUNTIME_STARTS]) or "").split()
+    starts = None
+    if len(ran) >= 3 and all(x.lstrip("-").isdigit() for x in ran):
+        starts = {"runtime": int(ran[0]), "driver": int(ran[1]), "count_error": int(ran[2]),
+                  "errors": [int(x) for x in ran[3:]]}  # fmt: skip
     said = (runner(["python3", "-c", READ_ONLY_REGISTER]) or "").split()
     read_only = [int(x) for x in said] if said and all(x.isdigit() for x in said) else None
     return {"nvidia_smi": True, "count": len(devices), "devices": devices,
             "cuda_driver_api": cuda.group(1) if cuda else None,
-            "read_only_host_register": read_only}  # fmt: skip
+            "read_only_host_register": read_only, "cuda_runtime_starts": starts}  # fmt: skip
 
 
 def confidential_computing(runner: Runner) -> dict[str, Any]:
@@ -559,8 +582,12 @@ def requirements(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, An
         row("driver", p["driver"], driver, None if driver is None else driver == p["driver"])
     cuda = g.get("cuda_driver_api")
     row("cuda_driver_api", f">= {CUDA_DRIVER_MIN}", cuda, _at_least(cuda, CUDA_DRIVER_MIN))
-    row("cuda_driver_api_flashprove", f">= {CUDA_DRIVER_MIN_FLASHPROVE}", cuda,
-        _at_least(cuda, CUDA_DRIVER_MIN_FLASHPROVE), scope="flashprove")  # fmt: skip
+    starts = g.get("cuda_runtime_starts")
+    row("flashprove_cuda_runtime_starts",
+        "nvcc's CUDA runtime and cuBLASLt start on every GPU (start.py: CUDA 13.4 with nvcc)",
+        starts, None if not g.get("count") else bool(starts) and starts["count_error"] == 0
+        and len(starts["errors"]) >= g["count"] and not any(starts["errors"]),
+        scope="flashprove")  # fmt: skip
     cc = _section(report, "confidential_computing")
     row("cc_mode_off", "off", cc.get("status"),
         None if not cc.get("status") else cc["status"] == "off")  # fmt: skip
