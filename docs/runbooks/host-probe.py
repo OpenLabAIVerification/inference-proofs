@@ -167,6 +167,22 @@ CUDA_DRIVER_MIN = "12.9"  # SASH's image is CUDA 12.9 (systems/sash/README.md)
 # least 1.7, "a machine without swap" and "ECC on all GPUs"
 CUDA_DRIVER_MIN_FLASHPROVE = "13.4"
 FLASHPROVE_MEMTOTAL_TIB = 1.7
+# FlashProve 2's --pin, the words of every fit upstream's long setup writes (run/long/fit.py:37),
+# registers the weights' pages with cudaHostRegisterReadOnly (prover/pinners.cpp:71). That needs
+# CU_DEVICE_ATTRIBUTE_READ_ONLY_HOST_REGISTER_SUPPORTED (113) on every card: HF's H200 hosts
+# differ, and on one without it (2026-12-19, job 6b26492e) setup's first proof failed there,
+# "operation not supported". The driver API answers, one value per CUDA device, through a child
+# python so that the probe never loads libcuda itself.
+READ_ONLY_REGISTER = """import ctypes
+c = ctypes.CDLL("libcuda.so.1")
+n, v, d = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+assert c.cuInit(0) == 0 and c.cuDeviceGetCount(ctypes.byref(n)) == 0
+out = []
+for i in range(n.value):
+    assert c.cuDeviceGet(ctypes.byref(d), i) == 0
+    assert c.cuDeviceGetAttribute(ctypes.byref(v), 113, d) == 0
+    out.append(str(v.value))
+print(" ".join(out))"""
 URLS = {
     "ghcr.io": "https://ghcr.io/v2/",
     "huggingface.co": "https://huggingface.co/api/models?limit=1",
@@ -268,8 +284,11 @@ def gpus(root: Path, runner: Runner) -> dict[str, Any]:
         device["ecc_mode"] = modes.get(str(device["index"]))
     header = runner(["nvidia-smi"]) or ""
     cuda = re.search(r"CUDA Version:\s*([0-9.]+)", header)
+    said = (runner(["python3", "-c", READ_ONLY_REGISTER]) or "").split()
+    read_only = [int(x) for x in said] if said and all(x.isdigit() for x in said) else None
     return {"nvidia_smi": True, "count": len(devices), "devices": devices,
-            "cuda_driver_api": cuda.group(1) if cuda else None}  # fmt: skip
+            "cuda_driver_api": cuda.group(1) if cuda else None,
+            "read_only_host_register": read_only}  # fmt: skip
 
 
 def confidential_computing(runner: Runner) -> dict[str, Any]:
@@ -590,6 +609,14 @@ def requirements(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, An
     ecc = [d.get("ecc_mode") for d in every]
     ecc_ok = None if not ecc or None in ecc else all(m == "Enabled" for m in ecc)
     row("gpu_ecc", "Enabled on every bound GPU (start.py)", ecc or None, ecc_ok,
+        scope="flashprove")  # fmt: skip
+    # every CUDA device, since CUDA's order need not be nvidia-smi's; a host with GPUs and no
+    # answer fails, as the prover would at its first proof
+    g = _section(report, "gpus")
+    pinnable = g.get("read_only_host_register")
+    row("flashprove_read_only_host_register",
+        "1 on every GPU (--pin: cudaHostRegisterReadOnly, prover/pinners.cpp:71)", pinnable,
+        None if not g.get("count") else bool(pinnable) and all(x == 1 for x in pinnable or []),
         scope="flashprove")  # fmt: skip
 
     work = _section(report, "disks").get("work", {})

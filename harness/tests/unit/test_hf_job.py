@@ -1420,3 +1420,32 @@ def test_an_upstream_toy_job_needs_the_systems_script(tmp_path: Path) -> None:
     log = log_of(repo, "upload: ")
     assert "has no upstream-toy.sh" in log
     assert "probe exit" not in log
+
+
+PROBE_FAILS_FLASHPROVE = """import json
+print(json.dumps({"failed": [], "failed_flashprove": ["flashprove_read_only_host_register"]}))
+"""
+
+
+def test_a_host_failing_the_systems_own_requirements_stops_before_the_weights(
+    tmp_path: Path,
+) -> None:
+    """probe.json's failed_<system> (FlashProve 2: read-only host registration, ECC, swap,
+    MemTotal) stops the job with exit 3 after the probe, before fetch-model or any setup."""
+    workload = "workloads/l1-maverick-p512-o512-b120.yaml"
+    repo, head, env = recording(
+        tmp_path,
+        {
+            workload: (ROOT / workload).read_text(),
+            "docs/runbooks/host-probe.py": PROBE_FAILS_FLASHPROVE,
+        },
+    )
+    with_bucket(tmp_path, env)
+    done = job(repo, "campaign", "flashprove", "l1-maverick-p512-o512-b120:level=L1",
+               IPROOFS_COMMIT=head, IPROOFS_JOB_BUDGET_S="5000", IPROOFS_UPLOAD_BUCKET="ns/b",
+               IPROOFS_PROFILE="prover-h200x8-hosted", IPROOFS_UPLOAD_RETRY_S="1",
+               IPROOFS_UPLOAD_RETRY_STOP_S="4999", **env)  # fmt: skip
+    log = log_of(repo, "upload: done")
+    assert done.returncode == 3, log
+    assert "fails flashprove's own requirements (flashprove_read_only_host_register" in log
+    assert not [c for c in calls(tmp_path) if c.startswith(("iproofs fetch-model", "iproofs run"))]

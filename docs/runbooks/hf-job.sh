@@ -1681,6 +1681,16 @@ if [ "$BOUND" -ne 0 ]; then
 fi
 SYSTEM=$1
 shift
+# the system's own host requirements (probe.json failed_<system>, e.g. FlashProve 2's ECC, swap,
+# MemTotal and read-only host registration): a host that fails one would fail the prover later,
+# so the job stops here, its probe uploaded, before the weights and any setup
+own=$(python3 -c 'import json, sys
+print(" ".join(json.load(open(sys.argv[1])).get("failed_" + sys.argv[2]) or []))' \
+  "$OUT/probe.json" "$SYSTEM" 2> /dev/null || true)  # no probe.json: the job goes on, as above
+if [ -n "$own" ]; then
+  log "the host fails $SYSTEM's own requirements ($own; probe.json); stopping before any weights are fetched"
+  exit 3
+fi
 case "$PROFILE" in
   serving-*)  # STANDARD.md §4.6, /dev/shm before any weights: a tensor-parallel engine's workers share
     # /dev/shm (vLLM's message queues), and a small one fails only after the fetch

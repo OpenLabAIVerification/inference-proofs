@@ -13,7 +13,7 @@
 schema: "plan/1"
 system: "flashprove"
 kind: "prover"
-standard: null  # the commit that holds §4.6's several-GPU rule and §10.5's setup in place, once it is on main
+standard: "2dd3a792578239acc11852d2c69a215f33a3fdcf"  # the commit that holds §4.6's several-GPU rule and §10.5's setup in place, on branch flashprove-2 (the owner launched before it reached main, 2026-12-19)
 identity:
   upstream: {repository: "https://github.com/anthropics/FlashProve", commit: "c0b901329435f3060a9b98720529ef1d5575ae69"}
   image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -60,9 +60,11 @@ configuration:
     source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/run/long/setup.py#L126-L133"
 profiles: {run: "prover-h200x8-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200x8-hosted"]}
 generation: {how: "marks", phase: null, upstream_line: null}
-# null evidence: the probe's run id, which only the probe can give
+# figures 1, 12 and 14 and check RUN were left to the probe's run id; the owner dropped the probe
+# (2026-12-19, after probe-1, job 6b26492e, failed at setup on a host without read-only host
+# registration), so their evidence is the stub campaign that reaches the board with every figure
 figures:
-  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: null}
+  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: {test: "systems/flashprove/tests/test_flashprove_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
   "2": {command: "prove: run/reply.py between /io/marks", field: "run.json marks generation.start, generation.end", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_the_marks_bracket_the_writer_and_the_proof_follows"}}
   "3": {command: "none: figure 1 less figure 2", field: "board.json row proving_seconds_per_reply", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
   "4": {command: "none: figure 1 over the baseline, in held GPU-seconds (8 x the seconds held)", field: "board.json row total_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
@@ -73,18 +75,18 @@ figures:
   "9": {command: "ref-serve ladder (rung job)", field: "the rung's baseline", evidence: {run: "2026-11-11-ref-serve-l1-maverick-p512-o512-serving-h200x4-hosted-1"}}
   "10": {command: "none: 512 over figure 1", field: "board.json row proved_tokens_per_second", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
   "11": {command: "ref-serve ladder (rung job)", field: "the rung's served rate", evidence: {run: "2026-11-11-ref-serve-l1-maverick-p512-o512-serving-h200x4-hosted-1"}}
-  "12": {command: "samplers during prove, over the eight bound GPUs", field: "run.json#/metrics prove_gpu_util_mean, prove_gpu_memory_peak, prove_cpu_seconds, prove_host_memory_peak_anon; manifest.json#/machine/cpu/model", evidence: null}
+  "12": {command: "samplers during prove, over the eight bound GPUs", field: "run.json#/metrics prove_gpu_util_mean, prove_gpu_memory_peak, prove_cpu_seconds, prove_host_memory_peak_anon; manifest.json#/machine/cpu/model", evidence: {test: "systems/flashprove/tests/test_flashprove_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
   # the verifier's own key, made once per commitment in each verify job, is timed apart (§6.4)
   "13": {command: "verify (check.py --exact), on verifier-cpu-hosted, after verifier_setup", field: "reverify/reverify.json#/proofs/*/seconds; #/verifier_setups", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_verify_after_a_bucket_round_trip_without_weights_or_state"}}
   # each request's directory: the batch's files and its receipt; the commit proofs go once in public.tar
-  "14": {command: "the release watcher", field: "run.json#/metrics/proof_bytes_per_request", evidence: null}
+  "14": {command: "the release watcher", field: "run.json#/metrics/proof_bytes_per_request", evidence: {test: "systems/flashprove/tests/test_flashprove_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
   "16": {command: "none beyond the accepted replies: the reference scores them on the proved prompt (§7.4)", field: "board row top_token, from the rung's top-token scores (iproofs top-token run, a rung job)", evidence: {test: "harness/tests/unit/test_top_token_command.py::test_a_row_proved_after_a_start_token_is_sent_that_prompt"}}
   "17": {command: "the six checks", field: "board.json row checks", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
   "18": {command: "none: properties.yaml at the pin", field: "board.json row glyph", evidence: {test: "harness/tests/unit/test_glyph.py::test_real_properties_files"}}
   "19": {command: "none: claim.yaml at the pin", field: "claim.yaml#/security", evidence: {test: "harness/tests/unit/test_board.py::test_the_statements_come_from_the_claim_card_at_the_pin"}}
   "20": {command: "none: the publisher's documents at the pin", field: "board.json row proved_precision", evidence: {test: "harness/tests/unit/test_board.py::test_the_statements_come_from_the_claim_card_at_the_pin"}}
 checks:
-  RUN: {command: "commit, prove", field: "run.json#/status, #/failure", evidence: null}
+  RUN: {command: "commit, prove", field: "run.json#/status, #/failure", evidence: {test: "systems/flashprove/tests/test_flashprove_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
   # W''s site is set up in a job of its own beside the campaign (w-prime, STANDARD.md §10.5), which
   # takes session 1 as the campaign hands it off through the bucket and proves P1's trials on it
   MODEL: {command: "perturb, then a site set up on W' in the w-prime job and P1's proves on it against the campaign's handed-off session; C3 and P1 verified against W's commitment", field: "controls C3, P1", evidence: {test: "systems/flashprove/tests/test_flashprove_r2_perturb.py::test_perturb_writes_w_prime_one_byte_from_ws_conversion"}}
@@ -267,12 +269,12 @@ jobs:
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
-    timeout_s: null  # 1.5 x the estimate
-    estimate_s: null  # from the probe: one setup and three proves
+    timeout_s: 24000  # below 1.5 x the estimate so that its cost at the limit, 267 USD, fits the credit left (2026-12-19)
+    estimate_s: 20700  # projected, not measured (the owner dropped the probe, 2026-12-19): 15 minutes of pull and fetch (probe-1 measured 7), 2.5 hours of setup (upstream's 121 minutes), one hour for each of the three proves
     saves_partial: true
     counted: true
     probe: false
-    expected_bytes: null  # from the probe's stored bytes
+    expected_bytes: 200000000  # a bound: three proofs of 23.04 MB (to2K, 152 requests) and their records
     repeats: "upstream commit or prover build"
   - id: "w-prime"
     computes: "W' for the MODEL check (§6.2) on a second h200x8, launched with the campaign (§10.5): perturb, W''s site set up in place, its perturbed commitment uploaded at once (C3); then, once the campaign hands off session 1 (at most IPROOFS_HANDOFF_WAIT_S after W''s setup), that session copied and checked file by file against its record, and P1's trials proved on W''s state against it; W''s state is deleted when the job ends"

@@ -40,6 +40,7 @@ PROBE = _load()
 # A node with two H200: GPU 0 at the fixture's PCI address (NUMA node 0) runs a process; GPU 1
 # has no sysfs entry. CC mode is off.
 OUTPUTS: dict[tuple[str, ...], str] = {
+    ("python3", "-c", PROBE.READ_ONLY_REGISTER): "1 1\n",
     ("nvidia-smi", "--query-gpu=index,name,memory.total,driver_version,pci.bus_id,compute_mode",
      "--format=csv,noheader,nounits"): (
         "0, NVIDIA H200, 143771, 580.95.05, 00000000:17:00.0, Default\n"
@@ -463,8 +464,11 @@ def h200x8_root(tmp_path: Path, *, swap: str = "") -> Path:
     return root
 
 
-def h200x8_outputs(ecc: list[str]) -> dict[tuple[str, ...], str]:
+def h200x8_outputs(
+    ecc: list[str], read_only: str = "1 1 1 1 1 1 1 1\n"
+) -> dict[tuple[str, ...], str]:
     outputs = dict(HOSTED_OUTPUTS)
+    outputs[("python3", "-c", PROBE.READ_ONLY_REGISTER)] = read_only
     outputs[next(k for k in outputs if k[1].startswith("--query-gpu"))] = "".join(
         f"{i}, NVIDIA H200, 143771, 580.95.05, 00000000:17:00.0, Default\n" for i in range(8)
     )
@@ -481,7 +485,8 @@ def test_eight_gpus_against_prover_h200x8_hosted(tmp_path: Path) -> None:
                [0, 1, 2, 3])  # fmt: skip
     v = verdicts(r)
     for rid in ("gpu_model", "gpu_count", "gpu_memory_mib", "host_memory_gib", "gpu_ecc",
-                "no_swap", "flashprove_memtotal_tib", "cuda_driver_api_flashprove"):  # fmt: skip
+                "no_swap", "flashprove_memtotal_tib", "cuda_driver_api_flashprove",
+                "flashprove_read_only_host_register"):  # fmt: skip
         assert v[rid] == "pass", rid
     ecc = next(row for row in r["requirements"] if row["id"] == "gpu_ecc")
     assert ecc["found"] == ["Enabled"] * 8
@@ -521,3 +526,13 @@ def test_eight_gpus_on_two_nodes_take_the_fewer_cpus(tmp_path: Path) -> None:
                       "prover-h200x8-hosted", [0, 1, 2])  # fmt: skip
     assert next(r["found"] for r in one_node["requirements"]
                 if r["id"] == "cpus_on_gpu_numa_node") == 2  # fmt: skip
+
+
+@pytest.mark.parametrize("said", ["1 1 1 1 1 1 1 0\n", "", "error\n"])
+def test_a_host_without_read_only_registration_fails_flashprove(tmp_path: Path, said: str) -> None:
+    """--pin's cudaHostRegisterReadOnly needs attribute 113 on every card (HF h200 hosts differ):
+    one card at 0, or no answer from the driver API, fails FlashProve's row, not the profile's."""
+    r = report(h200x8_root(tmp_path), h200x8_outputs(["Enabled"] * 8, said),
+               "prover-h200x8-hosted", [0, 1, 2, 3])  # fmt: skip
+    assert r["failed_flashprove"] == ["flashprove_read_only_host_register"]
+    assert "flashprove_read_only_host_register" not in r["failed"]
