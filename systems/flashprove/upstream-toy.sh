@@ -33,6 +33,7 @@ rc=$?
 step "start.py demo" "$rc" 0
 echo "== 1. exit $rc"
 [ "$rc" -eq 0 ] && exit 0
+demo=$rc
 
 example="$out/direct/example"
 echo "== 2. python3 examples/toy.py $out/direct --gpus $gpus"
@@ -48,7 +49,8 @@ rc=$?
 step "check.py" "$rc" 3
 echo "== check.py: exit $rc, wanted 3"
 if [ "$rc" -eq 3 ]; then
-  echo "upstream-toy: the toy was made and proved, and check.py read its key"
+  echo "upstream-toy: start.py demo ended $demo, not 0 (steps.jsonl; on H200 cards, its card check);" \
+    "examples/toy.py made and proved the toy, and check.py read its key"
   exit 0
 fi
 echo "upstream-toy: check.py ended $rc, not 3"
