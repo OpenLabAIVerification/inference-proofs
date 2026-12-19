@@ -16,7 +16,7 @@ kind: "prover"
 standard: null  # the commit that holds §4.6's several-GPU rule and §10.5's setup in place, once it is on main
 identity:
   upstream: {repository: "https://github.com/anthropics/FlashProve", commit: "c0b901329435f3060a9b98720529ef1d5575ae69"}
-  image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+  image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
   model: "llama-4-maverick"
   shape: "l1-maverick-p512-o512-b120"  # one batch of 120, N = 120
 # setup draws the site's secret keys afresh (SITE/private): "A second machine needs its own
@@ -177,7 +177,7 @@ jobs:
     env: {IPROOFS_LEAN: null, IPROOFS_UPLOAD_RESERVE_S: "900"}
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: 3600  # 1.5 x the estimate
     estimate_s: 2400  # projected: 900 s besides, the toy's make and setup, two proves of one batch (U/start.py L277: the whole toy in up to 5 minutes)
     saves_partial: true
@@ -192,7 +192,7 @@ jobs:
     env: {IPROOFS_LEAN: null, IPROOFS_UPLOAD_RESERVE_S: "300"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: 2700  # 1.5 x the estimate
     estimate_s: 1800  # projected: 900 s besides, the toy's verifier_setup (nothing to make) and checks of a toy's batch
     saves_partial: true
@@ -206,7 +206,7 @@ jobs:
     args: ["flashprove", null]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: 1800  # 1.5 x the estimate
     estimate_s: 1200  # the image pull, the install and one draw
     saves_partial: false
@@ -221,7 +221,7 @@ jobs:
     env: {IPROOFS_LEAN: null, IPROOFS_UPLOAD_RESERVE_S: "300"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: 2700  # 1.5 x the estimate
     estimate_s: 1800  # as toy-reverify's, two verifies more
     saves_partial: true
@@ -236,7 +236,7 @@ jobs:
     env: {IPROOFS_LEAN: null}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: 21600  # 1.5 x the estimate
     estimate_s: 14400  # projected: 900 s besides, the checkpoint's fetch, commit 7,260 s at upstream's 121 minutes, one prove with its prover's load
     saves_partial: true
@@ -251,7 +251,7 @@ jobs:
     env: {IPROOFS_LEAN: null}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: 9000  # 1.5 x the estimate
     estimate_s: 6000  # projected: 900 s besides, verifier_setup's 4,200 s, a first check of 300 s, its traced twin of 230 s, and a margin
     saves_partial: true
@@ -266,7 +266,7 @@ jobs:
     env: {IPROOFS_LEAN: null}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: null  # 1.5 x the estimate
     estimate_s: null  # from the probe: one setup and three proves
     saves_partial: true
@@ -283,7 +283,7 @@ jobs:
     env: {IPROOFS_LEAN: null, IPROOFS_HANDOFF_WAIT_S: null}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: null  # 1.5 x the estimate
     estimate_s: null  # from the probe: perturb, one setup, the wait for session 1 and one prove
     saves_partial: true
@@ -298,7 +298,7 @@ jobs:
     env: {IPROOFS_LEAN: null}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: null  # 1.5 x the estimate
     estimate_s: null  # from probe-reverify
     saves_partial: true
@@ -313,7 +313,7 @@ jobs:
     env: {IPROOFS_LEAN: null}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: null  # 1.5 x the estimate
     estimate_s: null  # from probe-reverify
     saves_partial: true
@@ -328,7 +328,7 @@ jobs:
     env: {IPROOFS_LEAN: null}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: null  # 1.5 x the estimate
     estimate_s: null  # from probe-reverify
     saves_partial: true
@@ -342,7 +342,7 @@ jobs:
     args: ["flashprove", null]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: 1800  # 1.5 x the estimate
     estimate_s: 1200  # the image pull, the install and one draw
     saves_partial: false
@@ -357,7 +357,7 @@ jobs:
     env: {IPROOFS_LEAN: null}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: null  # 1.5 x the estimate
     estimate_s: null  # from probe-reverify's verify time
     saves_partial: true
@@ -372,7 +372,7 @@ jobs:
     env: {IPROOFS_LEAN: null, IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: null  # 1.5 x the estimate
     estimate_s: null  # from probe-reverify's verify time
     saves_partial: true
@@ -387,7 +387,7 @@ jobs:
     env: {IPROOFS_LEAN: null, IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: null  # 1.5 x the estimate
     estimate_s: null  # from probe-reverify's verify time
     saves_partial: true
@@ -401,7 +401,7 @@ jobs:
     args: ["flashprove", null]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:0000000000000000000000000000000000000000000000000000000000000000"  # FOR THE MAINTAINERS TO FILL IN
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
     timeout_s: 1800  # 1.5 x the estimate
     estimate_s: 1200  # the image pull, the install and one merge
     saves_partial: false
