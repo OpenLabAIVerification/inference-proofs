@@ -1,0 +1,125 @@
+# zkvm-inference claim card (STANDARD.md §4.4) for Llama 3.1 8B Instruct, build B. Every value is copied from
+# darshankabariya/zkvm-inference at the pinned commit, or is "not stated" where that repository is silent
+# (INV-CLAIM-2); each source was read at the pin on 2026-12-21. The card is GPT-2's (systems/zkvm-inference/claim.yaml)
+# with the model's own lines: build B proves every model it describes with one guest program, and its documents
+# state the same relation, verifier, setup and residuals for each. Upstream states one conjectured bound, D-026
+# (plan/DECISIONS.md L509-L511), the same expression for Llama 3.1 8B Instruct with its own terms (SECURITY.md
+# L47-L53), and its level in one sentence, D-029 (plan/DECISIONS.md L599-L606; SECURITY.md L55-L56; README.md
+# L26-L27); README.md L14 and SECURITY.md L3 still say there is no security claim. `security.level` is those
+# sentences, and the bound itself is in properties.yaml in SECURITY.md's words. SP1's own statements are SP1's, at
+# another repository, and are not copied here (INV-CLAIM-3). Llama 3.1 8B Instruct is Meta's model, released under
+# Meta's Llama 3.1 Community License Agreement; whoever runs zkvm-inference's scripts/m30-setup.sh is bound by it.
+schema: "claim/1"
+system: "zkvm-inference-8b"
+configuration: "llama31-8b-instruct-greedy"
+card_version: 2
+upstream: {repo: "darshankabariya/zkvm-inference", commit: "9737e4b6e1294e170d3ed1a86b4f66b3570e9397"}
+claim_class: "greedy-continuation/exact-match/committed-weights"
+relation: >
+  A proof states that the integer model whose weights file has the root R, given this prompt, gives this
+  greedy reply, computed as the model's description says.
+relation_formal: "not stated"
+security:
+  notion:
+    kind: "soundness"
+    verifier: "tensor-model-verify (crates/tensor-model-verifier), which accepts SP1's compressed proof of the recorded guest program whose public values are the claim, C and the SHA-256 of the expected description"
+  level: >-
+    "a classical prover that makes at most Q calls to the hash functions is accepted while the statement's relations
+    or lookups do not hold [...] with probability at most Q x 2^-100.25 + Q^2 x 2^-247.9 + e_SP1, where e_SP1 is SP1's
+    part [...], Q x 2^-100 for its queries (with it, Q x 2^-99.12) and no figure for its other rounds"; "For Llama
+    3.1 8B and Llama 3.1 8B Instruct, whose description is Llama 3.1 8B's but for the model's name, and the program
+    recorded on `main` since milestone M37, the same expression is Q x 2^-100.25 + Q^2 x 2^-247.9 + e_SP1: its
+    largest term each opening's queries, no term under 100 bits, and every other term summed 2^-100.46"; "Build B's
+    stated soundness level is this conjectured bound: its basis is heuristic, and no written argument yet covers its
+    protocol as composed"
+  model:
+    assumption: "Two hash functions, taken as ideal: SHA-256 as a random oracle, and the permutation of Poseidon2 over KoalaBear, as SP1 6.10.0 computes it, as a random permutation. Reed-Solomon codes: the proximity properties of Reed-Solomon codes in the unique-decoding regime. The bound is conjectured on these and on build B's protocol, as composed, having these terms and no others, which is not established in writing"
+    adversary: "classical"
+  setup: "transparent"
+zero_knowledge:
+  claimed: false
+  hidden: "nothing"
+  not_hidden: "Anything hidden. The verifier never sees the weights, but the proof is not built to hide them."
+  status: "not_stated"
+assumptions:
+  - >-
+    The conjectured bound assumes the statement's design, a valid weights file and the reader's comparisons;
+    a quantum prover is not treated.
+  - >-
+    What a reader of a proof still trusts: the verifiers' code (SP1 6.10.0's verifier, and this repository's
+    verifier and guest program, as written); that the file behind R is a valid weights file; and the
+    reader's own comparisons of R, the prompt, the reply and the model's description.
+  - >-
+    --root is R, the root of the commitment to the weights that the caller trusts; it is not taken from
+    anything the prover sent.
+coverage:
+  phase: "both"
+  unit: "request"
+  tokens_covered: >-
+    the prompt and the reply, token by token: the reply is what the committed integer model returns for the
+    prompt under greedy decoding, each reply token being the arg-max of the logits at the position before it;
+    every reply token is checked, and an end-of-sequence token does not shorten the statement
+  operations: >-
+    This project's prover commits to every value of the model's forward pass and proves its tensor work on
+    a GPU; a program inside SP1 6.10.0, a general-purpose zkVM used as released, verifies that tensor proof;
+    and SP1 proves the program's run, so a reader checks one SP1 proof of about 1.3 MB.
+  policy:
+    kind: "exact_match"
+    detail: "the reply token at t is the arg-max of the logits that the integer forward pass produces at position t - 1, under greedy decoding"
+binding:
+  statement: >-
+    Its public values are the claim, which names the model by R and holds the prompt and the reply, then C,
+    32 bytes of the tensor proof, then the SHA-256 of the model's description. VERIFIED means that SP1's
+    verifier accepts the proof for the recorded guest program and that the public values are the claim.
+residual:
+  - "which model the description is: nothing in the proof ties the description to R; the verifier compares its SHA-256 with that of the model it expects, and so must anyone who reads the public values another way"
+  - "that the served model gave the reply: the integer model is proved; a provider serves the float model"
+  - "anything hidden: the proof is not built to hide the weights"
+  - "sampled replies: only greedy replies are proved, one request to a proof"
+  - "the code is not audited, and the specifications are drafts"
+# STANDARD.md §4.2 #20: the format the publisher states (SPEC-0005 §5.2) stores each weight as one int8 byte
+# (L313-L314) and gives each matrix row one int32 multiplier (ATTN_M, PROJ_M, FC_M, MPROJ_M, HEAD_M and EMB_M,
+# L292-L311; one scale per row, L389). iproofs.formats computes the bits with the multipliers for GPT-2's shapes
+# only (its int8-matrices-int32-row-scales), and Llama 3's differ (grouped keys and values, a gated MLP, an
+# embedding of its own), so this card states the entries' 8 bits. With the multipliers the figure is 8.0065 bits
+# a weight (8,029,995,008 int8 entries, which the H200 run of upstream's milestone M43 printed, and 1,632,768
+# multipliers, both from SPEC-0005's tables at Llama 3.1 8B's shape; derived). Scope part: the activations that
+# enter a linear layer are bounded by A(n), not 8 bits (SPEC-0005 §3, L95). Build B proves Llama 3.1 8B Instruct under the
+# semantics intllama3-v1.
+precision:
+  scope: "part"
+  bits: 8
+  quote: >-
+    int8 matrices, directly after the last int32 array, in this order. Each is stored row after row, one byte
+    per entry, two's complement
+  source: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/specs/SPEC-0005-integer-llama3.md#L313-L314"
+availability: "research"
+sources:
+  relation: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/README.md#L18-L19"
+  relation.statement: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/specs/SPEC-0001-claim.md#L28-L30"
+  security.notion: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/plan/DECISIONS.md#L509"
+  security.notion.verifier: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/README.md#L18-L22"
+  security.level: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/SECURITY.md#L36-L56"
+  security.level.decision: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/plan/DECISIONS.md#L603-L606"
+  security.model: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/SECURITY.md#L14-L20"
+  security.model.basis: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/SECURITY.md#L41-L45"
+  security.setup: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/SECURITY.md#L10-L11"
+  zero_knowledge: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/README.md#L35"
+  assumptions: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/SECURITY.md#L25-L45"
+  assumptions.0: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/SECURITY.md#L43-L45"
+  assumptions.1: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/SECURITY.md#L25-L34"
+  assumptions.2: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/crates/tensor-model-verifier/src/main.rs#L10-L11"
+  coverage: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/specs/SPEC-0001-claim.md#L28-L37"
+  coverage.tokens_covered: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/specs/SPEC-0001-claim.md#L28-L37"
+  coverage.operations: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/README.md#L5-L8"
+  coverage.policy: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/specs/SPEC-0001-claim.md#L28-L30"
+  coverage.unit: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/README.md#L36"
+  binding: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/README.md#L18-L22"
+  residual: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/README.md#L24-L36"
+  residual.4: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/README.md#L29-L30"
+  availability: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/README.md#L14"
+  forbidden_flags: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/crates/README.md#L414-L416"
+reviewed_by: []
+# the first design's options that exist only for the verifier's tests; build B's commands have none
+# (tensor-model-verify's usage, crates/tensor-model-verifier/src/main.rs L33), and the adapter refuses both
+forbidden_flags: ["--any-program", "--unchecked"]

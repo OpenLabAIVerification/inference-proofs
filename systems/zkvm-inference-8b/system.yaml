@@ -1,0 +1,37 @@
+# zkvm-inference on Llama 3.1 8B Instruct (systems/README.md): the same prover as systems/zkvm-inference/, a
+# second row for the rung llama-3.1-8b. Values and their upstream sources: systems/zkvm-inference-8b/README.md.
+schema: "system/1"
+name: "zkvm-inference-8b"
+kind: "prover"
+contract: "adapter/1"
+upstream:
+  repo: "darshankabariya/zkvm-inference"
+  url: "https://github.com/darshankabariya/zkvm-inference"
+  commit: "9737e4b6e1294e170d3ed1a86b4f66b3570e9397"
+# NOT BUILT: the digest below is a placeholder (all zeros) that no image has, as systems/zkvm-inference's was
+# at 32d6be53, so the runner's integrity check refuses every job until the maintainers build the image (the
+# images workflow) and set its digest here. The base and the row's identity are theirs too (STANDARD.md §11.1,
+# §5.1): the base the images workflow records, and `iproofs identity` of the row's first counted session.
+image:
+  repository: "ghcr.io/openlabaiverification/zkvm-inference-8b"
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+# the W' model digest `perturb` reaches with the level's model change (§6.2): the files of W', which
+# depend on the workload's model and on perturb alone
+w_prime: "sha256:85ed605653cc986c362f7c7b7535d9305d6abb76bc65f179096444ef558dd562"
+# l1-l31-8b-p512-o512 (STANDARD.md §3.1): one proof per request; build B's guest takes a batch of one
+# (INTEGRATION.md L148-L149 at the pin)
+workloads: ["l1-l31-8b-p512-o512"]
+profile: "prover-h200-hosted"
+deterministic_proofs: false  # not stated upstream
+# a job proves its requests one after another in one `tensor card-session`, and releases each proof
+# as the session's line for it arrives
+incremental_proofs: true
+proofs:
+  granularity: "request"
+  tokens_covered: "prompt_plus_output"
+  # the verifier reads the one part, full.sp1 (SP1's compressed proof), whole
+  verify_reads: "all"
+# the first design's options that exist only for the verifier's own tests (crates/README.md L414-L416
+# at the pin). Build B's commands, as the adapter calls them, have none; the adapter still refuses a
+# call that carries one
+forbidden_flags: ["--any-program", "--unchecked"]

@@ -11,7 +11,7 @@ on:
         description: "systems/<name> to build"
         required: true
         type: choice
-        options: [ref-serve, ref-recompute, ref-fidelity, ref-fidelity-cpu, ref-fidelity-vllm, sash, flashprove, deepprove, zkvm-inference]
+        options: [ref-serve, ref-recompute, ref-fidelity, ref-fidelity-cpu, ref-fidelity-vllm, sash, flashprove, deepprove, zkvm-inference, zkvm-inference-8b]
       dockerfile:
         description: "Dockerfile.adapter: the base image plus this commit's adapter files (STANDARD.md §11.1)"
         required: false

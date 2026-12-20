@@ -1,0 +1,294 @@
+# zkvm-inference's plan for Llama 3.1 8B Instruct (STANDARD.md §10): where each figure and check comes
+# from, the time limit of every call, and the campaign's jobs. null is an entry not known yet: `iproofs plan
+# check --job ID` refuses a paid job while any entry it rests on is null. Limits are at least 3 times the
+# slowest stored call of their profile, which `iproofs plan check` prints beside each (§10.2). Build B, at
+# upstream's pin; the image, its base and the row's identity are the maintainers' to set (system.yaml).
+schema: "plan/1"
+system: "zkvm-inference-8b"
+kind: "prover"
+standard: "5cfb9fba9735cf6b88740927d83eefae034fe3fd"  # STANDARD.md's last change, 2026-12-18
+identity:
+  upstream: {repository: "https://github.com/darshankabariya/zkvm-inference", commit: "9737e4b6e1294e170d3ed1a86b4f66b3570e9397"}
+  image: null  # the maintainers' build (.github/workflows/images.yml)
+  model: "llama-3.1-8b"
+  shape: "l1-l31-8b-p512-o512"
+setup_deterministic: true  # setup makes nothing; commit's R is a Merkle root of the weights file, with no secret and no randomness (SPEC-0001 §10)
+voids:
+  image: "a new base digest voids every session"
+  adapter: "a change to the prove arguments voids the sessions"
+  harness: "nothing stored: the harness commit is recorded, never keyed"
+# §4.7: each choice the adapter makes where upstream's documents offer one, at the pin. The commands are
+# INTEGRATION.md's for Llama 3.1 8B Instruct (L186-L199), with the settings of milestone M43 (L212-L215).
+configuration:
+  - choice: "SP1's prover"
+    offered: "cuda or cpu, an argument of `tensor card-session` (and of `tensor card-sp1-prove`)"
+    taken: "cuda"
+    why: "upstream documents a GPU backend, and the row holds the H200 either way (STANDARD.md §4.6, §4.7); INTEGRATION.md's commands for this model name it"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/INTEGRATION.md#L195-L196"
+  - choice: "the tensor proof's piece"
+    offered: "the PIECE argument of `tensor card-session` (and of `tensor card-prove`)"
+    taken: "28, a piece of 2^28"
+    why: "the value INTEGRATION.md's commands for this model give, and M43's run"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/INTEGRATION.md#L195-L196"
+  - choice: "the session's card settings"
+    offered: "CARD_TREES, CARD_WITNESS, CARD_MEMORY and CARD_SP1, variables of `tensor card-session`"
+    taken: "CARD_TREES=card CARD_WITNESS=card CARD_MEMORY=21 CARD_SP1=overlap, and no SP1_WORKER_* variable"
+    why: "INTEGRATION.md's commands for this model set these: 21 of the 32 blocks held, so that the engine and SP1's server fit the card, as in M43's sessions on one H200"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/INTEGRATION.md#L212-L215"
+  - choice: "the model's description"
+    offered: "GPT-2 124M's description, or the file DESCRIPTION names"
+    taken: "descriptions/llama-3.1-8b-instruct.txt (SHA-256 afb0b945...986d), for model-root, model-request, card-session and the verifier's --description"
+    why: "the description INTEGRATION.md names for this model; a verifier of its proofs compares that file's SHA-256"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/INTEGRATION.md#L206-L208"
+  - choice: "the CPU the prover is built for"
+    offered: "upstream builds `tensor` for the machine's own CPU (-C target-cpu=native), so that SP1's field has its packed form there"
+    taken: "both x86-64-v4 and x86-64-v3, the v4 build run where the CPU has its AVX-512 flags (avx512f, bw, cd, dq, vl in /proc/cpuinfo), the v3 build otherwise; the command log names the one that ran"
+    why: "the image is built once, on the images workflow's runner, not on the H200 host, so native would build for the runner; as systems/zkvm-inference/plan.yaml"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/BUILDING.md#L635-L638"
+  - choice: "requests in a proof"
+    offered: "1: build B's guest takes a batch of one"
+    taken: "1"
+    why: "the workload's shape.batch_size, and the only size build B proves"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/INTEGRATION.md#L148-L149"
+  - choice: "where the weights are converted and R is made"
+    offered: "`tensor model-root` once per model, saving R beside the file, where each request reads it back"
+    taken: "commit: convert, then `tensor model-root`; prove reads the saved R"
+    why: "R depends on the weights file alone, so it is one-time work, as upstream runs it"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/INTEGRATION.md#L191-L193"
+  - choice: "how a session's requests are proved"
+    offered: "`tensor card-prove` then `tensor card-sp1-prove` for each request, or `tensor card-session` for all of them in one process"
+    taken: "`tensor card-session`, each proof released as the session's line for it arrives"
+    why: "INTEGRATION.md's commands for this model use it: it loads the weights and R and sets SP1's key up once, not once a request"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/INTEGRATION.md#L77-L92"
+  - choice: "where the reply is made"
+    offered: "`tensor model-request`, its own command, one reply a process on one core"
+    taken: "every reply before the first proof, between the generation marks: one model-request process a reply, all at once up to the host's cores"
+    why: "STANDARD.md §4.3: generation is timed by the harness's marks; INTEGRATION.md documents writing a session's replies that way for this model"
+    source: "https://github.com/darshankabariya/zkvm-inference/blob/9737e4b6e1294e170d3ed1a86b4f66b3570e9397/INTEGRATION.md#L209-L211"
+# No figure rests on a stored run of this system yet: none exists. The rung's baseline (figures 9 and 11)
+# is the rung's job, not stored for this rung yet, as systems/sash/plan.yaml shows.
+profiles: {run: "prover-h200-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200-hosted"]}
+generation: {how: "marks", phase: null, upstream_line: null}
+figures:
+  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: null}
+  "2": {command: "prove: generation between /io/marks", field: "run.json marks generation.start, generation.end", evidence: {test: "systems/zkvm-inference-8b/tests/test_zkvm8b_level1.py::test_every_reply_is_made_before_the_first_proof_between_the_marks"}}
+  "3": {command: "none: figure 1 less figure 2", field: "board.json row proving_seconds_per_reply", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "4": {command: "none: figure 1 over the baseline, in held GPU-seconds", field: "board.json row total_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "5": {command: "none: figure 3 over the baseline, in held GPU-seconds", field: "board.json row proving_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "6": {command: "none: the workload", field: "workloads/l1-l31-8b-p512-o512.yaml#/shape/batch_size", evidence: null}
+  "7": {command: "commit: convert, then tensor model-root", field: "run.json#/events commit.start to prove.start", evidence: {test: "systems/zkvm-inference-8b/tests/test_zkvm8b_level1.py::test_commit_is_r_the_root_model_root_prints"}}
+  "8": {command: "none: figures 7 and 1", field: "board.json row one_time_mark_replies", evidence: {test: "harness/tests/unit/test_further_reply.py::test_the_one_time_mark"}}
+  "9": {command: "ref-serve ladder (rung job)", field: "the rung's baseline", evidence: null}
+  "10": {command: "none: 512 over figure 1", field: "board.json row proved_tokens_per_second", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "11": {command: "ref-serve ladder (rung job)", field: "the rung's served rate", evidence: null}
+  "12": {command: "samplers during prove", field: "run.json#/metrics prove_gpu_util_mean, prove_gpu_memory_peak, prove_cpu_seconds, prove_host_memory_peak_anon; manifest.json#/machine/cpu/model", evidence: null}
+  "13": {command: "verify (tensor-model-verify), on verifier-cpu-hosted", field: "reverify/reverify.json#/proofs/*/seconds", evidence: {test: "systems/zkvm-inference-8b/tests/test_zkvm8b_level1.py::test_verify_accepts_the_honest_proof"}}
+  "14": {command: "the release watcher", field: "run.json#/metrics/proof_bytes_per_request", evidence: null}
+  "16": {command: "none beyond the accepted replies", field: "board row top_token, from the rung's top-token scores (iproofs top-token run, a rung job)", evidence: {test: "harness/tests/unit/test_top_token.py::test_set_figure_needs_every_reply_scored_at_the_identity"}}
+  "17": {command: "the six checks", field: "board.json row checks", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "18": {command: "none: properties.yaml at the pin", field: "board.json row glyph", evidence: {test: "harness/tests/unit/test_glyph.py::test_real_properties_files"}}
+  "19": {command: "none: claim.yaml at the pin", field: "claim.yaml#/security", evidence: {test: "harness/tests/unit/test_board.py::test_the_statements_come_from_the_claim_card_at_the_pin"}}
+  "20": {command: "none: the publisher's documents at the pin", field: "board.json row proved_precision", evidence: {test: "harness/tests/unit/test_board.py::test_the_statements_come_from_the_claim_card_at_the_pin"}}
+checks:
+  RUN: {command: "commit, prove", field: "run.json#/status, #/failure", evidence: null}
+  MODEL: {command: "perturb, then commit and prove on W'", field: "controls C3, P1", evidence: {test: "systems/zkvm-inference-8b/tests/test_zkvm8b_level1.py::test_c3_the_honest_proof_against_the_commitment_of_other_weights"}}
+  PROMPT: {command: "verify on a changed prompt", field: "controls C2", evidence: {test: "systems/zkvm-inference-8b/tests/test_zkvm8b_level1.py::test_c2_a_changed_prompt_token_is_refused"}}
+  REPLY: {command: "verify on a changed reply", field: "controls C1", evidence: {test: "systems/zkvm-inference-8b/tests/test_zkvm8b_level1.py::test_c1_a_changed_reply_token_is_refused"}}
+  VERIFY: {command: "verify with no GPU and no model file", field: "reverify/verify-trace", evidence: {test: "systems/zkvm-inference-8b/tests/test_zkvm8b_level1.py::test_verify_accepts_the_honest_proof"}}
+  FIDELITY: {command: "none beyond the accepted replies", field: "board row checks.fidelity, from the rung's fidelity run records and top-token scores (§7.3)", evidence: {test: "harness/tests/unit/test_checks.py::test_fidelity_from_the_rung_records"}}
+# No call of this system is stored, so the limits are set from upstream's measured runs on one H200, each
+# at least 3 times the call it bounds (projected): commit converts the model (about 9 min on a laptop) and
+# makes R; prove writes five replies (M31: 552 s for one, on another machine) and proves them in one session
+# (M43: 1,268.5 s for five of the base model's, measured); each of P1's trials converts W' again and proves
+# one request. perturb copies the model folder and rewrites two bytes (11 s on a laptop, measured). The
+# adapter has no mutate_reply: C1 changes the reply in the verify call (README.md); `iproofs plan check`
+# still asks a limit for it in a job that runs C1 (plan.py), so it has one, never used.
+time_limits_s:
+  prover-h200-hosted: {info: 600, setup: 600, commit: 7200, prove: 14400, verify: 600, perturb: 3600, mutate_reply: 60}
+  verifier-cpu-hosted: {verify: 600, mutate_reply: 60}
+# bucket_quota_bytes: the private storage a PRO account includes (1 TB; storage-limits, read
+# 2026-12-09), beyond which storage is billed, not refused. platform_max_timeout_s: Jobs documents
+# no maximum (jobs-configuration, read 2026-12-09); one day is taken.
+campaign:
+  release: "v1.1"
+  in_flight: 3
+  bucket_quota_bytes: 1000000000000
+  platform_max_timeout_s: 86400
+  round_trip: "the 2026-12-04 sessions' proofs went up through the bucket API, and separate cpu-xl jobs found and verified each by its digest (preview/zkvm-inference/slot-*/reverify); build B's proofs of Llama 3.1 8B are files of the same kind, about 1.28 MB each (M43)"
+  anonymous_pull: null  # the image the jobs name, once the maintainers build it
+# Projected for each job (no job of this system has run): about 400 s besides with the image's pull (the GPT-2
+# row's image, of the same build, is 15.75 GB), 180 s for the model's download (16 GB), perturb 60 s, each commit
+# 1,260 s (W' and W), prove about 1,860 s for five requests (M43's measured session and five replies written at
+# once), and about 1,880 s for each of P1's three trials (W' converted and its R made again, one request proved).
+# A GPU job keeps its proofs, so hf-job.sh holds 3,600 s of its timeout for the upload and 600 s for the pull. No
+# setup job: setup makes nothing, and each session's own commit is figure 7. A null argument is a stored run's
+# path, once that run is stored.
+jobs:
+  - id: "probe-1"
+    computes: "the probe (§10.4): slot 1's first request, W' committed on this host, its proof kept, and P1's prove trials after it"
+    mode: "run"
+    args: ["zkvm-inference-8b", "l1-l31-8b-p512-o512:1:level=L1:session=1:probe:perturbed:controls:keep-proofs"]
+    flavor: "h200"
+    profile: "prover-h200-hosted"
+    image: null
+    timeout_s: 30000
+    estimate_s: 9500  # 640 s besides, W' 1,320 s, commit 1,260 s, one request 620 s, P1 3 x 1,880 s
+    saves_partial: true
+    counted: false
+    probe: true
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "probe-reverify"
+    computes: "the probe's proof verified on verifier-cpu-hosted with no GPU and no model file, timed untraced and traced apart (§6.4)"
+    mode: "reverify"
+    args: ["zkvm-inference-8b", null]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: null
+    timeout_s: 3600
+    estimate_s: 600
+    saves_partial: true
+    counted: false
+    probe: true
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "session-1"
+    computes: "one counted session of slot 1; its proofs are kept, W' is committed in the session and P1's prove trials run after its last reply"
+    mode: "run"
+    args: ["zkvm-inference-8b", "l1-l31-8b-p512-o512:1:level=L1:session=1:perturbed:controls:keep-proofs"]
+    flavor: "h200"
+    profile: "prover-h200-hosted"
+    image: null
+    timeout_s: 36000
+    estimate_s: 10800  # 640 s besides, W' 1,320 s, commit 1,260 s, prove 1,860 s, P1 3 x 1,880 s
+    saves_partial: true
+    counted: true
+    probe: false
+    expected_bytes: 20000000
+    repeats: "upstream commit or prover build"
+  - id: "session-2"
+    computes: "one counted session of slot 2; its proofs are kept and W' is committed in the session (§6.2)"
+    mode: "run"
+    args: ["zkvm-inference-8b", "l1-l31-8b-p512-o512:1:level=L1:session=2:perturbed:keep-proofs"]
+    flavor: "h200"
+    profile: "prover-h200-hosted"
+    image: null
+    timeout_s: 18000
+    estimate_s: 5100  # 640 s besides, W' 1,320 s, commit 1,260 s, prove 1,860 s
+    saves_partial: true
+    counted: true
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "session-3"
+    computes: "one counted session of slot 3; its proofs are kept and W' is committed in the session (§6.2)"
+    mode: "run"
+    args: ["zkvm-inference-8b", "l1-l31-8b-p512-o512:1:level=L1:session=3:perturbed:keep-proofs"]
+    flavor: "h200"
+    profile: "prover-h200-hosted"
+    image: null
+    timeout_s: 18000
+    estimate_s: 5100  # 640 s besides, W' 1,320 s, commit 1,260 s, prove 1,860 s
+    saves_partial: true
+    counted: true
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "reverify-1"
+    computes: "every kept proof of session 1 verified on verifier-cpu-hosted with no GPU and no model file"
+    mode: "reverify"
+    args: ["zkvm-inference-8b", null]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: null
+    timeout_s: 3600
+    estimate_s: 600
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "reverify-2"
+    computes: "every kept proof of session 2 verified on verifier-cpu-hosted with no GPU and no model file"
+    mode: "reverify"
+    args: ["zkvm-inference-8b", null]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: null
+    timeout_s: 3600
+    estimate_s: 600
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "reverify-3"
+    computes: "every kept proof of session 3 verified on verifier-cpu-hosted with no GPU and no model file"
+    mode: "reverify"
+    args: ["zkvm-inference-8b", null]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: null
+    timeout_s: 3600
+    estimate_s: 600
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "seed-1"
+    computes: "the control seed of session 1's suite, drawn once"
+    mode: "seed"
+    args: ["zkvm-inference-8b", null]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: null
+    timeout_s: 86400
+    estimate_s: 300
+    saves_partial: false
+    counted: false
+    probe: false
+    expected_bytes: 1000000
+    repeats: "upstream commit or prover build"
+  - id: "controls-1"
+    computes: "C1, C2 and C3 against session 1's kept proofs on verifier-cpu-hosted, with the recorded seed: one part of its suite, after reverify-1"
+    mode: "controls"
+    args: ["zkvm-inference-8b", null, "C1,C2,C3"]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: null
+    timeout_s: 3600
+    estimate_s: 900
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "controls-2"
+    computes: "P1's verify on verifier-cpu-hosted: the W' trials session 1's job proved under controls-p1/, judged with the recorded seed; one part of its suite"
+    mode: "controls"
+    args: ["zkvm-inference-8b", null, "P1"]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: null
+    timeout_s: 3600
+    estimate_s: 600
+    saves_partial: true
+    counted: false
+    probe: false
+    expected_bytes: 10000000
+    repeats: "upstream commit or prover build"
+  - id: "merge-1"
+    computes: "controls.json of session 1 from its parts: C1 to C3 from controls-1, P1 from controls-2"
+    mode: "merge"
+    args: ["zkvm-inference-8b", null]
+    flavor: "cpu-xl"
+    profile: "verifier-cpu-hosted"
+    image: null
+    timeout_s: 86400
+    estimate_s: 300
+    saves_partial: false
+    counted: false
+    probe: false
+    expected_bytes: 1000000
+    repeats: "upstream commit or prover build"
