@@ -1531,7 +1531,10 @@ def main(argv: list[str] | None = None) -> int:
     except IProofsError as e:
         from iproofs.log.redact import Redactor  # noqa: PLC0415 (only on the error path)
 
-        print(f"iproofs: {e.kind}: {Redactor.from_host()(e.message)}", file=sys.stderr)
+        redact = Redactor.from_host()
+        print(f"iproofs: {e.kind}: {redact(e.message)}", file=sys.stderr)
+        for line in e.last_lines:  # AGENTS.md rule 5: a failed call shows its last lines
+            print(f"iproofs:   {redact(line)}", file=sys.stderr)
         return exit_code(e.kind, phase_of(args.command_name))
     except Exception:  # every other exception is a harness bug
         from iproofs.log.redact import Redactor  # noqa: PLC0415
