@@ -280,29 +280,29 @@ jobs:
     computes: "W' for the MODEL check (§6.2) on a second h200x8, launched with the campaign (§10.5): perturb, W''s site set up in place, its perturbed commitment uploaded at once (C3); then, once the campaign hands off session 1 (at most IPROOFS_HANDOFF_WAIT_S after W''s setup), that session copied and checked file by file against its record, and P1's trials proved on W''s state against it; W''s state is deleted when the job ends"
     mode: "w-prime"
     args: ["flashprove", "l1-maverick-p512-o512-b120:level=L1:campaign=campaign"]
-    # IPROOFS_HANDOFF_WAIT_S: from the probe, the campaign's setup and first prove less W''s own
-    # perturb and setup, with a margin
-    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_HANDOFF_WAIT_S: null}
+    # IPROOFS_HANDOFF_WAIT_S: the campaign (job 6b2712d7, 2026-12-20) handed off its three
+    # sessions before this job is launched, so it waits no longer than a check of the bucket
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_HANDOFF_WAIT_S: "600"}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
-    timeout_s: null  # 1.5 x the estimate
-    estimate_s: null  # from the probe: perturb, one setup, the wait for session 1 and one prove
+    timeout_s: 8100  # 1.5 x the estimate
+    estimate_s: 5400  # from the campaign (job 6b2712d7): 5 minutes of pull and fetch, W's setup 55 minutes (W''s perturb and setup alike), and P1's three proves at 5 to 7 minutes each, a session's prove
     saves_partial: true
     counted: false
     probe: false
-    expected_bytes: null  # from the probe's stored bytes: W''s verifier files and P1's trials
+    expected_bytes: 200000000  # W''s verifier files (42.6 MB a session's, the campaign's records) and P1's three trials of 23 MB
     repeats: "upstream commit or prover build"
   - id: "reverify-1"
     computes: "every kept proof of session 1 verified on verifier-cpu-hosted with no GPU and no model file, as soon as the campaign hands the session off"
     mode: "reverify"
-    args: ["flashprove", null]
+    args: ["flashprove", "runs/20261219T232728Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1"]
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
-    timeout_s: null  # 1.5 x the estimate
-    estimate_s: null  # from probe-reverify
+    timeout_s: 30000  # 1.5 x the estimate
+    estimate_s: 20000  # no probe ran: the verifier's key, "now 28" minutes (U/README.md L119), at most 70 (the limit's note), and 120 checks of "a whole batch 30 to 230 s" (U/run/README.md L162), each at about 140 s
     saves_partial: true
     counted: false
     probe: false
@@ -311,13 +311,13 @@ jobs:
   - id: "reverify-2"
     computes: "every kept proof of session 2 verified on verifier-cpu-hosted with no GPU and no model file, as soon as the campaign hands the session off"
     mode: "reverify"
-    args: ["flashprove", null]
+    args: ["flashprove", "runs/20261219T232728Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2"]
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
-    timeout_s: null  # 1.5 x the estimate
-    estimate_s: null  # from probe-reverify
+    timeout_s: 30000  # 1.5 x the estimate
+    estimate_s: 20000  # no probe ran: the verifier's key, "now 28" minutes (U/README.md L119), at most 70 (the limit's note), and 120 checks of "a whole batch 30 to 230 s" (U/run/README.md L162), each at about 140 s
     saves_partial: true
     counted: false
     probe: false
@@ -326,13 +326,13 @@ jobs:
   - id: "reverify-3"
     computes: "every kept proof of session 3 verified on verifier-cpu-hosted with no GPU and no model file, as soon as the campaign hands the session off"
     mode: "reverify"
-    args: ["flashprove", null]
+    args: ["flashprove", "runs/20261219T232728Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3"]
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
-    timeout_s: null  # 1.5 x the estimate
-    estimate_s: null  # from probe-reverify
+    timeout_s: 30000  # 1.5 x the estimate
+    estimate_s: 20000  # no probe ran: the verifier's key, "now 28" minutes (U/README.md L119), at most 70 (the limit's note), and 120 checks of "a whole batch 30 to 230 s" (U/run/README.md L162), each at about 140 s
     saves_partial: true
     counted: false
     probe: false
@@ -341,7 +341,7 @@ jobs:
   - id: "seed-1"
     computes: "the control seed of session 1's suite, drawn once"
     mode: "seed"
-    args: ["flashprove", null]
+    args: ["flashprove", "runs/20261219T232728Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
@@ -355,13 +355,13 @@ jobs:
   - id: "controls-1"
     computes: "C1 and C2 against session 1's kept proofs on verifier-cpu-hosted, with the recorded seed, as soon as the campaign hands the session off: one part of its suite, which needs no W'"
     mode: "controls"
-    args: ["flashprove", null, "C1,C2"]
+    args: ["flashprove", "runs/20261219T232728Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1", "C1,C2"]
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
-    timeout_s: null  # 1.5 x the estimate
-    estimate_s: null  # from probe-reverify's verify time
+    timeout_s: 15000  # 1.5 x the estimate
+    estimate_s: 10000  # no probe ran: the verifier's key (70 minutes at most) and up to 24 checks of a batch (C1's three positions and C2, each trial with its honest twin) at 230 s
     saves_partial: true
     counted: false
     probe: false
@@ -370,13 +370,13 @@ jobs:
   - id: "controls-3"
     computes: "C3 against session 1's kept proofs on verifier-cpu-hosted, with the recorded seed, against the perturbed commitment the w-prime job uploaded (IPROOFS_W_PRIME), once that job's upload is done: one part of its suite"
     mode: "controls"
-    args: ["flashprove", null, "C3"]
+    args: ["flashprove", "runs/20261219T232728Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1", "C3"]
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
-    timeout_s: null  # 1.5 x the estimate
-    estimate_s: null  # from probe-reverify's verify time
+    timeout_s: 15000  # 1.5 x the estimate
+    estimate_s: 10000  # no probe ran: the verifier's key for W and W' (70 minutes each at most) and six checks of a batch at 230 s
     saves_partial: true
     counted: false
     probe: false
@@ -385,13 +385,13 @@ jobs:
   - id: "controls-2"
     computes: "P1's verify on verifier-cpu-hosted: the W' trials the w-prime job proved on session 1 (its controls-p1/, IPROOFS_W_PRIME), verified against W's commitment with the recorded seed; one part of its suite"
     mode: "controls"
-    args: ["flashprove", null, "P1"]
+    args: ["flashprove", "runs/20261219T232728Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1", "P1"]
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
-    timeout_s: null  # 1.5 x the estimate
-    estimate_s: null  # from probe-reverify's verify time
+    timeout_s: 9000  # 1.5 x the estimate
+    estimate_s: 6000  # no probe ran: the verifier's key (70 minutes at most) and P1's three trials with their twins at 230 s
     saves_partial: true
     counted: false
     probe: false
@@ -400,7 +400,7 @@ jobs:
   - id: "merge-1"
     computes: "controls.json of session 1 from its parts: C1 and C2 from controls-1, C3 from controls-3, P1 from controls-2 (its trials proved in the w-prime job)"
     mode: "merge"
-    args: ["flashprove", null]
+    args: ["flashprove", "runs/20261219T232728Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
