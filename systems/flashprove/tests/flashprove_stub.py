@@ -434,7 +434,12 @@ def index_of_fp(words: list[str]) -> int:
     return index(words[1:]) if words[:1] == ["index"] else 99
 
 
-PROGRAMS = {"run/convert.py": convert, "run/kit.py": kit, "run/lean.py": lean,
+def build(words: list[str]) -> int:
+    """`sh build.sh proved`: fv built for this host's class (U/build.sh L56-L58)."""
+    return 0 if words == ["proved"] else 1
+
+
+PROGRAMS = {"build.sh": build, "run/convert.py": convert, "run/kit.py": kit, "run/lean.py": lean,
             "run/setup.py": setup, "run/reply.py": reply, "run/prove.py": prove,
             "run/toy.py": toy, "fp": index_of_fp, "check.py": check}  # fmt: skip
 

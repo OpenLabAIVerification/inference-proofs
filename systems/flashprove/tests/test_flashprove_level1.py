@@ -12,7 +12,7 @@ import re
 import shutil
 import tarfile
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import flashprove_stub as stub
@@ -457,32 +457,35 @@ def test_verify_refuses_a_home_without_the_verifiers_key(adapter: ModuleType) ->
                  proof_dir="/io/proofs/req-0")  # fmt: skip
 
 
-def test_a_host_without_the_fv_class_is_refused_before_any_call(
-    adapter: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(("v3", "kind"), [(True, "x86_64-v3"), (False, "x86_64")])
+def test_a_host_outside_the_images_fv_class_has_fv_built_for_it_by_verifier_setup(
+    adapter: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, v3: bool, kind: str
 ) -> None:
-    """fv runs where /proc/cpuinfo has every flag of its class (U/proved/build.sh L117-L120):
-    an x86_64-v4 build on a host without AVX-512 stops verifier_setup before its first call."""
+    """An x86_64-v4 fv on a host without AVX-512: verifier_setup runs upstream's `sh build.sh
+    proved` (U/check.py L292) once, and its verify calls run the fv built here, of the best class
+    the host runs (the plain machine's where it runs none, U/proved/build.sh L116-L120)."""
     done = session(adapter, 1)
     inputs = json.loads(adapter.INPUTS.read_text())
     inputs["toolchains"]["sums"] = "x86_64-v3/road x86_64/verifier x86_64-v4/fv"
     adapter.INPUTS.write_text(json.dumps(inputs))
     fast = adapter.host("/io").parent / "src/proved/fast"
     fast.mkdir(parents=True)
+    v3_flags = "+avx2,+bmi1,+bmi2,+lzcnt,+movbe,+popcnt,+pclmulqdq"
+    (fast / "x86_64-v3.flags").write_text(f"-Ctarget-feature={v3_flags}\n")
     (fast / "x86_64-v4.flags").write_text(
-        "-Ctarget-feature=+avx2,+bmi1,+bmi2,+lzcnt,+movbe,+popcnt,+pclmulqdq,+avx512f,+avx512cd,"
-        "+avx512dq,+avx512bw,+avx512vl\n"
+        f"-Ctarget-feature={v3_flags},+avx512f,+avx512cd,+avx512dq,+avx512bw,+avx512vl\n"
     )
+    monkeypatch.setattr(adapter.os, "uname", lambda: SimpleNamespace(machine="x86_64"))
     cpuinfo = tmp_path / "cpuinfo"
-    cpuinfo.write_text("flags\t\t: fpu sse avx2 bmi1 bmi2 abm movbe popcnt pclmulqdq\n")
+    cpuinfo.write_text("flags\t\t: fpu sse avx2 bmi1 bmi2 abm movbe popcnt pclmulqdq\n"
+                       if v3 else "flags\t\t: fpu sse\n")  # fmt: skip
     monkeypatch.setattr(adapter, "CPUINFO", cpuinfo)
-    before = len(commands(adapter))
-    with pytest.raises(SystemExit, match="avx512f"):
-        verify(adapter, done["commit"], 0, done["prove"]["proofs"][0]["claimed_output"])
-    assert len(commands(adapter)) == before
-    cpuinfo.write_text(
-        cpuinfo.read_text().strip() + " avx512f avx512cd avx512dq avx512bw avx512vl\n"
-    )
-    adapter.fv_runs_here()  # every flag of the class: it runs
+    reply = done["prove"]["proofs"][0]["claimed_output"]
+    for _ in range(2):
+        out = verify(adapter, done["commit"], 0, reply)
+        assert out["verdict"] == "accept"
+    assert [c[1:] for c in commands(adapter) if c[0] == "sh"] == [["/src/build.sh", "proved"]]
+    assert (adapter.host("/io/verifier-home") / "fv-class").read_text() == kind + "\n"
 
 
 def test_commit_proofs_go_once_with_the_verifier_files(

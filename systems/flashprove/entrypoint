@@ -694,26 +694,56 @@ def fv_class() -> str:
     return found[0]
 
 
-def fv_runs_here() -> None:
-    """The image's fv runs only where /proc/cpuinfo has every flag of its class, the test by
-    which proved/build.sh picks one (U/proved/build.sh L117-L120); elsewhere check.py stops with
-    `the verifier doesn't start`, no verdict (U/check.py L291-L292). Such a host is refused
-    before any call, so a verify job there stops with the reason, not with no verdicts."""
-    kind = fv_class()
+def fv_missing(kind: str) -> list[str]:
+    """The CPU flags of fv's class `kind` this host lacks, by the test with which
+    proved/build.sh picks a class (U/proved/build.sh L117-L120); elsewhere fv answers "this
+    processor can't run it. Build it here." and check.py stops with `the verifier doesn't start;
+    ./build.sh proved builds it`, no verdict (U/check.py L291-L292)."""
     flags = Path(mapped(f"{SRC}/proved/fast/{kind}.flags"))
     if not flags.is_file():  # the plain class of a machine, which has no flags
-        if kind != os.uname().machine:
-            raise SystemExit(f"flashprove: fv is built for {kind}, not this {os.uname().machine}")
-        return
+        return [] if kind == os.uname().machine else [f"the {kind} class"]
     # sed 's/.*=//; s/[+,]/ /g; s/lzcnt/abm/; s/aes/aes pmull/' (L118), word by word
     words = re.sub(r"[+,]", " ", flags.read_text().rsplit("=", 1)[-1]).split()
     renamed = {"lzcnt": ["abm"], "aes": ["aes", "pmull"]}
     wanted = [w for word in words for w in renamed.get(word, [word])]
     have = set(re.findall(r"\w+", CPUINFO.read_text()))
-    missing = [w for w in wanted if w not in have]
-    if missing:
-        raise SystemExit(f"flashprove: this host's CPUs lack {', '.join(missing)}, which the "
-                         f"image's fv ({kind}) needs: verify on a host of that class")  # fmt: skip
+    return [w for w in wanted if w not in have]
+
+
+def host_fv_class() -> str:
+    """The class `sh build.sh proved` builds fv for here: of the machine's classes this host
+    runs, the best last (U/proved/build.sh L116-L120, `native`); the plain machine without one."""
+    machine = os.uname().machine
+    fast = sorted(Path(mapped(f"{SRC}/proved/fast")).glob(f"{machine}-*.flags"))
+    runs = [f.stem for f in fast if not fv_missing(f.stem)]
+    return runs[-1] if runs else machine
+
+
+def fv_built_here() -> tuple[str | None, float]:
+    """verifier_setup's part: where the image's fv cannot run on this host, upstream's own
+    remedy, `sh build.sh proved` (U/check.py L292; U/build.sh L56-L58), builds it here, offline,
+    for this host's class. The class it holds goes to VHOME/fv-class, which every verify of the
+    job reads. Returns the class built here (None: the image's fv runs) and the build's seconds."""
+    kind, started = fv_class(), time.monotonic()
+    if fv_missing(kind):
+        run(["sh", f"{SRC}/build.sh", "proved"], home=f"{VHOME}/home", what="fv's build")
+        kind = host_fv_class()
+        if missing := fv_missing(kind):
+            raise SystemExit(f"flashprove: fv built here is for {kind}, and this host lacks "
+                             f"{', '.join(missing)}")  # fmt: skip
+        (host(VHOME) / "fv-class").write_text(kind + "\n")
+        return kind, time.monotonic() - started
+    return None, 0.0
+
+
+def fv_runs_here() -> None:
+    """A verify call's check: the fv of this job (the image's, or the one verifier_setup built
+    here, VHOME/fv-class) runs on this host, so a check never ends with no verdict for that."""
+    built = host(VHOME) / "fv-class"
+    kind = built.read_text().strip() if built.is_file() else fv_class()
+    if missing := fv_missing(kind):
+        raise SystemExit(f"flashprove: this host's CPUs lack {', '.join(missing)}, which fv "
+                         f"({kind}) needs, and verifier_setup built none here")  # fmt: skip
 
 
 def verifier_files(job: dict[str, Any]) -> dict[str, Path]:
@@ -780,14 +810,18 @@ def verifier_setup(job: dict[str, Any]) -> dict[str, Any]:
     key it makes must be the one COMMITMENTS pins. A toy's texts take the toy's flag (index.py
     L123), which no call passes: on the toy nothing is made, and its checks have no verdict."""
     started = time.monotonic()
-    fv_runs_here()
     files, home = verifier_files(job), host(VHOME)
     if not home.is_dir() or any(home.iterdir()):
         raise SystemExit(f"flashprove: {VHOME} is not an empty folder the harness made")
+    built, build_s = fv_built_here()
     for name in ("public.tar", "text.tar"):
         unpack(files[name], home)
     (home / "commitments.json").write_bytes(files["commitments.json"].read_bytes())
     warnings: list[str] = []
+    if built is not None:
+        warnings.append(f"the image's fv is built for {fv_class()}, which this host cannot run; "
+                        f"upstream's `sh build.sh proved` (U/check.py L292) built it here for "
+                        f"{built}, offline, in {build_s:.1f} s, within verifier_key")  # fmt: skip
     if is_toy(job):
         warnings.append("the toy's key takes the toy's flag (U/run/index.py L123; U/check.py "
                         "L501-L502), which system.yaml forbids: no key is made, and its checks "
