@@ -10,13 +10,13 @@ upstream:
 # STANDARD.md §11.1; systems/README.md §6. `base`: the FlashProve 2 prover base the images workflow
 # built from systems/flashprove/Dockerfile at commit 2dd3a792 (clean) and pushed, by its manifest
 # digest, also Dockerfile.adapter's FROM. `image`: the adapter image, Dockerfile.adapter over that
-# base, built by the images workflow at commit 79414c54 (clean, run 50413628820); plan.yaml's
+# base, built by the images workflow at commit ca0aa35f (clean, run 50617208735); plan.yaml's
 # adapter jobs follow it.
 # The v1.0 sessions ran sha256:12611db7e7349ed667599730a7fa77e68459de38b7b2622ea4ac2339c1f656d1
 # (0.16.0, pin 9e2bdd8), under their own identity.
 image:
   repository: "ghcr.io/openlabaiverification/flashprove"
-  digest: "sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+  digest: "sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
 base:
   repository: "ghcr.io/openlabaiverification/flashprove"
   digest: "sha256:1d5570db2518e702cce41d89b1ab54586f0e35cc80c4646a3c80413f15d5724d"

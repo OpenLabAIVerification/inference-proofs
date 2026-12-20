@@ -16,7 +16,7 @@ kind: "prover"
 standard: "2dd3a792578239acc11852d2c69a215f33a3fdcf"  # the commit that holds §4.6's several-GPU rule and §10.5's setup in place, on branch flashprove-2 (the owner launched before it reached main, 2026-12-19)
 identity:
   upstream: {repository: "https://github.com/anthropics/FlashProve", commit: "c0b901329435f3060a9b98720529ef1d5575ae69"}
-  image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+  image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
   model: "llama-4-maverick"
   shape: "l1-maverick-p512-o512-b120"  # one batch of 120, N = 120
 # setup draws the site's secret keys afresh (SITE/private): "A second machine needs its own
@@ -185,7 +185,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_UPLOAD_RESERVE_S: "900"}
     flavor: "h200"
     profile: "prover-h200-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 3600  # 1.5 x the estimate
     estimate_s: 2400  # projected: 900 s besides, the toy's make and setup, two proves of one batch (U/start.py L277: the whole toy in up to 5 minutes)
     saves_partial: true
@@ -200,7 +200,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_UPLOAD_RESERVE_S: "300"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 2700  # 1.5 x the estimate
     estimate_s: 1800  # projected: 900 s besides, the toy's verifier_setup (nothing to make) and checks of a toy's batch
     saves_partial: true
@@ -214,7 +214,7 @@ jobs:
     args: ["flashprove", null]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 1800  # 1.5 x the estimate
     estimate_s: 1200  # the image pull, the install and one draw
     saves_partial: false
@@ -229,7 +229,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_UPLOAD_RESERVE_S: "300"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 2700  # 1.5 x the estimate
     estimate_s: 1800  # as toy-reverify's, two verifies more
     saves_partial: true
@@ -244,7 +244,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 21600  # 1.5 x the estimate
     estimate_s: 14400  # projected: 900 s besides, the checkpoint's fetch, commit 7,260 s at upstream's 121 minutes, one prove with its prover's load
     saves_partial: true
@@ -259,7 +259,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 9000  # 1.5 x the estimate
     estimate_s: 6000  # projected: 900 s besides, verifier_setup's 4,200 s, a first check of 300 s, its traced twin of 230 s, and a margin
     saves_partial: true
@@ -274,7 +274,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 24000  # below 1.5 x the estimate so that its cost at the limit, 267 USD, fits the credit left (2026-12-19)
     estimate_s: 20700  # projected, not measured (the owner dropped the probe, 2026-12-19): 15 minutes of pull and fetch (probe-1 measured 7), 2.5 hours of setup (upstream's 121 minutes), one hour for each of the three proves
     saves_partial: true
@@ -286,16 +286,16 @@ jobs:
     computes: "W' for the MODEL check (§6.2) on a second h200x8, launched with the campaign (§10.5): perturb, W''s site set up in place, its perturbed commitment uploaded at once (C3); then, once the campaign hands off session 1 (at most IPROOFS_HANDOFF_WAIT_S after W''s setup), that session copied and checked file by file against its record, and P1's trials proved on W''s state against it; W''s state is deleted when the job ends"
     mode: "w-prime"
     args: ["flashprove", "l1-maverick-p512-o512-b120:level=L1:campaign=campaign"]
-    # IPROOFS_HANDOFF_WAIT_S: the campaign (job 6b2712d7, 2026-12-20) handed off its three
-    # sessions before this job is launched, so it waits no longer than a check of the bucket.
-    # IPROOFS_HANDOFF_COMMIT: that campaign's commit, which holds this job's code (hf-job.sh
-    # checks it); IPROOFS_HANDOFF_SKEW_S: it started at 23:27 UTC, hours before this job
-    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_HANDOFF_WAIT_S: "600", IPROOFS_HANDOFF_COMMIT: "d468dd93b7e820eff6bd99357903133c5fdc68ed", IPROOFS_HANDOFF_SKEW_S: "43200"}
+    # Launched once the campaign has handed off session 1 and that session's record shows its
+    # start's fixed work moved (§4.3), from the campaign's own commit. IPROOFS_HANDOFF_WAIT_S:
+    # it then waits no longer than a check of the bucket. IPROOFS_HANDOFF_SKEW_S: the campaign
+    # started over an hour before this job
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_HANDOFF_WAIT_S: "600", IPROOFS_HANDOFF_SKEW_S: "43200"}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
-    timeout_s: 8100  # 1.5 x the estimate
-    estimate_s: 5400  # from the campaign (job 6b2712d7): 5 minutes of pull and fetch, W's setup 55 minutes (W''s perturb and setup alike), and P1's three proves at 5 to 7 minutes each, a session's prove
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
+    timeout_s: 13500  # 1.5 x the estimate
+    estimate_s: 9000  # from the campaign (job 6b2712d7) and this job's first try (job 6b2728ea, whose 8,100 s left W''s setup 3,593 s and P1 no room): 5 minutes of pull and fetch, W''s perturb and setup 60 minutes, P1's three proves at 5 to 7 minutes each, and the 3,600 s the job keeps for its upload
     saves_partial: true
     counted: false
     probe: false
@@ -308,7 +308,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 30000  # 1.5 x the estimate
     estimate_s: 20000  # no probe ran: the verifier's key, "now 28" minutes (U/README.md L119), at most 70 (the limit's note), and 120 checks of "a whole batch 30 to 230 s" (U/run/README.md L162), each at about 140 s
     saves_partial: true
@@ -323,7 +323,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 30000  # 1.5 x the estimate
     estimate_s: 20000  # no probe ran: the verifier's key, "now 28" minutes (U/README.md L119), at most 70 (the limit's note), and 120 checks of "a whole batch 30 to 230 s" (U/run/README.md L162), each at about 140 s
     saves_partial: true
@@ -338,7 +338,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}  # verifier_setup keeps the key with Lean's programs
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 30000  # 1.5 x the estimate
     estimate_s: 20000  # no probe ran: the verifier's key, "now 28" minutes (U/README.md L119), at most 70 (the limit's note), and 120 checks of "a whole batch 30 to 230 s" (U/run/README.md L162), each at about 140 s
     saves_partial: true
@@ -352,7 +352,7 @@ jobs:
     args: ["flashprove", "runs/20261219T232728Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 1800  # 1.5 x the estimate
     estimate_s: 1200  # the image pull, the install and one draw
     saves_partial: false
@@ -367,7 +367,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"}
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 15000  # 1.5 x the estimate
     estimate_s: 10000  # no probe ran: the verifier's key (70 minutes at most) and up to 24 checks of a batch (C1's three positions and C2, each trial with its honest twin) at 230 s
     saves_partial: true
@@ -382,7 +382,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 15000  # 1.5 x the estimate
     estimate_s: 10000  # no probe ran: the verifier's key for W and W' (70 minutes each at most) and six checks of a batch at 230 s
     saves_partial: true
@@ -397,7 +397,7 @@ jobs:
     env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 9000  # 1.5 x the estimate
     estimate_s: 6000  # no probe ran: the verifier's key (70 minutes at most) and P1's three trials with their twins at 230 s
     saves_partial: true
@@ -411,7 +411,7 @@ jobs:
     args: ["flashprove", "runs/20261219T232728Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1"]
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
-    image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"
+    image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
     timeout_s: 1800  # 1.5 x the estimate
     estimate_s: 1200  # the image pull, the install and one merge
     saves_partial: false
