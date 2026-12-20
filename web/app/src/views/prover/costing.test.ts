@@ -24,15 +24,15 @@ const sys = (id: string) => {
 
 describe('the one-time mark', () => {
   it('prints the level’s share and the record’s first reply under it', () => {
-    /* FlashProve: 1,780.0326 GPU-s once, 237.81203 GPU-s a further reply, a share of 0.05:
-       (1 - 0.05) / 0.05 × 1,780.0326 / 237.81203 = 19 × 7.48503 = 142.2, so from the 143rd reply */
+    /* FlashProve: 27,495.8564 GPU-s once, 14.58189 GPU-s a further reply, a share of 0.05:
+       (1 - 0.05) / 0.05 × 27,495.8564 / 14.58189 = 19 × 1,885.6167 = 35,826.7, so from the 35,827th reply */
     const fp = sys('flashprove');
     expect(view.constants?.one_time_share).toBe(0.05);
-    expect(fp.once.seconds?.v).toBeCloseTo(1780.0326, 3);
-    expect(fp.total_s?.v).toBeCloseTo(237.81203, 4);
+    expect(fp.once.seconds?.v).toBeCloseTo(27495.8564, 3);
+    expect(fp.total_s?.v).toBeCloseTo(14.58189, 4);
     expect(onceMark(ctxOf(b, view, words, fp))).toMatchObject({
       share: 'at most 5 % of the total from ',
-      marks: '143',
+      marks: '35,827',
     });
   });
   it('reads the share from the level, not from the page', () => {
