@@ -12,6 +12,7 @@ records and the flavors' list rates, never typed (AGENTS.md rule 3).
 import ast
 import json
 import math
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -363,7 +364,27 @@ def plan_problems(
         found.append(f"systems/{system}/system.yaml is missing")
     elif loaded.kind != plan.tree["kind"]:
         found.append(f"kind is {plan.tree['kind']}; system.yaml says {loaded.kind}")
+    if isinstance(loaded, System) and loaded.fixed_phases:
+        found += _fixed_named(plan.tree, loaded.fixed_phases)
     return found + _limit_problems(plan, measured.get(system, {}))
+
+
+def _fixed_named(tree: Mapping[str, Any], phases: Sequence[str]) -> list[str]:
+    """§4.3, §10: where system.yaml names the fixed work of the prover's start, it moves from
+    figure 1 to figure 7, so each of the two entries names the prove phases it is read from."""
+    found: list[str] = []
+    figures = tree.get("figures") or {}
+    for key in ("1", "7"):
+        entry = figures.get(key) or {}
+        if "missing" in entry:  # the row is incomplete (§4.1); the plan says so
+            continue
+        field = str(entry.get("field") or "")
+        absent = [p for p in phases if not re.search(rf"\b{re.escape(p)}\b", field)]
+        if "run.json#/adapter_phases/prove/" not in field or absent:
+            found.append(f"figures.{key}: field names no run.json#/adapter_phases/prove/ "
+                         f"{', '.join(absent or phases)}, the fixed phases of system.yaml "
+                         "(§4.3)")  # fmt: skip
+    return found
 
 
 @dataclass(frozen=True, slots=True)

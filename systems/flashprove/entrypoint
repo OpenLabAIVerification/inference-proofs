@@ -30,7 +30,9 @@ program they call, with the arguments they pass (U/run/all.py, the one command, 
   `run/prove.py SITE REPLIES OUT` proves them as one batch of one length key, filling the other
   places itself (U/run/prove.py L8, L80-L85). OUT/verifier is check.py's FOLDER for the batch
   (U/run/prove.py L9, L43-L51). Each request's proof directory holds the batch's files, its keep as
-  one tar file, and that request's receipt line, and is released by rename.
+  one tar file, and that request's receipt line, and is released by rename. While run/prove.py
+  runs, the adapter reads the prover's private log of each start as it grows (prove_split), and
+  reports the call as the phases start, batch and end (README.md §The steps of a prove call).
 - `verifier_setup`, once per commitment on a CPU with no weights: the client's own key, "Read the
   texts in HOME/kit (model, prove, constraints, par), and give these" to `./fp index MODEL
   CONSTRAINTS PAR KEYS --from HOME/public` (U/guide/client.md L44; U/README.md L119), which
@@ -64,6 +66,7 @@ IPROOFS_FLASHPROVE_SRC and IPROOFS_FLASHPROVE_PYTHON, and run every upstream pro
 stub that IPROOFS_FLASHPROVE_EXEC names; the logged argv is unchanged.
 """
 
+import contextlib
 import hashlib
 import json
 import lzma
@@ -73,9 +76,10 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, BinaryIO, NamedTuple
 
 UPSTREAM_COMMIT = "c0b901329435f3060a9b98720529ef1d5575ae69"  # INV-ADAPTER-2
 TOY_WORKLOAD = "flashprove-toy"  # a trial on upstream's toy of fastest, never counted
@@ -145,12 +149,37 @@ TEXTS = ("model", "prove", "constraints", "par")
 # settings.py L53-L60, L576-L585; convert.py L196-L204, L809-L816, L1004-L1008)
 PERTURBED = "layer0/o"
 O_BITS = 9
+# The prover's private log of one start, SITE/private/turn.<hex>/start<k>/log, which run/prove.py
+# makes (U/run/prove.py L91; U/faults.py L516, L220) and erases at its exit (U/run/prove.py
+# L106-L108, U/erase.py L43-L50: the file is unlinked, then zeroed). The prover's stdout is that
+# file, line-buffered (U/faults.py L159-L161; U/prover/main.cpp L890). Its timing lines
+# (U/prover/main.cpp L624-L625, L665, L717, L739, L766, L920), kept as written; the others are
+# kept only as their kind, or not at all.
+POLL_S = 0.02  # the tailer's poll; upstream's own reader polls every 10 ms (U/faults.py L242)
+START_DIR = re.compile(r"start(\d+)")
+BATCH = re.compile(r"batch (\d+): \d+\.\d{3} ms, \d+ bytes \(\d+\.\d ms after the last line; the "
+                   r"cards' threads lost their CPUs for \d+\.\d ms\)")  # fmt: skip
+PINNED = re.compile(r"all is pinned after \d+\.\d s")
+TIMING = (BATCH, PINNED, re.compile(r"placed after \d+\.\d s"),
+          re.compile(r"the last proof took \d+\.\d ms more to write"),
+          re.compile(r"read after \d+\.\d s, awake \d+\.\d, done \d+\.\d, cards given back "
+                     r"\d+\.\d, pinners gone \d+\.\d"))  # fmt: skip
+LOADED = re.compile(r"(loaded in \d+\.\d s)(?:, .*)?")  # the sizes after it name the model
+WROTE = re.compile(r"wrote .*/start\d+/(\d+)/proof")  # its path names the host's folders
+BEGAN, ENDED = re.compile(r"began \S+"), re.compile(r"ended \S+ (-?\d+)")
+# run/prove.py's stdout: a run's release (U/run/shift.py L302), a trial's (U/faults.py L687), and
+# the lines of a fault, a new start or a withheld proof (L731, L674; U/run/keeps.py L178)
+RELEASED = re.compile(r"^.*/start(\d+)/(\d+) is released: ", re.M)
+TRIED = re.compile(r"^.*/start(\d+)/(\d+): a trial gave the expected proof$", re.M)
+FAULTED = re.compile(r": a FAULT; |, and starts again$| is WITHHELD: ", re.M)
+LOGGED = "flashprove: run/prove.py's timing lines "  # opens the line prove writes to stderr
 
 
 class Ran(NamedTuple):
     code: int
     out: str
     err: str
+    call: str  # /io/raw/<call>.{out,err}
 
 
 # ------------------------------------------------------------------ paths and calls
@@ -243,7 +272,7 @@ def run(argv: list[str], *, home: str, env: dict[str, str] | None = None,
     with host("/io/commands.jsonl").open("a") as f:
         f.write(json.dumps(line, sort_keys=True) + "\n")
     ran = Ran(code, (raw / f"{call}.out").read_text(errors="replace"),
-              (raw / f"{call}.err").read_text(errors="replace"))  # fmt: skip
+              (raw / f"{call}.err").read_text(errors="replace"), call)  # fmt: skip
     if check and code != 0:
         raise SystemExit(f"flashprove: {what or program} exited {code}\n{tail(ran)}")
     return ran
@@ -612,6 +641,190 @@ def release(out: Path, batch: list[tuple[int, dict[str, Any]]],
     return proofs
 
 
+def timing_line(text: str) -> str | None:
+    """A line of the prover's log as the adapter keeps it: a timing line as written, `began`,
+    `ended CODE` and `wrote RUN` without the wall clock or the path, and None for every other
+    line (sizes, CPU ids, places, stderr's lines)."""
+    if any(p.fullmatch(text) for p in TIMING):
+        return text
+    if found := LOADED.fullmatch(text):
+        return found[1]
+    if found := WROTE.fullmatch(text):
+        return f"wrote {found[1]}"
+    if found := ENDED.fullmatch(text):
+        return f"ended {found[1]}"
+    return "began" if BEGAN.fullmatch(text) else None
+
+
+class Tailer:
+    """The prover's private logs of one run/prove.py call, read while it runs, since run/prove.py
+    erases them at its exit. Every POLL_S it finds the start logs of the turn folder that
+    appeared after it was made, reads their new bytes, and stamps each whole line with
+    time.monotonic() as it reads it. It stops at a log's first NUL: an erased file reads as
+    zeros (U/erase.py L48-L50). It keeps timing_line's lines alone."""
+
+    def __init__(self, private: Path) -> None:
+        self.private = private
+        self.before = set(self.turns())
+        self.files: dict[Path, tuple[BinaryIO, bytearray]] = {}
+        self.lines: dict[Path, list[tuple[float, str]]] = {}
+        self.ended: set[Path] = set()
+        self.broken = ""
+        self.stopping = threading.Event()
+        self.thread = threading.Thread(target=self.follow, daemon=True)
+
+    def __enter__(self) -> "Tailer":
+        self.thread.start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.stopping.set()
+        self.thread.join()
+        for file, _ in self.files.values():
+            file.close()
+
+    def turns(self) -> list[Path]:
+        return sorted(p for p in self.private.glob("turn.*") if p.is_dir())
+
+    def follow(self) -> None:
+        try:
+            while not self.stopping.is_set():
+                self.read()
+                self.stopping.wait(POLL_S)
+        except Exception as error:  # noqa: BLE001  a log that cannot be read fails no session
+            self.broken = repr(error)
+
+    def read(self) -> None:
+        for turn in set(self.turns()) - self.before:
+            for log in sorted(turn.glob("start*/log")):
+                if log not in self.files and START_DIR.fullmatch(log.parent.name):
+                    with contextlib.suppress(FileNotFoundError):  # erased since the glob
+                        self.files[log] = (log.open("rb"), bytearray())
+        for log, (file, held) in self.files.items():
+            if log in self.ended:
+                continue
+            data = file.read()
+            at = time.monotonic()
+            if b"\0" in data:
+                data = data[: data.index(b"\0")]
+                self.ended.add(log)
+            held += data
+            *whole, rest = held.split(b"\n")
+            held[:] = rest
+            kept = [k for line in whole if (k := timing_line(line.decode(errors="replace")))]
+            self.lines.setdefault(log, []).extend((at, k) for k in kept)
+
+    def starts(self) -> dict[int, list[tuple[float, str]]] | None:
+        """Each start's kept lines by its number, or None if the logs read are not of one turn
+        folder."""
+        if len({log.parent.parent for log in self.files}) > 1:
+            return None
+        return {int(log.parent.name.removeprefix("start")): self.lines.get(log, [])
+                for log in self.files}  # fmt: skip
+
+
+def released_start(out: str) -> int | None:
+    """The start that proved our batch, from run/prove.py's stdout: the one run released is run 1
+    of start k, whose trials 0 and 2 gave the expected proof (U/faults.py L584-L587, L620-L633:
+    the known batch, ours, the known batch), and no fault, new start or withheld proof was
+    printed. None otherwise."""
+    released = RELEASED.findall(out)
+    if FAULTED.search(out) or len(released) != 1 or released[0][1] != "1":
+        return None
+    k = released[0][0]
+    return int(k) if {(k, "0"), (k, "2")} <= set(TRIED.findall(out)) else None
+
+
+def batch_numbers(lines: list[tuple[float, str]]) -> list[int]:
+    """The batches a start's kept lines name, in order."""
+    return [int(found[1]) for _, text in lines if (found := BATCH.fullmatch(text))]
+
+
+def unwalked(starts: dict[int, list[tuple[float, str]]], proving: int) -> int | None:
+    """The first start before `proving` that is not a walk's, two trials, batch 0 and 1
+    (U/faults.py L770-L787): a start that proved more may have proved our batch, which is not
+    fixed work (U/run/hall.py L207-L217). None when every earlier start is a walk's."""
+    return next((k for k in sorted(starts) if k < proving
+                 and batch_numbers(starts[k]) != [0, 1]), None)  # fmt: skip
+
+
+def prove_split(starts: dict[int, list[tuple[float, str]]], launch: float, exit_at: float,
+                proving: int | None) -> dict[str, float] | None:  # fmt: skip
+    """The phases of one run/prove.py call from its start logs' stamped lines, its launch and its
+    exit (README.md §The steps of a prove call): `start` to the later of `batch 0:`, the opening
+    trial, and `all is pinned after`, the pin wait before batch 1 (U/prover/main.cpp L739);
+    `batch` to `batch 1:`, ours; `end` to the exit. They sum to exit_at - launch. None unless
+    `proving` (released_start) is the last start, every earlier start is a walk's (unwalked),
+    and its log has batch 0, 1 and 2 in order, stamped within the call, with at most one pin
+    line before batch 1."""
+    if proving is None or not starts or proving != max(starts) \
+            or unwalked(starts, proving) is not None:  # fmt: skip
+        return None
+    lines = starts[proving]
+    batches = [(at, int(found[1])) for at, text in lines if (found := BATCH.fullmatch(text))]
+    pinned = [at for at, text in lines if PINNED.fullmatch(text)]
+    if [n for _, n in batches] != [0, 1, 2] or len(pinned) > 1:
+        return None
+    (b0, _), (b1, _), (b2, _) = batches
+    begun = max([b0, *pinned])
+    if not launch <= b0 <= begun <= b1 <= b2 <= exit_at:
+        return None
+    return {"start": begun - launch, "batch": b1 - begun, "end": exit_at - b1}
+
+
+def split_cause(tailer: Tailer, starts: dict[int, list[tuple[float, str]]] | None,
+                proving: int | None, total: bool) -> str:  # fmt: skip
+    """Why a call has no split, in a warning's words."""
+    if tailer.broken:
+        return f"its log could not be read: {tailer.broken}"
+    if total:
+        return ("OUT/verifier/total: the room's total program proved the batch, in a start that "
+                "may follow an earlier start's proving of it (U/run/hall.py L207-L217)")
+    if starts is None:
+        return "the logs read are of more than one turn folder"
+    if not starts:
+        return "no log of a start was read"
+    if proving is None:
+        return "its stdout names no run 1 released after its start's trials 0 and 2, with no fault"
+    if proving != max(starts):
+        return f"start{max(starts)} came after start{proving}, the one released"
+    if (k := unwalked(starts, proving)) is not None:
+        return f"start{k}, before start{proving}, is not a walk's: its batches are not 0 and 1"
+    return f"start{proving}'s log has no batch 0, 1 and 2 in order within the call"
+
+
+def proved_batch(names: tuple[str, str], home: str, warnings: list[str]) -> list[dict[str, Any]]:
+    """One run/prove.py call, its prover's start logs read as they grow. Returns its phases:
+    start, batch and end (prove_split), or the one phase prove with a warning when its lines are
+    not the expected ones, so the session keeps its proofs. The stamped lines go to stderr, one
+    JSON line after LOGGED, with the launch, the exit and the start released, so the phases can
+    be read again from the stored record."""
+    tailer = Tailer(state() / "site/private")
+    launch = time.monotonic()
+    with tailer:
+        # exit 2: a line got no receipt, and the others have theirs (U/run/prove.py L9, L111)
+        ran = run(upstream("run/prove.py", f"{STATE}/site", *names), home=home,
+                  request=names[:1], check=False)  # fmt: skip
+        exit_at = time.monotonic()
+    starts, proving = tailer.starts(), released_start(ran.out)
+    record = {"call": ran.call, "launch": launch, "exit": exit_at, "released": proving,
+              "starts": {str(k): lines for k, lines in sorted((starts or {}).items())}}  # fmt: skip
+    print(LOGGED + json.dumps(record, sort_keys=True), file=sys.stderr, flush=True)
+    if ran.code not in (0, 2) or not (host(names[1]) / "verifier/receipts").is_file():
+        raise SystemExit(f"flashprove: run/prove.py exited {ran.code}\n{tail(ran)}")
+    # a batch the prover dropped is proved again on the room's total program, in a new start,
+    # with nothing on stdout (U/run/keeps.py L49-L74), and its release touches `total`
+    # (U/run/hall.py L167; U/run/prove.py L46): its first proving would fall in `start`
+    total = (host(names[1]) / "verifier/total").exists()
+    broken = tailer.broken or starts is None or total
+    split = None if broken else prove_split(starts or {}, launch, exit_at, proving)
+    if split is None:
+        warnings.append(f"{ran.call}: run/prove.py's call is one phase, prove, since "
+                        f"{split_cause(tailer, starts, proving, total)}")  # fmt: skip
+        return [{"name": "prove", "seconds": exit_at - launch}]
+    return [{"name": n, "seconds": s} for n, s in split.items()]
+
+
 def prove(job: dict[str, Any]) -> dict[str, Any]:
     """STANDARD.md §4.3: every batch's replies first, between the marks, then each batch's proof.
     A reply that ended at one of the model's stops is released as upstream wrote it (AGENTS.md
@@ -656,14 +869,8 @@ def prove(job: dict[str, Any]) -> dict[str, Any]:
     phases.append({"name": "write", "seconds": time.monotonic() - t})
     proofs: list[dict[str, Any]] = []
     for k in range(batches):
-        t = time.monotonic()
         names = (f"{WORK}/prove/replies-{k}.jsonl", f"{WORK}/prove/out-{k}")
-        # exit 2: a line got no receipt, and the others have theirs (U/run/prove.py L9, L111)
-        ran = run(upstream("run/prove.py", site, *names), home=home, request=names[:1],
-                  check=False)  # fmt: skip
-        if ran.code not in (0, 2) or not (host(names[1]) / "verifier/receipts").is_file():
-            raise SystemExit(f"flashprove: run/prove.py exited {ran.code}\n{tail(ran)}")
-        phases.append({"name": "prove", "seconds": time.monotonic() - t})
+        phases += proved_batch(names, home, warnings)
         t = time.monotonic()
         batch = list(enumerate(replies[k * size : (k + 1) * size], start=k * size))
         proofs += release(host(names[1]), batch, warnings)

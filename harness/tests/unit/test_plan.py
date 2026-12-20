@@ -162,6 +162,29 @@ def test_a_limit_below_three_times_the_slowest_stored_call_is_refused(tree: Path
     assert plan_problems(load_plan(tree, "fake", REGISTRY), tree, REGISTRY) == []
 
 
+def test_a_plan_names_the_fixed_phases_where_figures_1_and_7_read_them(tree: Path) -> None:
+    """§4.3, §10: system.yaml names start and end as the fixed work of the prover's start, so
+    figure 1 (less it) and figure 7 (plus it) each name the prove phases they are read from."""
+    yaml = tree / "systems/fake/system.yaml"
+    yaml.write_text(yaml.read_text() + 'fixed_phases: ["start", "end"]\n')
+    events = "run.json#/events, prove.start to the last proof.released"
+    entry = {"command": "prove", "evidence": {"test": "test_board.py::test_it"}}
+    doc = complete()
+    keys = json.loads((tree / "schema/plan/1.schema.json").read_text())["properties"]["figures"]
+    doc["figures"] = {
+        **{k: {"missing": "not in this test"} for k in keys["properties"]},
+        "1": {**entry, "field": events},
+        "7": {**entry, "field": "run.json#/adapter_phases/prove/start"},
+    }
+    (tree / "systems/fake/plan.yaml").write_text(json.dumps(doc))
+    found = plan_problems(load_plan(tree, "fake", REGISTRY), tree, REGISTRY)
+    assert [f.split(":")[0] for f in found] == ["figures.1", "figures.7"]
+    for key in ("1", "7"):
+        doc["figures"][key]["field"] = f"{events}; run.json#/adapter_phases/prove/start, end"
+    (tree / "systems/fake/plan.yaml").write_text(json.dumps(doc))
+    assert plan_problems(load_plan(tree, "fake", REGISTRY), tree, REGISTRY) == []
+
+
 def test_cost_hand_case(tree: Path) -> None:
     """7,200 s on the h200 flavor at 5.00 USD an hour (docs/runbooks/hf-jobs.md):
     2 h x 5.00 = 10.00 USD."""

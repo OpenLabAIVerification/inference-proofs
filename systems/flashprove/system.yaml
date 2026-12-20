@@ -43,6 +43,11 @@ profile: "prover-h200x8-hosted"
 deterministic_proofs: false  # not stated upstream
 # run/prove.py proves the batch in one proof, so every request's directory is released at once
 incremental_proofs: false
+# STANDARD.md §4.3: the fixed work of the prover's start inside prove, read from the prover's own
+# log lines (README.md §The steps of a prove call): `start`, from run/prove.py's launch to the
+# end of the opening trial batch (the card test, the load, a new copy's walk, the pin wait), and
+# `end`, from the end of our batch to run/prove.py's exit (the closing trial, the prover's end)
+fixed_phases: ["start", "end"]
 proofs:
   granularity: "request"
   # the proved text is "the prompt followed by the reply" (spec/ENDS.md L10 at the pin)

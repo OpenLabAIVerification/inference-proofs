@@ -91,7 +91,8 @@ def load(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, lean: bool = True) 
     monkeypatch.setenv("IPROOFS_FLASHPROVE_EXEC", str(stub))
     for var in ("IPROOFS_FLASHPROVE_STUB_FAIL", "IPROOFS_FLASHPROVE_STUB_CHECK",
                 "IPROOFS_FLASHPROVE_STUB_IDS", "IPROOFS_FLASHPROVE_STUB_LINKED",
-                "IPROOFS_FLASHPROVE_STUB_UNLISTED", "IPROOFS_FLASHPROVE_PYTHON",
+                "IPROOFS_FLASHPROVE_STUB_UNLISTED", "IPROOFS_FLASHPROVE_STUB_LOG",
+                "IPROOFS_FLASHPROVE_PYTHON",
                 "IPROOFS_ADAPTER_COMMIT", "IPROOFS_ADAPTER_DIRTY", "KL"):  # fmt: skip
         monkeypatch.delenv(var, raising=False)
     loader = importlib.machinery.SourceFileLoader("flashprove", str(SYSTEM / "entrypoint"))

@@ -239,6 +239,16 @@ export const viewRow = {
       tolerance: opt(num),
     }),
   ),
+  /* §4.3: the fixed work of the prover's start the adapter reports, moved from c to F */
+  fixed: opt(
+    z.object({
+      source: opt(z.enum(['adapter'])),
+      phases: opt(z.array(str)),
+      sessions: opt(z.array(z.object({ phases_seconds: num, prove_call_seconds: num }))),
+      cause: opt(str),
+      tolerance: opt(num),
+    }),
+  ),
   precision: opt(
     z.object({
       record: str,

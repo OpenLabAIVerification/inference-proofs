@@ -505,6 +505,11 @@
                   "integer",
                   "null"
                 ]
+              },
+              "fixed_seconds": {
+                "$comment": "STANDARD.md §4.3: the fixed work of the session's prover start moved from c to F, held GPU-seconds; 0 where none was moved",
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -516,7 +521,8 @@
               "slot",
               "proving_multiple",
               "total_multiple",
-              "units"
+              "units",
+              "fixed_seconds"
             ],
             "type": "object"
           },
@@ -578,6 +584,71 @@
           "required": [
             "cause",
             "phase",
+            "sessions",
+            "source"
+          ],
+          "type": "object"
+        },
+        "fixed": {
+          "$comment": "STANDARD.md §4.3: the fixed work of a prover's start, the prove phases system.yaml names (fixed_phases), moved from c to F in each session whose whole prove phases sum to its timed prove call within 1 % and report every named phase (source adapter when any session moved it); the sessions whose c is charged whole, with why (cause)",
+          "additionalProperties": false,
+          "properties": {
+            "cause": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "phases": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "sessions": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "phases_seconds": {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "prove_call_seconds": {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "run_id": {
+                    "$ref": "../quantity/1.schema.json#/$defs/runId"
+                  },
+                  "within": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "phases_seconds",
+                  "prove_call_seconds",
+                  "run_id",
+                  "within"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "source": {
+              "enum": [
+                null,
+                "adapter"
+              ]
+            }
+          },
+          "required": [
+            "cause",
+            "phases",
             "sessions",
             "source"
           ],
@@ -774,6 +845,7 @@
         "security",
         "sessions",
         "split",
+        "fixed",
         "system",
         "top_token",
         "total_multiple",

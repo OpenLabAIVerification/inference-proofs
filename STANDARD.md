@@ -93,13 +93,13 @@ All timing comes from the harness monotonic clock. A proof is released when the 
 
 | # | Figure | Definition | Unit, scope | Why |
 |---|---|---|---|---|
-| 1 | Cost of a further reply `c` | Held-hardware seconds from the start of `prove` to the release of the session's last reply, over its `N` replies. Pooled over sessions: Σ held seconds ÷ Σ replies. Generation included wherever it happens (§4.3). Fixed work inside `prove` (weight or key load) is charged to `c`, so `N` prints with `c`; where the adapter marks it, it moves to `F`. | `gpu_s/request`; scope `prove.session`; range, `n` | The hardware time a reply takes once the one-time work exists |
+| 1 | Cost of a further reply `c` | Held-hardware seconds from the start of `prove` to the release of the session's last reply, less the fixed work of the prover's start (§4.3), over its `N` replies. Pooled over sessions: Σ (held − fixed) seconds ÷ Σ replies. Generation included wherever it happens (§4.3). Fixed work the adapter does not report stays in `c`. | `gpu_s/request`; scope `prove.session`; range, `n` | The hardware time a reply takes once the one-time work exists |
 | 2 | Generation part | Held seconds spent writing the reply's tokens, per reply (§4.3). | same as 1 | Separates serving from proving |
 | 3 | Proving part | `c` less generation | same as 1 | What proving adds once the tokens exist |
 | 4 | Total multiple | `c / b` (§4.5), both in held GPU-seconds per reply | ratio; range over the same `b` | Cost of a proved reply, generation included, relative to serving; printed beside the ranking figure, it orders nothing |
-| 5 | Proving multiple | proving part ÷ `b` | ratio; range | The headline and the ranking figure (§9): what proving adds once the reply exists, for a provider who serves elsewhere and proves afterwards |
+| 5 | Proving multiple | proving part ÷ `b` | ratio; range | The headline and the ranking figure (§9): what proving adds once the reply exists, on a prover that is already running, for a provider who serves elsewhere and proves afterwards |
 | 6 | Proving batch | The workload's `shape.batch_size` | count | The proving part depends on it |
-| 7 | One-time work `F` | Held seconds from the start of `commit` to the start of `prove` (the commit call and the harness taking its files). With a setup made apart from the session: add the setup's held seconds, and the restore time × held units where a stored setup was restored (a setup in place, §10.5, is not restored). `info` and `setup` calls of the session are outside. Never divided by `N`. | `gpu_s`, scope `commit`; mean, range, `n` | Work done once per pin and model, reused by every reply |
+| 7 | One-time work `F` | Held seconds from the start of `commit` to the start of `prove` (the commit call and the harness taking its files), plus the fixed work of the prover's start inside `prove` (§4.3) × held units. With a setup made apart from the session: add the setup's held seconds, and the restore time × held units where a stored setup was restored (a setup in place, §10.5, is not restored). `info` and `setup` calls of the session are outside. Never divided by `N`. | `gpu_s`, scope `commit`; mean, range, `n` | Work done once per pin and model, or once per prover start, reused by every reply |
 | 8 | One-time mark | Fewest replies at which `F` is at most `one_time_share` (0.05) of the total: `ceil((1 − s)/s × F / c)`, `F` the mean over sessions and `c` pooled, both in held GPU-seconds | count | When `F` stops mattering |
 | 9 | Baseline `b` | §4.5, counted per GPU of its serving profile | `gpu_s/request`; one run, no range | The denominator |
 | 10 | Proved rate | `512 / c` (pooled), range from the extreme sessions | `token/gpu_s` | Throughput in the prover's own unit |
@@ -122,6 +122,7 @@ The total equals `F + N × c` for one session: its time from the start of `commi
 - Where generation happens inside `prove`, the adapter reports its prove phases (`run.json#/adapter_phases/prove/<phase>`) and names the generation phase in `system.yaml` (`generation_phase`). The board reads that name; no list of systems lives in code.
 - Generation = phase seconds × held units ÷ `N`. Proving part = `c` − generation. Where neither marks nor a named phase exist, the figure is missing (§4.1).
 - An adapter-reported split is taken only when the reported phases sum to the harness-timed `prove` call within 1 %. The total never rests on the adapter; the parts carry source `adapter` in their labels. Why: the adapter apportions a total we time ourselves, and the 1 % rule shows the apportioning is complete.
+- Fixed work of a start. Work a prover start does once, whatever the number of replies it then proves (loading weights or keys, a key set-up, trials that open and close the start), is not a cost of a reply: a provider keeps the prover running. The adapter reports it as prove phases read from upstream's own lines and names them in `system.yaml` (`fixed_phases`); it moves from `c` to `F`, under the same 1 % rule, with source `adapter`. Where upstream's route starts the prover once per reply, its start is per-reply work and stays in `c`.
 - The adapter reads phases from upstream's own output lines. It writes each upstream call's full stdout and stderr to `/io/raw/<call>.{out,err}`; the harness stores them whole (outside git by digest when large), never cut to a head or tail; secrets and host names are redacted line by line, and the digest of the bytes upstream wrote is recorded. A phase can then be read again from stored records without a rerun.
 
 ### 4.4 Statements
@@ -158,7 +159,7 @@ A row's configuration (verifier, batch size, copies per device, documented flags
 
 These print one step below the figures they explain, only where measured, never on the ladder or Compare. A missing detail is no gap.
 
-- Per-call breakdown of a session (commit, generation, the rest) in held seconds.
+- Per-call breakdown of a session (commit, the start's fixed work, generation, the rest) in held seconds.
 - What the proof states (the claim card), quoted under §4.4's rules.
 - Matched leading tokens (§7.2): the row's mean over its `3·N` replies, and each control's beside it.
 - KL divergence, teacher-forced, where the system's own code gives log-probabilities (§7.5).
@@ -169,7 +170,7 @@ These print one step below the figures they explain, only where measured, never 
 - Extra verifier trials on stored proofs, with what each changed and its verdicts. They never set a check state.
 - Self-test results, machine record, conformance warnings.
 
-Not measured, and not printed: prompt side and reply side, a steady-state multiple, whole-session cost per reply, release groups.
+Not measured, and not printed: prompt side and reply side, a multiple over many batches of one running prover, whole-session cost per reply, release groups.
 
 ## 5. Sessions and what is recorded
 
@@ -330,7 +331,7 @@ Rung jobs (serving ladders, reference and control passes, top-token scoring, pro
 
 A CPU test shows each on fixtures:
 
-- Generation and proving: marks, or the `generation_phase` and the upstream log line it is read from; the phases sum to the call on a stub.
+- Generation and proving: marks, or the `generation_phase` and the upstream log line it is read from, and any `fixed_phases` (§4.3); the phases sum to the call on a stub.
 - Top-token agreement and matched leading tokens: nothing from the system beyond accepted claimed replies; the reference converts and loads at its pinned engine, on CPU where the engine allows (Maverick's vLLM reference is a rung job).
 - Verify without weights: the verifier runs with no GPU and no model file on the probe's proof.
 - W′: `perturb` on CPU against a read-only copy of the model, moving the stored code.
@@ -361,7 +362,7 @@ One request on the cheapest host that fits, before any session. It keeps its pro
 - the probe's proof verifies on the CPU-only verifier with no GPU;
 - a second process re-derives the same model and accepts the same setup;
 - every counted prompt passes the prover's input checks (run up to the proving stage where the system allows it; where it offers no stage short of proving, the plan names the input checks upstream documents and the probe proves the slot-1 prompt most likely to trip them);
-- the warm-up and cache policy: what the first call pays that later ones do not (it counts: sessions are cold starts);
+- the warm-up and cache policy: what the first call pays that later ones do not (it counts: sessions are cold starts, and a start's fixed work counts in `F`, §4.3);
 - that every file an upstream call reads comes from the prover base image or a keyed input (§11.1).
 
 ### 10.5 The campaign

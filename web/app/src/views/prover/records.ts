@@ -56,6 +56,23 @@ function split(c: Ctx): string {
     : '';
   return `generation as the adapter reports it${sp.phase ? ` (its ${sp.phase} phase)` : ''}${sums}`;
 }
+/* the fixed work of the prover's start (§4.3): the phases the adapter reports, moved from a further reply to the
+   one-time work where each session's phases sum to its timed prove call; else what keeps it in the further reply */
+function fixed(c: Ctx): string {
+  const fx = c.row?.fixed ?? {};
+  const names = fx.phases ?? [];
+  if (!names.length) return '';
+  const phases = `its ${names.join(' and ')} phase${names.length > 1 ? 's' : ''}`;
+  if (fx.source !== 'adapter')
+    return fx.cause ? `the prover’s start, ${phases}, left in the further reply: ${fx.cause}` : '';
+  const sessions = fx.sessions ?? [];
+  const within = fx.tolerance != null ? `, within ${plain(fx.tolerance * 100)} %` : '';
+  const sums = sessions.length
+    ? `; its phases sum to ${sessions.map((x) => `${sig(x.phases_seconds)} s of ${sig(x.prove_call_seconds)} s`).join(', ')} of the timed prove call${within}`
+    : '';
+  const kept = fx.cause ? `; left in the further reply for ${fx.cause}` : '';
+  return `the prover’s start as the adapter reports it (${phases}), moved to the one-time work${sums}${kept}`;
+}
 /* where the verifier ran, against the prover's host */
 const HOST: Readonly<Record<string, string>> = {
   same_as_prover: ', the prover’s host',
@@ -113,6 +130,7 @@ export type Conditions = {
   serving: Serving | null;
   proving: { before: string; after: string } | null;
   split: string;
+  fixed: string;
   /* writing: the page's words (markup) on what generates */
   writing: string | null;
   verifying: { program: string; words: string } | null;
@@ -125,6 +143,7 @@ export function conditions(c: Ctx): Conditions {
     serving: serving(c),
     proving: proving(c),
     split: split(c),
+    fixed: fixed(c),
     writing: d?.cost?.generation || null,
     verifying: verifying(c),
     size: size(c),

@@ -112,7 +112,7 @@ FRI (Fast Reed-Solomon Interactive Oracle Proof of Proximity) is a protocol for 
 
 ### Further reply
 
-What one more proved reply costs once the [[one-time work]] is done: the held time from the start of the `prove` call to the last reply's proof, generation included, summed over the counted [[session]]s and divided by their replies, in GPU-seconds of the [[held hardware]]. Cost vs serving is taken over it, split into generation and [[proving vs serving|proving]] under Cost on a system page ([the cost rule](/checks#multiple)).
+What one more proved reply costs once the [[one-time work]] is done: the held time from the start of the `prove` call to the last reply's proof, generation included, less the work the prover's start does once, summed over the counted [[session]]s and divided by their replies, in GPU-seconds of the [[held hardware]]. Cost vs serving is taken over it, split into generation and [[proving vs serving|proving]] under Cost on a system page ([the cost rule](/checks#multiple)).
 
 ### Generation
 
@@ -244,7 +244,7 @@ Whether the proved copy of a model computes with integers, fixed-point numbers (
 
 ### One-time work
 
-Work a system does once, whatever the request, that every later reply reuses: committing to the weights, and a setup run a session reuses. It is printed apart in held GPU-seconds, never divided by the replies, with the number of replies after which it is at most 5 % of the total ([the cost rule](/checks#multiple)).
+Work a system does once, whatever the request, that every later reply reuses: committing to the weights, a setup run a session reuses, and the start of the prover (loading weights or keys) where the adapter reports it. It is printed apart in held GPU-seconds, never divided by the replies, with the number of replies after which it is at most 5 % of the total ([the cost rule](/checks#multiple)).
 
 ### Operator
 

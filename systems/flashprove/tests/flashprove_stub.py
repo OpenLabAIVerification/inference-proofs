@@ -48,7 +48,19 @@ that the adapter parses. U is upstream's tree at the pin.
   room, and receipts, one line per request with its prompt, reply, seed and temperature
   (L43-L51), whose `receipt` binds the site's commitment; then `proved: OUT` (L110). With
   IPROOFS_FLASHPROVE_STUB_FAIL=receipt the last line gets none, `Line N gets no receipt, ...`,
-  and it exits 2 (L49, L111).
+  and it exits 2 (L49, L111). While it proves, it writes the prover's private logs as upstream
+  lays them, SITE/private/turn.HEX/start<k>/log (U/run/prove.py L91; U/faults.py L516, L220),
+  a card test's alone*/log beside them (L257), with the prover's line texts
+  (U/prover/main.cpp L624-L625, L717, L739, L766; U/faults.py L154, L173) and pauses of PAUSE_S
+  between them; it prints the trials' and the release's lines (U/faults.py L687; U/run/shift.py
+  L302), and erases the turn folder at its exit as upstream does: each file unlinked, then
+  zeroed (U/erase.py L43-L50). The proving start sends the known batch, ours and the known
+  batch again (U/faults.py L584-L587). IPROOFS_FLASHPROVE_STUB_LOG=walk first runs a new copy's
+  walk, two starts of two trials (L770-L787); =short leaves batch 2's line out of the proving
+  start's log; =none writes no start log; =total first runs a start whose batch 1, ours, the
+  prover drops (U/prover/main.cpp L575), which prints nothing on stdout (U/run/keeps.py
+  L49-L74), then proves the batch in a new start of the room's total program, and OUT/verifier
+  gets `total` (U/run/hall.py L167, L207-L217; U/run/prove.py L46).
 - `check.py VK COMMITMENTS FOLDER --requests REQUESTS --text TEXT [--exact]` prints one last line
   that opens with a word of the road (U/client/src/road/main.rs L32) and exits with its code
   (U/check.py L27-L29): `NO VERDICT: ...` 3 when VK or TEXT is not COMMITMENTS', FOLDER lacks a
@@ -73,6 +85,7 @@ import os
 import shutil
 import sys
 import tarfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -83,6 +96,7 @@ O_COUNT = 64  # integers of the stub's layer0/o
 END_AT = 2  # tokens of a reply the stub ends early (IPROOFS_FLASHPROVE_STUB_END) before its stop
 KEYS = ("prompt", "reply", "seed", "temperature")
 FAIL = os.environ.get("IPROOFS_FLASHPROVE_STUB_FAIL", "")
+PAUSE_S = 0.05  # between the prover's lines, beyond the adapter's poll of its log (POLL_S)
 
 
 def digest(*parts: object) -> str:
@@ -351,6 +365,68 @@ def receipt(model: str, line: dict[str, Any]) -> str:
     return digest("receipt", model, *[line[k] for k in KEYS])
 
 
+def batch_line(n: int) -> str:
+    return (f"batch {n}: {1000 + n:.3f} ms, 1000 bytes (0.5 ms after the last line; the cards' "
+            "threads lost their CPUs for 0.0 ms)")  # fmt: skip
+
+
+def log_start(work: Path, k: int, runs: int, *, last: bool = True) -> None:
+    """One start of the prover, which proves `runs` batches: its log, as the wrapper and the
+    prover write it, line by line, PAUSE_S for its load and for its batch 1. `last` false leaves
+    the last batch's line out."""
+    (folder := work / f"start{k}").mkdir(mode=0o700)
+    (folder / "log").touch(0o600)
+    with (folder / "log").open("a", buffering=1) as log:
+        log.write(f"began {time.time()}\n")
+        time.sleep(PAUSE_S)
+        log.write("loaded in 75.0 s, 12.00 GB are left\nspare CPUs: 3,7\n")
+        for n in range(runs):
+            if n == 1:
+                log.write("all is pinned after 76.5 s\n")
+                time.sleep(PAUSE_S)
+            if n:
+                log.write(f"wrote {folder}/{n - 1}/proof\n")
+            if last or n < runs - 1:
+                log.write(batch_line(n) + "\n")
+        log.write(f"wrote {folder}/{runs - 1}/proof\nthe last proof took 2.5 ms more to write\n")
+        log.write("stderr: not all wiped\n")
+        log.write(f"\nended {time.time()} 0\n")
+
+
+def erase(folder: Path) -> None:
+    """U/erase.py L43-L50: each file unlinked, then its bytes overwritten with zeros, so a
+    reader that holds it open reads zeros; then the folders."""
+    for path in sorted(folder.rglob("*"), reverse=True):
+        if path.is_dir():
+            path.rmdir()
+            continue
+        size = path.stat().st_size
+        with open(os.open(path, os.O_WRONLY), "wb") as file:
+            path.unlink()
+            file.write(bytes(size))
+    folder.rmdir()
+
+
+def prover_starts(site: Path) -> Path:
+    """The starts of one call, as the log sets them out (IPROOFS_FLASHPROVE_STUB_LOG), and
+    their stdout lines. Returns the turn folder."""
+    kind = os.environ.get("IPROOFS_FLASHPROVE_STUB_LOG", "")
+    (work := site / "private" / f"turn.{os.urandom(4).hex()}").mkdir(mode=0o700)
+    (alone := work / "alone1x2y3z").mkdir(mode=0o700)  # the card test (U/faults.py L257)
+    (alone / "log").write_text(f"began {time.time()}\n{batch_line(0)}\n\nended {time.time()} 0\n")
+    walked = {"walk": 2, "total": 1}.get(kind, 0)
+    for k in range(walked):
+        log_start(work, k, 2)
+        for n in range(2 if kind == "walk" else 1):  # the dropped batch prints nothing
+            print(f"{work}/start{k}/{n}: a trial gave the expected proof", flush=True)
+    if kind != "none":
+        log_start(work, walked, 3, last=kind != "short")
+    print(f"{work}/start{walked}/0: a trial gave the expected proof", flush=True)
+    print(f"{work}/start{walked}/1 is released: YES: stub", flush=True)
+    print(f"{work}/start{walked}/2: a trial gave the expected proof", flush=True)
+    return work
+
+
 def prove(words: list[str]) -> int:
     site, requests, out = map(Path, words)
     if not (site / "public/ids.json").exists() or out.exists():
@@ -361,6 +437,7 @@ def prove(words: list[str]) -> int:
         if written_key(line) not in own:
             sys.stderr.write(f"run/reply.py didn't write the reply in line {i}.\n")
             return 3
+    work = prover_starts(site)
     ids = json.loads((site / "public/ids.json").read_text())
     model = ids.get("weights") or ids["root"]
     verifier = out / "verifier"
@@ -370,12 +447,16 @@ def prove(words: list[str]) -> int:
     (verifier / "proof").write_text(json.dumps({"model": model, "count": len(asked)}) + "\n")
     (verifier / "layout").write_text("stub layout\n")
     (verifier / "room").write_text("8k\n")
+    if os.environ.get("IPROOFS_FLASHPROVE_STUB_LOG") == "total":
+        (verifier / "total").touch()
     kept = asked[:-1] if FAIL == "receipt" else asked
     lines = [{"number": i, **{k: r[k] for k in KEYS}, "score": 0, "receipt": receipt(model, r)}
              for i, r in enumerate(kept)]  # fmt: skip
     (verifier / "receipts").write_text("".join(json.dumps(r) + "\n" for r in lines))
     for i in range(len(kept), len(asked)):
         print(f"Line {i + 1} gets no receipt, since the spec lists no score that holds.")
+    time.sleep(PAUSE_S)
+    erase(work)
     print("proved:", out)
     return 2 * (len(kept) < len(asked))
 

@@ -19,3 +19,5 @@ max_proof_parts: 10000
 max_proof_bytes: 68719476736
 proofs: {granularity: "request", tokens_covered: "window"}
 forbidden_flags: []
+# the prove phases of the prover's start, moved from c to F (STANDARD.md §4.3)
+fixed_phases: ["start", "end"]

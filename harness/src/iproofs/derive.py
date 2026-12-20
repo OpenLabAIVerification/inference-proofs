@@ -369,26 +369,40 @@ FORMULAS = {
     # Level 1 boards (§4): the figures of §4.2 by number
     "D-L1-FURTHER": "§4.2 #1: sum over counted sessions of (r_N - prove.start) * held units / "
     "sum of their N (pooled); range over each session's own value",
+    "D-L1-FURTHER-FIXED-ADAPTER": "§4.2 #1, §4.3: sum over counted sessions of ((r_N - "
+    "prove.start) - the adapter-reported fixed phases of the prover's start "
+    "(adapter_phases.prove.<fixed_phases>, source adapter)) * held units / sum of their N "
+    "(pooled); a session's fixed part is taken only when its whole prove phases sum to its "
+    "harness-timed prove call within 1 % and every named phase is reported, else 0; range over "
+    "each session's own value",
     "D-L1-FURTHER-GENERATION": "§4.2 #2: sum over counted sessions of the generation phase's "
     "held seconds (between the §4.3 marks) / sum of their N",
     "D-L1-FURTHER-GENERATION-ADAPTER": "§4.2 #2: sum over counted sessions of the "
     "adapter-reported generation phase (adapter_phases.prove.<generation_phase>, source "
     "adapter) * held units / sum of their N; only when each session's reported prove phases "
     "sum to its harness-timed prove call within 1 % (§4.3)",
-    "D-L1-FURTHER-PROVING": "§4.2 #3: D-L1-FURTHER - D-L1-FURTHER-GENERATION, pooled the same way",
-    "D-L1-FURTHER-PROVING-ADAPTER": "§4.2 #3: D-L1-FURTHER - D-L1-FURTHER-GENERATION-ADAPTER, "
-    "pooled the same way",
-    "D-L1-MULTIPLE": "§4.2 #4: D-L1-FURTHER / the baseline's held GPU-seconds per reply",
+    "D-L1-FURTHER-PROVING": "§4.2 #3: c (D-L1-FURTHER or D-L1-FURTHER-FIXED-ADAPTER) - "
+    "D-L1-FURTHER-GENERATION, pooled the same way",
+    "D-L1-FURTHER-PROVING-ADAPTER": "§4.2 #3: c (D-L1-FURTHER or D-L1-FURTHER-FIXED-ADAPTER) - "
+    "D-L1-FURTHER-GENERATION-ADAPTER, pooled the same way",
+    "D-L1-MULTIPLE": "§4.2 #4: c (D-L1-FURTHER or D-L1-FURTHER-FIXED-ADAPTER) / the baseline's "
+    "held GPU-seconds per reply",
     "D-L1-PROVING-MULTIPLE": "§4.2 #5: D-L1-FURTHER-PROVING / the baseline's held GPU-seconds "
     "per reply",
     "D-L1-ONE-TIME-SECONDS": "§4.2 #7: mean over counted sessions of ((prove.start - "
     "commit.start) + the restore's seconds) * held units + the stored setup's held seconds",
+    "D-L1-ONE-TIME-SECONDS-FIXED-ADAPTER": "§4.2 #7, §4.3: D-L1-ONE-TIME-SECONDS + the mean "
+    "over counted sessions of the adapter-reported fixed phases of the prover's start "
+    "(adapter_phases.prove.<fixed_phases>, source adapter) * held units, each taken under the "
+    "rule of D-L1-FURTHER-FIXED-ADAPTER",
     "D-L1-ONE-TIME-MARK": "§4.2 #8: ceil((1 - one_time_share) / one_time_share * "
-    "D-L1-ONE-TIME-SECONDS / D-L1-FURTHER), the fewest replies at which the one-time work is "
+    "F (D-L1-ONE-TIME-SECONDS or its FIXED-ADAPTER form) / c (D-L1-FURTHER or "
+    "D-L1-FURTHER-FIXED-ADAPTER)), the fewest replies at which the one-time work is "
     "at most one_time_share of the total",
     "D-L1-BASELINE-RATE": "§4.5: r_c = timed replies / (timed span * gpus) at concurrency c",
     "D-L1-BASELINE": "§4.5: 1 / r_c at full load, the lowest c with r_c >= (1 - plateau) * max r",
-    "D-L1-FURTHER-TOKENS": "§4.2 #10: the request's output_tokens / D-L1-FURTHER; range "
+    "D-L1-FURTHER-TOKENS": "§4.2 #10: the request's output_tokens / c (D-L1-FURTHER or "
+    "D-L1-FURTHER-FIXED-ADAPTER); range "
     "output_tokens / the largest and / the smallest session value",
     "D-L1-SERVED-RATE": "§4.2 #11: the request's output_tokens / the serving baseline's "
     "held seconds per reply at full load (§4.5)",
@@ -634,16 +648,41 @@ def held_seconds(prove_start_ns: int, times_ns: Sequence[int], units: int) -> fl
     return (max(times_ns) - prove_start_ns) / 1e9 * units
 
 
+def fixed_seconds(phases: Mapping[str, float], names: Sequence[str], units: int) -> float:
+    """§4.3: the fixed work of a prover's start in held seconds, the adapter-reported prove
+    `phases` that `system.yaml` names (`fixed_phases`) summed, on `units`. The caller takes it
+    only once the phases pass the 1 % rule (`phases_within`)."""
+    if not names or units < 1 or any(n not in phases or phases[n] < 0 for n in names):
+        raise IProofsError(ErrorKind.INTERNAL, "§4.3 sums reported fixed phases of a start, "
+                           "each at least 0 s, on at least one GPU")  # fmt: skip
+    return sum(phases[n] for n in names) * units
+
+
+def further_seconds(held: float, fixed: float) -> float:
+    """§4.2 #1: the held seconds of a session that count toward its replies, `held` (from the
+    start of `prove` to the last release) less the fixed work of the prover's start, which
+    moves to the one-time work (§4.3). Not yet divided by the session's replies."""
+    if not 0 <= fixed <= held:
+        raise IProofsError(ErrorKind.INTERNAL, "§4.3 moves at most the held seconds of a "
+                           "session and never a negative time")  # fmt: skip
+    return held - fixed
+
+
 def one_time_seconds(
-    commit_start_ns: int, prove_start_ns: int, units: int, restore_seconds: float = 0.0
+    commit_start_ns: int,
+    prove_start_ns: int,
+    units: int,
+    restore_seconds: float = 0.0,
+    fixed: float = 0.0,
 ) -> float:
     """§4.2 #7: the session's own part of the one-time work in held seconds: from the start of
     `commit` to the start of `prove` (the commit call and the harness taking its files), plus the
-    restore of a stored setup, on `units`. A stored setup's own held seconds are added by the
-    caller."""
-    if prove_start_ns < commit_start_ns or restore_seconds < 0:
+    restore of a stored setup, on `units`, plus `fixed`, the fixed work of the prover's start
+    moved out of `prove` (§4.3), already in held seconds. A stored setup's own held seconds are
+    added by the caller."""
+    if prove_start_ns < commit_start_ns or restore_seconds < 0 or fixed < 0:
         raise IProofsError(ErrorKind.INTERNAL, "§4.2: prove started before commit")
-    return ((prove_start_ns - commit_start_ns) / 1e9 + restore_seconds) * units
+    return ((prove_start_ns - commit_start_ns) / 1e9 + restore_seconds) * units + fixed
 
 
 def one_time_mark(one_time: float, reply: float, share: float) -> int:

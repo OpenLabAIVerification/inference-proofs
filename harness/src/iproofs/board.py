@@ -34,8 +34,11 @@ from iproofs.checks import (
 )
 from iproofs.controls import LEVEL_SUITE
 from iproofs.derive import (
+    PART,
     QuantityTree,
     ended_early,
+    fixed_seconds,
+    further_seconds,
     generation_seconds,
     held_seconds,
     one_time_mark,
@@ -308,28 +311,62 @@ def _setup_of(run: RunView, root: Path) -> Setup | str | None:
     return Setup(sid, rel(root, path), profile, float(spent), float(restore))
 
 
-def _adapter_split(run: RunView, phase: str) -> tuple[float | None, str | None,
-                                                      dict[str, object] | None]:  # fmt: skip
-    """§4.3: the seconds the adapter reports for its generation phase `phase` of `prove`, once
-    the whole prove phases it reports sum to the harness-timed prove call within 1 %:
-    (seconds, None, check); else (None, why, check or None)."""
+def _prove_phases(run: RunView) -> tuple[dict[str, float], dict[str, object] | None,
+                                         str | None]:  # fmt: skip
+    """§4.3: the prove phases the adapter reports, with the check of their whole phases against
+    the harness-timed prove call: (phases, check, None) when they sum to it within 1 %, else
+    (phases, check or None, why)."""
     found = run.get("run", "adapter_phases", "prove")
     phases = {str(k): float(v["value"]) for k, v in found.items()
               if isinstance(v, dict) and isinstance(v.get("value"), int | float)} \
         if isinstance(found, dict) else {}  # fmt: skip
-    if phase not in phases:
-        return None, f"the adapter reports no {phase} phase of prove", None
     call = run.get("run", "metrics", "prove_call_seconds", "value")
     if not isinstance(call, int | float):
-        return None, "no harness-timed prove call", None
+        return phases, None, "no harness-timed prove call"
     whole = whole_phases(phases)
     within = phases_within(whole, float(call))
     check: dict[str, object] = {"run_id": run.run_id, "phases_seconds": sum(whole.values()),
                                 "prove_call_seconds": float(call), "within": within}  # fmt: skip
     if not within:
-        return None, (f"the adapter's prove phases sum to {sum(whole.values()):.1f} s, the "
-                      f"prove call took {float(call):.1f} s"), check  # fmt: skip
+        return phases, check, (f"the adapter's prove phases sum to {sum(whole.values()):.1f} s, "
+                               f"the prove call took {float(call):.1f} s")  # fmt: skip
+    return phases, check, None
+
+
+def _adapter_split(run: RunView, phase: str) -> tuple[float | None, str | None,
+                                                      dict[str, object] | None]:  # fmt: skip
+    """§4.3: the seconds the adapter reports for its generation phase `phase` of `prove`, once
+    the whole prove phases it reports sum to the harness-timed prove call within 1 %:
+    (seconds, None, check); else (None, why, check or None)."""
+    phases, check, why = _prove_phases(run)
+    if phase not in phases:
+        return None, f"the adapter reports no {phase} phase of prove", None
+    if why is not None:
+        return None, why, check
     return phases[phase], None, check
+
+
+def _adapter_fixed(run: RunView, names: Sequence[str], units: int, held: float,
+                   generation: float | None, phase: str | None
+                   ) -> tuple[float, str | None, dict[str, object] | None]:  # fmt: skip
+    """§4.3: the fixed work of the prover's start in held seconds, the prove phases `names`
+    (`system.yaml` `fixed_phases`) summed on `units`, once the adapter's whole prove phases sum
+    to the harness-timed prove call within 1 % and every name is reported: (seconds, None,
+    check). Else (0, why, check or None): the session's c is charged whole."""
+    phases, check, why = _prove_phases(run)
+    missing = [n for n in names if n not in phases]
+    if missing:
+        return 0.0, f"the adapter reports no {missing[0]} phase of prove", None
+    if why is not None:
+        return 0.0, why, check
+    shared = [n for n in names if n == phase or PART in n]
+    if shared:
+        return 0.0, f"the fixed phase {shared[0]} is the generation or a part of a phase", check
+    fixed = fixed_seconds(phases, names, units)
+    if fixed + (generation or 0.0) > held:
+        return 0.0, (f"the start's fixed work ({fixed:.1f} GPU-s) and the generation exceed the "
+                     f"held {held:.1f} GPU-s"), check  # fmt: skip
+    return fixed, None, check
 
 
 @dataclass(frozen=True, slots=True)
@@ -341,18 +378,37 @@ class SessionFigures:
     session: Session
     units: int | None
     replies: int
-    held: float | None  # #1: from the start of prove to the last reply
+    held: float | None  # from the start of prove to the last reply, fixed work included
     generation: float | None  # #2
     split: str | None  # MARKS or ADAPTER
     cause: str | None  # why `held` or `generation` is None
     check: dict[str, object] | None  # the adapter phases' sum against the prove call
-    one_time: float | None  # #7: the session's own part, held seconds
+    one_time: float | None  # #7: the session's own part, held seconds, fixed work included
     setup: Setup | None
     one_time_cause: str | None
+    # §4.3: the fixed work of the prover's start moved from c to F, held seconds (0 when the
+    # system names no fixed phase or the record cannot give it), with the check of the
+    # adapter's phases and why it was not moved where `system.yaml` names fixed phases
+    fixed: float = 0.0
+    fixed_check: dict[str, object] | None = None
+    fixed_cause: str | None = None
+
+    @property
+    def further(self) -> float | None:
+        """#1 before the division by N: the held seconds less the start's fixed work."""
+        return None if self.held is None else further_seconds(self.held, self.fixed)
 
     @property
     def per_reply(self) -> float | None:
-        return None if self.held is None else self.held / self.replies
+        further = self.further
+        return None if further is None else further / self.replies
+
+    @property
+    def proving(self) -> float | None:
+        """#3 before the division by N: c's held seconds less the generation."""
+        further = self.further
+        return None if further is None or self.generation is None \
+            else further - self.generation  # fmt: skip
 
     @property
     def one_time_seconds(self) -> float | None:
@@ -361,10 +417,12 @@ class SessionFigures:
         return self.one_time + (self.setup.seconds if self.setup else 0.0)
 
 
-def session_figures(s: Session, n: int, *, units: int | None, phase: str | None,
-                    root: Path) -> SessionFigures:  # fmt: skip
+def session_figures(s: Session, n: int, *, units: int | None, phase: str | None, root: Path,
+                    fixed_names: Sequence[str] | None = None) -> SessionFigures:  # fmt: skip
     """§4.2 #1, #2 and #7 for one session of the rung's N = `n` replies; `phase` is the prove
-    phase `system.yaml` names as the generation (§4.3), None where the adapter marks it."""
+    phase `system.yaml` names as the generation (§4.3), None where the adapter marks it;
+    `fixed_names` the prove phases it names as the fixed work of the prover's start (§4.3),
+    None where it names none."""
     times = reply_times(s.run)
     prove, commit = _event(s.run, "prove.start"), _event(s.run, "commit.start")
     held: float | None = None
@@ -388,6 +446,12 @@ def session_figures(s: Session, n: int, *, units: int | None, phase: str | None,
                 generation, split = seconds * units, ADAPTER
         else:
             cause = "no generation marks and no generation_phase in system.yaml"
+    fixed = 0.0
+    fixed_check: dict[str, object] | None = None
+    fixed_cause: str | None = None
+    if fixed_names and held is not None and units is not None:
+        fixed, fixed_cause, fixed_check = _adapter_fixed(s.run, fixed_names, units, held,
+                                                         generation, phase)  # fmt: skip
     setup = _setup_of(s.run, root)
     own: float | None = None
     one_cause: str | None = None
@@ -396,9 +460,10 @@ def session_figures(s: Session, n: int, *, units: int | None, phase: str | None,
     if units is None or prove is None or commit is None:
         one_cause = one_cause or "no commit or prove start recorded"
     elif one_cause is None:
-        own = one_time_seconds(commit, prove, units, setup.restore_seconds if setup else 0.0)
+        own = one_time_seconds(commit, prove, units, setup.restore_seconds if setup else 0.0,
+                               fixed)  # fmt: skip
     return SessionFigures(s, units, n, held, generation, split, cause, check, own, setup,
-                          one_cause)  # fmt: skip
+                          one_cause, fixed, fixed_check, fixed_cause)  # fmt: skip
 
 
 # ---------------------------------------------------------------- level inputs
@@ -806,6 +871,7 @@ class _Row:
     sessions: RowSessions
     profile: str | None
     phase: str | None  # system.yaml `generation_phase` (§4.3)
+    fixed_names: tuple[str, ...] | None  # system.yaml `fixed_phases` (§4.3)
     plan_line: bool  # the plan names the upstream line the generation phase is read from
     figures: list[SessionFigures]
     checks: dict[str, dict[str, object]]
@@ -854,8 +920,10 @@ class _RowTree:
         causes = sorted({f"slot {f.session.slot}: {f.cause}" for f in figs if f.cause})
         why = "; ".join(causes) or "no counted session"
         times = [*self._runs("run.json#/events"), *self._runs("run.json#/proofs")]
-        held = _pooled([(f.held, f.replies) for f in figs], Unit.GPU_S_PER_REQUEST, "D-L1-FURTHER",
-                       times, why)  # fmt: skip
+        moved = self._moved()
+        held = _pooled([(f.further, f.replies) for f in figs], Unit.GPU_S_PER_REQUEST,
+                       "D-L1-FURTHER-FIXED-ADAPTER" if moved else "D-L1-FURTHER",
+                       [*times, *self._fixed_refs()], why)  # fmt: skip
         splits = {f.split for f in figs}
         source = splits.pop() if len(splits) == 1 and None not in splits else None
         formula = "D-L1-FURTHER-GENERATION-ADAPTER" if source == ADAPTER \
@@ -865,10 +933,9 @@ class _RowTree:
         generation = _pooled([(f.generation if source else None, f.replies) for f in figs],
                              Unit.GPU_S_PER_REQUEST, formula, [*times, *parts],
                              mixed or why)  # fmt: skip
-        proving = _pooled([(None if f.held is None or f.generation is None or not source
-                            else f.held - f.generation, f.replies) for f in figs],
+        proving = _pooled([(f.proving if source else None, f.replies) for f in figs],
                           Unit.GPU_S_PER_REQUEST, formula.replace("GENERATION", "PROVING"),
-                          [*times, *parts], mixed or why)  # fmt: skip
+                          [*times, *parts, *self._fixed_refs()], mixed or why)  # fmt: skip
         if source == ADAPTER and self.row.phase is not None:
             self.captured += capture.split([f.session.run for f in figs], self.row.phase,
                                            self.row.plan_line)  # fmt: skip
@@ -879,6 +946,7 @@ class _RowTree:
                       "phase": self.row.phase if source == ADAPTER else None,
                       "sessions": [f.check for f in figs if f.check is not None],
                       "cause": None if source else mixed or why},
+            "fixed": self._fixed(moved),
             "proving_seconds_per_reply": proving,
             "total_multiple": self._over_baseline(held, "held_seconds_per_reply",
                                                   "D-L1-MULTIPLE"),
@@ -891,6 +959,29 @@ class _RowTree:
         }  # fmt: skip
         return out
 
+    def _moved(self) -> bool:
+        """§4.3: whether any counted session moved fixed work of its start from c to F."""
+        return any(f.fixed > 0 for f in self.row.figures)
+
+    def _fixed_refs(self) -> list[str]:
+        """The records a moved fixed part is read from: the adapter's prove phases and the
+        harness-timed prove call they are checked against."""
+        if not self._moved():
+            return []
+        return [*self._runs("run.json#/adapter_phases"),
+                *self._runs("run.json#/metrics/prove_call_seconds")]  # fmt: skip
+
+    def _fixed(self, moved: bool) -> dict[str, object]:
+        """§4.3: the fixed work of the prover's start the adapter reports: the phases
+        `system.yaml` names, each session's check of the adapter's phases against its prove
+        call, and the sessions whose c is charged whole, with why."""
+        figs, names = self.row.figures, self.row.fixed_names
+        causes = [f"slot {f.session.slot}: {f.fixed_cause}" for f in figs if f.fixed_cause]
+        return {"source": ADAPTER if moved else None,
+                "phases": list(names) if names else None,
+                "sessions": [f.fixed_check for f in figs if f.fixed_check is not None],
+                "cause": "; ".join(sorted(causes)) or None}  # fmt: skip
+
     def one_time(self, cost: QuantityTree) -> dict[str, object]:
         """§4.2 #7, #8."""
         figs = self.row.figures
@@ -899,9 +990,10 @@ class _RowTree:
         why = "; ".join(causes) or "no counted session"
         events = self._runs("run.json#/events")
         setups = {f.setup.id: f.setup for f in figs if f.setup is not None}
-        refs = [*events, *(s.record for s in setups.values())]
+        refs = [*events, *(s.record for s in setups.values()), *self._fixed_refs()]
         seconds = _mean([f.one_time_seconds for f in figs], Unit.GPU_S, Scope.COMMIT,
-                        "D-L1-ONE-TIME-SECONDS", refs, why)  # fmt: skip
+                        "D-L1-ONE-TIME-SECONDS-FIXED-ADAPTER" if self._moved()
+                        else "D-L1-ONE-TIME-SECONDS", refs, why)  # fmt: skip
         f, c = seconds.get("value"), cost.get("value")
         mark_cause = None if isinstance(f, int | float) and isinstance(c, int | float) \
             and c > 0 else "no one-time work or no cost per reply"  # fmt: skip
@@ -990,9 +1082,8 @@ class _RowTree:
         out: list[dict[str, object]] = []
         for f in self.row.figures:
             spent = f.per_reply
-            # §4.2 #3, #5: the session's proving part, the held seconds less its generation
-            proving = None if f.held is None or f.generation is None \
-                else (f.held - f.generation) / f.replies  # fmt: skip
+            # §4.2 #3, #5: the session's proving part, c's held seconds less its generation
+            proving = None if f.proving is None else f.proving / f.replies
             out.append({
                 "slot": f.session.slot, "run_id": f.session.run_id, "units": f.units,
                 "held_seconds_per_reply": f.per_reply,
@@ -1001,6 +1092,8 @@ class _RowTree:
                 "total_multiple": None if spent is None or not b else spent / b,
                 "proving_multiple": None if proving is None or not b else proving / b,
                 "one_time_seconds": f.one_time_seconds,
+                # §4.3: the fixed work of its prover's start moved from c to F, held GPU-s
+                "fixed_seconds": f.fixed,
                 "cause": f.cause,
             })  # fmt: skip
         return out
@@ -1220,11 +1313,14 @@ def _rows(root: Path, release: str, level: object, rung: object, n: int,
         profile = _profile(first.run)
         named = _system_yaml(root, system, "generation_phase")
         phase = named if isinstance(named, str) else None
+        listed = _system_yaml(root, system, "fixed_phases")
+        fixed_names = tuple(str(x) for x in listed) if isinstance(listed, list) and listed \
+            else None  # fmt: skip
         line = _key(root / "systems" / system / "plan.yaml", "generation", "upstream_line")
-        figures = [session_figures(s, n, units=bound_gpus(s.run), phase=phase, root=root)
-                   for s in counted]  # fmt: skip
+        figures = [session_figures(s, n, units=bound_gpus(s.run), phase=phase, root=root,
+                                   fixed_names=fixed_names) for s in counted]  # fmt: skip
         rows.append(_Row(system, workload, configuration, commit, sessions, profile, phase,
-                         bool(line), figures,
+                         fixed_names, bool(line), figures,
                          {name: states[name].tree() for name in CHECKS},
                          all(states[name].state == HELD for name in CHECKS), glyph(petals),
                          _card(root, system, configuration), scored))  # fmt: skip

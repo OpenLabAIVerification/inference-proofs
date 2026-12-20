@@ -1151,7 +1151,8 @@
               "slot": 1,
               "proving_multiple": 20.0,
               "total_multiple": 40.0,
-              "units": 1
+              "units": 1,
+              "fixed_seconds": 0.0
             },
             {
               "cause": null,
@@ -1162,7 +1163,8 @@
               "slot": 2,
               "proving_multiple": 20.0,
               "total_multiple": 40.0,
-              "units": 1
+              "units": 1,
+              "fixed_seconds": 0.0
             },
             {
               "cause": null,
@@ -1173,7 +1175,8 @@
               "slot": 3,
               "proving_multiple": 20.0,
               "total_multiple": 40.0,
-              "units": 1
+              "units": 1,
+              "fixed_seconds": 0.0
             }
           ],
           "split": {
@@ -1181,6 +1184,12 @@
             "phase": null,
             "sessions": [],
             "source": "marks"
+          },
+          "fixed": {
+            "cause": null,
+            "phases": null,
+            "sessions": [],
+            "source": null
           },
           "system": "sash",
           "top_token": {

@@ -280,7 +280,8 @@ def test_one_batch_one_proof_per_request(adapter: ModuleType) -> None:
     check_requests(out, 512, 6)  # INV-REQ-2
     check_proved(out, proved_prompts(6), required=True)  # PROVED-PROMPT
     assert not list(adapter.host("/io/proofs").glob(".tmp-*"))
-    assert [p["name"] for p in done["prove"]["phases"]] == ["prepare", "write", "prove", "release"]
+    assert [p["name"] for p in done["prove"]["phases"]] == ["prepare", "write", "start", "batch",
+                                                            "end", "release"]  # fmt: skip
 
 
 def test_the_proved_prompt_is_upstreams_record_not_the_job(adapter: ModuleType) -> None:

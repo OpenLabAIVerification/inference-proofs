@@ -242,8 +242,9 @@ def _device(raw: dict[str, Any], at: str, board: str) -> dict[str, Any]:
 
 
 def _split(raw: dict[str, Any]) -> dict[str, Any]:
-    """Where the generation part comes from (§4.3): the marks, or the adapter's phases with each
-    session's check against the prove call and the share it is checked within."""
+    """Where the generation part, or the fixed work of the prover's start, comes from (§4.3): the
+    marks, or the adapter's phases with each session's check against the prove call and the
+    share it is checked within."""
     return {**raw, "tolerance": ADAPTER_PHASE_TOLERANCE if raw["source"] == "adapter" else None}
 
 
@@ -297,6 +298,9 @@ def _row(raw: dict[str, Any], at: str, board: str, rung: dict[str, Any]) -> dict
         # the note naming the difference, printed one step below the figure
         "capture": [dict(n) for n in raw["capture"]],
         "split": _split(raw["split"]),
+        # §4.3: the fixed work of the prover's start moved from c to F, with each session's check
+        # and the share it is checked within
+        "fixed": _split(raw["fixed"]),
         "one_time_setups": [dict(s) for s in raw["one_time_setups"]],
         # completeness, the one property tested here: every reply of a counted session is
         # released with an accepted proof (§5.1), so the replies accepted are the sessions' requests

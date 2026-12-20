@@ -444,6 +444,114 @@ def phases(ids: float, rest: float, call: float) -> Any:
     return edit
 
 
+FP_PHASES = {"prepare": 2.0, "write": 10.0, "start": 30.0, "batch": 47.0, "end": 10.0,
+             "release": 1.0}  # fmt: skip
+
+
+def fp_phases(call: float = 100.0, **seconds: float | None) -> Any:
+    """A run.json edit: the adapter reports FlashProve-shaped prove phases (`seconds` replaces
+    some, a None drops one) and the harness timed the prove call at `call` seconds."""
+
+    def edit(run: dict[str, Any]) -> None:
+        def q(v: float) -> dict[str, object]:
+            return {"value": v, "unit": "s", "scope": "primitive", "grade": "measured",
+                    "null_reason": None, "source": {"kind": "adapter", "ref": "x"}}  # fmt: skip
+
+        named = {**FP_PHASES, **seconds}
+        run["adapter_phases"] = {"prove": {k: q(v) for k, v in named.items() if v is not None}}
+        run["metrics"]["prove_call_seconds"]["value"] = call
+
+    return edit
+
+
+def name_fixed(tree: Tree, **keys: object) -> None:
+    path = tree.root / "systems" / SYSTEM / "system.yaml"
+    path.write_text(yaml.safe_dump({**yaml.safe_load(path.read_text()), **keys}))
+
+
+def test_the_fixed_work_of_a_start_moves_from_c_to_f(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """§4.3: prove at 40 s, five replies, the last at 140 s, one GPU: 100 held GPU-s. The
+    adapter's phases (2 + 10 + 30 + 47 + 10 + 1 = 100 s) sum to the 100 s prove call, and
+    system.yaml names start (30 s) and end (10 s): 40 GPU-s move to F. c = (100 - 40) / 5 = 12;
+    generation (marks at 40 and 50 s) 10 / 5 = 2; proving 10. b = 0.5: total multiple 24,
+    proving multiple 20. F = 40 (commit at 0 s to prove) + 40 = 80; F + 5 x c = 140, the
+    session's held seconds from commit to its last reply. Mark ceil(19 x 80 / 12) = 127.
+    Proved rate 512 / 12."""
+    name_fixed(tree, fixed_phases=["start", "end"])
+    complete(tree, monkeypatch, generation=(40.0, 50.0), run_edit=fp_phases())
+    r = row_of(board(tree))
+    assert (r["incomplete"], r["position"]) == ([], 1)
+    assert value(r["held_seconds_per_reply"]) == 12.0
+    assert (value(r["generation_seconds_per_reply"]), value(r["proving_seconds_per_reply"])) == (
+        2.0, 10.0)  # fmt: skip
+    assert math.isclose(value(r["total_multiple"]), 24.0)
+    assert math.isclose(value(r["proving_multiple"]), 20.0)
+    assert value(r["one_time_seconds"]) == 80.0
+    assert value(r["one_time_seconds"]) + 5 * value(r["held_seconds_per_reply"]) == 140.0
+    assert value(r["one_time_mark_replies"]) == 127
+    assert math.isclose(value(r["proved_tokens_per_second"]), 512 / 12)
+    assert r["held_seconds_per_reply"]["source"]["ref"].startswith(
+        "derive:D-L1-FURTHER-FIXED-ADAPTER@")  # fmt: skip
+    assert r["one_time_seconds"]["source"]["ref"].startswith(
+        "derive:D-L1-ONE-TIME-SECONDS-FIXED-ADAPTER@")  # fmt: skip
+    fixed = r["fixed"]
+    assert (fixed["source"], fixed["phases"], fixed["cause"]) == ("adapter", ["start", "end"],
+                                                                   None)  # fmt: skip
+    assert [s["within"] for s in fixed["sessions"]] == [True] * 3
+    assert [s["fixed_seconds"] for s in r["sessions"]] == [40.0] * 3
+    assert [s["proving_multiple"] for s in r["sessions"]] == [20.0] * 3
+
+
+@pytest.mark.parametrize(("keys", "edit"), [
+    # the phases sum to 100 s against a prove call of 110 s: no split is taken
+    ({}, fp_phases(110.0)),
+    # the adapter reports no end phase
+    ({}, fp_phases(90.0, end=None)),
+    # a fixed phase that is also the generation would be counted twice
+    ({"generation_phase": "start"}, fp_phases()),
+    # end runs past the last release: 340 s of fixed work against 100 held
+    ({}, fp_phases(400.0, end=310.0)),
+])  # fmt: skip
+def test_fixed_work_the_board_cannot_take_stays_in_c(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch, keys: dict[str, object], edit: Any
+) -> None:
+    """§4.2 #1, §4.3: where a session's fixed work cannot be taken, c is charged whole,
+    (140 - 40) / 5 = 20 GPU-s a reply, F stays the 40 GPU-s before prove, and the row stays
+    complete and ranked, the fixed block saying why."""
+    name_fixed(tree, fixed_phases=["start", "end"], **keys)
+    complete(tree, monkeypatch, generation=(40.0, 50.0), run_edit=edit)
+    r = row_of(board(tree))
+    assert (value(r["held_seconds_per_reply"]), value(r["one_time_seconds"])) == (20.0, 40.0)
+    assert r["held_seconds_per_reply"]["source"]["ref"].startswith("derive:D-L1-FURTHER@")
+    assert (r["fixed"]["source"], r["incomplete"], r["position"]) == (None, [], 1)
+    assert r["fixed"]["cause"] is not None
+    assert [s["fixed_seconds"] for s in r["sessions"]] == [0.0] * 3
+
+
+def test_one_session_charged_whole_beside_two_that_moved(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """§4.3: slots 1 and 2 move 40 GPU-s each, slot 3's phases miss its 110 s prove call. Pooled
+    c = (60 + 60 + 100) / 15 = 14.666..., its range 12 to 20; F = mean(80, 80, 40) = 66.666...;
+    the fixed block lists slot 3 alone in its cause."""
+    name_fixed(tree, fixed_phases=["start", "end"])
+    complete(tree, monkeypatch, generation=(40.0, 50.0), run_edit=fp_phases())
+    for path in tree.root.glob(f"results/{RELEASE}/{SYSTEM}/*-3/run.json"):
+        run = json.loads(path.read_text())
+        run["metrics"]["prove_call_seconds"]["value"] = 110.0
+        path.write_text(json.dumps(run))
+    r = row_of(board(tree))
+    c = r["held_seconds_per_reply"]
+    assert math.isclose(value(c), 220 / 15)
+    assert (c["stats"]["min"], c["stats"]["max"]) == (12.0, 20.0)
+    assert math.isclose(value(r["one_time_seconds"]), 200 / 3)
+    assert r["fixed"]["source"] == "adapter"
+    assert r["fixed"]["cause"].startswith("slot 3:")
+    assert [s["fixed_seconds"] for s in r["sessions"]] == [40.0, 40.0, 0.0]
+
+
 def setup_record(tree: Tree, setup_id: str, seconds: float) -> str:
     """A setup record of `seconds` on one GPU of PROFILE stored beside the sessions, its
     digest returned."""

@@ -64,13 +64,19 @@ generation: {how: "marks", phase: null, upstream_line: null}
 # (2026-12-19, after probe-1, job 6b26492e, failed at setup on a host without read-only host
 # registration), so their evidence is the stub campaign that reaches the board with every figure
 figures:
-  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: {test: "systems/flashprove/tests/test_flashprove_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+# figures 1, 3, 5 and 7 (STANDARD.md §4.3): prove reports run/prove.py's call as the phases start,
+# batch and end, cut at the lines of the prover's private log of each start, which the adapter
+# reads and stamps while the call runs, and at run/prove.py's stdout lines of the released run
+# and its trials (README.md §The steps of a prove call); system.yaml fixed_phases names start
+# and end, the fixed work of the prover's start, which moves from c to F under the 1 % rule.
+# Where the lines are not the expected ones the call is one phase, prove, and c is charged whole
+  "1": {command: "prove: held from prove.start to the last release, less run/prove.py's phases start and end (the prover's log, read while it runs)", field: "run.json#/events, prove.start to the last proof.released; run.json#/adapter_phases/prove/start, end", evidence: {test: "systems/flashprove/tests/test_flashprove_prove_log.py::test_a_call_reports_start_batch_and_end_and_keeps_its_timing_lines"}}
   "2": {command: "prove: run/reply.py between /io/marks", field: "run.json marks generation.start, generation.end", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_the_marks_bracket_the_writer_and_the_proof_follows"}}
-  "3": {command: "none: figure 1 less figure 2", field: "board.json row proving_seconds_per_reply", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "3": {command: "none: figure 1 (the start's fixed work out) less figure 2", field: "board.json row proving_seconds_per_reply", evidence: {test: "systems/flashprove/tests/test_flashprove_prove_log.py::test_a_plain_call_splits_at_the_pin_line_and_batch_1"}}
   "4": {command: "none: figure 1 over the baseline, in held GPU-seconds (8 x the seconds held)", field: "board.json row total_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
-  "5": {command: "none: figure 3 over the baseline, in held GPU-seconds", field: "board.json row proving_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "5": {command: "none: figure 3 over the baseline, in held GPU-seconds; the start's fixed work is out of it (prove's phases start and end)", field: "board.json row proving_multiple", evidence: {test: "systems/flashprove/tests/test_flashprove_prove_log.py::test_a_plain_call_splits_at_the_pin_line_and_batch_1"}}
   "6": {command: "none: the workload (120 requests; run/prove.py proves 152 places)", field: "workloads/l1-maverick-p512-o512-b120.yaml#/shape/batch_size", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_one_batch_one_proof_per_request"}}
-  "7": {command: "commit of the setup run, in place: convert, kit plan, lean keep, setup, keep, offer", field: "setup.json#/steps", evidence: {test: "systems/flashprove/tests/test_flashprove_level1.py::test_commit_runs_the_one_command_in_place"}}
+  "7": {command: "commit of the setup run, in place: convert, kit plan, lean keep, setup, keep, offer (test_flashprove_level1.py::test_commit_runs_the_one_command_in_place); plus each session's prove phases start and end, the start's card test, load, a new copy's walk and pin wait, and its closing trial and end", field: "setup.json#/steps; run.json#/adapter_phases/prove/start, end", evidence: {test: "systems/flashprove/tests/test_flashprove_prove_log.py::test_a_walk_and_a_turn_folder_left_before_the_call"}}
   "8": {command: "none: figures 7 and 1", field: "board.json row one_time_mark_replies", evidence: {test: "harness/tests/unit/test_further_reply.py::test_the_one_time_mark"}}
   "9": {command: "ref-serve ladder (rung job)", field: "the rung's baseline", evidence: {run: "2026-11-11-ref-serve-l1-maverick-p512-o512-serving-h200x4-hosted-1"}}
   "10": {command: "none: 512 over figure 1", field: "board.json row proved_tokens_per_second", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}

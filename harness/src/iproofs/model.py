@@ -661,6 +661,7 @@ class System(Document):
     identity: SystemIdentity | None = None
     w_prime: str | None = None  # the W' model digest `perturb` must reach (§6.2)
     generation_phase: str | None = None  # the prove phase that generates the reply (§4.3)
+    fixed_phases: tuple[str, ...] | None = None  # the prove phases of the prover's start (§4.3)
     start_token: StartToken | None = None  # the documented start token of its prompts (§3.2)
     end_tokens: EndTokens | None = None  # the end tokens its reply writer ends a reply at (§3.1)
 

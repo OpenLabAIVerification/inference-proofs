@@ -8,6 +8,7 @@ import { board } from '../../app/board';
 import { type DataName, parse } from '../../data/load';
 import { endedView, onceMark } from './costing';
 import { ctxOf } from './ctx';
+import { conditions } from './records';
 
 const dir = path.resolve(__dirname, '..', '..', '..', 'data');
 const read = <K extends DataName>(name: K) => parse(name, readFileSync(path.join(dir, `${name}.json`), 'utf8'));
@@ -68,4 +69,17 @@ describe('the replies that ended early', () => {
   });
   it('prints nothing for a row whose system declares no end tokens', () =>
     expect(endedView(ctxOf(b, at(undefined) as typeof view, words, fp))).toEqual([]));
+});
+
+describe('the fixed work of the prover’s start', () => {
+  /* zkvm-inference: system.yaml names session_setup, and each of its three sessions' phases sum to its timed prove
+     call within 1 %, so the work moved to the one-time work (STANDARD.md §4.3) */
+  it('is printed where the adapter reports it, with each session’s check against its prove call', () => {
+    const c = ctxOf(b, view, words, sys('zkvm-inference'));
+    expect(c.row?.fixed).toMatchObject({ source: 'adapter', phases: ['session_setup'], tolerance: 0.01 });
+    expect(c.row?.fixed?.sessions).toHaveLength(3);
+    expect(conditions(c).fixed).not.toBe('');
+  });
+  it('prints nothing for a system that names no fixed phase', () =>
+    expect(conditions(ctxOf(b, view, words, sys('sash'))).fixed).toBe(''));
 });
