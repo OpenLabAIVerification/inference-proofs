@@ -394,7 +394,7 @@ jobs:
     computes: "C3 against session 1's kept proofs on verifier-cpu-hosted, with the recorded seed, against the perturbed commitment the w-prime job uploaded (IPROOFS_W_PRIME), once that job's upload is done: one part of its suite"
     mode: "controls"
     args: ["flashprove", "runs/20261220T112450Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1", "C3"]
-    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_W_PRIME: "runs/20261220T191605Z-flashprove-w-prime"}  # the w-prime job's upload folder (job 6b2828df)
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
@@ -409,12 +409,12 @@ jobs:
     computes: "P1's verify on verifier-cpu-hosted: the W' trials the w-prime job proved on session 1 (its controls-p1/, IPROOFS_W_PRIME), verified against W's commitment with the recorded seed; one part of its suite"
     mode: "controls"
     args: ["flashprove", "runs/20261220T112450Z-flashprove-campaign/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1", "P1"]
-    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_W_PRIME: null}  # IPROOFS_W_PRIME: the w-prime job's upload folder
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_W_PRIME: "runs/20261220T191605Z-flashprove-w-prime"}  # the w-prime job's upload folder (job 6b2828df)
     flavor: "cpu-xl"
     profile: "verifier-cpu-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
-    timeout_s: 9000  # 1.5 x the estimate
-    estimate_s: 6000  # no probe ran: the verifier's key (70 minutes at most) and P1's three trials with their twins at 230 s
+    timeout_s: 19500  # 1.5 x the estimate
+    estimate_s: 13000  # from the re-verify jobs of 2026-12-20 (the verifier's key 3,636 to 3,779 s; a check 5 s untraced and about 8 s traced): the key for W's commitment, and each of the three trials' 120 proofs with its honest twin, about 720 checks at 13 s
     saves_partial: true
     counted: false
     probe: false

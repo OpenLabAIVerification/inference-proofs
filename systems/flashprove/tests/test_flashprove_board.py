@@ -154,6 +154,8 @@ def make_repo(repo: Path) -> Path:
     (repo / f"workloads/{WORKLOAD}.yaml").write_text(yaml.safe_dump(stub_workload()))
     flashprove = repo / "systems/flashprove"
     edit_yaml(flashprove / "system.yaml", lambda d: d.update(workloads=[*d["workloads"], WORKLOAD]))
+    # the W' digest system.yaml records is the real w-prime job's; the stub's perturb makes its own
+    edit_yaml(flashprove / "system.yaml", lambda d: d.pop("w_prime", None))
     # CPU-test values for the calls the plan names on each profile, and no other: a call the
     # plan leaves out on the prover profile (verify) stays out, as in the real campaign
     edit_yaml(flashprove / "plan.yaml", lambda d: d["time_limits_s"].update(

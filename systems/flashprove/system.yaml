@@ -28,11 +28,13 @@ base:
 # RUN_DIR` of its first counted session prints it.
 identity:
   session: "sha256:320e4063f936a0f2387b2db9b7a67f503fe7d2436cef2bbeddffa92e870c56db"
-# FOR THE MAINTAINERS TO FILL IN: `w_prime`. perturb converts W on the prover's cards, so W''s
-# bytes are known only once the w-prime job runs: its perturbed.json records their digest
-# (`model_digest`), which is copied here after that job and before its controls are imported
-# (STANDARD.md §6.2); until then no C3 or P1 record counts for the board (checks.py
-# _record_counts).
+# the W' model digest (STANDARD.md §6.2): perturb converts W on the prover's cards, so W''s bytes
+# are those the w-prime job made (job 6b2828df, 2026-12-20, runs/20261220T191605Z-flashprove-w-prime:
+# integer 0 of ten/layer0/o from -146 to -145; W's converted sum 11c2f2cb, as the sessions'
+# setup printed it; W''s 48c34054). Its perturbed.json records this digest (`model_digest`). It
+# holds for that job's W' alone: the conversion's `source` file records the checkpoint's path
+# and file times, so another fetch gives other bytes around the same converted weights.
+w_prime: "sha256:fa7ecb6b7197a22fbba924d7d775eb3762fd2af31f1e089a1392f37aad77dea4"
 # No `p1_refusals`: a site set up on W' proves its own commitment and refuses nothing; P1 is then
 # decided by the verify of those proofs against W's commitment.
 # l1-maverick-p512-o512-b120 (STANDARD.md §3.1): the level's prompts, one batch of 120 a session,
