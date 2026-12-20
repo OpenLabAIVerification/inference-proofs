@@ -181,7 +181,7 @@ jobs:
     env: {IPROOFS_TOP_TOKEN: "1", IPROOFS_FIDELITY_ENGINE: "vllm", IPROOFS_TOP_TOKEN_TREE: "preview"}
     flavor: "h200x8"
     profile: "fidelity-h200x8-hosted"
-    image: "ghcr.io/ai-verification-observatory/ref-fidelity-vllm@sha256:eb047b0c425db65bdbaed4593ba38ab02d65f769ea90a47ddb6a8017c821dad2"
+    image: "ghcr.io/openlabaiverification/ref-fidelity-vllm@sha256:eb047b0c425db65bdbaed4593ba38ab02d65f769ea90a47ddb6a8017c821dad2"
     call_limit_s: 31440
     timeout_s: 4710
     estimate_s: 830
