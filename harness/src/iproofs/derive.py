@@ -368,19 +368,19 @@ FORMULAS = {
     "statistics.stdev (n - 1, null when n < 2), min, max, statistics.median",
     # Level 1 boards (§4): the figures of §4.2 by number
     "D-L1-FURTHER": "§4.2 #1: sum over counted sessions of (r_N - prove.start) * held units / "
-    "sum of their N (pooled); range over each session's own value",
+    "sum of their accepted replies (§5.1; pooled); range over each session's own value",
     "D-L1-FURTHER-FIXED-ADAPTER": "§4.2 #1, §4.3: sum over counted sessions of ((r_N - "
     "prove.start) - the adapter-reported fixed phases of the prover's start "
-    "(adapter_phases.prove.<fixed_phases>, source adapter)) * held units / sum of their N "
-    "(pooled); a session's fixed part is taken only when its whole prove phases sum to its "
-    "harness-timed prove call within 1 % and every named phase is reported, else 0; range over "
-    "each session's own value",
+    "(adapter_phases.prove.<fixed_phases>, source adapter)) * held units / sum of their "
+    "accepted replies (§5.1; pooled); a session's fixed part is taken only when its whole "
+    "prove phases sum to its harness-timed prove call within 1 % and every named phase is "
+    "reported, else 0; range over each session's own value",
     "D-L1-FURTHER-GENERATION": "§4.2 #2: sum over counted sessions of the generation phase's "
-    "held seconds (between the §4.3 marks) / sum of their N",
+    "held seconds (between the §4.3 marks) / sum of their accepted replies (§5.1)",
     "D-L1-FURTHER-GENERATION-ADAPTER": "§4.2 #2: sum over counted sessions of the "
     "adapter-reported generation phase (adapter_phases.prove.<generation_phase>, source "
-    "adapter) * held units / sum of their N; only when each session's reported prove phases "
-    "sum to its harness-timed prove call within 1 % (§4.3)",
+    "adapter) * held units / sum of their accepted replies (§5.1); only when each session's "
+    "reported prove phases sum to its harness-timed prove call within 1 % (§4.3)",
     "D-L1-FURTHER-PROVING": "§4.2 #3: c (D-L1-FURTHER or D-L1-FURTHER-FIXED-ADAPTER) - "
     "D-L1-FURTHER-GENERATION, pooled the same way",
     "D-L1-FURTHER-PROVING-ADAPTER": "§4.2 #3: c (D-L1-FURTHER or D-L1-FURTHER-FIXED-ADAPTER) - "
@@ -406,19 +406,20 @@ FORMULAS = {
     "output_tokens / the largest and / the smallest session value",
     "D-L1-SERVED-RATE": "§4.2 #11: the request's output_tokens / the serving baseline's "
     "held seconds per reply at full load (§4.5)",
-    "D-L1-ENDED-EARLY": "§3.1, §4.8: over the counted sessions, the requests whose claimed "
-    "reply holds fewer than the request's output_tokens (it ended at a declared end token, or the "
-    "writer cut it); "
-    "range over each session's own count",
+    "D-L1-ENDED-EARLY": "§3.1, §4.8: over the counted sessions' accepted replies (§5.1), those "
+    "whose claimed reply holds fewer than the request's output_tokens (it ended at a declared "
+    "end token, or the writer cut it); range over each session's own count",
     "D-L1-TOKENS-PROVED": "§3.1, §4.8: over the counted sessions, the sum of the claimed reply "
-    "tokens of every request; range over each session's own sum",
-    "D-L1-CPU-PER-REPLY": "§4.2 #12: mean over counted sessions of prove_cpu_seconds / N",
+    "tokens of every accepted reply (§5.1); range over each session's own sum",
+    "D-L1-CPU-PER-REPLY": "§4.2 #12: mean over counted sessions of prove_cpu_seconds / its "
+    "accepted replies (§5.1)",
     "D-L1-CPUS-BUSY": "§4.2 #12: mean over counted sessions of prove_cpu_seconds / "
     "prove_call_seconds",
     "D-L1-HOST-MEMORY": "§4.2 #12: mean over counted sessions of prove_host_memory_peak_anon "
     "/ 2^30",
     "D-L1-VERIFY-PER-REPLY": "§4.2 #13: mean over counted sessions of the re-verify's summed "
-    "seconds / its proofs, from re-verifies on a separate host with no GPU",
+    "seconds over every proof that gave a verdict, accepted or not, / the requests they cover, "
+    "from re-verifies on a separate host with no GPU",
 }
 
 
@@ -627,9 +628,11 @@ class Pooled:
 
 
 def pooled_per_reply(sessions: Sequence[tuple[float, int]]) -> Pooled:
-    """§4.2 #1: `sessions` holds (held seconds, replies) per counted session.
-    The figure sums the costs before dividing (a cost of the pool, never a mean of ratios); the
-    range and the median are over each session's own held seconds over its replies."""
+    """§4.2 #1: `sessions` holds (held seconds, accepted replies) per counted session (§5.1: a
+    reply the verifier did not accept is in no figure, its held time charged to the accepted
+    ones). The figure sums the costs before dividing (a cost of the pool, never a mean of
+    ratios); the range and the median are over each session's own held seconds over its
+    replies."""
     if not sessions or any(r < 1 or s < 0 for s, r in sessions):
         raise IProofsError(ErrorKind.INTERNAL, "§4.2 pools sessions of at least one reply and "
                            "no negative held time")  # fmt: skip

@@ -17,6 +17,9 @@ tops under `results/<release>/top-token/<rung>/`; this module reads them.
   fewer positions than the request; it is scored over the positions it has, so its own
   agreement is a fraction of its own fresh positions. A stored score holds one top token per
   position of the reply it keys on.
+- A row's set holds the replies its counted sessions' verifiers accepted (§5.1): a prompt whose
+  reply was not accepted has none (`None` in prompt order), is never sent and never scored, and
+  the row's figure is over its accepted replies.
 - A row whose system proves its prompts after a documented start token (§3.2,
   `iproofs.proved_prompt`) is scored on the prompt as it proved it: the reference receives the
   start token, the prompt, then the reply, and the key holds the token too.
@@ -51,7 +54,10 @@ DIR = "top-token"
 RUN_SCHEMA = "top-token-run/1"
 LABEL = "the original model's choice at each fresh proved token"  # §7.4
 NGRAM = 4  # §7.4: the tokens ending at a position that make it a loop position when seen before
-NO_ROW = "no counted session with accepted replies in every slot"
+NO_ROW = "no counted session in every slot"
+# A set's replies in prompt order; a row's is None at a prompt whose reply its verifier did not
+# accept (§5.1), a control's never
+Replies = Sequence[Sequence[int] | None]
 INTERVAL_RESAMPLES = 10_000  # §7.4: bootstrap resamples of the replies
 INTERVAL_TAIL = 250  # resamples left out below and above: 2.5 % of 10,000 on each side
 
@@ -224,23 +230,27 @@ class SetFigure:
 
 def set_figure(
     ident: str,
-    replies: Sequence[Sequence[int]],
+    replies: Replies,
     scores: Mapping[str, Sequence[int]],
     identity: str,
     prompts_digest: str,
     start: int | None = None,
 ) -> SetFigure:
     """§7.4 for the replies of one set in prompt order, from the stored scores of `identity`;
-    `start` the start token the set's prompts were proved after (§3.2). A reply with no stored
-    score leaves the set without a figure, with the cause."""
+    `start` the start token the set's prompts were proved after (§3.2). A prompt with no reply
+    (None: not accepted, §5.1) is left out. A reply with no stored score leaves the set without
+    a figure, with the cause."""
     found: list[ReplyScore] = []
-    for i, reply in enumerate(replies):
+    present = [(i, reply) for i, reply in enumerate(replies) if reply is not None]
+    if not present:
+        return SetFigure(ident, cause="no accepted reply")
+    for i, reply in present:
         top = scores.get(score_key(identity, prompts_digest, i, reply, start))
         if top is not None:
             found.append(score(top, reply))
-    if len(found) != len(replies):
+    if len(found) != len(present):
         return SetFigure(ident, cause=f"not scored at reference {identity[:19]}: "
-                         f"{len(found)} of {len(replies)} replies")  # fmt: skip
+                         f"{len(found)} of {len(present)} replies")  # fmt: skip
     return SetFigure(ident, tuple(found))
 
 
@@ -256,9 +266,7 @@ class RungScores:
     positions: int
     scores: Mapping[str, Sequence[int]]
 
-    def figure(
-        self, ident: str, replies: Sequence[Sequence[int]], start: int | None = None
-    ) -> SetFigure:
+    def figure(self, ident: str, replies: Replies, start: int | None = None) -> SetFigure:
         """§7.4 for one set of replies in prompt order, at the rung's identity; `start` the
         start token its prompts were proved after (§3.2)."""
         return set_figure(ident, replies, self.scores, self.identity_digest, self.prompts_digest,
@@ -285,7 +293,7 @@ def rung_scores(folder: Path, positions: int, prompts_digest: str) -> RungScores
 
 def rung_block(
     scored: RungScores,
-    sets: Mapping[str, Sequence[Sequence[int]]],
+    sets: Mapping[str, Replies],
     causes: Mapping[str, str],
     kinds: Mapping[str, str],
     starts: Mapping[str, int] | None = None,

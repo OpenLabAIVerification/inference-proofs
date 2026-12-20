@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from fixtures.board import RELEASE, RUNG, Tree, fidelity, three_sessions
+from fixtures.board import RELEASE, RUNG, SYSTEM, Tree, fidelity, reject, three_sessions
 from iproofs.commands import fidelity as fid
 from iproofs.commands import top_token as cmd
 from iproofs.errors import ErrorKind, IProofsError
@@ -148,6 +148,18 @@ def test_each_key_is_sent_once_and_never_again(rung: tuple[Tree, FakeImage, Path
     # nothing left: no call
     assert cmd.run(args(tree, prompts)) == 0
     assert len(fake.sent) == 2
+
+
+def test_a_reply_not_accepted_is_never_sent(rung: tuple[Tree, FakeImage, Path]) -> None:
+    """§5.1, §7.4: slot 3's verifier rejected request 4 (prompt 14): the row's set holds its
+    other 14 replies, and nothing is sent for prompt 14."""
+    tree, fake, prompts = rung
+    (path,) = (tree.root / "results" / RELEASE / SYSTEM).glob("*-hosted-3")
+    reject(path, "req-4")
+    assert cmd.run(args(tree, prompts, sets="sash")) == 0
+    found = stored(tree, "llama.cpp-cpu-1")
+    assert (len(found["sets"]["sash"]), len(fake.sent[0])) == (14, 14)
+    assert sorted(fake.sent[0]) == sorted(found["sets"]["sash"])
 
 
 def test_a_tree_copy_gives_the_replies_and_the_earlier_runs(

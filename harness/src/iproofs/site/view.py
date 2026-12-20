@@ -302,9 +302,12 @@ def _row(raw: dict[str, Any], at: str, board: str, rung: dict[str, Any]) -> dict
         # and the share it is checked within
         "fixed": _split(raw["fixed"]),
         "one_time_setups": [dict(s) for s in raw["one_time_setups"]],
-        # completeness, the one property tested here: every reply of a counted session is
-        # released with an accepted proof (§5.1), so the replies accepted are the sessions' requests
-        "honest_accepted": len(raw["sessions"]) * rung["requests_per_session"],
+        # completeness, the one property tested here: the replies of the counted sessions the
+        # verify of §6.4 accepted (§5.1), over the replies asked
+        "honest_accepted": raw["replies"]["accepted"],
+        # §5.1: the replies asked and accepted, per session, and each proof not accepted with the
+        # verifier's exit code and last line
+        "replies": raw["replies"],
         # where the row's plain numbers (session values, mean prefix) are read from
         "record": f"{board}#{at}",
     }

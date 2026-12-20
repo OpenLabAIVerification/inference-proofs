@@ -27,7 +27,7 @@ base:
 # commit and base, §11.3) and are archived, not counted, until it is here; `iproofs identity
 # RUN_DIR` of its first counted session prints it.
 identity:
-  session: "legacy:sha256:b2c235f8b7645aeac59cf473fe54c68fdb9d3ef9099a4fbba15a24944d4cdb1c"
+  session: "sha256:320e4063f936a0f2387b2db9b7a67f503fe7d2436cef2bbeddffa92e870c56db"
 # FOR THE MAINTAINERS TO FILL IN: `w_prime`. perturb converts W on the prover's cards, so W''s
 # bytes are known only once the w-prime job runs: its perturbed.json records their digest
 # (`model_digest`), which is copied here after that job and before its controls are imported

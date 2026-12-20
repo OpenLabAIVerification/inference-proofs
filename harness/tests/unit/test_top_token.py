@@ -164,3 +164,16 @@ def test_set_figure_needs_every_reply_scored_at_the_identity() -> None:
     assert found.record()["percent"] == pytest.approx(700 / 12)
     other = identity_digest({**IDENTITY, "dtype": "f32"})
     assert set_figure("q2_k", replies, tops, other, PROMPTS).cause is not None
+
+
+def test_a_row_is_scored_over_its_accepted_replies() -> None:
+    """§5.1, §7.4: a row with no accepted reply on prompt 1 is scored on prompts 0 and 2, each
+    keyed by its own prompt index: 3 + 0 of 8 fresh positions match, n = 2."""
+    ident = identity_digest(IDENTITY)
+    replies: list[list[int] | None] = [[7, 7, 3, 1], None, [7, 7, 3, 1]]
+    tops = {score_key(ident, PROMPTS, 0, [7, 7, 3, 1]): [7, 2, 3, 1],
+            score_key(ident, PROMPTS, 2, [7, 7, 3, 1]): [0, 0, 0, 0]}  # fmt: skip
+    found = set_figure("row", replies, tops, ident, PROMPTS)
+    assert [s.fresh_matches for s in found.scores] == [3, 0]
+    assert (found.record()["n"], found.record()["percent"]) == (2, 300 / 8)
+    assert set_figure("row", [None, None], tops, ident, PROMPTS).cause is not None

@@ -8,6 +8,7 @@ import { board } from '../../app/board';
 import { type DataName, parse } from '../../data/load';
 import { endedView, onceMark } from './costing';
 import { ctxOf } from './ctx';
+import { completeness } from './grading';
 import { conditions } from './records';
 
 const dir = path.resolve(__dirname, '..', '..', '..', 'data');
@@ -82,4 +83,32 @@ describe('the fixed work of the prover’s start', () => {
   });
   it('prints nothing for a system that names no fixed phase', () =>
     expect(conditions(ctxOf(b, view, words, sys('sash'))).fixed).toBe(''));
+});
+
+describe('the replies accepted', () => {
+  /* three sessions of 120 requests; the verifier did not accept requests 60 and 61 of slot 3 (exit 2), so 358 of 360
+     replies count (STANDARD.md §5.1) */
+  const fp = sys('flashprove');
+  const at = (replies: unknown) => ({
+    ...view,
+    rungs: view.rungs.map((r) => ({
+      ...r,
+      rows: r.rows.map((x) => (x.system === 'flashprove' ? { ...x, honest_accepted: 358, replies } : x)),
+    })),
+  });
+  const not = (i: number) => ({ slot: 3, request_index: i, exit_code: 2, last_line: 'NOT PASSED' });
+  const replies = (accepted: number[], refused: number[]) => ({
+    asked: 120 * accepted.length,
+    accepted: accepted.reduce((a, x) => a + x, 0),
+    sessions: accepted.map((x, i) => ({ slot: i + 1, asked: 120, accepted: x })),
+    not_accepted: refused.map(not),
+  });
+  it('gives the count over the replies asked, each session’s, and the exit code of each reply not accepted', () => {
+    const c = ctxOf(b, at(replies([120, 120, 118], [60, 61])) as typeof view, words, fp);
+    const line = conditions(c).accepted;
+    for (const n of ['358 of 360', '120, 120, 118', '60 and 61', 'exit 2']) expect(line).toContain(n);
+    expect(completeness(c)).toContain('358 of 360');
+  });
+  it('prints no line where every reply was accepted', () =>
+    expect(conditions(ctxOf(b, at(replies([120, 120, 120], [])) as typeof view, words, fp)).accepted).toBe(''));
 });

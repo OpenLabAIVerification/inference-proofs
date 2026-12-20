@@ -21,12 +21,13 @@ from fixtures.board import (
     Tree,
     fidelity,
     properties2,
+    reject,
     session,
     three_sessions,
     top_token,
 )
 from fixtures.serving_baseline import full_load_of, serving_baseline_run
-from fixtures.stored import v1_level
+from fixtures.stored import v1_identities, v1_level
 from iproofs.board import (
     NOT_ON_VERIFIER_HOST,
     NOT_READ_AT_PIN,
@@ -213,6 +214,46 @@ def test_a_complete_passing_row_is_ranked(tree: Tree, monkeypatch: pytest.Monkey
     assert [s["total_multiple"] for s in r["sessions"]] == [pytest.approx(40.0)] * 3
     assert [s["proving_multiple"] for s in r["sessions"]] == [pytest.approx(20.0)] * 3
     assert b["date"] == "2026-12-04"
+
+
+def test_a_reply_not_accepted_is_in_no_figure(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:
+    """§5.1: the sessions of the ranked row above, with slot 3's last reply (request 4, released
+    at 140 s) rejected by its verifier, exit 2. Each session still holds 100 GPU-s from prove to
+    its last release, generation 50: slot 3's c is 100 / 4 = 25, and pooled c = 300 / 14 =
+    21.428571 GPU-s a reply, generation 150 / 14 = proving. b = 0.5: total multiple 600 / 14 =
+    42.857143, proving multiple 300 / 14. #8: ceil(19 x 40 / (300 / 14)) = ceil(35.47) = 36.
+    #10: 512 x 14 / 300. #12: 200 CPU-seconds over 5, 5 and 4 replies: (40 + 40 + 50) / 3.
+    #13, #14 stay over all 5 proofs: 2 s and 1,000,000 B a request. #16 and the FIDELITY test
+    are over the 14 accepted replies: 3 of 4 fresh positions each, p = 2^-14 above the bar."""
+    complete(tree, monkeypatch)
+    (path,) = (tree.root / "results" / RELEASE / SYSTEM).glob("*-hosted-3")
+    reject(path, "req-4", exit_code=2, last_line="NOT PASSED (cut short)")
+    r = row_of(board(tree))
+    assert (r["incomplete"], r["position"]) == ([], 1)
+    assert math.isclose(value(r["held_seconds_per_reply"]), 300 / 14)
+    assert r["held_seconds_per_reply"]["stats"]["max"] == 25.0
+    assert math.isclose(value(r["generation_seconds_per_reply"]), 150 / 14)
+    assert math.isclose(value(r["proving_seconds_per_reply"]), 150 / 14)
+    assert math.isclose(value(r["total_multiple"]), 600 / 14)
+    assert math.isclose(value(r["proving_multiple"]), 300 / 14)
+    assert value(r["one_time_mark_replies"]) == 36
+    assert math.isclose(value(r["proved_tokens_per_second"]), 512 * 14 / 300)
+    assert math.isclose(value(r["device"]["cpu_seconds_per_reply"]), 130 / 3)
+    assert (value(r["verify_seconds_per_reply"]), value(r["proof_bytes_per_reply"])) == (
+        2.0, 1_000_000.0)  # fmt: skip
+    assert [s["held_seconds_per_reply"] for s in r["sessions"]] == [20.0, 20.0, 25.0]
+    assert (r["top_token"]["n"], r["top_token"]["percent"]) == (14, 75.0)
+    assert r["fidelity"] == {"n": 14, "p_above_bar": 1 / 2**14, "p_below_bar": 1.0}
+    assert r["details"]["matched_leading_tokens"] == {"n": 14, "mean_prefix": 512.0}
+    replies = r["replies"]
+    assert (replies["asked"], replies["accepted"]) == (15, 14)
+    assert [(x["slot"], x["asked"], x["accepted"]) for x in replies["sessions"]] == [
+        (1, 5, 5), (2, 5, 5), (3, 5, 4)]  # fmt: skip
+    (refused,) = replies["not_accepted"]
+    assert (refused["slot"], refused["request_index"], refused["proof_id"], refused["verdict"],
+            refused["exit_code"], refused["last_line"]) == (
+        3, 4, "req-4", "reject", 2, "NOT PASSED (cut short)")  # fmt: skip
+    assert refused["record"].endswith(f"{path.name}/reverify/verifier/req-4.json")
 
 
 def no_job_verdicts(run: dict[str, Any]) -> None:
@@ -664,9 +705,13 @@ def test_board_is_deterministic(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> 
     assert dumps(build_board(tree.root, RELEASE, tree.level, standard=STANDARD)) == first
 
 
-def test_stored_records_served_over_proved_is_the_total_multiple() -> None:
-    """On the stored v1.0 records, under the level file they ran at: for every row, the served
-    rate over the proved one is the row's total multiple, and each cost's parts add up."""
+def test_stored_records_served_over_proved_is_the_total_multiple(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On the stored v1.0 records, under the level file and the identities they ran at: for
+    every row, the served rate over the proved one is the row's total multiple, and each cost's
+    parts add up."""
+    v1_identities(monkeypatch, ROOT)
     b = build_board(ROOT, "v1.0", v1_level(ROOT), standard=STANDARD)
     assert SchemaRegistry.from_tree(ROOT / "schema").errors("board/2", b) == []
     seen = 0

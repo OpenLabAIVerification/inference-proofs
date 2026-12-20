@@ -17,7 +17,10 @@ imported; `preview/probes/` holds probe records, which nothing here imports),
 2026-12-15 jobs at upstream f79de43: slot-1 carries the merged control suite, every slot its CPU
 re-verify) and the setup record they loaded (the 2026-12-08 sessions at the previous pin stay
 archived in `preview/deepprove/` and are not imported), and `preview/ref-serve/` the rung's
-serving ladder run. Each is a run directory as its job wrote it, without the proof bytes.
+serving ladder run. `preview/flashprove/2026-12-20/` holds FlashProve 2's three sessions on the
+Maverick rung (slot-1 to slot-3, each with its CPU re-verify; slot 3's verifier accepted 118 of
+its 120 replies, §5.1) and the setup record they loaded (made in place, §10.5). Each is a run
+directory as its job wrote it, without the proof bytes.
 `preview/fidelity/gpt-2/` holds the rung's fidelity run (the reference's replies, the controls'
 and the KL logs, §7).
 `preview/top-token/<rung>/` holds the rung's top-token scores (`iproofs top-token run`, GPT-2's
@@ -127,7 +130,7 @@ def place_sessions(tree: Path) -> list[str]:
     return ids
 
 
-IMPORTED = ("ref-serve", "zkvm-inference", "deepprove")
+IMPORTED = ("ref-serve", "zkvm-inference", "deepprove", "flashprove")
 
 
 def pin(system: str) -> object:

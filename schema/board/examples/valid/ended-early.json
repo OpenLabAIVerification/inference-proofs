@@ -1179,6 +1179,42 @@
               "fixed_seconds": 0.0
             }
           ],
+          "replies": {
+            "asked": 15,
+            "accepted": 14,
+            "sessions": [
+              {
+                "slot": 1,
+                "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1",
+                "asked": 5,
+                "accepted": 5
+              },
+              {
+                "slot": 2,
+                "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2",
+                "asked": 5,
+                "accepted": 5
+              },
+              {
+                "slot": 3,
+                "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3",
+                "asked": 5,
+                "accepted": 4
+              }
+            ],
+            "not_accepted": [
+              {
+                "exit_code": 2,
+                "last_line": "NOT PASSED (the reply is exact, but it is cut short)",
+                "proof_id": "req-4",
+                "record": "results/v1.0/sash/2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3/reverify/verifier/req-4.json",
+                "request_index": 4,
+                "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3",
+                "slot": 3,
+                "verdict": "reject"
+              }
+            ]
+          },
           "split": {
             "cause": null,
             "phase": null,

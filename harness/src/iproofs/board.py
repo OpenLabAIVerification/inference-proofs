@@ -22,6 +22,7 @@ from iproofs.checks import (
     HELD,
     RowSessions,
     Session,
+    accepted_requests,
     checks_from,
     field_of,
     int_of,
@@ -79,10 +80,10 @@ from iproofs.proof_build import record_path
 from iproofs.proved_prompt import row_start
 from iproofs.provenance import file_digest
 from iproofs.quantity import TIME_UNITS, Grade, NullReason, Scope, SourceKind, Unit
-from iproofs.runview import RunView
+from iproofs.runview import REVERIFY_DIR, RunView
 from iproofs.serialize import load_yaml
 from iproofs.setups import SETUP_RECORD, SETUPS, record_problems
-from iproofs.top_token import NO_ROW, rung_block, rung_scores, top_token_dir
+from iproofs.top_token import NO_ROW, Replies, rung_block, rung_scores, top_token_dir
 
 # The constants a serving run used and must share with the level to be the baseline (§3.1)
 BASELINE_CONSTANTS = ("request", "prompts", "baseline")
@@ -369,15 +370,42 @@ def _adapter_fixed(run: RunView, names: Sequence[str], units: int, held: float,
     return fixed, None, check
 
 
+def _not_accepted(s: Session, accepted: Sequence[int]) -> list[dict[str, object]]:
+    """§5.1: each proof of a request of the session whose reply was not accepted (an index not
+    in `accepted`), in record order, with its verdict and the verifier's exit code and last line
+    as the re-verify stored them (`<re-verify>/verifier/<proof id>.json`; null where none is
+    stored)."""
+    verdicts = s.run.verdicts()
+    folder = f"{s.run.reverify_dir or REVERIFY_DIR}/verifier"
+    out: list[dict[str, object]] = []
+    for p in s.run.run.get("proofs") or ():  # type: ignore[attr-defined]
+        index = p.get("request_index") if isinstance(p, dict) else None
+        if not isinstance(index, int) or index in accepted:
+            continue
+        pid = str(p.get("proof_id"))
+        path = s.run.path / folder / f"{pid}.json"
+        doc = json.loads(path.read_text()) if path.is_file() else {}
+        code, last = doc.get("raw_exit_code"), doc.get("raw_last_line")
+        record = f"{s.path}/{folder}/{pid}.json" if path.is_file() else None
+        out.append({"slot": s.slot, "run_id": s.run_id, "request_index": index, "proof_id": pid,
+                    "verdict": verdicts.get(pid),
+                    "exit_code": code if isinstance(code, int) else None,
+                    "last_line": last[:500] if isinstance(last, str) else None,
+                    "record": record})  # fmt: skip
+    return out
+
+
 @dataclass(frozen=True, slots=True)
 class SessionFigures:
-    """§4.2 for one counted session of N = `replies`, on `units` bound GPUs. Held seconds are
-    summed over the GPUs. A None
-    says the record cannot give the figure; the matching cause says why."""
+    """§4.2 for one counted session of N = `asked` requests, of which `replies` were accepted
+    (§5.1: every per-reply figure divides by them), on `units` bound GPUs. Held seconds are
+    summed over the GPUs. A None says the record cannot give the figure; the matching cause
+    says why."""
 
     session: Session
     units: int | None
-    replies: int
+    replies: int  # the accepted replies, the divisor of every per-reply figure (§5.1)
+    asked: int  # N, the session's requests
     held: float | None  # from the start of prove to the last reply, fixed work included
     generation: float | None  # #2
     split: str | None  # MARKS or ADAPTER
@@ -392,6 +420,8 @@ class SessionFigures:
     fixed: float = 0.0
     fixed_check: dict[str, object] | None = None
     fixed_cause: str | None = None
+    # §5.1: each proof of a request not accepted, with its verdict, exit code and last line
+    not_accepted: tuple[dict[str, object], ...] = ()
 
     @property
     def further(self) -> float | None:
@@ -419,10 +449,11 @@ class SessionFigures:
 
 def session_figures(s: Session, n: int, *, units: int | None, phase: str | None, root: Path,
                     fixed_names: Sequence[str] | None = None) -> SessionFigures:  # fmt: skip
-    """§4.2 #1, #2 and #7 for one session of the rung's N = `n` replies; `phase` is the prove
-    phase `system.yaml` names as the generation (§4.3), None where the adapter marks it;
-    `fixed_names` the prove phases it names as the fixed work of the prover's start (§4.3),
-    None where it names none."""
+    """§4.2 #1, #2 and #7 for one session of the rung's N = `n` requests, each per-reply figure
+    over its accepted replies (§5.1); `phase` is the prove phase `system.yaml` names as the
+    generation (§4.3), None where the adapter marks it; `fixed_names` the prove phases it
+    names as the fixed work of the prover's start (§4.3), None where it names none."""
+    accepted = accepted_requests(s.run, n)
     times = reply_times(s.run)
     prove, commit = _event(s.run, "prove.start"), _event(s.run, "commit.start")
     held: float | None = None
@@ -462,8 +493,9 @@ def session_figures(s: Session, n: int, *, units: int | None, phase: str | None,
     elif one_cause is None:
         own = one_time_seconds(commit, prove, units, setup.restore_seconds if setup else 0.0,
                                fixed)  # fmt: skip
-    return SessionFigures(s, units, n, held, generation, split, cause, check, own, setup,
-                          one_cause, fixed, fixed_check, fixed_cause)  # fmt: skip
+    return SessionFigures(s, units, len(accepted), n, held, generation, split, cause, check, own,
+                          setup, one_cause, fixed, fixed_check, fixed_cause,
+                          tuple(_not_accepted(s, accepted)))  # fmt: skip
 
 
 # ---------------------------------------------------------------- level inputs
@@ -603,9 +635,11 @@ def _row_starts(rows: Sequence["_Row"]) -> dict[str, int]:
     return {system: start for system, start in found.items() if start is not None}
 
 
-def _proved_replies(sessions: RowSessions, level: object, n: int) -> list[list[int]] | None:
-    """A row's proved replies in prompt order, from its counted sessions; None unless each of
-    the level's slots has a session of n accepted replies."""
+def _proved_replies(sessions: RowSessions, level: object,
+                    n: int) -> list[list[int] | None] | None:  # fmt: skip
+    """A row's accepted replies in prompt order, from its counted sessions, None at a prompt
+    whose reply was not accepted (§5.1); None unless each of the level's slots has a counted
+    session of n requests."""
     by_slot = {}
     for slot, session in sessions.counted.items():
         found = session_replies(session.run.verified_run())
@@ -619,22 +653,23 @@ def _top_token_block(
     release: str,
     level: object,
     rung: object,
-    proved: Mapping[str, list[list[int]] | None],
+    proved: Mapping[str, list[list[int] | None] | None],
     starts: Mapping[str, int] | None = None,
 ) -> dict[str, object] | None:
     """§4.2 #16, §7.4: the rung's top-token block from the stored scores under
     `results/<release>/top-token/<rung>/`, each figure recomputed from the stored top tokens and
-    the replies of its set: each row's (`proved`, its claimed replies over its counted sessions,
-    §7.2, after the start token `starts` names for it, §3.2), and the reference's own and each
-    control's (§7.1) as the rung's scale; None when no run on the rung's prompts is stored. No
-    check reads it."""
+    the replies of its set: each row's (`proved`, its accepted replies over its counted
+    sessions, §5.1, §7.2, after the start token `starts` names for it, §3.2), and the
+    reference's own and each control's (§7.1) as the rung's scale; None when no run on the
+    rung's prompts is stored. No check reads it."""
     rung_id = str(field_of(rung, "id"))
     controls: Sequence[object] = field_of(rung, "controls") or ()  # type: ignore[assignment]
     stored = control_sets(root, release, rung_id, controls)
     folder = top_token_dir(root / "results", release, rung_id)
     if stored is None or not folder.is_dir():
         return None
-    sets, causes = stored
+    controls_found, causes = stored
+    sets: dict[str, Replies] = dict(controls_found)
     for system, replies in proved.items():
         if replies is None:
             causes[system] = NO_ROW
@@ -701,7 +736,8 @@ def _top_token(block: Mapping[str, object] | None, system: str,
     """§4.2 #16 from the rung's top-token block: the share of the row's fresh proved tokens
     that are the reference's top token after the prompt and the proved tokens before (§7.4), its
     interval and n, its pooled counts, and its details (§4.8: the loop share, the agreement over
-    all positions); printed once the row has its `replies` (3·N) scored. Else (None, why)."""
+    all positions); printed once the row has its `replies` (its counted sessions' accepted
+    replies, §5.1) scored. Else (None, why)."""
     rows = block.get("rows") if block else None
     found = rows.get(system) if isinstance(rows, Mapping) else None
     if not isinstance(found, Mapping) or found.get("percent") is None:
@@ -1037,7 +1073,7 @@ class _RowTree:
             out[key] = self._metric_mean([_metric(f, metric) for f in figs], unit, "D-STAT",
                                          f"run.json#/metrics/{metric}")  # fmt: skip
         out["cpu_seconds_per_reply"] = self._metric_mean(
-            [None if c is None else c / f.replies for c, f in zip(cpu, figs, strict=True)],
+            [None if c is None else c / f.replies for c, f in zip(cpu, figs, strict=True)],  # §5.1
             Unit.CPU_S_PER_REQUEST,
             "D-L1-CPU-PER-REPLY",
             "run.json#/metrics/prove_cpu_seconds",
@@ -1075,6 +1111,16 @@ class _RowTree:
                      [f"{f.session.path}/{f.session.run.reverify_record}"
                       for f in self.row.figures],
                      "; ".join(causes) or "no counted session")  # fmt: skip
+
+    def replies(self) -> dict[str, object]:
+        """§5.1: the replies the counted sessions were asked for and those the verify of §6.4
+        accepted, pooled and per session, and each proof of a reply not accepted with the
+        verifier's exit code and last line. A reply not accepted counts in no figure."""
+        figs = self.row.figures
+        return {"asked": sum(f.asked for f in figs), "accepted": sum(f.replies for f in figs),
+                "sessions": [{"slot": f.session.slot, "run_id": f.session.run_id,
+                              "asked": f.asked, "accepted": f.replies} for f in figs],
+                "not_accepted": [dict(x) for f in figs for x in f.not_accepted]}  # fmt: skip
 
     def sessions(self) -> list[dict[str, object]]:
         """Each counted session's own figures, per reply and once."""
@@ -1159,7 +1205,6 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
     standard: str,
     root: Path,
     verifier_cpus: int | None,
-    replies: int,
 ) -> dict[str, object]:
     t = _RowTree(row, index, baseline, tokens=tokens, tokens_ref=tokens_ref, share=share,
                  standard=standard, verifier_cpus=verifier_cpus)  # fmt: skip
@@ -1168,7 +1213,8 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
     assert isinstance(cost, dict)
     card = _at_pin(row.card, row.commit)
     batch = _batch_size(root, row.workload)
-    top_token, top_token_cause = _top_token(scored, row.system, replies)
+    top_token, top_token_cause = _top_token(scored, row.system,
+                                            sum(f.replies for f in row.figures))  # fmt: skip
     tree: dict[str, object] = {
         "system": row.system,
         "workload": row.workload,
@@ -1196,6 +1242,7 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
         "security": _security(card),
         "proved_precision": _precision(card, root, row.workload),
         "sessions": t.sessions(),
+        "replies": t.replies(),
         "incomplete_sessions": [
             *(s.incomplete_tree() for s in row.sessions.incomplete),
             *({"run_id": s.run_id, "slot": s.slot, "exit_code": None, "step": None,
@@ -1218,8 +1265,9 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
 
 def _ended_early(row: _Row, tokens: int, tokens_ref: str) -> dict[str, object] | None:
     """§3.1, §4.8: for a row whose counted sessions declared end tokens, the replies that ended
-    early and the reply tokens proved over its counted sessions, each with n and the range of
-    the sessions' own values; None for any other row (a detail prints only where it applies)."""
+    early and the reply tokens proved over its counted sessions' accepted replies (§5.1), each
+    with n and the range of the sessions' own values; None for any other row (a detail prints
+    only where it applies)."""
     counted = row.sessions.counted_in_order()
     ends = row_ends(s.run.manifest for s in counted)
     if ends is None:
@@ -1227,8 +1275,9 @@ def _ended_early(row: _Row, tokens: int, tokens_ref: str) -> dict[str, object] |
     refs = [f"{s.path}/run.json#/proofs" for s in counted]
     replies = [session_replies(s.run.verified_run()) for s in counted]
     found = None if not replies or None in replies or not tokens else \
-        ended_early([[len(r) for r in rs] for rs in replies if rs is not None], tokens)  # fmt: skip
-    why = "no counted session with accepted replies in every request"
+        ended_early([[len(r) for r in rs if r is not None] for rs in replies if rs is not None],
+                    tokens)  # fmt: skip
+    why = "a counted session's replies are not in its record"
 
     def quantity(i: int, total: int | None, unit: Unit, formula: str) -> QuantityTree:
         q = _quantity(total, unit, None, formula, [*refs, tokens_ref], None if found else why)
@@ -1341,7 +1390,6 @@ def build_board(root: Path, release: str, level: object, *, standard: str) -> di
     runs = [RunView.read(p) for p in release_run_dirs(root, release)]
     tokens = int_of(field_of(level, "request"), "output_tokens", 0)
     tokens_ref = f"levels/{level_id(level)}.yaml#/request/output_tokens"
-    slots = int_of(field_of(level, "sessions"), "slots", 0)
     dates: set[str] = set()
     rungs_out = []
     rung_list: Sequence[object] = field_of(level, "rungs") or ()  # type: ignore[assignment]
@@ -1373,8 +1421,7 @@ def build_board(root: Path, release: str, level: object, *, standard: str) -> di
                              kl=kls[row.system],  # noqa: B023
                              tokens=tokens,
                              tokens_ref=tokens_ref, share=float(share), standard=standard,
-                             root=root, verifier_cpus=verifier_cpus,
-                             replies=n * slots)  # noqa: B023  # fmt: skip
+                             root=root, verifier_cpus=verifier_cpus)  # fmt: skip
 
         drafts = {r.system: tree(r, j, None) for j, r in enumerate(rows)}
         ordered = order([_summary(r, drafts[r.system]) for r in rows], float(margin))

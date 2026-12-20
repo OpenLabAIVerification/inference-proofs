@@ -18,12 +18,20 @@ from fixtures.board import (
     Tree,
     controls,
     fidelity,
+    reject,
     session,
     three_sessions,
     top_token,
     trace,
 )
-from iproofs.checks import CHECKS, CheckState, passed, row_checks, row_sessions
+from iproofs.checks import (
+    CHECKS,
+    CheckState,
+    accepted_requests,
+    passed,
+    row_checks,
+    row_sessions,
+)
 
 
 @pytest.fixture
@@ -148,7 +156,44 @@ def test_missing_request_makes_a_session_incomplete(tree: Tree) -> None:
     three_sessions(tree, groups=((100, 1), (110, 1), (120, 1), (130, 1)))
     sessions = row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM)
     assert not sessions.counted
-    assert sessions.incomplete[0].cause == "4 of 5 requests have accepted proofs"
+    assert sessions.incomplete[0].cause == "4 of 5 requests have proofs with a verdict"
+
+
+def test_a_reply_not_accepted_leaves_its_session_complete(tree: Tree) -> None:
+    """§5.1: a session whose verifier rejected one of its 5 replies is complete and counts in
+    its slot; its accepted requests are the other 4. REPLY's coverage reads accepted proofs only
+    (§6.1), so the rejected reply, cut to 100 tokens, fails nothing."""
+
+    paths = three_sessions(tree)
+    run = json.loads((paths[2] / "run.json").read_text())
+    run["proofs"][4]["claimed_output"] = [7] * 100
+    (paths[2] / "run.json").write_text(json.dumps(run))
+    reject(paths[2], "req-4")
+    sessions = row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM)
+    assert (sorted(sessions.counted), sessions.incomplete) == ([1, 2, 3], [])
+    assert accepted_requests(sessions.counted[3].run, 5) == [0, 1, 2, 3]
+    assert states(tree)["run"] == ("held", None)
+    assert states(tree)["reply"] == ("held", None)
+
+
+@pytest.mark.parametrize(("verdicts", "cause"), [
+    # every reply rejected: no accepted reply, so no figure could be computed
+    (("reject",) * 5, "none of the 5 requests has accepted proofs"),
+    # a proof the verify gave no verdict on
+    (("accept",) * 4 + ("no_verdict",), "4 of 5 requests have proofs with a verdict"),
+])  # fmt: skip
+def test_a_session_with_no_accepted_reply_or_a_proof_without_verdict_is_incomplete(
+    tree: Tree, verdicts: tuple[str, ...], cause: str
+) -> None:
+    """§5.1: a session is complete only when every request's proof has a verdict and at least
+    one reply was accepted."""
+    path = session(tree, 1, 1, control_doc=controls())
+    for i, verdict in enumerate(verdicts):
+        if verdict != "accept":
+            reject(path, f"req-{i}", verdict=verdict)
+    sessions = row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM)
+    assert not sessions.counted
+    assert sessions.incomplete[0].cause == cause
 
 
 # ---------------------------------------------------------------- MODEL, PROMPT, REPLY
@@ -376,7 +421,7 @@ def test_a_session_has_the_verdicts_of_its_reverify_only(tree: Tree) -> None:
     rows = row_sessions(tree.root, RELEASE, tree.level, RUNG, SYSTEM)
     assert [s.cause for s in rows.incomplete] == [
         "not verified on verifier-cpu-hosted yet",
-        "4 of 5 requests have accepted proofs",
+        "4 of 5 requests have proofs with a verdict",
         "not verified on verifier-cpu-hosted yet",
     ]
     assert rows.counted[1].path.endswith(runs[3].name)
@@ -591,7 +636,7 @@ def test_p1_of_a_run_that_is_no_complete_session_counts_at_the_w_prime_digest(
                 t["raw_last_line"] = FAILED_ANSWER
         session(at, 1, 4, groups=((100, 1),), control_doc=doc)
         assert row_sessions(at.root, RELEASE, at.level, RUNG, SYSTEM).incomplete[0].cause == (
-            "1 of 5 requests have accepted proofs"
+            "1 of 5 requests have proofs with a verdict"
         )
         found = states(at)
         assert (found["model"], found["prompt"]) == (model, ("held", None)), w

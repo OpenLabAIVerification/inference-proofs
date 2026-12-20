@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from fixtures.stored import v1_level
+from fixtures.stored import v1_identities, v1_level
 from iproofs.adapter import InProcessRunner
 from iproofs.board import build_board
 from iproofs.measure import Sampler, select_readers
@@ -85,12 +85,15 @@ def test_anonymous_memory_is_read_at_every_sample() -> None:
     assert summary.anon_peak_bytes == 3 * GIB
 
 
-def test_the_device_figures_recompute_from_the_stored_sessions() -> None:
+def test_the_device_figures_recompute_from_the_stored_sessions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """v1.0's stored FlashProve sessions, under the level file they ran at: CPU-seconds per
     reply is the mean of
     `prove_cpu_seconds` over the session's requests, mean CPUs busy the mean of
     `prove_cpu_seconds` over `prove_call_seconds`, host memory the mean anonymous peak in GiB,
     each read from the run.json files the board's figure names."""
+    v1_identities(monkeypatch, ROOT)
     board: Any = build_board(ROOT, "v1.0", v1_level(ROOT), standard="f" * 40)
     (row,) = [r for rung in board["rungs"] for r in rung["rows"] if r["system"] == "flashprove"]
     device = row["device"]

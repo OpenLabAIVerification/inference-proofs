@@ -193,7 +193,7 @@
       ]
     },
     "sets": {
-      "$comment": "each set of replies asked for (a control, a row, or the reference's own replies): the key of each reply in prompt order",
+      "$comment": "each set of replies asked for (a control, a row, or the reference's own replies): the key of each reply in prompt order; a row's holds its accepted replies only (STANDARD.md §5.1)",
       "additionalProperties": {
         "items": {
           "$ref": "../quantity/1.schema.json#/$defs/digest"

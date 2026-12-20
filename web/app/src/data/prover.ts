@@ -249,6 +249,16 @@ export const viewRow = {
       tolerance: opt(num),
     }),
   ),
+  /* §5.1: the replies the counted sessions were asked for and those the verifier accepted, a session each, and each
+     proof not accepted with the verifier's exit code and last line; a reply not accepted counts in no figure */
+  replies: opt(
+    z.object({
+      asked: num,
+      accepted: num,
+      sessions: z.array(z.object({ slot: opt(num), asked: num, accepted: num })),
+      not_accepted: z.array(z.object({ slot: opt(num), request_index: num, exit_code: opt(num), last_line: opt(str) })),
+    }),
+  ),
   precision: opt(
     z.object({
       record: str,

@@ -528,6 +528,124 @@
           },
           "type": "array"
         },
+        "replies": {
+          "$comment": "STANDARD.md §5.1: the replies the counted sessions were asked for (N each) and those the verify of §6.4 accepted, pooled and per session; every per-reply figure divides by the accepted replies. Each proof of a reply not accepted stays listed with its verdict and the verifier's exit code and last line as the re-verify stored them (record: its path; null fields where none is stored)",
+          "additionalProperties": false,
+          "properties": {
+            "accepted": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "asked": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "sessions": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "accepted": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "asked": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "run_id": {
+                    "$ref": "../quantity/1.schema.json#/$defs/runId"
+                  },
+                  "slot": {
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "accepted",
+                  "asked",
+                  "run_id",
+                  "slot"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "not_accepted": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "exit_code": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "last_line": {
+                    "maxLength": 500,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "proof_id": {
+                    "$ref": "../quantity/1.schema.json#/$defs/proofId"
+                  },
+                  "record": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "request_index": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "run_id": {
+                    "$ref": "../quantity/1.schema.json#/$defs/runId"
+                  },
+                  "slot": {
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "verdict": {
+                    "enum": [
+                      null,
+                      "accept",
+                      "reject",
+                      "no_verdict",
+                      "invalid_call"
+                    ]
+                  }
+                },
+                "required": [
+                  "exit_code",
+                  "last_line",
+                  "proof_id",
+                  "record",
+                  "request_index",
+                  "run_id",
+                  "slot",
+                  "verdict"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "accepted",
+            "asked",
+            "not_accepted",
+            "sessions"
+          ],
+          "type": "object"
+        },
         "split": {
           "$comment": "STANDARD.md §4.3: where the generation part comes from, the same for every counted session or none (source null, with the cause); an adapter split only when each session's whole prove phases sum to its timed prove call within 1 %",
           "additionalProperties": false,
@@ -844,6 +962,7 @@
         "proving_seconds_per_reply",
         "security",
         "sessions",
+        "replies",
         "split",
         "fixed",
         "system",

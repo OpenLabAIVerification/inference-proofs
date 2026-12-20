@@ -348,7 +348,7 @@ What a dishonest prover can still get away with even when its proofs pass verifi
 
 ### Run check
 
-One of the six entry checks: we run the publisher's prover as published at the pinned commit across three cold-start sessions, and every reply must receive an accepted proof ([rule](/checks#run)).
+One of the six entry checks: we run the publisher's prover as published at the pinned commit across three cold-start sessions, and the verifier must give every reply a verdict and accept at least one reply in each. A reply it does not accept counts in no figure, and the system page prints how many were accepted ([rule](/checks#run)).
 
 ### Sampled
 

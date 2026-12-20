@@ -345,6 +345,23 @@ def session(  # noqa: PLR0913 (one keyword per recorded field a test varies)
     return path
 
 
+def reject(path: Path, proof_id: str, verdict: str = "reject", exit_code: int = 2,
+           last_line: str = "NOT PASSED") -> None:  # fmt: skip
+    """The session at `path` with its re-verify's verdict on `proof_id` set to `verdict`, and
+    the verifier's record of that call (`reverify/verifier/<proof id>.json`) holding its exit
+    code and last line (§5.1, §6.4)."""
+    record = path / "reverify" / "reverify.json"
+    doc = json.loads(record.read_text())
+    for p in doc["proofs"]:
+        if p["proof_id"] == proof_id:
+            p["verdict"] = verdict
+    record.write_text(json.dumps(doc))
+    (path / "reverify" / "verifier").mkdir(exist_ok=True)
+    (path / "reverify" / "verifier" / f"{proof_id}.json").write_text(json.dumps(
+        {"raw_exit_code": exit_code, "raw_last_line": last_line, "seconds": 2.0,
+         "verdict": verdict}))  # fmt: skip
+
+
 def proof_sha(proof_id: str) -> str:
     """The sha256 a session's manifest records for a proof, and its re-verify verified."""
     return "sha256:" + hashlib.sha256(proof_id.encode()).hexdigest()

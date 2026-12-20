@@ -115,6 +115,7 @@ export function Conditions({ c }: { c: Ctx }) {
       </Kv>
       <Kv k="Split">{v.split ? T(v.split) : null}</Kv>
       <Kv k="Fixed work">{v.fixed ? T(v.fixed) : null}</Kv>
+      <Kv k="Accepted">{v.accepted ? T(v.accepted) : null}</Kv>
       {w ? (
         <div>
           <dt className="label">Generation</dt>
