@@ -1225,14 +1225,19 @@ def test_a_w_prime_job_proves_p1_on_the_session_its_campaign_hands_off(tmp_path:
 
 @pytest.mark.parametrize(
     ("later", "takes"),
-    [("systems/flashprove/plan.yaml", True), ("systems/flashprove/adapter.py", False)],
+    [
+        ("systems/flashprove/plan.yaml", True),
+        ("harness/src/iproofs/adapter.py", True),
+        ("systems/flashprove/adapter.py", False),
+    ],
 )
 def test_a_w_prime_job_takes_an_earlier_commits_campaign_only_if_it_runs_the_same_code(
     tmp_path: Path, later: str, takes: bool
 ) -> None:
     """A W' launched after its campaign, at a commit that fills in the plan: it names the
-    campaign's commit (IPROOFS_HANDOFF_COMMIT) and proves P1 on its session; a later commit that
-    changes the adapter stops the job before any weights."""
+    campaign's commit (IPROOFS_HANDOFF_COMMIT) and proves P1 on its session, also when the later
+    commit changes the harness (recorded, never keyed); one that changes the adapter stops the
+    job before any weights."""
     bucket = tmp_path / "api-bucket"
     bucket.mkdir()
     head, _ = campaign_in(tmp_path / "a", bucket, "level=L1", "sessions=1")

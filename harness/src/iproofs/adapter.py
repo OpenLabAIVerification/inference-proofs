@@ -235,13 +235,17 @@ IMAGE_RE = re.compile(r"^[^@\s]+@sha256:[0-9a-f]{64}$")
 LOCAL_IMAGE_PREFIX = "local/"  # repository of an image built here and never pushed
 ADAPTER_UID = "10001"
 VERIFY_MEMORY = "32g"
-GPU_STEPS = frozenset({"info", "setup", "commit", "prove"})
 STDERR_TAIL = 50
 # §6.2: subcommands an adapter may implement; `info` lists those it does
 # (`optional_subcommands`), and one it does not list is unsupported and never called.
 OPTIONAL_SUBCOMMANDS = ("perturb", "mutate_reply", "verifier_setup")
 # §6.4: the calls a verifier host makes, which never see the weights
 NO_MODEL_CALLS = ("verify", "verifier_setup")
+# Calls that run on the verifier's CPUs with no GPU: `verify`, `verifier_setup`, and the
+# adapter's `mutate_reply` (§6.2), which a verifier host runs for C1. Every other call of a job
+# sees its bound GPUs, `perturb` included: FlashProve's committed form of W is made only on
+# them (§6.2). One list, read by the runner and by both container runners.
+NO_GPU_CALLS = ("verify", "mutate_reply", "verifier_setup")
 # §6.4: the trace around a level run's verify process, written to TRACE_FILE in the
 # call's trace directory (mounted at /trace in a container).
 # -y prints the path behind each descriptor, so a relative open resolves (§6.4).
@@ -359,7 +363,7 @@ def docker_create_argv(  # noqa: PLR0913 (mirrors ContainerRunner.run)
     else:
         if models_dir is not None:
             argv += ["-v", f"{models_dir.resolve()}:/models:ro"]
-        if gpu is not None and subcommand in GPU_STEPS:  # a list needs docker's quoted form
+        if gpu is not None and subcommand not in NO_GPU_CALLS:  # a list needs docker's quoted form
             argv += ["--gpus", f'"device={gpu}"' if "," in str(gpu) else f"device={gpu}"]
         if memory is not None:
             argv += ["--memory", memory]
@@ -719,7 +723,7 @@ class HostedRunner(InProcessRunner):
                 if not path.is_symlink():
                     path.chmod(0o555 if path.is_dir() else 0o444)
         env = {**self.env, "IPROOFS_IO": str(io_dir.resolve()), "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
-               "CUDA_VISIBLE_DEVICES": "" if gpu is None or subcommand not in GPU_STEPS
+               "CUDA_VISIBLE_DEVICES": "" if gpu is None or subcommand in NO_GPU_CALLS
                else str(gpu)}  # fmt: skip
         if models_dir is not None and subcommand not in NO_MODEL_CALLS:
             env["IPROOFS_MODELS"] = str(models_dir.resolve())

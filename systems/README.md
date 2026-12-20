@@ -40,7 +40,7 @@ The interface is two schemas: [`adapter-job/1`](../schema/adapter-job/1.schema.j
 | `commit` | commits to the model; the harness records the commitment |
 | `prove` | receives all `N` requests at once and releases one proof per request |
 | `verify` | checks one proof against the commitment, prompt and reply from the harness's record |
-| `perturb` (optional, CPU) | writes W′ and logs tensor, index, old and new values ([§6.2](../STANDARD.md#62-controls-model-prompt-reply)) |
+| `perturb` (optional) | writes W′ and logs tensor, index, old and new values; sees the job's GPUs, as `commit` does ([§6.2](../STANDARD.md#62-controls-model-prompt-reply)) |
 | `mutate_reply` (optional) | changes one reply token inside a proof, where the verifier reads the reply from the proof; the change lives in `mutate_reply.py`, whose sha256 `info` reports as `mutate_reply_digest` (C1 keys on it, [§11.1](../STANDARD.md#111-prover-identity)) |
 | `verifier_setup` (optional, CPU) | the verifier's one-time work for one commitment, without weights: it gets the verifier files and `/io/verifier-home`, a folder every `verify` of that commitment in the job then gets too; called once per commitment in a verify job and timed apart ([§6.4](../STANDARD.md#64-verify-without-weights)) |
 

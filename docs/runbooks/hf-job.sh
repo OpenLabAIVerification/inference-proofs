@@ -168,10 +168,10 @@
 #                         for its campaign's first completed session; IPROOFS_HANDOFF_POLL_S the
 #                         seconds between two looks (default 60)
 #   IPROOFS_HANDOFF_COMMIT  w-prime only: the campaign's commit, where it is not this job's (a W'
-#                         launched after its campaign, at a commit that fills in the plan). The job
-#                         stops unless both commits hold the same harness code, adapter, schemas,
-#                         levels, workloads and references: only plans, tests, docs and the site
-#                         may differ
+#                         launched after its campaign, at a later commit). The job stops unless
+#                         both commits hold the same adapter, schemas, levels, workloads and
+#                         references; the harness may differ, as a plan's `voids.harness` says
+#                         (its commit is recorded, never keyed), and the log lists its changes
 #   IPROOFS_UPLOAD_RESERVE_S  the seconds kept for the upload at the end (default 900, 3600 for a
 #                         job that keeps proofs): a short job, such as a toy's, keeps less
 #   IPROOFS_DEV_IMAGE     a development run from the public engine image the job was started
@@ -846,13 +846,14 @@ if [ "$MODE" = campaign ] || [ "$MODE" = w-prime ]; then  # STANDARD.md §10.5: 
     HANDOFF_COMMIT=${IPROOFS_HANDOFF_COMMIT:-$IPROOFS_COMMIT}
     if [ "$HANDOFF_COMMIT" != "$IPROOFS_COMMIT" ]; then
       if ! git cat-file -e "$HANDOFF_COMMIT^{commit}" 2>/dev/null \
-        || ! git diff --quiet "$HANDOFF_COMMIT" HEAD -- harness/src "systems/${1:-}" \
+        || ! git diff --quiet "$HANDOFF_COMMIT" HEAD -- "systems/${1:-}" \
           ":(exclude)systems/${1:-}/plan.yaml" ":(exclude)systems/${1:-}/tests" \
           ":(exclude)systems/${1:-}/*.md" schema levels workloads reference pyproject.toml uv.lock; then
-        log "IPROOFS_HANDOFF_COMMIT $HANDOFF_COMMIT is no commit of this checkout, or it runs other code than $IPROOFS_COMMIT; stopping"
+        log "IPROOFS_HANDOFF_COMMIT $HANDOFF_COMMIT is no commit of this checkout, or it runs another adapter, schema, level, workload or reference than $IPROOFS_COMMIT; stopping"
         exit 2
       fi
-      log "hand-off: the campaign's commit $HANDOFF_COMMIT holds this job's code (only plans, tests and docs differ)"
+      log "hand-off: the campaign's commit $HANDOFF_COMMIT holds this job's adapter, schemas, levels, workloads and references; the harness changed in:"
+      git diff --stat "$HANDOFF_COMMIT" HEAD -- harness/src
     fi
   fi
   RELEASE=v1.0

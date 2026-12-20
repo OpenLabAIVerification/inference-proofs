@@ -243,3 +243,34 @@ def test_prepare_perturbed_needs_a_level(
     assert cli.main(argv) == 2
     assert "--prepare-perturbed takes --system, --profile and --level" in capsys.readouterr().err
     assert not (tmp_path / "results").exists()
+
+
+class Stopped:
+    """The fake adapter, whose commit is stopped mid-call (the job budget's SIGTERM, which
+    cli.main turns into SystemExit) after upstream wrote raw output and the adapter a line."""
+
+    def __init__(self, r: Path) -> None:
+        self.inner = InProcessRunner(r / "systems/fake/entrypoint", REGISTRY, env=ENV)
+
+    def run(self, image: str, sub: str, io: Path, **kw: Any) -> StepResult:
+        if sub != "commit":
+            return self.inner.run(image, sub, io, **kw)
+        (io / "raw").mkdir(exist_ok=True)
+        (io / "raw/commit-000-setup.py.out").write_bytes(b"walked 12 of 48\n")
+        (io / "raw/commit-000-setup.py.err").write_bytes(b"")
+        kw["log_sinks"][1].feed(b"flashprove: setup.py still running\n")
+        raise SystemExit(143)
+
+
+def test_a_stopped_prepare_perturbed_keeps_its_evidence(tmp_path: Path, cache: Path) -> None:
+    """A W' step stopped in its commit keeps upstream's raw output and the adapter's stderr
+    beside `_controls/`, never in it, and stores no perturbed commitment."""
+    r = repo(tmp_path)
+    stopped = Runner(Stopped(r), root=r, registry=REGISTRY, image=IMAGE)  # type: ignore[arg-type]
+    with pytest.raises(SystemExit):
+        prepare_perturbed(stopped, spec(r, False), cache, CHANGE)
+    system = r / "results/v0.1/fake"
+    kept = system / "_controls-failed/fake-tiny-ci"
+    assert (kept / "raw/io/commit-000-setup.py.out").read_bytes() == b"walked 12 of 48\n"
+    assert (kept / "logs/commit.stderr").read_text() == "flashprove: setup.py still running\n"
+    assert not (system / "_controls").exists()

@@ -7,8 +7,10 @@ Handlers import their modules lazily, so `iproofs --help` loads no optional extr
 import argparse
 import json
 import re
+import signal
 import subprocess
 import sys
+import threading
 import traceback
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -1522,10 +1524,19 @@ def phase_of(command: str) -> Phase:
     return "validate" if command in CHECK_COMMANDS else "preflight"
 
 
+def _stop(signum: int, _frame: object) -> None:
+    """SIGTERM (a job budget's `timeout`) unwinds like an interrupt: the running call's process
+    group is killed and its evidence kept on the way out, where the default action would leave
+    the adapter running and keep nothing (AGENTS.md rule 5)."""
+    raise SystemExit(128 + signum)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run one command; translate errors to exit codes (argparse errors exit 2)."""
     args = build_parser().parse_args(argv)
     handler: Handler = args.handler
+    main_thread = threading.current_thread() is threading.main_thread()
+    previous = signal.signal(signal.SIGTERM, _stop) if main_thread else None
     try:
         return handler(args)
     except IProofsError as e:
@@ -1541,3 +1552,6 @@ def main(argv: list[str] | None = None) -> int:
 
         print(Redactor.from_host()(traceback.format_exc()), file=sys.stderr)
         return exit_code(ErrorKind.INTERNAL, "preflight")
+    finally:
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)

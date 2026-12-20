@@ -15,9 +15,10 @@ import re
 import shutil
 import stat
 import statistics
+import sys
 import time
 import traceback
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -25,6 +26,7 @@ from typing import Any, Literal, Protocol, TextIO
 
 from iproofs import __version__, identity, selftest
 from iproofs.adapter import (
+    NO_GPU_CALLS,
     TRACE_FILE,
     TRACE_MOUNT,
     ContainerRunner,
@@ -358,9 +360,6 @@ class Environment(Protocol):
     def cpus(self, role: Role) -> tuple[str, str]: ...
 
 
-# calls that run on the verifier's CPUs with no GPU and no weights: `verify`, and the
-# adapter's `mutate_reply` (§6.2), which a verifier host runs for C1
-NO_GPU_CALLS = ("verify", "mutate_reply", "verifier_setup")
 # §6.4: the traced verify call runs on at most this many of the verifier's CPUs. Its time is
 # never a figure, and the tracer's cost grows with the threads it follows: SASH's verifier on
 # one stored proof took 1,656 s untraced and 2,157 s traced on 8 CPUs, 1,741 s and 5,210 s on 16.
@@ -1832,7 +1831,7 @@ class Runner:
 
     def _gpu_arg(self, sub: str) -> int | str | None:
         """The container runner's GPU: the one bound index, or a serving job's list
-        (`CUDA_VISIBLE_DEVICES=0,1,2,3`, §4.6); none for `verify` and `mutate_reply`."""
+        (`CUDA_VISIBLE_DEVICES=0,1,2,3`, §4.6); none for NO_GPU_CALLS."""
         bound = bound_gpus(self.env) if sub not in NO_GPU_CALLS else ()
         if not bound:
             return None
@@ -4149,6 +4148,110 @@ def perturbed_dir(results_root: Path, release: str, system: str, workload: str) 
     return results_root / release / system / "_controls" / workload
 
 
+def failed_perturbed_dir(out: Path) -> Path:
+    """Where a failed or stopped `--prepare-perturbed` keeps its evidence, beside `_controls/`
+    and never in it, so no controls job reads it as a perturbed commitment."""
+    return out.parent.parent / "_controls-failed" / out.name
+
+
+def _stage(runner: Runner, what: str) -> None:
+    """One progress line per stage of a long control step, with its UTC time: a stopped job's
+    log says where its time went."""
+    if runner.progress is not None:
+        now = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+        print(f"{now} prepare-perturbed: {runner.redact(what)}", file=runner.progress, flush=True)
+
+
+@contextlib.contextmanager
+def _evidence_on_failure(runner: Runner, job: Job, dest: Path) -> Iterator[None]:
+    """On any failure or stop (the job budget's SIGTERM, cli.main) the step's raw upstream
+    output and the adapter's captured stdout and stderr, each redacted and bounded, are copied
+    to `dest` before the staging folder is deleted (AGENTS.md rule 5). Nothing of W' or of the
+    prover's state is copied."""
+    try:
+        yield
+    except BaseException:
+        with contextlib.suppress(OSError):
+            shutil.rmtree(dest, ignore_errors=True)
+            (dest / "logs").mkdir(parents=True)
+            raw = job.raw_dir or job.staging / RAW_DIR
+            if real_dir(raw):
+                shutil.copytree(raw, dest / RAW_DIR, symlinks=True)
+            for name, capture in sorted(job.logs.items()):
+                if capture.total:
+                    (dest / "logs" / name).write_text(runner.redact(capture.text()))
+            print(f"prepare-perturbed: evidence kept in {dest}", file=sys.stderr, flush=True)
+        raise
+
+
+def _make_perturbed(runner: Runner, job: Job, cache: Path, change: str, out: Path) -> None:
+    """The body of `prepare_perturbed` in its staging folder: W', its setup and commit as C3,
+    and the record written to `out`."""
+    spec = job.spec
+    (job.staging / "logs").mkdir()
+    (job.staging / "io").mkdir()
+    if runner.in_place is not None:  # §10.5: W''s state stays here for P1, never moved
+        link_state(job.staging / "io", runner._new_state(IN_PLACE_PERTURBED))
+    runner._resolve_inputs(job)
+    runner._image(job)
+    runner._info(job)
+    assert job.models is not None
+    assert job.workload is not None
+    _stage(runner, "W's digest")
+    source = model_digest(job.models)
+    # one system's W' never replaces another's made from the same weights
+    weights = cache / "perturbed" / spec.system / source.removeprefix("sha256:")
+    shutil.rmtree(weights, ignore_errors=True)
+    _stage(runner, "perturb")
+    perturbation = runner._perturb(job, change, weights)
+    _stage(
+        runner,
+        f"perturb done, digest_w {perturbation.get('digest_w')} (the "
+        "session's converted_digest must match it, §6.2); W''s digest",
+    )
+    control = {"id": "C3", "perturbation": perturbation}
+    made = model_digest(weights)  # W' as made, before any container is given it
+    assert job.system is not None
+    if job.system.w_prime is not None and made != job.system.w_prime:
+        raise IProofsError(ErrorKind.INTEGRITY, f"perturb made W' {made}; system.yaml "
+                           f"records {job.system.w_prime} (§6.2)", step="perturb")  # fmt: skip
+    job.models = weights
+    _stage(runner, f"W' {made}; setup")
+    runner._setup(job, control)
+    _stage(runner, "commit")
+    runner._commit(job, control)
+    record: dict[str, Any] = {
+        "schema": "perturbed-commitment/1",
+        "release": spec.release,
+        "system": spec.system,
+        "workload": {"id": job.workload.id, "version": job.workload.version},
+        "source_model_digest": source,
+        "model_digest": made,
+        "perturbation": perturbation,
+        "commitment": job.commitment_record,
+        "image": job.image,
+        "harness_version": __version__,
+        "change": change,
+    }
+    if job.raw:  # §4.3: perturb's, setup's and commit's raw output, beside the record
+        record["raw"] = job.raw
+    errors = runner.registry.errors("perturbed-commitment/1", record)
+    if errors:
+        raise IProofsError(ErrorKind.INTERNAL, "perturbed.json: " + "; ".join(errors))
+    out.mkdir(parents=True)
+    verifier = STORE_SIDES["verifier_files"]
+    shutil.copytree(job.staging / COMMITMENT_STORE / verifier,
+                    out / COMMITMENT_STORE / verifier)  # fmt: skip
+    if job.raw:
+        shutil.copytree(job.staging / RAW_DIR, out / RAW_DIR)
+    write_json(out / "perturbed.json", record)
+    if runner.in_place is not None:
+        assert job.commitment_record is not None
+        write_made(runner.in_place, IN_PLACE_PERTURBED,
+                   {"model_digest": made,
+                    "commitment_id": str(job.commitment_record["commitment_id"])})  # fmt: skip
+
+
 def prepare_perturbed(runner: Runner, spec: JobSpec, cache: Path, change: str) -> Path:
     """`iproofs controls --prepare-perturbed WORKLOAD --level ID` (§6.2): W' from the adapter's
     own `perturb` subcommand with the level's model change (`systems.<id>.model_change`) into
@@ -4168,59 +4271,9 @@ def prepare_perturbed(runner: Runner, spec: JobSpec, cache: Path, change: str) -
         raise IProofsError(ErrorKind.CONFIG, f"{out} already holds a perturbed commitment")
     with tempfile.TemporaryDirectory() as tmp:
         job = Job(spec, f"perturbed-{spec.workload}", Path(tmp))
-        (job.staging / "logs").mkdir()
-        (job.staging / "io").mkdir()
-        if runner.in_place is not None:  # §10.5: W''s state stays here for P1, never moved
-            link_state(job.staging / "io", runner._new_state(IN_PLACE_PERTURBED))
-        runner._resolve_inputs(job)
-        runner._image(job)
-        runner._info(job)
-        assert job.models is not None
-        assert job.workload is not None
-        source = model_digest(job.models)
-        # one system's W' never replaces another's made from the same weights
-        weights = cache / "perturbed" / spec.system / source.removeprefix("sha256:")
-        shutil.rmtree(weights, ignore_errors=True)
-        perturbation = runner._perturb(job, change, weights)
-        control = {"id": "C3", "perturbation": perturbation}
-        made = model_digest(weights)  # W' as made, before any container is given it
-        assert job.system is not None
-        if job.system.w_prime is not None and made != job.system.w_prime:
-            raise IProofsError(ErrorKind.INTEGRITY, f"perturb made W' {made}; system.yaml "
-                               f"records {job.system.w_prime} (§6.2)", step="perturb")  # fmt: skip
-        job.models = weights
-        runner._setup(job, control)
-        runner._commit(job, control)
-        record: dict[str, Any] = {
-            "schema": "perturbed-commitment/1",
-            "release": spec.release,
-            "system": spec.system,
-            "workload": {"id": job.workload.id, "version": job.workload.version},
-            "source_model_digest": source,
-            "model_digest": made,
-            "perturbation": perturbation,
-            "commitment": job.commitment_record,
-            "image": job.image,
-            "harness_version": __version__,
-            "change": change,
-        }
-        if job.raw:  # §4.3: perturb's, setup's and commit's raw output, beside the record
-            record["raw"] = job.raw
-        errors = runner.registry.errors("perturbed-commitment/1", record)
-        if errors:
-            raise IProofsError(ErrorKind.INTERNAL, "perturbed.json: " + "; ".join(errors))
-        out.mkdir(parents=True)
-        verifier = STORE_SIDES["verifier_files"]
-        shutil.copytree(job.staging / COMMITMENT_STORE / verifier,
-                        out / COMMITMENT_STORE / verifier)  # fmt: skip
-        if job.raw:
-            shutil.copytree(job.staging / RAW_DIR, out / RAW_DIR)
-        write_json(out / "perturbed.json", record)
-        if runner.in_place is not None:
-            assert job.commitment_record is not None
-            write_made(runner.in_place, IN_PLACE_PERTURBED,
-                       {"model_digest": made,
-                        "commitment_id": str(job.commitment_record["commitment_id"])})  # fmt: skip
+        # a failed or stopped step keeps its evidence where the job uploads it (AGENTS.md rule 5)
+        with _evidence_on_failure(runner, job, failed_perturbed_dir(out)):
+            _make_perturbed(runner, job, cache, change, out)
     return out / "perturbed.json"
 
 

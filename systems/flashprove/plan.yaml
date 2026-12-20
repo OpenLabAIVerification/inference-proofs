@@ -286,20 +286,35 @@ jobs:
     computes: "W' for the MODEL check (§6.2) on a second h200x8, launched with the campaign (§10.5): perturb, W''s site set up in place, its perturbed commitment uploaded at once (C3); then, once the campaign hands off session 1 (at most IPROOFS_HANDOFF_WAIT_S after W''s setup), that session copied and checked file by file against its record, and P1's trials proved on W''s state against it; W''s state is deleted when the job ends"
     mode: "w-prime"
     args: ["flashprove", "l1-maverick-p512-o512-b120:level=L1:campaign=campaign"]
-    # Launched once the campaign has handed off session 1 and that session's record shows its
-    # start's fixed work moved (§4.3), from the campaign's own commit. IPROOFS_HANDOFF_WAIT_S:
-    # it then waits no longer than a check of the bucket. IPROOFS_HANDOFF_SKEW_S: the campaign
-    # started over an hour before this job
-    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_HANDOFF_WAIT_S: "600", IPROOFS_HANDOFF_SKEW_S: "43200"}
+    # Launched after the campaign (runs/20261220T112450Z-flashprove-campaign, started 11:24:50Z,
+    # ended 12:48Z on 2026-12-20) handed off session 1, from a later commit that gives perturb the
+    # job's GPUs. IPROOFS_HANDOFF_COMMIT: the campaign's commit, which holds this job's adapter,
+    # schemas, levels, workloads and references (hf-job.sh checks it before any weights).
+    # IPROOFS_HANDOFF_WAIT_S: the session is in the bucket, so the job waits no longer than a
+    # check of it. IPROOFS_HANDOFF_SKEW_S: 18 hours from the campaign's start, so a launch up to
+    # 10 hours after its end still takes it, with hours of slack for the queue and the job's own
+    # 1.5 hours before the hand-off
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_HANDOFF_COMMIT: "7de26ef4466cd7425a0f7c873f3d2d4645c44a8f", IPROOFS_HANDOFF_WAIT_S: "600", IPROOFS_HANDOFF_SKEW_S: "64800"}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
-    timeout_s: 13500  # 1.5 x the estimate
-    estimate_s: 9000  # from the campaign (job 6b2712d7) and this job's first try (job 6b2728ea, whose 8,100 s left W''s setup 3,593 s and P1 no room): 5 minutes of pull and fetch, W''s perturb and setup 60 minutes, P1's three proves at 5 to 7 minutes each, and the 3,600 s the job keeps for its upload
+    timeout_s: 16500  # 1.5 x the estimate
+    # From the campaign (job 6b27baf6: commit 3,250 s, W's rehash 77 s, proves of 120 replies
+    # 412 s on a new copy of the state and 283 s after) and the second try (job 6b27cf27:
+    # start to prepare-perturbed 299 s, of which the 803 GB fetch and check 251 s; its perturb,
+    # given no GPU, converted on the CPUs for 2.5 hours and reached the budget). 600 s of pull;
+    # 300 s to prepare-perturbed; prepare-perturbed 4,000 to 5,000 s: W hashed twice 160 s,
+    # perturb 900 to 1,500 s (a one-stream copy of W, 400 to 800 s, not measured; the conversion
+    # on 8 GPUs, 450 to 500 s of the campaign's commit; its sum 60 to 180 s), W' hashed 150 to
+    # 400 s, W''s commit about 2,800 s (the campaign's less its conversion); the hand-off 200 s;
+    # P1 1,450 to 2,000 s (W and W' hashed 400 to 900 s, three proves of 412, 283 and 283 s, the
+    # trials copied); and the 3,600 s the job keeps for its upload. The slowest case, 11,700 s,
+    # leaves 4,800 s under the timeout.
+    estimate_s: 11000
     saves_partial: true
     counted: false
     probe: false
-    expected_bytes: 200000000  # W''s verifier files (42.6 MB a session's, the campaign's records) and P1's three trials of 23 MB
+    expected_bytes: 9000000000  # W''s verifier files (42.6 MB a session's, the campaign's records) and P1's three trials, each 120 proofs whose directories hold the batch's files (the session's 120: 2,804,613,416 bytes)
     repeats: "upstream commit or prover build"
   - id: "reverify-1"
     computes: "every kept proof of session 1 verified on verifier-cpu-hosted with no GPU and no model file, as soon as the campaign hands the session off"

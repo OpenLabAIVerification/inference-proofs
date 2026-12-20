@@ -218,6 +218,18 @@ def test_second_gpu_stays_idle(tmp_path: Path) -> None:
     assert env["CUDA_VISIBLE_DEVICES"] == ""
 
 
+def test_hosted_perturb_sees_the_jobs_gpus(tmp_path: Path) -> None:
+    """A hosted perturb sees every bound GPU, as commit does: FlashProve converts W on them
+    (§6.2); the verifier's calls see none."""
+    runner = HostedRunner(["python3", "/opt/x/entrypoint"], REGISTRY, {"PATH": "/usr/bin"})
+    gpus = "0,1,2,3,4,5,6,7"
+    _, env = runner._command("perturb", tmp_path / "io", None, gpus, "0-223", [])
+    assert env["CUDA_VISIBLE_DEVICES"] == gpus
+    for sub in ("verify", "mutate_reply", "verifier_setup"):
+        _, env = runner._command(sub, tmp_path / "io", None, gpus, "0-223", [])
+        assert env["CUDA_VISIBLE_DEVICES"] == "", sub
+
+
 def test_hf_jobs_names_stay_out_of_the_adapter_environment() -> None:
     """Hugging Face Jobs adds JOB_ID, ACCELERATOR, CPU_CORES, MEMORY and HF_NETWORK_GROUP_*
     (jobs-configuration, read 2026-11-08), and the job command of hf-jobs.md its IPROOFS_* names;
