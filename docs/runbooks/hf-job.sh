@@ -114,8 +114,8 @@
 # of its commitment store), checks them in the bucket listing and writes
 # <folder>/sessions/slot-<K>.json, each kept file with its sha256. A w-prime job reads the
 # pointer of its campaign's label (<system>-<job id>, as launch names jobs) and takes only a
-# campaign of its own commit that started at most IPROOFS_HANDOFF_SKEW_S (3600) before it (an
-# earlier launch of the same label is never taken), polls for the lowest slot's record until IPROOFS_HANDOFF_WAIT_S,
+# campaign of its own commit (or of IPROOFS_HANDOFF_COMMIT) that started at most
+# IPROOFS_HANDOFF_SKEW_S (3600) before it (an earlier launch of the same label is never taken), polls for the lowest slot's record until IPROOFS_HANDOFF_WAIT_S,
 # copies the run through the bucket API and checks every file against the record (iproofs
 # handoff check). seed, reverify and controls take a session with such a record as stored, before
 # its campaign's upload.done.
@@ -167,6 +167,11 @@
 #   IPROOFS_HANDOFF_WAIT_S  w-prime only (required): the seconds the job waits, after W''s setup,
 #                         for its campaign's first completed session; IPROOFS_HANDOFF_POLL_S the
 #                         seconds between two looks (default 60)
+#   IPROOFS_HANDOFF_COMMIT  w-prime only: the campaign's commit, where it is not this job's (a W'
+#                         launched after its campaign, at a commit that fills in the plan). The job
+#                         stops unless both commits hold the same harness code, adapter, schemas,
+#                         levels, workloads and references: only plans, tests, docs and the site
+#                         may differ
 #   IPROOFS_UPLOAD_RESERVE_S  the seconds kept for the upload at the end (default 900, 3600 for a
 #                         job that keeps proofs): a short job, such as a toy's, keeps less
 #   IPROOFS_DEV_IMAGE     a development run from the public engine image the job was started
@@ -554,11 +559,11 @@ handoff_take() {  # LABEL: the lowest slot its campaign hands off, copied and ch
   limit=$IPROOFS_HANDOFF_WAIT_S
   mkdir -p "$WORK/handoff"
   TAKEN=""
-  log "hand-off: waiting for a session of $label (commit $IPROOFS_COMMIT, a campaign started at most $HANDOFF_SKEW_S s before this job), at most $limit s"
+  log "hand-off: waiting for a session of $label (commit $HANDOFF_COMMIT, a campaign started at most $HANDOFF_SKEW_S s before this job), at most $limit s"
   while :; do
     folder="" slot=""
     if hfcli buckets cp "$remote/$POINTERS/$label.json" "$WORK/handoff/pointer.json" --quiet 2>/dev/null \
-      && folder=$("$IP" handoff folder "$WORK/handoff/pointer.json" --commit "$IPROOFS_COMMIT" \
+      && folder=$("$IP" handoff folder "$WORK/handoff/pointer.json" --commit "$HANDOFF_COMMIT" \
         --not-before "$((START - HANDOFF_SKEW_S))" 2>/dev/null) \
       && hfcli buckets ls "$IPROOFS_UPLOAD_BUCKET/$folder/sessions" --recursive > "$WORK/handoff/sessions.txt" 2>/dev/null; then
       slot=$("$IP" handoff lowest "$WORK/handoff/sessions.txt" 2>/dev/null)
@@ -838,6 +843,17 @@ if [ "$MODE" = campaign ] || [ "$MODE" = w-prime ]; then  # STANDARD.md §10.5: 
     case "${IPROOFS_HANDOFF_POLL_S:-60}" in
       ''|*[!0-9]*|0) log "IPROOFS_HANDOFF_POLL_S is not a positive number of seconds"; exit 2 ;;
     esac
+    HANDOFF_COMMIT=${IPROOFS_HANDOFF_COMMIT:-$IPROOFS_COMMIT}
+    if [ "$HANDOFF_COMMIT" != "$IPROOFS_COMMIT" ]; then
+      if ! git cat-file -e "$HANDOFF_COMMIT^{commit}" 2>/dev/null \
+        || ! git diff --quiet "$HANDOFF_COMMIT" HEAD -- harness/src "systems/${1:-}" \
+          ":(exclude)systems/${1:-}/plan.yaml" ":(exclude)systems/${1:-}/tests" \
+          ":(exclude)systems/${1:-}/*.md" schema levels workloads reference pyproject.toml uv.lock; then
+        log "IPROOFS_HANDOFF_COMMIT $HANDOFF_COMMIT is no commit of this checkout, or it runs other code than $IPROOFS_COMMIT; stopping"
+        exit 2
+      fi
+      log "hand-off: the campaign's commit $HANDOFF_COMMIT holds this job's code (only plans, tests and docs differ)"
+    fi
   fi
   RELEASE=v1.0
   # its sessions keep their proofs as keep-proofs does; nothing of the prover's state goes up.

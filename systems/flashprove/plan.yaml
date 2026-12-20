@@ -281,8 +281,10 @@ jobs:
     mode: "w-prime"
     args: ["flashprove", "l1-maverick-p512-o512-b120:level=L1:campaign=campaign"]
     # IPROOFS_HANDOFF_WAIT_S: the campaign (job 6b2712d7, 2026-12-20) handed off its three
-    # sessions before this job is launched, so it waits no longer than a check of the bucket
-    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_HANDOFF_WAIT_S: "600"}
+    # sessions before this job is launched, so it waits no longer than a check of the bucket.
+    # IPROOFS_HANDOFF_COMMIT: that campaign's commit, which holds this job's code (hf-job.sh
+    # checks it); IPROOFS_HANDOFF_SKEW_S: it started at 23:27 UTC, hours before this job
+    env: {IPROOFS_LEAN: "runs/20261219T090505Z-flashprove-lean-build/inputs/lean/ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6", IPROOFS_HANDOFF_WAIT_S: "600", IPROOFS_HANDOFF_COMMIT: "d468dd93b7e820eff6bd99357903133c5fdc68ed", IPROOFS_HANDOFF_SKEW_S: "43200"}
     flavor: "h200x8"
     profile: "prover-h200x8-hosted"
     image: "ghcr.io/openlabaiverification/flashprove@sha256:7fd7a2471211ed4ea0d406711b0b3ae14a7d78e9fc65cdd913c5ba4d8c7e346e"

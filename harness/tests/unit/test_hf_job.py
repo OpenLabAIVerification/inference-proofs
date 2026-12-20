@@ -1173,13 +1173,23 @@ def campaign_in(tmp_path: Path, bucket: Path, *flags: str) -> tuple[str, str]:
 
 
 def w_prime_in(
-    tmp_path: Path, bucket: Path, head: str, **extra: str
+    tmp_path: Path, bucket: Path, head: str, later: str | None = None, **extra: str
 ) -> tuple[subprocess.CompletedProcess[str], str, list[str]]:
-    """The w-prime job of that campaign in its own checkout: its result, log and calls."""
+    """The w-prime job of that campaign in its own checkout: its result, log and calls. With
+    `later`, a path: the job runs a commit after the campaign's that changes that file, and
+    names the campaign's commit in IPROOFS_HANDOFF_COMMIT."""
     repo, mine, env = recording(tmp_path, {MAVERICK: (ROOT / MAVERICK).read_text()})
     assert mine == head  # one commit, as launch gives both jobs
+    if later is not None:
+        (repo / later).parent.mkdir(parents=True, exist_ok=True)
+        (repo / later).write_text("a later commit's\n")
+        for argv in (["add", later], ["commit", "-q", "-m", "later"]):
+            subprocess.run(["git", "-C", str(repo), *argv], check=True, env=env)
+        mine = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True,
+                              capture_output=True, text=True).stdout.strip()  # fmt: skip
+        extra = {"IPROOFS_HANDOFF_COMMIT": head, **extra}
     bucket_api(tmp_path, env, bucket)
-    done = job(repo, "w-prime", "flashprove", W_PRIME, IPROOFS_COMMIT=head,
+    done = job(repo, "w-prime", "flashprove", W_PRIME, IPROOFS_COMMIT=mine,
                IPROOFS_LABEL="flashprove-w-prime", IPROOFS_HANDOFF_WAIT_S="2",
                IPROOFS_HANDOFF_POLL_S="1", **(H200X8 | extra), **env)  # fmt: skip
     return done, log_of(repo, "upload: "), calls(tmp_path)
@@ -1211,6 +1221,30 @@ def test_a_w_prime_job_proves_p1_on_the_session_its_campaign_hands_off(tmp_path:
     assert (folder / "upload.done").is_file()
     assert not [p for p in bucket.rglob("*") if p.name in ("private", "state")]
     assert not os.path.lexists(work / "in-place")
+
+
+@pytest.mark.parametrize(
+    ("later", "takes"),
+    [("systems/flashprove/plan.yaml", True), ("systems/flashprove/adapter.py", False)],
+)
+def test_a_w_prime_job_takes_an_earlier_commits_campaign_only_if_it_runs_the_same_code(
+    tmp_path: Path, later: str, takes: bool
+) -> None:
+    """A W' launched after its campaign, at a commit that fills in the plan: it names the
+    campaign's commit (IPROOFS_HANDOFF_COMMIT) and proves P1 on its session; a later commit that
+    changes the adapter stops the job before any weights."""
+    bucket = tmp_path / "api-bucket"
+    bucket.mkdir()
+    head, _ = campaign_in(tmp_path / "a", bucket, "level=L1", "sessions=1")
+    done, log, seen = w_prime_in(tmp_path / "b", bucket, head, later=later)
+    p1 = [c for c in seen if c.startswith("iproofs controls ") and " --only P1 --prove " in c]
+    if takes:
+        assert done.returncode == 0, log
+        assert len(p1) == 1
+    else:
+        assert done.returncode == 2, log
+        assert not p1
+        assert not [c for c in seen if c.startswith("iproofs fetch-model ")]
 
 
 @pytest.mark.parametrize("case", ["no campaign", "another commit", "earlier launch",
