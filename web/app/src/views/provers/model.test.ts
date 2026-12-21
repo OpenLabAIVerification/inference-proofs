@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { board } from '../../app/board';
-import { world } from '../../card';
 import { parse } from '../../data/load';
 import { figures } from './figures';
 import { famOf, formOf, handOf, handVars, raisedAt } from './model';
@@ -13,7 +12,6 @@ import { ledgerRows } from './rows';
 const dir = path.resolve(__dirname, '..', '..', '..', 'data');
 const ip = parse('ip', readFileSync(path.join(dir, 'ip.json'), 'utf8'));
 const B = board(ip);
-const w = world({ ip });
 
 describe('a hand on the table', () => {
   it('is flat up to two rows, its two rows even', () => {
@@ -42,6 +40,22 @@ describe('a hand on the table', () => {
     expect(h.cards.map((c) => c.whole.includes(3))).toEqual([false, false, true, false, false, true, true]);
     expect(handVars(h)).toMatchObject({ '--provers-rows3': 3, '--provers-cols3': 3, '--provers-a4': 4 });
   });
+  it('is ordered by the stored figures, not by the ones its cards round', () => {
+    const r0 = ip.rungs[0];
+    const s0 = r0?.systems[0];
+    if (!r0 || !s0) throw new Error('no prover');
+    const size = (v: number) => ({ v, unit: 'bytes', n: 3, min: v, max: v });
+    /* 23.4 and 22.6 MB both print 23 MB */
+    const systems = [
+      { ...s0, id: 'larger', position: 1, proof_bytes: size(23.4e6) },
+      { ...s0, id: 'smaller', position: 2, proof_bytes: size(22.6e6) },
+    ];
+    const r = { ...r0, systems };
+    const h = (order: 'board' | 'size') => handOf(board({ ...ip, rungs: [r] }), r, order, false).cards;
+    expect(h('size').map((c) => c.s.id)).toEqual(['smaller', 'larger']);
+    expect(h('size').map((c) => c.lead)).toEqual(['23 MB', '23 MB']);
+    expect(h('board').map((c) => c.s.id)).toEqual(['larger', 'smaller']);
+  });
   it('a filed hand: the pointer draws out the strip under it, in its column', () => {
     const ids = ['a', 'b', 'c', 'd', 'e'];
     /* 300 px cards: a strip of 80 px; 3 rows: columns a b c, d e */
@@ -62,13 +76,13 @@ describe('the ledger', () => {
   const [a, b] = B.systems;
   it('two provers on two models: the models and their serving first, no bars', () => {
     if (!a || !b) throw new Error('two provers');
-    const rows = ledgerRows(w, ip, a, b);
+    const rows = ledgerRows(ip, a, b);
     expect(rows.slice(0, 2).map((r) => r.k)).toEqual(['model', 'serving']);
     for (const r of rows) if (r.kind === 'values') expect([r.a?.bar ?? null, r.b?.bar ?? null]).toEqual([null, null]);
   });
   it('one prover: its model across a row, its values on one side', () => {
     if (!a) throw new Error('a prover');
-    const rows = ledgerRows(w, ip, a, null);
+    const rows = ledgerRows(ip, a, null);
     expect(rows[0]).toMatchObject({ kind: 'whole', both: false, rung: a.rungRef });
     const proving = rows.find((r) => r.k === 'proving');
     expect(proving?.kind === 'values' && proving.a?.v.kind).toBe('fig');
@@ -79,7 +93,7 @@ describe('the ledger', () => {
     const px = a.proving_x;
     if (px?.v == null) throw new Error('a prover with a figure');
     const twin = { ...a, id: 'twin', proving_x: { ...px, v: px.v / 2 } };
-    const proving = ledgerRows(w, ip, a, twin).find((r) => r.k === 'proving');
+    const proving = ledgerRows(ip, a, twin).find((r) => r.k === 'proving');
     expect(proving?.kind === 'values' && [proving.a?.bar, proving.b?.bar]).toEqual([1, 0.5]);
   });
 });

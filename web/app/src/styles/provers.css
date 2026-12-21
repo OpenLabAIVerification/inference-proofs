@@ -465,7 +465,7 @@
   .is-open > .provers-hand > .ipc .ipc-front .ipc-st {
     anchor-name: --provers-st;
   }
-  .is-open > .provers-hand > .ipc[data-lead]:not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {
+  .is-open > .provers-hand > .ipc[data-lead]:not(.is-up):not(:has(> :focus-visible)):after {
     position: absolute;
     position-anchor: --provers-st;
     right: var(--px);
@@ -479,42 +479,32 @@
     pointer-events: none;
   }
   @container style(--provers-per: 1px) {
-    .is-open
-      > .provers-hand
-      > .ipc[data-lead]:not([data-whole~="1"]):not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {
+    .is-open > .provers-hand > .ipc[data-lead]:not([data-whole~="1"]):not(.is-up):not(:has(> :focus-visible)):after {
       content: attr(data-lead);
     }
   }
   @container style(--provers-per: 2px) {
-    .is-open
-      > .provers-hand
-      > .ipc[data-lead]:not([data-whole~="2"]):not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {
+    .is-open > .provers-hand > .ipc[data-lead]:not([data-whole~="2"]):not(.is-up):not(:has(> :focus-visible)):after {
       content: attr(data-lead);
     }
   }
   @container style(--provers-per: 3px) {
-    .is-open
-      > .provers-hand
-      > .ipc[data-lead]:not([data-whole~="3"]):not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {
+    .is-open > .provers-hand > .ipc[data-lead]:not([data-whole~="3"]):not(.is-up):not(:has(> :focus-visible)):after {
       content: attr(data-lead);
     }
   }
   @container style(--provers-per: 4px) {
-    .is-open
-      > .provers-hand
-      > .ipc[data-lead]:not([data-whole~="4"]):not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {
+    .is-open > .provers-hand > .ipc[data-lead]:not([data-whole~="4"]):not(.is-up):not(:has(> :focus-visible)):after {
       content: attr(data-lead);
     }
   }
   @container style(--provers-per: 5px) {
-    .is-open
-      > .provers-hand
-      > .ipc[data-lead]:not([data-whole~="5"]):not(.is-up):not(:has(> .ipc-hit:focus-visible)):after {
+    .is-open > .provers-hand > .ipc[data-lead]:not([data-whole~="5"]):not(.is-up):not(:has(> :focus-visible)):after {
       content: attr(data-lead);
     }
   }
   .is-open > .provers-hand > .ipc.is-up,
-  .is-open > .provers-hand > .ipc:has(> .ipc-hit:focus-visible) {
+  .is-open > .provers-hand > .ipc:has(> :focus-visible) {
     z-index: 30;
   }
 }

@@ -1,19 +1,36 @@
 /* A prover's card that opens its page: the card with the key that lets it travel
    (data-key="card:<id>"), and a click that opens the prover's page, the card flying from where it is. A drag across the
    card is not a click (the pointer came up more than 6 px from where it went down); with Cmd, Ctrl, Shift or the
-   middle button the page opens in another tab, as a link would. open={false} leaves the click to the caller. */
-import { useRef } from 'react';
-import { key, prover } from '../app/addr';
+   middle button the page opens in another tab, as a link would. open={false} leaves the click to the caller.
+
+   CriteriaCard is the full card whose criteria lead to their explanation: a click on a criterion's row opens that
+   criterion on the prover's page, and a link a criterion says the same to the keys and to a screen reader. The row
+   pointed at, or whose link holds the keys, lies under the card's foil. A click elsewhere does what the card does. */
+import { type MouseEvent, useRef, useState } from 'react';
+import { criterion, key, prover } from '../app/addr';
 import type { BoardSystem } from '../app/board';
 import { go, url } from '../app/nav';
-import { Card, type CardOptions } from '../card';
+import { Card, type CardOptions, criterionPart, type FullCardOptions, partClicked } from '../card';
+import { A } from './link';
 
-type Props = CardOptions<'prover'> & { system: BoardSystem; open?: boolean };
+const tab = (address: string): void => {
+  window.open(url(address), '_blank', 'noopener');
+};
+const newTab = (e: MouseEvent): boolean => e.metaKey || e.ctrlKey || e.shiftKey;
 
-export function ProverCard({ system, open = true, onClick, onPointerDown, onAuxClick, ...rest }: Props) {
+type Own = { system: BoardSystem; open?: boolean };
+type Props = CardOptions<'prover'> &
+  Own & {
+    /* where a click on a part of the card leads, when not to the prover's page */
+    partHref?: (part: string) => string | null;
+  };
+
+export function ProverCard({ system, open = true, partHref, onClick, onPointerDown, onAuxClick, ...rest }: Props) {
   const down = useRef<{ x: number; y: number } | null>(null);
-  const tab = (): void => {
-    window.open(url(prover(system.id)), '_blank', 'noopener');
+  /* the address the click asks for by the part it is on: null on the rest of the card */
+  const asked = (e: MouseEvent<HTMLElement>): string | null => {
+    const part = partHref ? partClicked(e)?.dataset['part'] : undefined;
+    return part && partHref ? partHref(part) : null;
   };
   return (
     <Card
@@ -26,24 +43,68 @@ export function ProverCard({ system, open = true, onClick, onPointerDown, onAuxC
         onPointerDown?.(e);
       }}
       onClick={(e) => {
-        onClick?.(e);
-        if (!open || e.defaultPrevented) return;
+        const to = asked(e);
+        if (!to) {
+          onClick?.(e);
+          if (!open || e.defaultPrevented) return;
+        }
         const d = down.current;
         down.current = null;
         if (e.detail > 0 && d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
-        if (e.metaKey || e.ctrlKey || e.shiftKey) {
-          tab();
+        const address = to ?? prover(system.id);
+        if (newTab(e)) {
+          tab(address);
           return;
         }
-        go(prover(system.id), { from: e.currentTarget });
+        go(address, { from: e.currentTarget });
       }}
       onAuxClick={(e) => {
         onAuxClick?.(e);
-        if (open && e.button === 1) {
+        const to = asked(e);
+        if ((open || to) && e.button === 1) {
           e.preventDefault();
-          tab();
+          tab(to ?? prover(system.id));
         }
       }}
     />
+  );
+}
+
+export function CriteriaCard({ system, mark = null, onPart, ...rest }: FullCardOptions & Own) {
+  /* the criterion pointed at, or whose link holds the keys */
+  const [at, setAt] = useState<string | null>(null);
+  const hrefs = new Map<string, string>(system.criteria.map((c) => [criterionPart(c), criterion(system.id, c.name)]));
+  return (
+    <ProverCard
+      {...rest}
+      system={system}
+      mark={at ?? mark}
+      onPart={(part, side) => {
+        setAt(part != null && hrefs.has(part) ? part : null);
+        onPart?.(part, side);
+      }}
+      partHref={(part) => hrefs.get(part) ?? null}
+    >
+      {/* the criteria are printed on the front */}
+      {rest.side === 'back'
+        ? null
+        : system.criteria.map((c) => (
+            <A
+              key={c.id}
+              className="ipc-go"
+              href={criterion(system.id, c.name)}
+              aria-label={`${c.name}: ${c.grade}`}
+              onFocus={() => setAt(criterionPart(c))}
+              onBlur={() => setAt(null)}
+              onClick={(e) => {
+                /* the link's own click: the card under it does not hear it. With a key held it opens as any link */
+                e.stopPropagation();
+                if (newTab(e)) return;
+                e.preventDefault();
+                go(criterion(system.id, c.name), { from: e.currentTarget.closest<HTMLElement>('.ipc') });
+              }}
+            />
+          ))}
+    </ProverCard>
   );
 }

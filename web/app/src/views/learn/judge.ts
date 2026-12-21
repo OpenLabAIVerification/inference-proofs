@@ -10,7 +10,7 @@ import { checkInk, gradeInk } from '../../frame/pieces';
 import { cap } from '../../lib/text';
 import { stepHref } from './def';
 import type { Ctx } from './kinds';
-import { type Deep, type Draft, empty, type FiveRow, type Line, SCALE, type Track } from './lines';
+import { type Deep, type Draft, empty, type FiveRow, GRADES, type Line, SCALE, type Track } from './lines';
 import { textOf } from './marks';
 import type { Steps } from './steps';
 import type { Texts } from './text';
@@ -120,7 +120,10 @@ export function critBody(J: Judge, k: string, c: Ctx): Draft {
   const found = c.s.criteria.find((x) => x.id === k);
   const cr = found ?? { id: k, grade: 'Not decided', ink: 'hollow', step: '', ask: '', reason: null, name: '' };
   const d = J.D.criteria[k] ?? { lead: '', grades: {} };
-  const why = d.grades[cr.grade];
+  const grades = GRADES.flatMap((name) => {
+    const rule = d.grades[name];
+    return rule ? [{ name, r: words(rule), on: name === cr.grade }] : [];
+  });
   const ask = (found ? cardAsk(cr) : '') || cardAsk({ id: k, ask: J.IP.criteria_asks[k] ?? '' });
   const summary = plainReason(J, c, k, cr.reason);
   return {
@@ -131,11 +134,11 @@ export function critBody(J: Judge, k: string, c: Ctx): Draft {
     ],
     mean: [words(sents(d.lead).slice(1).join(' '))],
     rule:
-      why || summary
+      grades.length || summary
         ? {
             k: 'grade',
-            label: `Why ${cr.grade}`,
-            grade: why ? words(why) : null,
+            label: 'What each grade needs',
+            grades,
             reason: summary ? { name: `${c.name}:`, r: inline(summary) } : null,
           }
         : null,

@@ -17,12 +17,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { prover as proverAddr } from '../../app/addr';
+import { criterion as criterionAddr, prover as proverAddr } from '../../app/addr';
 import { useKeys } from '../../app/keys';
 import { reveal, scrollTo } from '../../app/motion';
 import { go, here } from '../../app/nav';
 import { frame, useFrame } from '../../app/store';
-import { ink, partClicked, useCardWorld } from '../../card';
+import { criterionPart, ink, partClicked, useCardWorld } from '../../card';
 import { A } from '../../frame/link';
 import { Crumb, Standing } from '../../frame/pieces';
 import { assertNever } from '../../lib/assert';
@@ -201,9 +201,15 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
     travel({ section: k, item: null }, true);
     focusHeading(k);
   };
-  /* a click on a part of the card that is on the page leads there and lights it once there; on plain stock it turns */
+  /* a click on a part of the card that is on the page leads there and lights it once there, one on a criterion opens
+     it; on plain stock the card turns */
   const onCard = (e: MouseEvent<HTMLElement>): void => {
     const part = partClicked(e)?.dataset['part'] ?? null;
+    const cr = s.criteria.find((x) => criterionPart(x) === part);
+    if (cr) {
+      go(criterionAddr(s.id, cr.name), { replace: true });
+      return;
+    }
     const to = part && sheet.current ? partOn(sheet.current, part) : null;
     if (!part || !to) {
       onTurn();

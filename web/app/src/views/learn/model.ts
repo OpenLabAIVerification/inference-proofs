@@ -132,7 +132,7 @@ export function learnModel(b: Board, T: Texts, S: Steps, W: Words, w: World): Mo
     },
     standing: (c) => ({
       ...empty,
-      call: [{ k: 'word', text: c.s.standing }, ...post(cap(cardStanding(w, c.s).detail))],
+      call: [{ k: 'word', text: c.s.standing }, ...post(cap(cardStanding(c.s).detail))],
       mean: [words(passage('passed'), [2]), c.s.passed ? [] : words(D.undecided.lead, [0, 1])],
       deep: [deepProver(c, 'checks', 'Checks')],
     }),

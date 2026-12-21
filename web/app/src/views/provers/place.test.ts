@@ -6,7 +6,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { board } from '../../app/board';
-import { world } from '../../card';
 import type { IP } from '../../data/ip';
 import { parse } from '../../data/load';
 import type { Measure, YMeasure } from './def';
@@ -61,7 +60,6 @@ for (const [name, b] of [
 
 function lay(c: Case): { f: Frame; placed: Placed[]; sizes: Sizes; facet: boolean } {
   const B = board(c.ip);
-  const w = world({ ip: c.ip });
   const sc = scales(B, c.x, c.y);
   const n = B.rungs.length;
   const W = (c.plane - (n - 1) * 24) / n;
@@ -73,7 +71,7 @@ function lay(c: Case): { f: Frame; placed: Placed[]; sizes: Sizes; facet: boolea
     W: B.rungs.map(() => W),
     rem: 1,
   });
-  const cols = B.rungs.map((r, i) => column(B, w, r, i, f, sc));
+  const cols = B.rungs.map((r, i) => column(B, r, i, f, sc));
   const facet = sc.mX != null;
   const sizes = firstSizes(cols, facet);
   return { f, placed: cols.map((col) => place(col, f, sizes, facet)), sizes, facet };
@@ -116,10 +114,9 @@ describe('the names on the axes', () => {
 
   it('by model, the line of the marks moves left only as far as the longest name needs', () => {
     const B = board(ip);
-    const w = world({ ip });
     const sc = scales(B, 'size', 'proving');
     const f = firstFrame(B, { x: 'size', y: 'proving' }, sc);
-    const cols = B.rungs.map((r, i) => column(B, w, r, i, f, sc));
+    const cols = B.rungs.map((r, i) => column(B, r, i, f, sc));
     const col = cols[0];
     const key = col?.marks[0]?.key ?? '';
     if (!col) throw new Error('no column');
@@ -134,11 +131,10 @@ describe('the value beside a small card, by model', () => {
   it('is set by the width of its own plot, not by the last plot', () => {
     const b = crowded(6);
     const B = board(b);
-    const w = world({ ip: b });
     const sc = scales(B, 'size', 'proving');
     const f = firstFrame(B, { x: 'size', y: 'proving' }, sc);
     /* every plot 600 px wide, then the first narrowed under 452 px and the others as they were */
-    const cols = B.rungs.map((r, i) => ({ ...column(B, w, r, i, f, sc), W: 600 }));
+    const cols = B.rungs.map((r, i) => ({ ...column(B, r, i, f, sc), W: 600 }));
     const ones = cols[0]?.marks.filter((m) => m.kind === 'one') ?? [];
     if (!ones.length || cols.length < 2) throw new Error('the first plot has no prover of its own');
     const wide = firstSizes(cols, false);

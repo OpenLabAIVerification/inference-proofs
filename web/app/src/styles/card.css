@@ -71,6 +71,14 @@
   outline: 0;
   -webkit-tap-highlight-color: transparent;
 }
+/* a link of the card to a part of it (a criterion): the keys and a screen reader reach it, over the whole card so that
+   the page brings the card in sight; the pointer goes through it to the control, which finds the part under it */
+.ipc-go {
+  position: absolute;
+  inset: 0;
+  outline: 0;
+  pointer-events: none;
+}
 /* what the side up says, in one sentence: the control's description, read and not seen */
 .ipc-said {
   position: absolute;
@@ -449,24 +457,9 @@
   padding: 0.2em 0;
   margin: -0.2em 0;
 }
-/* a place among the provers that passed on this model: the place in a black box, then of how many */
-.ipc-rank {
-  display: flex;
-  align-items: center;
-  gap: 0.36em;
+/* the required figure a passed prover lacks, where a place would stand */
+.ipc-lacks {
   flex: none;
-}
-.ipc-rank b {
-  font-weight: 800;
-  background: var(--ink);
-  color: var(--color-stock);
-  min-width: 1.36em;
-  height: 1.36em;
-  display: grid;
-  place-items: center;
-  padding: 0.06em 0.22em 0;
-  letter-spacing: 0.02em;
-  line-height: 1;
 }
 
 /* ---- the field: the lead figure in its sentence, on the model's ink ---- */
@@ -1289,4 +1282,9 @@
 .ipc:has(> .ipc-hit:focus-visible) .ipc-face {
   outline: max(2px, calc(var(--u) * 0.6)) solid var(--color-blue);
   outline-offset: max(3px, calc(var(--u) * 1));
+}
+/* a criterion's link holds the keys: the ring is around its row */
+.ipc:has(> .ipc-go:focus-visible) .ipc-cr.is-marked {
+  outline: max(2px, calc(var(--u) * 0.6)) solid var(--color-blue);
+  outline-offset: calc(var(--u) * 0.6);
 }

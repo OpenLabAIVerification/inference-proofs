@@ -11,7 +11,7 @@ import {
   val,
 } from '../../card/model';
 import type { LearnWords } from '../../data/learn';
-import { fmt, splitFig } from '../../lib/format';
+import { cardFmt, fmt, splitFig } from '../../lib/format';
 import { cap } from '../../lib/text';
 import { type Ctx, has } from './kinds';
 import type { Rich } from './marks';
@@ -22,14 +22,7 @@ export type Source = { part: string; label: string; r: Rich; step: string };
 
 /* the last step: one row a thing printed on the card, on one side. A row is named as the card names that thing, in
    its own case (the style sheet sets the names in capitals) */
-export function sources(
-  T: Texts,
-  D: LearnWords,
-  w: World,
-  c: Ctx,
-  side: 'front' | 'back',
-  printed: readonly string[],
-): Source[] {
+export function sources(T: Texts, D: LearnWords, c: Ctx, side: 'front' | 'back', printed: readonly string[]): Source[] {
   const { words, gtext } = T;
   const s = c.s;
   const gpus = (o: Parameters<typeof val>[0]): string => fmt.gpus(val(o) ?? 0);
@@ -68,9 +61,7 @@ export function sources(
             part: 'standing',
             label: s.standing,
             /* a passed card prints no word for it: its filled field says it */
-            r: textOf(
-              s.passed ? `Shown by the filled field: ${cardStanding(w, s).detail}` : cap(cardStanding(w, s).detail),
-            ),
+            r: textOf(s.passed ? `Shown by the filled field: ${cardStanding(s).detail}` : cap(cardStanding(s).detail)),
             step: 'standing',
           },
           {
@@ -139,10 +130,10 @@ export function slot(w: World, c: Ctx, part: string): Slot | null {
     return { label, v: { k: 'fig', num: f.num, unit: f.unit } };
   };
   const of = (x: number | null, f: (n: number) => string): string | null => (x == null ? null : f(x));
-  if (part === 'one-time') return fig('One-time work', of(cval(s.once.seconds), fmt.gpus));
-  if (part === 'proof-size') return fig('Proof size', of(cval(s.proof_bytes), fmt.mb));
-  if (part === 'verify-time') return fig('Verify time', of(cval(s.verify_s), fmt.s));
-  if (part === 'fidelity') return fig('Token match', of(s.fidelity.percent, fmt.pct));
+  if (part === 'one-time') return fig('One-time work', of(cval(s.once.seconds), cardFmt.gpus));
+  if (part === 'proof-size') return fig('Proof size', of(cval(s.proof_bytes), cardFmt.mb));
+  if (part === 'verify-time') return fig('Verify time', of(cval(s.verify_s), cardFmt.s));
+  if (part === 'fidelity') return fig('Token match', of(s.fidelity.percent, cardFmt.pct));
   const ck = part.startsWith('check:') ? s.checks.find((x) => `check:${x.id}` === part) : undefined;
   if (ck)
     return {

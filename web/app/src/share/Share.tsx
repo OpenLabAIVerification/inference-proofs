@@ -11,7 +11,7 @@ import type { CSSProperties } from 'react';
 import { Ts } from '../card/faces/Ts';
 import { edition, ink, proverFront, rungOf, type Sys, type World } from '../card/model';
 import { line } from '../card/model/fit';
-import type { Place, Publisher } from '../card/model/prover';
+import type { Publisher } from '../card/model/prover';
 import type { Fig } from '../card/model/row';
 import { em } from '../lib/measure';
 
@@ -74,21 +74,6 @@ function pubWide(pub: Publisher | null, art: Art | null): number {
 const set = (v: Record<`--${string}`, number | string>): CSSProperties =>
   Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'number' ? `${+x.toFixed(2)}px` : x]));
 
-function Rank({ place }: { place: Place }) {
-  return (
-    <span className="shr-rank shr-d">
-      {place.word ? <b>{place.word}</b> : null}
-      <span>{place.long}</span>
-    </span>
-  );
-}
-/* the width of the place (share.css .shr-rank) */
-function rankWide(place: Place | null): number {
-  if (!place) return 0;
-  const box = place.word ? Math.max(1.36, em(place.word.toUpperCase(), 800) + 0.46) * T.small + 0.36 * T.small : 0;
-  return box + small(place.long);
-}
-
 function Figure({ fig }: { fig: Fig }) {
   const v = fig.value;
   return (
@@ -114,7 +99,8 @@ export function Share({ w, s, art = null }: { w: World; s: Sys; art?: Art | null
   /* the head: the name takes the room the standing leaves, on one line (the chip and its gap: share.css .shr-chip,
      .shr-st) */
   const chip = (line(st.detail, 800, 0.05) + 0.8) * T.small;
-  const end = st.passed ? rankWide(f.place) : chip;
+  const lacks = f.lacks ? small(f.lacks.long) : 0;
+  const end = st.passed ? lacks : chip;
   const standing = pubWide(f.publisher, art) + (end ? 22 + end : 0);
   const nameRoom = T.wide - 2 * T.pad - standing - T.gap;
   const ns = Math.min(T.name, nameRoom / em(f.name.text.toUpperCase()));
@@ -165,7 +151,7 @@ export function Share({ w, s, art = null }: { w: World; s: Sys; art?: Art | null
           <span className="shr-st">
             {f.publisher ? <Pub pub={f.publisher} art={art} /> : null}
             {st.passed ? null : <span className="shr-chip is-hollow">{st.detail}</span>}
-            {f.place ? <Rank place={f.place} /> : null}
+            {f.lacks ? <span className="shr-d">{f.lacks.long}</span> : null}
           </span>
         </div>
         <div className="shr-bd">

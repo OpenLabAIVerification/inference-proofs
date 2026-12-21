@@ -17,7 +17,7 @@ app/ (Vite)              ->  every address prerendered  ->  app/dist/, served by
 
 ## The application (`app/`)
 
-The provers by model, each as a card (cost vs serving and the proving multiple, proof size, time to check, the five criteria, and on its back the six checks and the one-time work in GPU-seconds), Compare (the plot of two figures and two systems side by side), a prover's page at depth, Learn as one request followed step by step, About, the glossary and Autoresearch.
+The provers by model, each as a card (cost vs serving and the proving multiple, proof size, time to check, the five criteria, and on its back the six checks and the one-time work in GPU-seconds; its figures to two significant digits, a criterion's row a link to that criterion), Compare (the plot of two figures and two systems side by side), a prover's page at depth, Learn as one request followed step by step, About, the glossary and Autoresearch.
 
 **Stack.** TypeScript 5 (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), React 19, Vite, TanStack Router (real paths from `/`), zod (`zod/mini`) at the data boundary only, Zustand for the little state that is not in the address, react-spring for every move, Tailwind 4 (the tokens in `@theme`, `src/styles/app.css`), Vitest, Playwright and Biome. The dependencies are locked in `package-lock.json` and installed by `npm ci`.
 

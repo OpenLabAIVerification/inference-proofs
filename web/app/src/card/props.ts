@@ -1,7 +1,7 @@
 /* What a view asks of a card, as types that hold only the cards there are: a small card (mini, plate) has one face and
    no parts, so no side, nothing shown or marked and no part to tell; a pile has a front only; a picture of a card
    (live false) tells no part. The card reads the props as a Sheet: what it prints, at which size, on which side. */
-import type { HTMLAttributes, Ref } from 'react';
+import type { HTMLAttributes, ReactNode, Ref } from 'react';
 import type { CardHandle } from './handle';
 import {
   type FullSize,
@@ -28,6 +28,8 @@ type Host = Pick<HTMLAttributes<HTMLElement>, 'className' | 'onClick' | 'onPoint
   tabIndex?: -1;
   'data-autofocus'?: '';
   ref?: Ref<CardHandle>;
+  /* the view's own links to parts of the card (card.css .ipc-go), after its control */
+  children?: ReactNode;
 };
 /* the part under the pointer, or null; told only after the pointer has really moved over the card */
 export type PartListener = (part: string | null, side: Side) => void;
@@ -52,6 +54,8 @@ type Shape<I extends Item> =
 
 /* the props of a card of one kind, without its record (a view that draws one kind: frame/ProverCard.tsx) */
 export type CardOptions<K extends Kind> = Host & Shape<Extract<Item, { kind: K }>>;
+/* a full card that answers the pointer, printed on both sides */
+export type FullCardOptions = Host & Printed & Answering;
 export type CardProps = { [K in Kind]: Extract<Item, { kind: K }> & CardOptions<K> }[Kind];
 
 /* the card as it prints: small, a pile, or a card printed on both sides */

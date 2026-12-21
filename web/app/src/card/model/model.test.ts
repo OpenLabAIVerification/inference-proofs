@@ -29,7 +29,9 @@ import {
   reading,
   type Sys,
   smallName,
+  smallTitle,
   standing,
+  title,
   withAsks,
   world,
 } from './index';
@@ -63,8 +65,7 @@ const fake = (states: Partial<Check>[]): Sys => ({
   passed: false,
   checks: fp.checks.map((c, i) => ({ ...c, ...(states[i] ?? {}) })),
 });
-/* the board with SASH's control suite not run yet: its second to fifth checks not run, so not passed (the forms of a
-   standing are fitted against the whole board, so the board is built with it) */
+/* the board with SASH's control suite not run yet: its second to fifth checks not run, so not passed */
 const ipNotRun: typeof ip = {
   ...ip,
   rungs: ip.rungs.map((r) => ({
@@ -82,14 +83,13 @@ const ipNotRun: typeof ip = {
     ),
   })),
 };
-const WNotRun = world({ ip: ipNotRun, view });
 const notRun = ((): Sys => {
   const s = board(ipNotRun).system('sash');
   if (!s) throw new Error('sash');
   return s;
 })();
-const words = (s: Sys, w = W) => {
-  const st = standing(w, s);
+const words = (s: Sys) => {
+  const st = standing(s);
   return { detail: st.detail, long: st.long, mid: st.mid, short: st.short };
 };
 
@@ -144,11 +144,11 @@ describe('standing', () => {
       mid: '6 of 6 checks passed',
       short: '6 of 6 checks passed',
     });
-    expect(standing(W, fp).rank).toBeNull();
+    expect(standing(fp).lacks).toBeNull();
   });
   it('checks not run yet are ours, and the count fits beside the publisher', () => {
-    const st = standing(WNotRun, notRun);
-    expect(words(notRun, WNotRun)).toEqual({
+    const st = standing(notRun);
+    expect(words(notRun)).toEqual({
       detail: '4 of 6 checks not run yet',
       long: '4 of 6 not run yet',
       mid: '4 not run yet',
@@ -181,31 +181,51 @@ describe('standing', () => {
       short: '1 of 6 failed',
     });
   });
-  it('a place among the ranked provers, the figure an incomplete one lacks, or none', () => {
+  it('the figure an incomplete prover lacks, printed where it fits; a ranked one prints no place', () => {
     const r = fp.rungRef;
     if (!r) throw new Error('no model');
     const ranked = (id: string, position: number): Sys => ({ ...fp, id, position });
-    const rung = {
-      ...r,
-      systems: [ranked('a', 1), ranked('b', 2), ranked('c', 3), { ...fp, id: 'd', position: null }],
-    };
-    expect(standing(W, { ...ranked('b', 2), rungRef: rung }).rank).toEqual({
-      at: 'placed',
-      n: 2,
-      of: 3,
-      word: '2nd',
-      long: 'of 3',
-      short: 'of 3',
+    const second = { ...ranked(fp.id, 2), rungRef: { ...r, systems: [ranked('a', 1), ranked(fp.id, 2)] } };
+    expect(proverFront(W, second, 'table').lacks).toBeNull();
+    expect(label(W, { kind: 'prover', data: second }, 'front')).toBe(
+      'FlashProve on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 3.9× plain serving. Published by Anthropic.',
+    );
+    const lacking = (figure: number, name: string): Sys => ({
+      ...fp,
+      position: null,
+      incomplete: [{ figure, name, reason: 'not recorded' }],
     });
-    /* alone in its rank: no place to print */
-    expect(standing(W, { ...ranked('a', 1), rungRef: { ...r, systems: [ranked('a', 1)] } }).rank).toBeNull();
-    const miss = { figure: 20, name: 'Stated security level', reason: 'not read at the pin' };
-    expect(standing(W, { ...fp, position: null, incomplete: [miss] }).rank).toEqual({
-      at: 'incomplete',
-      figure: 'Stated security level',
-      reason: 'not read at the pin',
+    expect(standing(lacking(14, 'Proof size')).lacks).toEqual({ figure: 'Proof size', reason: 'not recorded' });
+    expect(proverFront(W, lacking(14, 'Proof size'), 'table').lacks).toEqual({
+      long: 'Proof size missing',
+      short: 'not ranked',
     });
-    expect(standing(W, { ...fp, passed: false, position: null, incomplete: [miss] }).rank).toBeNull();
+    expect(proverFront(W, lacking(19, 'Stated security level'), 'table').lacks?.long).toBe('not ranked');
+    expect(label(W, { kind: 'prover', data: lacking(14, 'Proof size') }, 'front')).toContain(
+      ', not ranked: Proof size missing.',
+    );
+    expect(standing({ ...lacking(14, 'Proof size'), passed: false }).lacks).toBeNull();
+  });
+});
+
+describe('the figures a card rounds, in full in its hover title', () => {
+  it('a prover, front and back, and small', () => {
+    const it = { kind: 'prover', data: fp } as const;
+    expect(title(it, 'front')).toBe(
+      'Proving vs serving: 3.941×\nProof size: 22.99 MB\nVerify time: 17.83 s\nToken match: 96.8 %',
+    );
+    expect(title(it, 'back')).toBe('Generating and proving vs serving: 76.01×\nOne-time work: 27,500 GPU-s');
+    expect(smallTitle(it)).toBe('Proving vs serving: 3.941×');
+    expect(proverFront(W, fp, 'table').proving).toMatchObject({ numeral: '3.9' });
+  });
+  it('a model; a figure missing has no line', () => {
+    const r = ip.rungs.find((x) => x.id === 'llama-4-maverick');
+    if (!r) throw new Error('no model');
+    expect(title({ kind: 'model', data: r }, 'front')).toBe(
+      'Serving one reply: 0.1918 GPU-s\nFlashProve, proving vs serving: 3.941×',
+    );
+    expect(title({ kind: 'model', data: r }, 'back')).toBe('Serving throughput, tokens per GPU-second: 2,669');
+    expect(title({ kind: 'prover', data: { ...fp, proof_bytes: null } }, 'front')).not.toContain('Proof size');
   });
 });
 

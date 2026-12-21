@@ -1,6 +1,6 @@
 /* A figure as a card prints it in a field: the numeral in its sentence, or the words that stand where it would. */
 import type { Figure } from '../../data/ip';
-import { sig } from '../../lib/format';
+import { cardFmt } from '../../lib/format';
 import { fill, leadSize, nilSize, SHEET } from './fit';
 import { NIL, val } from './read';
 export const formatted = (o: Figure | number | null, f: (x: number) => string): string | null => {
@@ -29,6 +29,6 @@ export function sentence(o: {
     const fit = cause ? fill(cause, SHEET) : 0;
     return { at: 'nil', noun: o.noun, words: NIL, size: nilSize(NIL, o.max * 0.54), cause, fit };
   }
-  const numeral = sig(x);
+  const numeral = cardFmt.num(x);
   return { at: 'figure', before: o.before, numeral, size: leadSize(numeral, o.max), after: o.after, note: o.note };
 }
