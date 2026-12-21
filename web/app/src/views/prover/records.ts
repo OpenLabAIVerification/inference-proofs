@@ -56,6 +56,46 @@ function split(c: Ctx): string {
     : '';
   return `generation as the adapter reports it${sp.phase ? ` (its ${sp.phase} phase)` : ''}${sums}`;
 }
+/* the fixed work of the prover's start (§4.3): the phases the adapter reports, moved from a further reply to the
+   one-time work where each session's phases sum to its timed prove call; else what keeps it in the further reply */
+function fixed(c: Ctx): string {
+  const fx = c.row?.fixed ?? {};
+  const names = fx.phases ?? [];
+  if (!names.length) return '';
+  const phases = `its ${names.join(' and ')} phase${names.length > 1 ? 's' : ''}`;
+  if (fx.source !== 'adapter')
+    return fx.cause ? `the prover’s start, ${phases}, left in the further reply: ${fx.cause}` : '';
+  const sessions = fx.sessions ?? [];
+  const within = fx.tolerance != null ? `, within ${plain(fx.tolerance * 100)} %` : '';
+  const sums = sessions.length
+    ? `; its phases sum to ${sessions.map((x) => `${sig(x.phases_seconds)} s of ${sig(x.prove_call_seconds)} s`).join(', ')} of the timed prove call${within}`
+    : '';
+  const kept = fx.cause ? `; left in the further reply for ${fx.cause}` : '';
+  return `the prover’s start as the adapter reports it (${phases}), moved to the one-time work${sums}${kept}`;
+}
+/* the replies accepted, of those asked, where the verifier did not accept them all (§5.1): each session's count, and
+   each reply not accepted with the verifier's exit code and last line; nothing where every reply was accepted */
+function accepted(c: Ctx): string {
+  const r = c.row?.replies;
+  if (!r || r.accepted === r.asked) return '';
+  const groups = new Map<string, { slot: number | null | undefined; at: number[]; code: string; line: string }>();
+  for (const x of r.not_accepted) {
+    const code = x.exit_code == null ? '' : `, the verifier’s exit ${x.exit_code}`;
+    const line = x.last_line ? `: “${x.last_line}”` : '';
+    const key = `${x.slot}|${code}|${line}`;
+    const g = groups.get(key) ?? { slot: x.slot, at: [], code, line };
+    g.at.push(x.request_index);
+    groups.set(key, g);
+  }
+  const why = [...groups.values()]
+    .map(
+      (g) =>
+        `slot ${g.slot ?? '?'}, ${g.at.length > 1 ? 'requests' : 'request'} ${g.at.join(' and ')}${g.code}${g.line}`,
+    )
+    .join('; ');
+  const each = r.sessions.map((x) => count(x.accepted)).join(', ');
+  return `${count(r.accepted)} of ${count(r.asked)} replies (${each} a session); not accepted, in no figure: ${why}`;
+}
 /* where the verifier ran, against the prover's host */
 const HOST: Readonly<Record<string, string>> = {
   same_as_prover: ', the prover’s host',
@@ -113,6 +153,8 @@ export type Conditions = {
   serving: Serving | null;
   proving: { before: string; after: string } | null;
   split: string;
+  fixed: string;
+  accepted: string;
   /* writing: the page's words (markup) on what generates */
   writing: string | null;
   verifying: { program: string; words: string } | null;
@@ -125,6 +167,8 @@ export function conditions(c: Ctx): Conditions {
     serving: serving(c),
     proving: proving(c),
     split: split(c),
+    fixed: fixed(c),
+    accepted: accepted(c),
     writing: d?.cost?.generation || null,
     verifying: verifying(c),
     size: size(c),

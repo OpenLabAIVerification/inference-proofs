@@ -133,6 +133,28 @@
           "type": "string"
         }
       }
+    },
+    "verifier_setups": {
+      "$comment": "STANDARD.md §6.4: the verifier's one-time work before its first check of a commitment (the adapter's verifier_setup), once per commitment in this job; its seconds are the harness's wall time of the call, outside every verify time (§4.2 #13)",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "commitment_id",
+          "seconds"
+        ],
+        "properties": {
+          "commitment_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
     }
   }
 }

@@ -1,0 +1,50 @@
+{
+  "argv": [
+    "timeout",
+    "-k",
+    "60",
+    "36000",
+    "bash",
+    "proved/check.sh",
+    "proofs"
+  ],
+  "axioms_reported": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "exit_code": 0,
+  "last_lines": [
+    "0 min  text: Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)",
+    "0 min  alike.sh: passed: aarch64-aes.lib aarch64.lib web.lib x86_64-v3.lib x86_64-v4.lib x86_64.lib have the MIR of Charon's compiler; 77 names from outside, 23 taken by bin/",
+    "56 min  proofs: 428 files",
+    "56 min  walked 13677 declarations, 144547 with all that they use: no axiom but [propext, Classical.choice, Quot.sound]; all 23 names that bin/ takes occur in these files' statements or definitions; stated: #[FV.Reading.Told.ending, FV.Reading.Told.limit, FV.Reading.Told.cut, FV.Reading.Told.beyond, FV.Note.named_keeps, FV.Note.specified_keeps, FV.Note.judge_keeps, FV.Note.sealing_takes, FV.Note.mark_eq, FV.klv_agrees, FV.passes_bar, FV.steps_sound, FV.verify_sound, FV.head_id, FV.passes_eq, FV.setup_unique, FV.commit_agrees, FV.judge_sound, FV.plain_eq, FV.map_eq, FV.tagged_eq, FV.section_eq, FV.take_eq, FV.twin_sound, FV.klo_agrees, FV.accepted_under_root]",
+    "57 min  replayed 30464 declarations of 428 files",
+    "58 min  tests; fast/ was compared with src/ for: x86_64-v3",
+    "60b32442989b8b9292e367db7b550dfc107bbc3fe55f39aa18335abe3c86cfa6  x86_64/fv",
+    "344f89a8366d322015e7f1e7a3c7bd07887cdb61a602bc541a89d41241512919  x86_64-v3/fv",
+    "04d74cf7e9397f9060bf26be84e6af8be22f0d3b30f1dc5701f564df007fd465  x86_64-v4/fv",
+    "48813be7130b2c94c021666b50e4406e4f170e5c01854a714493ffd32864925f  aarch64/fv",
+    "9673b7238af9fd091e75b17b0a08a7683618f5a832f5f0c6690eeef9840fefea  aarch64-aes/fv",
+    "ec76ef484c4de279191b31f49f9678c2a7a3ee68b5b1dda98920ef81ef9b01fb  fv.wasm",
+    "check.sh: passed: text (NOT the translation), builds read alike, proofs, axioms, replay, tests, builds, a toy on x86_64-v3 x86_64; built from nothing; ../lean 4754fd4762273f12a679839bf318c727fc1c3028a2e684417bdb37c6fdbcb5d4; 59 min"
+  ],
+  "schema": "proof-build/1",
+  "seconds": 3545.0,
+  "started_at": "2026-12-21T00:17:38Z",
+  "status": "built",
+  "system": "flashprove",
+  "theorem": {
+    "name": "FV.verify_sound",
+    "url": "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/proved/FV/Top.lean#L66"
+  },
+  "toolchain": {
+    "image": "sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852",
+    "name": "leanprover/lean4",
+    "version": "v4.33.1"
+  },
+  "upstream": {
+    "commit": "c0b901329435f3060a9b98720529ef1d5575ae69",
+    "repo": "anthropics/FlashProve"
+  }
+}

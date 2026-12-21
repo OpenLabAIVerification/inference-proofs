@@ -110,6 +110,16 @@ def test_no_gpu_without_index() -> None:
     assert "--gpus" not in argv("commit", gpu=None)
 
 
+def test_perturb_gets_the_jobs_gpus() -> None:
+    """perturb sees the job's GPUs and the read-only weights, as commit does (§6.2); the
+    verifier's calls see no GPU."""
+    a = argv("perturb", gpu="0,1")
+    assert a[a.index("--gpus") + 1] == '"device=0,1"'
+    assert "/srv/models:/models:ro" in a
+    for sub in ("verify", "mutate_reply", "verifier_setup"):
+        assert "--gpus" not in argv(sub, gpu="0,1"), sub
+
+
 def test_tag_only_image_rejected() -> None:
     for bad in ["ghcr.io/example/iproofs-fake:latest", "iproofs-fake", "x@sha256:abc"]:
         with pytest.raises(IProofsError) as e:

@@ -1,8 +1,9 @@
 # Reference profiles for release v1.1 (STANDARD.md §4.6). The profiles are carried from
 # reference/v1.0.yaml unchanged; this file adds the one-GPU fidelity profile
 # `fidelity-h200x1-hosted` (§4.6). Cost is held GPU-seconds, so no price is read here. Every
-# prover row runs on `prover-h200-hosted`, whatever its publisher measured on (§4.6). Drivers
-# unpinned.
+# prover row runs on `prover-h200-hosted`, whatever its publisher measured on, unless its
+# publisher documents the rung's model only on several GPUs: it then binds the fewest H200 that
+# hold that setup (`prover-h200x8-hosted`, §4.6). Drivers unpinned.
 schema: "reference/1"
 release: "v1.1"
 profiles:
@@ -15,6 +16,22 @@ profiles:
     cpu: {logical_cpus_on_gpu_numa_node: 15, logical_cpus_total_min: 23}
     host_memory_gib_min: 200
     disk: {type: "any", free_gib_min: 500}
+    os: {id: "ubuntu", version_id: "24.04"}
+    kernel_min: "5.19"
+    driver: "unpinned"
+    container_runtime: {kind: "hosted", cgroup_version: "2"}
+  # §4.6: the eight-H200 prover profile, for a row whose publisher documents the rung's model only
+  # on several GPUs (FlashProve 2 on Maverick: eight 80 GB H100s and 2 TB of memory, upstream
+  # run/README.md). Hugging Face Jobs `h200x8` (8 H200, 184 vCPU, 2,048 GB, 24 TB) meets it. The
+  # memory minimum is upstream's own host check, start.py: MemTotal >= 1.7 TiB, which is
+  # 1,740.8 GiB (1,741 here); 2,048 GB is 1,907 GiB. The disk minimum covers upstream's up to
+  # 3.9 TB with keys to 8K (README.md). Every bound GPU is counted (§4.6).
+  prover-h200x8-hosted:
+    kind: "prover"
+    gpu: {model: "NVIDIA H200", form_factor: "SXM", count: 8, memory_mib_min: 140000}
+    cpu: {logical_cpus_on_gpu_numa_node: 15, logical_cpus_total_min: 180}
+    host_memory_gib_min: 1741
+    disk: {type: "any", free_gib_min: 4000}
     os: {id: "ubuntu", version_id: "24.04"}
     kernel_min: "5.19"
     driver: "unpinned"

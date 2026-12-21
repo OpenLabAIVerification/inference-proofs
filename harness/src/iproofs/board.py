@@ -22,6 +22,7 @@ from iproofs.checks import (
     HELD,
     RowSessions,
     Session,
+    accepted_requests,
     checks_from,
     field_of,
     int_of,
@@ -34,7 +35,11 @@ from iproofs.checks import (
 )
 from iproofs.controls import LEVEL_SUITE
 from iproofs.derive import (
+    PART,
     QuantityTree,
+    ended_early,
+    fixed_seconds,
+    further_seconds,
     generation_seconds,
     held_seconds,
     one_time_mark,
@@ -44,6 +49,7 @@ from iproofs.derive import (
     served_rate,
     whole_phases,
 )
+from iproofs.end_tokens import row_ends
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.fidelity import (
     RUN_RECORD,
@@ -71,12 +77,13 @@ from iproofs.glyph import (
 from iproofs.level import constant_digests, constants_match, level_digest, level_file
 from iproofs.model import card_path
 from iproofs.proof_build import record_path
+from iproofs.proved_prompt import row_start
 from iproofs.provenance import file_digest
 from iproofs.quantity import TIME_UNITS, Grade, NullReason, Scope, SourceKind, Unit
-from iproofs.runview import RunView
+from iproofs.runview import REVERIFY_DIR, RunView
 from iproofs.serialize import load_yaml
 from iproofs.setups import SETUP_RECORD, SETUPS, record_problems
-from iproofs.top_token import NO_ROW, rung_block, rung_scores, top_token_dir
+from iproofs.top_token import NO_ROW, Replies, rung_block, rung_scores, top_token_dir
 
 # The constants a serving run used and must share with the level to be the baseline (§3.1)
 BASELINE_CONSTANTS = ("request", "prompts", "baseline")
@@ -305,51 +312,133 @@ def _setup_of(run: RunView, root: Path) -> Setup | str | None:
     return Setup(sid, rel(root, path), profile, float(spent), float(restore))
 
 
-def _adapter_split(run: RunView, phase: str) -> tuple[float | None, str | None,
-                                                      dict[str, object] | None]:  # fmt: skip
-    """§4.3: the seconds the adapter reports for its generation phase `phase` of `prove`, once
-    the whole prove phases it reports sum to the harness-timed prove call within 1 %:
-    (seconds, None, check); else (None, why, check or None)."""
+def _prove_phases(run: RunView) -> tuple[dict[str, float], dict[str, object] | None,
+                                         str | None]:  # fmt: skip
+    """§4.3: the prove phases the adapter reports, with the check of their whole phases against
+    the harness-timed prove call: (phases, check, None) when they sum to it within 1 %, else
+    (phases, check or None, why)."""
     found = run.get("run", "adapter_phases", "prove")
     phases = {str(k): float(v["value"]) for k, v in found.items()
               if isinstance(v, dict) and isinstance(v.get("value"), int | float)} \
         if isinstance(found, dict) else {}  # fmt: skip
-    if phase not in phases:
-        return None, f"the adapter reports no {phase} phase of prove", None
     call = run.get("run", "metrics", "prove_call_seconds", "value")
     if not isinstance(call, int | float):
-        return None, "no harness-timed prove call", None
+        return phases, None, "no harness-timed prove call"
     whole = whole_phases(phases)
     within = phases_within(whole, float(call))
     check: dict[str, object] = {"run_id": run.run_id, "phases_seconds": sum(whole.values()),
                                 "prove_call_seconds": float(call), "within": within}  # fmt: skip
     if not within:
-        return None, (f"the adapter's prove phases sum to {sum(whole.values()):.1f} s, the "
-                      f"prove call took {float(call):.1f} s"), check  # fmt: skip
+        return phases, check, (f"the adapter's prove phases sum to {sum(whole.values()):.1f} s, "
+                               f"the prove call took {float(call):.1f} s")  # fmt: skip
+    return phases, check, None
+
+
+def _adapter_split(run: RunView, phase: str) -> tuple[float | None, str | None,
+                                                      dict[str, object] | None]:  # fmt: skip
+    """§4.3: the seconds the adapter reports for its generation phase `phase` of `prove`, once
+    the whole prove phases it reports sum to the harness-timed prove call within 1 %:
+    (seconds, None, check); else (None, why, check or None)."""
+    phases, check, why = _prove_phases(run)
+    if phase not in phases:
+        return None, f"the adapter reports no {phase} phase of prove", None
+    if why is not None:
+        return None, why, check
     return phases[phase], None, check
+
+
+def _adapter_fixed(run: RunView, names: Sequence[str], units: int, held: float,
+                   generation: float | None, phase: str | None
+                   ) -> tuple[float, str | None, dict[str, object] | None]:  # fmt: skip
+    """§4.3: the fixed work of the prover's start in held seconds, the prove phases `names`
+    (`system.yaml` `fixed_phases`) summed on `units`, once the adapter's whole prove phases sum
+    to the harness-timed prove call within 1 % and every name is reported: (seconds, None,
+    check). Else (0, why, check or None): the session's c is charged whole."""
+    phases, check, why = _prove_phases(run)
+    missing = [n for n in names if n not in phases]
+    if missing:
+        return 0.0, f"the adapter reports no {missing[0]} phase of prove", None
+    if why is not None:
+        return 0.0, why, check
+    shared = [n for n in names if n == phase or PART in n]
+    if shared:
+        return 0.0, f"the fixed phase {shared[0]} is the generation or a part of a phase", check
+    fixed = fixed_seconds(phases, names, units)
+    if fixed + (generation or 0.0) > held:
+        return 0.0, (f"the start's fixed work ({fixed:.1f} GPU-s) and the generation exceed the "
+                     f"held {held:.1f} GPU-s"), check  # fmt: skip
+    return fixed, None, check
+
+
+def _not_accepted(s: Session, accepted: Sequence[int]) -> list[dict[str, object]]:
+    """§5.1: each proof of a request of the session whose reply was not accepted (an index not
+    in `accepted`), in record order, with its verdict and the verifier's exit code and last line
+    as the re-verify stored them (`<re-verify>/verifier/<proof id>.json`; null where none is
+    stored)."""
+    verdicts = s.run.verdicts()
+    folder = f"{s.run.reverify_dir or REVERIFY_DIR}/verifier"
+    out: list[dict[str, object]] = []
+    for p in s.run.run.get("proofs") or ():  # type: ignore[attr-defined]
+        index = p.get("request_index") if isinstance(p, dict) else None
+        if not isinstance(index, int) or index in accepted:
+            continue
+        pid = str(p.get("proof_id"))
+        path = s.run.path / folder / f"{pid}.json"
+        doc = json.loads(path.read_text()) if path.is_file() else {}
+        code, last = doc.get("raw_exit_code"), doc.get("raw_last_line")
+        record = f"{s.path}/{folder}/{pid}.json" if path.is_file() else None
+        out.append({"slot": s.slot, "run_id": s.run_id, "request_index": index, "proof_id": pid,
+                    "verdict": verdicts.get(pid),
+                    "exit_code": code if isinstance(code, int) else None,
+                    "last_line": last[:500] if isinstance(last, str) else None,
+                    "record": record})  # fmt: skip
+    return out
 
 
 @dataclass(frozen=True, slots=True)
 class SessionFigures:
-    """§4.2 for one counted session of N = `replies`, on `units` bound GPUs. Held seconds are
-    summed over the GPUs. A None
-    says the record cannot give the figure; the matching cause says why."""
+    """§4.2 for one counted session of N = `asked` requests, of which `replies` were accepted
+    (§5.1: every per-reply figure divides by them), on `units` bound GPUs. Held seconds are
+    summed over the GPUs. A None says the record cannot give the figure; the matching cause
+    says why."""
 
     session: Session
     units: int | None
-    replies: int
-    held: float | None  # #1: from the start of prove to the last reply
+    replies: int  # the accepted replies, the divisor of every per-reply figure (§5.1)
+    asked: int  # N, the session's requests
+    held: float | None  # from the start of prove to the last reply, fixed work included
     generation: float | None  # #2
     split: str | None  # MARKS or ADAPTER
     cause: str | None  # why `held` or `generation` is None
     check: dict[str, object] | None  # the adapter phases' sum against the prove call
-    one_time: float | None  # #7: the session's own part, held seconds
+    one_time: float | None  # #7: the session's own part, held seconds, fixed work included
     setup: Setup | None
     one_time_cause: str | None
+    # §4.3: the fixed work of the prover's start moved from c to F, held seconds (0 when the
+    # system names no fixed phase or the record cannot give it), with the check of the
+    # adapter's phases and why it was not moved where `system.yaml` names fixed phases
+    fixed: float = 0.0
+    fixed_check: dict[str, object] | None = None
+    fixed_cause: str | None = None
+    # §5.1: each proof of a request not accepted, with its verdict, exit code and last line
+    not_accepted: tuple[dict[str, object], ...] = ()
+
+    @property
+    def further(self) -> float | None:
+        """#1 before the division by N: the held seconds less the start's fixed work."""
+        return None if self.held is None else further_seconds(self.held, self.fixed)
 
     @property
     def per_reply(self) -> float | None:
-        return None if self.held is None else self.held / self.replies
+        further = self.further
+        return None if further is None else further / self.replies
+
+    @property
+    def proving(self) -> float | None:
+        """#3 before the division by N: c's held seconds less the generation."""
+        further = self.further
+        return None if further is None or self.generation is None \
+            else further - self.generation  # fmt: skip
 
     @property
     def one_time_seconds(self) -> float | None:
@@ -358,10 +447,13 @@ class SessionFigures:
         return self.one_time + (self.setup.seconds if self.setup else 0.0)
 
 
-def session_figures(s: Session, n: int, *, units: int | None, phase: str | None,
-                    root: Path) -> SessionFigures:  # fmt: skip
-    """§4.2 #1, #2 and #7 for one session of the rung's N = `n` replies; `phase` is the prove
-    phase `system.yaml` names as the generation (§4.3), None where the adapter marks it."""
+def session_figures(s: Session, n: int, *, units: int | None, phase: str | None, root: Path,
+                    fixed_names: Sequence[str] | None = None) -> SessionFigures:  # fmt: skip
+    """§4.2 #1, #2 and #7 for one session of the rung's N = `n` requests, each per-reply figure
+    over its accepted replies (§5.1); `phase` is the prove phase `system.yaml` names as the
+    generation (§4.3), None where the adapter marks it; `fixed_names` the prove phases it
+    names as the fixed work of the prover's start (§4.3), None where it names none."""
+    accepted = accepted_requests(s.run, n)
     times = reply_times(s.run)
     prove, commit = _event(s.run, "prove.start"), _event(s.run, "commit.start")
     held: float | None = None
@@ -385,6 +477,12 @@ def session_figures(s: Session, n: int, *, units: int | None, phase: str | None,
                 generation, split = seconds * units, ADAPTER
         else:
             cause = "no generation marks and no generation_phase in system.yaml"
+    fixed = 0.0
+    fixed_check: dict[str, object] | None = None
+    fixed_cause: str | None = None
+    if fixed_names and held is not None and units is not None:
+        fixed, fixed_cause, fixed_check = _adapter_fixed(s.run, fixed_names, units, held,
+                                                         generation, phase)  # fmt: skip
     setup = _setup_of(s.run, root)
     own: float | None = None
     one_cause: str | None = None
@@ -393,9 +491,11 @@ def session_figures(s: Session, n: int, *, units: int | None, phase: str | None,
     if units is None or prove is None or commit is None:
         one_cause = one_cause or "no commit or prove start recorded"
     elif one_cause is None:
-        own = one_time_seconds(commit, prove, units, setup.restore_seconds if setup else 0.0)
-    return SessionFigures(s, units, n, held, generation, split, cause, check, own, setup,
-                          one_cause)  # fmt: skip
+        own = one_time_seconds(commit, prove, units, setup.restore_seconds if setup else 0.0,
+                               fixed)  # fmt: skip
+    return SessionFigures(s, units, len(accepted), n, held, generation, split, cause, check, own,
+                          setup, one_cause, fixed, fixed_check, fixed_cause,
+                          tuple(_not_accepted(s, accepted)))  # fmt: skip
 
 
 # ---------------------------------------------------------------- level inputs
@@ -527,9 +627,19 @@ def _fidelity(stored: StoredFidelity) -> dict[str, object]:
     }
 
 
-def _proved_replies(sessions: RowSessions, level: object, n: int) -> list[list[int]] | None:
-    """A row's proved replies in prompt order, from its counted sessions; None unless each of
-    the level's slots has a session of n accepted replies."""
+def _row_starts(rows: Sequence["_Row"]) -> dict[str, int]:
+    """§3.2, §7.4: the start token each row's counted sessions proved their prompts after, for
+    the rows that have one."""
+    found = {r.system: row_start(s.run.manifest for s in r.sessions.counted.values())
+             for r in rows}  # fmt: skip
+    return {system: start for system, start in found.items() if start is not None}
+
+
+def _proved_replies(sessions: RowSessions, level: object,
+                    n: int) -> list[list[int] | None] | None:  # fmt: skip
+    """A row's accepted replies in prompt order, from its counted sessions, None at a prompt
+    whose reply was not accepted (§5.1); None unless each of the level's slots has a counted
+    session of n requests."""
     by_slot = {}
     for slot, session in sessions.counted.items():
         found = session_replies(session.run.verified_run())
@@ -543,20 +653,23 @@ def _top_token_block(
     release: str,
     level: object,
     rung: object,
-    proved: Mapping[str, list[list[int]] | None],
+    proved: Mapping[str, list[list[int] | None] | None],
+    starts: Mapping[str, int] | None = None,
 ) -> dict[str, object] | None:
     """§4.2 #16, §7.4: the rung's top-token block from the stored scores under
     `results/<release>/top-token/<rung>/`, each figure recomputed from the stored top tokens and
-    the replies of its set: each row's (`proved`, its claimed replies over its counted sessions,
-    §7.2), and the reference's own and each control's (§7.1) as the rung's scale; None when no
-    run on the rung's prompts is stored. No check reads it."""
+    the replies of its set: each row's (`proved`, its accepted replies over its counted
+    sessions, §5.1, §7.2, after the start token `starts` names for it, §3.2), and the
+    reference's own and each control's (§7.1) as the rung's scale; None when no run on the
+    rung's prompts is stored. No check reads it."""
     rung_id = str(field_of(rung, "id"))
     controls: Sequence[object] = field_of(rung, "controls") or ()  # type: ignore[assignment]
     stored = control_sets(root, release, rung_id, controls)
     folder = top_token_dir(root / "results", release, rung_id)
     if stored is None or not folder.is_dir():
         return None
-    sets, causes = stored
+    controls_found, causes = stored
+    sets: dict[str, Replies] = dict(controls_found)
     for system, replies in proved.items():
         if replies is None:
             causes[system] = NO_ROW
@@ -569,7 +682,7 @@ def _top_token_block(
     if scored is None:
         return None
     try:
-        block = rung_block(scored, sets, causes, kinds)
+        block = rung_block(scored, sets, causes, kinds, starts)
     except ValueError as e:
         raise IProofsError(ErrorKind.INTEGRITY, f"{rel(root, folder)}: {e}") from e
     return {"path": rel(root, folder), **block}
@@ -623,7 +736,8 @@ def _top_token(block: Mapping[str, object] | None, system: str,
     """§4.2 #16 from the rung's top-token block: the share of the row's fresh proved tokens
     that are the reference's top token after the prompt and the proved tokens before (§7.4), its
     interval and n, its pooled counts, and its details (§4.8: the loop share, the agreement over
-    all positions); printed once the row has its `replies` (3·N) scored. Else (None, why)."""
+    all positions); printed once the row has its `replies` (its counted sessions' accepted
+    replies, §5.1) scored. Else (None, why)."""
     rows = block.get("rows") if block else None
     found = rows.get(system) if isinstance(rows, Mapping) else None
     if not isinstance(found, Mapping) or found.get("percent") is None:
@@ -793,6 +907,7 @@ class _Row:
     sessions: RowSessions
     profile: str | None
     phase: str | None  # system.yaml `generation_phase` (§4.3)
+    fixed_names: tuple[str, ...] | None  # system.yaml `fixed_phases` (§4.3)
     plan_line: bool  # the plan names the upstream line the generation phase is read from
     figures: list[SessionFigures]
     checks: dict[str, dict[str, object]]
@@ -841,8 +956,10 @@ class _RowTree:
         causes = sorted({f"slot {f.session.slot}: {f.cause}" for f in figs if f.cause})
         why = "; ".join(causes) or "no counted session"
         times = [*self._runs("run.json#/events"), *self._runs("run.json#/proofs")]
-        held = _pooled([(f.held, f.replies) for f in figs], Unit.GPU_S_PER_REQUEST, "D-L1-FURTHER",
-                       times, why)  # fmt: skip
+        moved = self._moved()
+        held = _pooled([(f.further, f.replies) for f in figs], Unit.GPU_S_PER_REQUEST,
+                       "D-L1-FURTHER-FIXED-ADAPTER" if moved else "D-L1-FURTHER",
+                       [*times, *self._fixed_refs()], why)  # fmt: skip
         splits = {f.split for f in figs}
         source = splits.pop() if len(splits) == 1 and None not in splits else None
         formula = "D-L1-FURTHER-GENERATION-ADAPTER" if source == ADAPTER \
@@ -852,10 +969,9 @@ class _RowTree:
         generation = _pooled([(f.generation if source else None, f.replies) for f in figs],
                              Unit.GPU_S_PER_REQUEST, formula, [*times, *parts],
                              mixed or why)  # fmt: skip
-        proving = _pooled([(None if f.held is None or f.generation is None or not source
-                            else f.held - f.generation, f.replies) for f in figs],
+        proving = _pooled([(f.proving if source else None, f.replies) for f in figs],
                           Unit.GPU_S_PER_REQUEST, formula.replace("GENERATION", "PROVING"),
-                          [*times, *parts], mixed or why)  # fmt: skip
+                          [*times, *parts, *self._fixed_refs()], mixed or why)  # fmt: skip
         if source == ADAPTER and self.row.phase is not None:
             self.captured += capture.split([f.session.run for f in figs], self.row.phase,
                                            self.row.plan_line)  # fmt: skip
@@ -866,6 +982,7 @@ class _RowTree:
                       "phase": self.row.phase if source == ADAPTER else None,
                       "sessions": [f.check for f in figs if f.check is not None],
                       "cause": None if source else mixed or why},
+            "fixed": self._fixed(moved),
             "proving_seconds_per_reply": proving,
             "total_multiple": self._over_baseline(held, "held_seconds_per_reply",
                                                   "D-L1-MULTIPLE"),
@@ -878,6 +995,29 @@ class _RowTree:
         }  # fmt: skip
         return out
 
+    def _moved(self) -> bool:
+        """§4.3: whether any counted session moved fixed work of its start from c to F."""
+        return any(f.fixed > 0 for f in self.row.figures)
+
+    def _fixed_refs(self) -> list[str]:
+        """The records a moved fixed part is read from: the adapter's prove phases and the
+        harness-timed prove call they are checked against."""
+        if not self._moved():
+            return []
+        return [*self._runs("run.json#/adapter_phases"),
+                *self._runs("run.json#/metrics/prove_call_seconds")]  # fmt: skip
+
+    def _fixed(self, moved: bool) -> dict[str, object]:
+        """§4.3: the fixed work of the prover's start the adapter reports: the phases
+        `system.yaml` names, each session's check of the adapter's phases against its prove
+        call, and the sessions whose c is charged whole, with why."""
+        figs, names = self.row.figures, self.row.fixed_names
+        causes = [f"slot {f.session.slot}: {f.fixed_cause}" for f in figs if f.fixed_cause]
+        return {"source": ADAPTER if moved else None,
+                "phases": list(names) if names else None,
+                "sessions": [f.fixed_check for f in figs if f.fixed_check is not None],
+                "cause": "; ".join(sorted(causes)) or None}  # fmt: skip
+
     def one_time(self, cost: QuantityTree) -> dict[str, object]:
         """§4.2 #7, #8."""
         figs = self.row.figures
@@ -886,9 +1026,10 @@ class _RowTree:
         why = "; ".join(causes) or "no counted session"
         events = self._runs("run.json#/events")
         setups = {f.setup.id: f.setup for f in figs if f.setup is not None}
-        refs = [*events, *(s.record for s in setups.values())]
+        refs = [*events, *(s.record for s in setups.values()), *self._fixed_refs()]
         seconds = _mean([f.one_time_seconds for f in figs], Unit.GPU_S, Scope.COMMIT,
-                        "D-L1-ONE-TIME-SECONDS", refs, why)  # fmt: skip
+                        "D-L1-ONE-TIME-SECONDS-FIXED-ADAPTER" if self._moved()
+                        else "D-L1-ONE-TIME-SECONDS", refs, why)  # fmt: skip
         f, c = seconds.get("value"), cost.get("value")
         mark_cause = None if isinstance(f, int | float) and isinstance(c, int | float) \
             and c > 0 else "no one-time work or no cost per reply"  # fmt: skip
@@ -932,7 +1073,7 @@ class _RowTree:
             out[key] = self._metric_mean([_metric(f, metric) for f in figs], unit, "D-STAT",
                                          f"run.json#/metrics/{metric}")  # fmt: skip
         out["cpu_seconds_per_reply"] = self._metric_mean(
-            [None if c is None else c / f.replies for c, f in zip(cpu, figs, strict=True)],
+            [None if c is None else c / f.replies for c, f in zip(cpu, figs, strict=True)],  # §5.1
             Unit.CPU_S_PER_REQUEST,
             "D-L1-CPU-PER-REPLY",
             "run.json#/metrics/prove_cpu_seconds",
@@ -971,15 +1112,24 @@ class _RowTree:
                       for f in self.row.figures],
                      "; ".join(causes) or "no counted session")  # fmt: skip
 
+    def replies(self) -> dict[str, object]:
+        """§5.1: the replies the counted sessions were asked for and those the verify of §6.4
+        accepted, pooled and per session, and each proof of a reply not accepted with the
+        verifier's exit code and last line. A reply not accepted counts in no figure."""
+        figs = self.row.figures
+        return {"asked": sum(f.asked for f in figs), "accepted": sum(f.replies for f in figs),
+                "sessions": [{"slot": f.session.slot, "run_id": f.session.run_id,
+                              "asked": f.asked, "accepted": f.replies} for f in figs],
+                "not_accepted": [dict(x) for f in figs for x in f.not_accepted]}  # fmt: skip
+
     def sessions(self) -> list[dict[str, object]]:
         """Each counted session's own figures, per reply and once."""
         b = self.baseline.seconds
         out: list[dict[str, object]] = []
         for f in self.row.figures:
             spent = f.per_reply
-            # §4.2 #3, #5: the session's proving part, the held seconds less its generation
-            proving = None if f.held is None or f.generation is None \
-                else (f.held - f.generation) / f.replies  # fmt: skip
+            # §4.2 #3, #5: the session's proving part, c's held seconds less its generation
+            proving = None if f.proving is None else f.proving / f.replies
             out.append({
                 "slot": f.session.slot, "run_id": f.session.run_id, "units": f.units,
                 "held_seconds_per_reply": f.per_reply,
@@ -988,6 +1138,8 @@ class _RowTree:
                 "total_multiple": None if spent is None or not b else spent / b,
                 "proving_multiple": None if proving is None or not b else proving / b,
                 "one_time_seconds": f.one_time_seconds,
+                # §4.3: the fixed work of its prover's start moved from c to F, held GPU-s
+                "fixed_seconds": f.fixed,
                 "cause": f.cause,
             })  # fmt: skip
         return out
@@ -1053,7 +1205,6 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
     standard: str,
     root: Path,
     verifier_cpus: int | None,
-    replies: int,
 ) -> dict[str, object]:
     t = _RowTree(row, index, baseline, tokens=tokens, tokens_ref=tokens_ref, share=share,
                  standard=standard, verifier_cpus=verifier_cpus)  # fmt: skip
@@ -1062,7 +1213,8 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
     assert isinstance(cost, dict)
     card = _at_pin(row.card, row.commit)
     batch = _batch_size(root, row.workload)
-    top_token, top_token_cause = _top_token(scored, row.system, replies)
+    top_token, top_token_cause = _top_token(scored, row.system,
+                                            sum(f.replies for f in row.figures))  # fmt: skip
     tree: dict[str, object] = {
         "system": row.system,
         "workload": row.workload,
@@ -1090,6 +1242,7 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
         "security": _security(card),
         "proved_precision": _precision(card, root, row.workload),
         "sessions": t.sessions(),
+        "replies": t.replies(),
         "incomplete_sessions": [
             *(s.incomplete_tree() for s in row.sessions.incomplete),
             *({"run_id": s.run_id, "slot": s.slot, "exit_code": None, "step": None,
@@ -1097,7 +1250,9 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
               for s, reasons in row.sessions.ineligible)],
         "archived_sessions": [{"run_id": s.run_id, "slot": s.slot}
                               for s in row.sessions.archived],
-        "details": {"kl": kl, "matched_leading_tokens": _matched_leading_tokens(row.fidelity)},
+        "details": {"kl": kl, "matched_leading_tokens": _matched_leading_tokens(row.fidelity),
+                    **({"ended_early": e} if (e := _ended_early(row, tokens, tokens_ref))
+                       else {})},  # §3.1: only a row whose system declares end tokens
     }  # fmt: skip
     t.captured += capture.checks([s.run for s in row.sessions.counted_in_order()],
                                  [s.run for s in row.sessions.all], LEVEL_SUITE)  # fmt: skip
@@ -1106,6 +1261,37 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
         tree, baseline_block, None if top_token_cause is None else {"top_token": top_token_cause}
     )
     return tree
+
+
+def _ended_early(row: _Row, tokens: int, tokens_ref: str) -> dict[str, object] | None:
+    """§3.1, §4.8: for a row whose counted sessions declared end tokens, the replies that ended
+    early and the reply tokens proved over its counted sessions' accepted replies (§5.1), each
+    with n and the range of the sessions' own values; None for any other row (a detail prints
+    only where it applies)."""
+    counted = row.sessions.counted_in_order()
+    ends = row_ends(s.run.manifest for s in counted)
+    if ends is None:
+        return None
+    refs = [f"{s.path}/run.json#/proofs" for s in counted]
+    replies = [session_replies(s.run.verified_run()) for s in counted]
+    found = None if not replies or None in replies or not tokens else \
+        ended_early([[len(r) for r in rs if r is not None] for rs in replies if rs is not None],
+                    tokens)  # fmt: skip
+    why = "a counted session's replies are not in its record"
+
+    def quantity(i: int, total: int | None, unit: Unit, formula: str) -> QuantityTree:
+        q = _quantity(total, unit, None, formula, [*refs, tokens_ref], None if found else why)
+        if found is not None:
+            own = [float(x[i]) for x in found.sessions]
+            q["stats"] = _stats(len(own), statistics.mean(own), min(own), max(own),
+                                statistics.median(own))  # fmt: skip
+        return q
+
+    return {"end_tokens": sorted(ends),
+            "replies": quantity(0, None if found is None else found.replies, Unit.COUNT,
+                                "D-L1-ENDED-EARLY"),
+            "tokens_proved": quantity(1, None if found is None else found.tokens, Unit.TOKEN,
+                                      "D-L1-TOKENS-PROVED")}  # fmt: skip
 
 
 def _verifier_inputs(figures: Sequence[SessionFigures]) -> list[dict[str, object]]:
@@ -1165,8 +1351,9 @@ def _rows(root: Path, release: str, level: object, rung: object, n: int,
         )  # fmt: skip
         fid = states["fidelity"]
         scored = row_fidelity(
-            stored, system, {k: s.run.verified_run() for k, s in sessions.counted.items()}
-        )
+            stored, system, {k: s.run.verified_run() for k, s in sessions.counted.items()},
+            row_start(s.run.manifest for s in sessions.counted.values()),
+        )  # fmt: skip
         doc = None if stored.fidelity is None else stored.fidelity.document([scored])
         petals["faithful_model"] = faithful_model(
             fid.state, fid.cause, doc, system, _policy(root, system, configuration),
@@ -1175,11 +1362,14 @@ def _rows(root: Path, release: str, level: object, rung: object, n: int,
         profile = _profile(first.run)
         named = _system_yaml(root, system, "generation_phase")
         phase = named if isinstance(named, str) else None
+        listed = _system_yaml(root, system, "fixed_phases")
+        fixed_names = tuple(str(x) for x in listed) if isinstance(listed, list) and listed \
+            else None  # fmt: skip
         line = _key(root / "systems" / system / "plan.yaml", "generation", "upstream_line")
-        figures = [session_figures(s, n, units=bound_gpus(s.run), phase=phase, root=root)
-                   for s in counted]  # fmt: skip
+        figures = [session_figures(s, n, units=bound_gpus(s.run), phase=phase, root=root,
+                                   fixed_names=fixed_names) for s in counted]  # fmt: skip
         rows.append(_Row(system, workload, configuration, commit, sessions, profile, phase,
-                         bool(line), figures,
+                         fixed_names, bool(line), figures,
                          {name: states[name].tree() for name in CHECKS},
                          all(states[name].state == HELD for name in CHECKS), glyph(petals),
                          _card(root, system, configuration), scored))  # fmt: skip
@@ -1200,7 +1390,6 @@ def build_board(root: Path, release: str, level: object, *, standard: str) -> di
     runs = [RunView.read(p) for p in release_run_dirs(root, release)]
     tokens = int_of(field_of(level, "request"), "output_tokens", 0)
     tokens_ref = f"levels/{level_id(level)}.yaml#/request/output_tokens"
-    slots = int_of(field_of(level, "sessions"), "slots", 0)
     dates: set[str] = set()
     rungs_out = []
     rung_list: Sequence[object] = field_of(level, "rungs") or ()  # type: ignore[assignment]
@@ -1221,6 +1410,7 @@ def build_board(root: Path, release: str, level: object, *, standard: str) -> di
             level,
             rung,
             {r.system: _proved_replies(r.sessions, level, n) for r in rows},
+            _row_starts(rows),
         )
         kls = {r.system: _stored_kl(root, release, rung_id, r.system) for r in rows}
 
@@ -1231,8 +1421,7 @@ def build_board(root: Path, release: str, level: object, *, standard: str) -> di
                              kl=kls[row.system],  # noqa: B023
                              tokens=tokens,
                              tokens_ref=tokens_ref, share=float(share), standard=standard,
-                             root=root, verifier_cpus=verifier_cpus,
-                             replies=n * slots)  # noqa: B023  # fmt: skip
+                             root=root, verifier_cpus=verifier_cpus)  # fmt: skip
 
         drafts = {r.system: tree(r, j, None) for j, r in enumerate(rows)}
         ordered = order([_summary(r, drafts[r.system]) for r in rows], float(margin))

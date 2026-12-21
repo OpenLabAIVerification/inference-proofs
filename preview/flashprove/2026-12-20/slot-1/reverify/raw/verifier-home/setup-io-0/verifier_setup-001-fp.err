@@ -1,0 +1,4 @@
+build verifier: see /src/out/logs/build-verifier.logbuild client: see /src/out/logs/build-client.log
+
+build verifier: 60 s
+client/kits.txt doesn't list it. Read its spec, safeguard (No is clear 3775) and record: 'pools question, window 1, question 23, clear 3775, patterns 2, clamps on, rules safeguard 2' b'{"safeguard": {"pools": ["question"], "window": 1, "question": 23, "clear": 3775, "patterns": 2}, "function": "ints", "work": 23, "chosen": {"to1K": {}, "to2K": {}, "to4K": {}, "to8K": {}, "ranges": {}}, "listed": [4398046511103, 320], "packed": false, "cards": 8, "spread": false, "rooms": [["to1K", 43, 1024], ["to2K", 19, 2048], ["to4K", 8, 4096], ["to8K", 3, 8192]], "moves": true, "plans": true}\n'

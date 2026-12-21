@@ -1176,6 +1176,31 @@
               "units": 1
             }
           ],
+          "replies": {
+            "asked": 15,
+            "accepted": 15,
+            "sessions": [
+              {
+                "slot": 1,
+                "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1",
+                "asked": 5,
+                "accepted": 5
+              },
+              {
+                "slot": 2,
+                "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2",
+                "asked": 5,
+                "accepted": 5
+              },
+              {
+                "slot": 3,
+                "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3",
+                "asked": 5,
+                "accepted": 5
+              }
+            ],
+            "not_accepted": []
+          },
           "split": {
             "cause": null,
             "phase": null,

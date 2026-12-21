@@ -63,13 +63,16 @@ configuration:
 profiles: {run: "prover-h200-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200-hosted"]}
 generation: {how: "marks", phase: null, upstream_line: null}
 figures:
-  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: {run: "2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
+# figures 1, 3, 5, 7, 8 and 10 (STANDARD.md §4.3): system.yaml fixed_phases names session_setup, the
+# adapter's copy of upstream's card_session_setup line (setup_s), the fixed work of the prover's
+# start; it moves from c to F where the adapter's prove phases sum to the prove call within 1 %
+  "1": {command: "prove: held from prove.start to the last release, less the phase session_setup (card-session's card_session_setup line)", field: "run.json#/events, prove.start to the last proof.released; run.json#/adapter_phases/prove/session_setup", evidence: {run: "2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
   "2": {command: "prove: generation between /io/marks", field: "run.json marks generation.start, generation.end", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_every_reply_is_made_before_the_first_proof_between_the_marks"}}
-  "3": {command: "none: figure 1 less figure 2", field: "board.json row proving_seconds_per_reply", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "3": {command: "none: figure 1 (the start's fixed work out) less figure 2", field: "board.json row proving_seconds_per_reply", evidence: {test: "harness/tests/unit/test_board.py::test_the_fixed_work_of_a_start_moves_from_c_to_f"}}
   "4": {command: "none: figure 1 over the baseline, in held GPU-seconds", field: "board.json row total_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
-  "5": {command: "none: figure 3 over the baseline, in held GPU-seconds", field: "board.json row proving_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "5": {command: "none: figure 3 over the baseline, in held GPU-seconds; the start's fixed work (session_setup) is out of it", field: "board.json row proving_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_the_fixed_work_of_a_start_moves_from_c_to_f"}}
   "6": {command: "none: the workload", field: "workloads/l1-gpt2-p512-o512.yaml#/shape/batch_size", evidence: {run: "2026-12-16-zkvm-inference-l1-gpt2-p512-o512-prover-h200-hosted-1"}}
-  "7": {command: "commit: convert, then tensor model-root", field: "run.json#/events commit.start to prove.start", evidence: {test: "systems/zkvm-inference/tests/test_zkvm_level1.py::test_commit_is_r_the_root_model_root_prints"}}
+  "7": {command: "commit: convert, then tensor model-root (test_zkvm_level1.py::test_commit_is_r_the_root_model_root_prints); plus each session's prove phase session_setup, the weights, R and SP1's key loaded once (test_zkvm_level1.py::test_one_commit_five_proofs_each_with_its_reply)", field: "run.json#/events commit.start to prove.start; run.json#/adapter_phases/prove/session_setup", evidence: {test: "harness/tests/unit/test_board.py::test_the_fixed_work_of_a_start_moves_from_c_to_f"}}
   "8": {command: "none: figures 7 and 1", field: "board.json row one_time_mark_replies", evidence: {test: "harness/tests/unit/test_further_reply.py::test_the_one_time_mark"}}
   "9": {command: "ref-serve ladder (rung job)", field: "the rung's baseline", evidence: {run: "2026-12-09-ref-serve-l1-gpt2-p512-o512-serving-h200x1-hosted-1"}}
   "10": {command: "none: 512 over figure 1", field: "board.json row proved_tokens_per_second", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}

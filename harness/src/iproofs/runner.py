@@ -15,9 +15,10 @@ import re
 import shutil
 import stat
 import statistics
+import sys
 import time
 import traceback
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -25,6 +26,7 @@ from typing import Any, Literal, Protocol, TextIO
 
 from iproofs import __version__, identity, selftest
 from iproofs.adapter import (
+    NO_GPU_CALLS,
     TRACE_FILE,
     TRACE_MOUNT,
     ContainerRunner,
@@ -34,6 +36,7 @@ from iproofs.adapter import (
     check_proofs,
     check_requests,
     check_tree,
+    give_io_to_adapter,
     read_untrusted,
     real_dir,
 )
@@ -73,7 +76,11 @@ from iproofs.derive import (
     tokens_metrics,
     tokens_per_proof,
 )
+from iproofs.end_tokens import MANIFEST_KEY as ENDS_KEY
+from iproofs.end_tokens import end_ids, recorded_ends
+from iproofs.end_tokens import manifest_block as end_tokens_block
 from iproofs.errors import ErrorKind, Failure, IProofsError
+from iproofs.inputs import link_inputs
 from iproofs.log import Event, JsonlLogger, Progress
 from iproofs.log.redact import Redactor
 from iproofs.measure import (
@@ -109,11 +116,22 @@ from iproofs.model import (
     load_reference,
 )
 from iproofs.plan import VERIFIER_PROFILE, Plan, call_limit, load_plan
+from iproofs.proved_prompt import (
+    MANIFEST_KEY,
+    PROVED_PROMPTS,
+    check_proved,
+    manifest_block,
+    proved_prompt,
+    proved_prompts,
+    recorded_start,
+    start_id,
+)
 from iproofs.provenance import (
     ConformanceFailure,
     CpuBinding,
     Host,
     check_profile,
+    fewest_on_gpu_nodes,
     file_digest,
     file_records,
     git_state,
@@ -148,13 +166,20 @@ from iproofs.setups import (
     ARCHIVE,
     ARCHIVE_ROOT,
     GPU_SECONDS_REF,
+    IN_PLACE_PERTURBED,
+    IN_PLACE_SETUP,
     SETUP_RECORD,
     SETUP_SCHEMA,
     SETUPS,
     Setup,
     archive_state,
+    check_made,
     gpu_seconds,
+    is_in_place,
+    link_state,
+    new_in_place,
     record_problems,
+    write_made,
 )
 from iproofs.workloads import (
     BEACON_WINDOW,
@@ -170,7 +195,7 @@ from iproofs.workloads import (
 )
 
 VERIFY_TRACE = "verify-trace"  # §6.4: <run-dir>/verify-trace/<proof_id>.json
-UNTIMED = ("verify", "perturb", "mutate_reply")  # no step of the run's timing
+UNTIMED = ("verify", "perturb", "mutate_reply", "verifier_setup")  # no step of the run's timing
 MARKS = ("generation.start", "generation.end")  # §4.3, under /io/marks
 RAW_DIR = "raw"  # §4.3: /io/raw/<call>.{out,err}, kept under <record dir>/raw/
 CONTROLS_RAW = "controls-raw"  # a control suite's, whole or in parts: <run dir>/controls-raw/
@@ -235,6 +260,7 @@ class LevelRun:
     timed_batches: int = 0
     ladder_prompts: int = 0
     probe: bool = False  # §10.4: the slot's first batch only, never a complete session
+    probe_prompt: int | None = None  # §10.4: or this prompt of the slot alone, at batch size 1
 
     def block(self) -> dict[str, object]:
         """The `level` block a record of this run stores (schema `levelRef`)."""
@@ -251,11 +277,15 @@ def level_run(
     slot: int | None,
     *,
     probe: bool = False,
+    probe_prompt: int | None = None,
 ) -> LevelRun:
     """`iproofs run --level ID --session K`: the level file, the rung on which `system` runs
     `workload`, and slot K. A workload on no rung, or a slot outside 1..slots, is `config`.
-    Without a slot (`--load ladder`, §4.5) the rung is the one any system runs `workload` on.
-    `probe` (§10.4) proves the slot's first batch only (one request at batch size 1)."""
+    Without a slot (`--load ladder`, §4.5) the rung is the one any system runs `workload` on,
+    or whose serving record serves it (the reference systems' workload, §4.5).
+    `probe` (§10.4) proves the slot's first batch only; with `probe_prompt` the slot's prompt of
+    that 0-based index alone, at batch size 1 (the prompt most likely to trip the prover's input
+    checks), refused outside 0..N-1."""
     from iproofs.level import (  # noqa: PLC0415 (Level 1 only)
         beacon_file,
         constant_digests,
@@ -266,14 +296,20 @@ def level_run(
     )
 
     level = load_level(root, level_id, registry=registry)
+    served = record_for(root, registry, workload) if slot is None else None
     rung = next((r for r in level.rungs if r.workloads.get(system) == workload
-                 or (slot is None and workload in r.workloads.values())), None)  # fmt: skip
+                 or (slot is None and workload in r.workloads.values())
+                 or (served is not None and served.id == r.serving)), None)  # fmt: skip
     if rung is None:
         raise IProofsError(ErrorKind.CONFIG, f"{level_id} has no rung on which {system} runs "
                            f"{workload}")  # fmt: skip
     if slot is not None and not 1 <= slot <= level.sessions.slots:
         raise IProofsError(ErrorKind.CONFIG, f"--session {slot}: {level_id} has slots 1 to "
                            f"{level.sessions.slots}")  # fmt: skip
+    if probe_prompt is not None and not (probe and 0 <= probe_prompt < rung.requests_per_session):
+        raise IProofsError(ErrorKind.CONFIG, f"--probe-prompt {probe_prompt}: a probe proves one "
+                           f"of the slot's {rung.requests_per_session} prompts, 0 to "
+                           f"{rung.requests_per_session - 1}")  # fmt: skip
     beacon = (
         load_beacon(root, level, registry=registry)
         if beacon_file(root, level.id).is_file()
@@ -285,7 +321,7 @@ def level_run(
                     level.sessions.slots, rung.requests_per_session,
                     level.request.prompt_tokens, level.request.output_tokens, beacon,
                     tuple(b.ladder), b.warmup_batches, b.timed_batches, b.prompts,
-                    probe)  # fmt: skip
+                    probe, probe_prompt)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -324,9 +360,6 @@ class Environment(Protocol):
     def cpus(self, role: Role) -> tuple[str, str]: ...
 
 
-# calls that run on the verifier's CPUs with no GPU and no weights: `verify`, and the
-# adapter's `mutate_reply` (§6.2), which a verifier host runs for C1
-NO_GPU_CALLS = ("verify", "mutate_reply")
 # §6.4: the traced verify call runs on at most this many of the verifier's CPUs. Its time is
 # never a figure, and the tracer's cost grows with the threads it follows: SASH's verifier on
 # one stored proof took 1,656 s untraced and 2,157 s traced on 8 CPUs, 1,741 s and 5,210 s on 16.
@@ -388,9 +421,11 @@ class GpuEnvironment:
 
 
 class ServingEnvironment(GpuEnvironment):
-    """A hosted serving host (§4.6): `gpu.count` GPUs bound by index (`--gpus`). The server
-    and its tensor-parallel workers get every CPU the container may use, over every NUMA node;
-    the first GPU's node must still hold `n_prover` of them (PC-CPU-NUMA)."""
+    """A hosted host of several bound GPUs (§4.6): a serving profile's, or a prover profile's
+    of several, `gpu.count` GPUs bound by index (`--gpus`). The server and its tensor-parallel
+    workers, or the prover's processes, get every CPU the container may use, over every NUMA
+    node; the first GPU's node must still hold `n_prover` of them, and PC-CPU-NUMA records any
+    bound GPU's node that holds fewer."""
 
     def __init__(self, gpu_indices: Sequence[int], host: Host, n_prover: int) -> None:
         if not gpu_indices or len(set(gpu_indices)) != len(gpu_indices):
@@ -460,12 +495,21 @@ def bound_cpus(env: Environment) -> dict[str, list[int]]:
 
 
 STATE_AFTER_COMMIT = "state-after-commit.json"  # what io held once commit ended
+VERIFIER_HOME = "verifier-home"  # §6.4: io's link to the verifier's home for one commitment
 # Caps on adapter-written files the harness reads (AGENTS.md hard rule 7: untrusted input).
 MAX_REPORT_BYTES = 16 * 1024 * 1024  # a binding report
 MAX_COMMANDS_BYTES = 64 * 1024 * 1024  # /io/commands.jsonl
 MAX_FAILURE_BYTES = 1024 * 1024  # /io/failure.json
 MAX_TRACE_BYTES = 256 * 1024 * 1024  # a verify call's strace output
 _NOT_SETUP = frozenset({"state", "proofs"})  # io directories that are not setup's or commit's
+
+
+def _setup_dirs(io: Path) -> list[str]:
+    """The folders beside io/state that setup or commit left files in (FlashProve 0.16's
+    /io/fit): not a link the harness made (/io/inputs, an in-place /io/state), not an emptied
+    /io/raw."""
+    return sorted(p.name for p in io.iterdir() if p.name != ARCHIVE_ROOT and real_dir(p)
+                  and any(p.iterdir()))  # fmt: skip
 
 
 def copy_state_after_commit(src_io: Path, dst_io: Path) -> list[Path]:
@@ -634,6 +678,10 @@ class Job:
     proofs: AdapterOut | None = None
     releases: list[tuple[str, int]] = field(default_factory=list)
     verify_seconds: dict[str, float] = field(default_factory=dict)
+    # §6.4: the verifier's one-time work, once per commitment in this job: its home (shared by
+    # every verify call against that commitment) and {commitment_id, seconds} of each call
+    verifier_homes: dict[str, Path] = field(default_factory=dict)
+    verifier_setups: list[dict[str, object]] = field(default_factory=list)
     verdicts: dict[str, str] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     commands: list[dict[str, object]] = field(default_factory=list)
@@ -643,6 +691,13 @@ class Job:
     command_hash: Any = field(default_factory=hashlib.sha256)
     command_seen: dict[Path, int] = field(default_factory=dict)
     prompt_set_digest: str = ""
+    # §3.2: the documented start token the system's prompts are proved with (None: the level's
+    # ids alone), and the digest of io/proved-prompts.jsonl when there is one
+    start: int | None = None
+    proved_prompt_digest: str = ""
+    # §3.1: the end tokens the system's reply writer ends a reply at (None: ignore_eos, exactly
+    # the request's reply tokens)
+    ends: frozenset[int] | None = None
     image_inputs: list[dict[str, object]] = field(default_factory=list)
     adapter_build: tuple[str | None, bool | None] = (None, None)  # (commit, dirty) from info
     commitment_record: dict[str, object] | None = None
@@ -698,6 +753,8 @@ class Runner:
         source_prompt_digest: str | None = None,
         level: LevelRun | None = None,
         setup: Setup | None = None,
+        in_place: Path | None = None,
+        inputs: Path | None = None,
     ) -> None:
         self.containers = containers
         self.root = root
@@ -725,6 +782,9 @@ class Runner:
         self.readers: CgroupReader = NullCgroupReader()
         self.level = level  # §5.1: one run is one session of this slot
         self.setup = setup  # --setup: commit restores and checks this setup, makes nothing
+        # --in-place ROOT: this job's in-place state (iproofs.setups, §10.5), on this machine
+        self.in_place = in_place
+        self.inputs = inputs  # --inputs DIR: the job's loaded inputs at /io/inputs
         self._log: JsonlLogger | None = None  # the running job's harness log
 
     # ---------------------------------------------------------------- public
@@ -914,8 +974,17 @@ class Runner:
                     outcome="failed" if job.failure else "completed")  # fmt: skip
         for scratch in ("io", "prover-ro"):  # the state is in the archive; the commitment stays
             shutil.rmtree(staging / scratch, ignore_errors=True)
+        if self.in_place is not None:  # the prover side stays in place, never beside the record
+            shutil.rmtree(staging / COMMITMENT_STORE / STORE_SIDES["prover_files"],
+                          ignore_errors=True)  # fmt: skip
         staging.rename(final)
         _fsync_dir(final.parent)
+        if self.in_place is not None and job.failure is None:  # what the sessions check
+            write_made(
+                self.in_place,
+                IN_PLACE_SETUP,
+                {"setup_id": setup_id, "record_digest": file_digest(final / SETUP_RECORD)},
+            )
         return final
 
     def _resolve_setup(self, job: Job, log: JsonlLogger | None = None) -> None:
@@ -930,15 +999,31 @@ class Runner:
         if self.level is not None:
             self._level_shape(job)
         (job.staging / "io").mkdir()
+        if self.in_place is not None:  # §10.5: the state stays on this machine's disk
+            link_state(job.staging / "io", self._new_state(IN_PLACE_SETUP))
+
+    def _new_state(self, part: str) -> Path:
+        """An in-place part's empty state folder under --in-place ROOT, the adapter's."""
+        assert self.in_place is not None
+        state = new_in_place(self.in_place, part)
+        give_io_to_adapter(state)
+        return state
 
     def _archive_setup(self, job: Job) -> None:
-        """The state commit left, as one archive with its digest (iproofs.setups)."""
+        """The state commit left, as one archive with its digest (iproofs.setups); an in-place
+        setup's stays where it is, and nothing outside it may hold setup state."""
         io = job.staging / "io"
         state = io / ARCHIVE_ROOT
+        others = _setup_dirs(io)
+        if self.in_place is not None:
+            if others:
+                message = f"commit left io/{others[0]}: an in-place setup keeps all under /io/state"
+                raise IProofsError(ErrorKind.ADAPTER, message, step="archive")
+            return
         if not state.is_dir() or state.is_symlink():
             raise IProofsError(ErrorKind.ADAPTER, "commit left no /io/state to archive",
                                step="archive")  # fmt: skip
-        for other in sorted(p.name for p in io.iterdir() if p.is_dir() and p.name != "state"):
+        for other in others:
             job.warnings.append(f"setup: commit left io/{other}, which the archive leaves out")
         started = self.clock()
         archive_state(state, job.staging / ARCHIVE)
@@ -1020,7 +1105,9 @@ class Runner:
             "phases": {"commit": phases["commit"]} if "commit" in phases and not bare else {},
             "archive_seconds": measured(archive[2] if archive else None, Unit.S,
                                         Scope.PRIMITIVE, f"{ref}#/archive",
-                                        None if archive else NullReason.STEP_FAILED),
+                                        None if archive else NullReason.NOT_APPLICABLE
+                                        if self.in_place is not None and total_ok
+                                        else NullReason.STEP_FAILED),
             "total_seconds": measured(total if total_ok else None, Unit.S, Scope.WHOLE_WALL,
                                       f"{ref}#/started_at",
                                       None if total_ok else NullReason.STEP_FAILED),
@@ -1039,6 +1126,8 @@ class Runner:
         }  # fmt: skip
         if job.level is not None:
             doc["level"] = dict(job.level)
+        if self.in_place is not None:
+            doc["in_place"] = True
         if resolved:
             doc["identity"] = self._identity(job, identity.SETUP_CALLS)
         return doc
@@ -1109,7 +1198,7 @@ class Runner:
             raise IProofsError(ErrorKind.CONFIG, f"setup {setup.setup_id} was not made for this "
                                f"session: {'; '.join(wrong)}", step="commit")  # fmt: skip
         started = self.clock()
-        setup.restore(job.staging / "io")
+        setup.restore(job.staging / "io", self.in_place)  # in place: io/state links its state
         job.setup_restore_seconds = (self.clock() - started) / 1e9
         state: dict[str, object] = {"commitment_id": setup.commitment_id}
         if setup.build_key is not None:
@@ -1171,6 +1260,10 @@ class Runner:
             self._image(job)
             prompts = staging / "io/prompts.jsonl"
             job.prompt_set_digest = file_digest(prompts) if prompts.is_file() else ""
+            proved = staging / "io" / PROVED_PROMPTS
+            job.proved_prompt_digest = file_digest(proved) if proved.is_file() else ""
+            job.start = start_id(job.system.start_token) if job.system else None
+            job.ends = end_ids(job.system.end_tokens) if job.system else None
         except IProofsError:
             job.workload = None
         job.failure = Failure.build(ErrorKind.INTERNAL, last, "runner terminated before completion")
@@ -1195,16 +1288,21 @@ class Runner:
         assert job.workload is not None
         assert job.models is not None
         self._image(job)  # named before anything below can fail
-        self._require_limits(job, ("info", "setup", "prove") if _reference(job)
-                             else ("info", "setup", "commit", "prove", "verify"))  # fmt: skip
+        # a counted session, or a job that holds a GPU, runs no verify (§6.4): its plan names
+        # verify's limit on the verifier profile, where the verify job runs
+        calls = ("info", "setup", "prove") if _reference(job) else ("info", "setup", "commit",
+                                                                    "prove")  # fmt: skip
+        self._require_limits(job, calls if self._no_verify() or _reference(job)
+                             else (*calls, "verify"))  # fmt: skip
         if _reference(job) and self._coverage(job) is None:
             raise IProofsError(
                 ErrorKind.CONFIG,
                 f"{job.spec.workload} lists no proving system whose token rule a reference row"
                 " counts by (§4.5)",
             )
-        if self.level is not None and self.level.probe:  # §10.4: one batch
-            job.run_shape = (_run_shape(job)[0], 1)
+        if self.level is not None and self.level.probe:  # §10.4: one batch, or one prompt
+            alone = self.level.probe_prompt is not None
+            job.run_shape = (1 if alone else _run_shape(job)[0], 1)
         batch, batches = _run_shape(job)
         count = batch * batches
         if self.level is not None and self.load == "ladder":
@@ -1218,6 +1316,12 @@ class Runner:
             )  # fmt: skip
         io = job.staging / "io"
         io.mkdir()
+        assert job.system is not None
+        job.start = start_id(job.system.start_token)
+        job.ends = end_ids(job.system.end_tokens)  # §3.1
+        if job.start is not None:  # §3.2: written first, so a run with the set has both
+            proved = proved_prompts(job.prompts, job.start)
+            job.proved_prompt_digest = write_jsonl(io / PROVED_PROMPTS, proved)
         job.prompt_set_digest = write_jsonl(io / "prompts.jsonl", job.prompts)
         probe = self.level is not None and self.level.probe
         if count != job.workload.prompts.count and self.load != "ladder" and not probe:
@@ -1316,7 +1420,10 @@ class Runner:
                                    f"no levels/{lv.id}-beacon.json is stored yet")  # fmt: skip
             seed = lv.beacon
         job.seed = generator_seed(wl, seed)  # the manifest's prompt_seed
-        return materialise_prompts(self.root, wl, job.models, seed, slot=lv.slot)[:count]
+        prompts = materialise_prompts(self.root, wl, job.models, seed, slot=lv.slot)
+        if lv.probe_prompt is not None:  # §10.4: that prompt of the slot alone
+            return prompts[lv.probe_prompt : lv.probe_prompt + 1]
+        return prompts[:count]
 
     def _resolve_inputs(
         self, job: Job, log: JsonlLogger | None = None, *, models: bool = True
@@ -1457,11 +1564,8 @@ class Runner:
         if not isinstance(profile, ProverProfile):
             return
         record = self._record_for(spec)
-        gpu = record.get("gpu")
-        node = gpu.get("numa_node") if isinstance(gpu, dict) else None
-        cpus = usable_topology(self.env.host()).cpus
-        on_node = sum(c.node == node for c in cpus) if node is not None else None
-        failures = check_profile(record, profile, numa_node_cpus=on_node)
+        nodes = [c.node for c in usable_topology(self.env.host()).cpus]
+        failures = check_profile(record, profile, numa_node_cpus=fewest_on_gpu_nodes(record, nodes))
         saved = selftest.saved(Path(spec.results_root))
         if saved is not None and not saved.get("passed"):
             failures.append(ConformanceFailure("ST", "the host's last self-test failed"))
@@ -1581,6 +1685,8 @@ class Runner:
         assert job.workload is not None
         io = io or job.staging / "io"
         shape = job.workload.shape
+        if self.inputs is not None:
+            link_inputs(io, self.inputs)
         write_json(
             io / "job.json",
             {
@@ -1725,7 +1831,7 @@ class Runner:
 
     def _gpu_arg(self, sub: str) -> int | str | None:
         """The container runner's GPU: the one bound index, or a serving job's list
-        (`CUDA_VISIBLE_DEVICES=0,1,2,3`, §4.6); none for `verify` and `mutate_reply`."""
+        (`CUDA_VISIBLE_DEVICES=0,1,2,3`, §4.6); none for NO_GPU_CALLS."""
         bound = bound_gpus(self.env) if sub not in NO_GPU_CALLS else ()
         if not bound:
             return None
@@ -1888,7 +1994,7 @@ class Runner:
                                f"commitment {out.commitment_id}; the setup record names "
                                f"{self.setup.commitment_id}, the one a verifier checks "
                                "(AGENTS.md hard rule 6)", step="commit")  # fmt: skip
-        io = IoDirs(job.staging / "io")
+        io = self._io_dirs(job.staging / "io")
         records: dict[str, object] = {"commitment_id": out.commitment_id}
         for kind, side in STORE_SIDES.items():
             store = job.staging / COMMITMENT_STORE / side
@@ -1951,6 +2057,34 @@ class Runner:
             copies.append(dst)
         return copies
 
+    def _io_dirs(self, io: Path) -> IoDirs:
+        """io's paths as the harness reads an adapter's answer: /io/state maps into the in-place
+        state this job linked there (--in-place ROOT, §10.5), never into a link the adapter
+        made, nor one leading out of ROOT."""
+        if self.in_place is None or not is_in_place(io):
+            return IoDirs(io)
+        state = (io / ARCHIVE_ROOT).resolve()
+        if not state.is_relative_to(self.in_place.resolve()):
+            raise IProofsError(ErrorKind.INTEGRITY, f"io/state leads to {state}, outside "
+                               f"--in-place {self.in_place}")  # fmt: skip
+        return IoDirs(io, state=state)
+
+    def _check_in_place(self, job: Job) -> None:
+        """An in-place session's prover files, where commit left them, against the commit
+        record's digests, immediately before prove: never copied over (§10.5, upstream counts
+        its own use there), and a changed one stops the session."""
+        assert job.commit is not None
+        assert job.commitment_record is not None
+        entries = job.commitment_record["prover_files"]
+        assert isinstance(entries, list)
+        want = {str(e["name"]): str(e["digest"]) for e in entries}
+        io = self._io_dirs(job.staging / "io")
+        for container_path in job.commit.prover_files or ():
+            host = io.host(container_path, "prove")
+            if host.is_symlink() or not host.is_file() or file_digest(host) != want.get(host.name):
+                raise IProofsError(ErrorKind.INTEGRITY, f"{container_path} is not the file commit "
+                                   "recorded", step="prove")  # fmt: skip
+
     @staticmethod
     def _commitment_id(job: Job) -> str:
         """The commitment a verify is told: the harness record's (AGENTS.md rule 6)."""
@@ -1987,7 +2121,9 @@ class Runner:
         reference = _reference(job)  # §4.5: no commitment, outputs instead of proofs
         assert reference or job.commit is not None
         ro: list[tuple[Path, str]] = []
-        if job.commit is not None:  # the recorded prover files, read-only (AGENTS.md hard rule 6)
+        if job.commit is not None and is_in_place(job.staging / "io"):
+            self._check_in_place(job)  # §10.5: an in-place state is never written over
+        elif job.commit is not None:  # the recorded prover files, read-only (AGENTS.md rule 6)
             recorded = self._recorded(job, "prover_files", job.staging / "prover-ro", "prove")
             ro = list(zip(recorded, job.commit.prover_files or (), strict=True))
         watcher = ReleaseWatcher(
@@ -2015,7 +2151,7 @@ class Runner:
                     "commitment_id": job.commit.commitment_id if job.commit else "not_applicable",
                     "prover_files": list(job.commit.prover_files or ()) if job.commit else [],
                     "model_dir": "/models",
-                    "prompts_file": "/io/prompts.jsonl",
+                    "prompts_file": _prompts_file(job),
                     "batch_size": _run_shape(job)[0],
                     "batches": _run_shape(job)[1],
                 }
@@ -2058,7 +2194,9 @@ class Runner:
                 raise IProofsError(ErrorKind.ADAPTER, f"ladder replies of another length than "
                                    f"{tokens}: {short[:5]}", step="prove")  # fmt: skip
         else:
-            check_requests(out, tokens, len(job.prompts))
+            check_requests(out, tokens, len(job.prompts), job.ends)
+            check_proved(out, proved_prompts(job.prompts, job.start),
+                         required=job.start is not None)  # fmt: skip
         io_root = job.staging / "io"
         sizes = {e.proof_id: proof_size(io_root / "proofs" / e.proof_id, io_root)  # Z-1 to Z-3
                  for e in out.proofs or ()}  # fmt: skip
@@ -2238,15 +2376,17 @@ class Runner:
         trace_dir = job.staging / "verify" / f"{name}-trace" if traced else None
         if trace_dir is not None:
             trace_dir.mkdir(parents=True)
+        commitment = self._commitment_id(job)
         out, result = self._call(
             job,
             "verify",
             {
-                "commitment_id": self._commitment_id(job),
+                "commitment_id": commitment,
                 "verifier_files": files,
-                "request": job.prompts[request_index],
+                "request": proved_prompt(job.prompts[request_index], job.start),
                 "claimed_output": list(entry.claimed_output),
                 "proof_dir": "/io/proof",
+                **self._verifier_home(job, io, commitment, files),
             },
             io=io,
             ro_mounts=[(io / "verifier", "/io/verifier")] if files else [],
@@ -2294,8 +2434,10 @@ class Runner:
         control: Mapping[str, object] | None = None,
     ) -> tuple[list[VerifyCall], object]:
         """A `prove` with `control: true` in its own io dir: the run's commitment and prover
-        files, optionally other weights (P1). Returns the verify calls of its proofs, each
-        against the run's commitment (AGENTS.md hard rule 6), and the binding report."""
+        files, optionally other weights (P1), and a copy of the state commit left, or for P1 in
+        an in-place campaign the site set up on W' in this job, linked (`_p1_state`). Returns
+        the verify calls of its proofs, each against the run's commitment (AGENTS.md hard rule
+        6), and the binding report."""
         assert job.commit is not None
         assert job.workload is not None
         commitment = self._commitment_id(job)
@@ -2303,7 +2445,14 @@ class Runner:
         io = work / (f"prove-{control_id}" + (f"-{trial}" if trial else ""))
         io.mkdir(parents=True)
         write_jsonl(io / "prompts.jsonl", job.prompts)  # the harness's, not io's: prove writes io
-        copies = copy_state_after_commit(job.staging / "io", io)
+        if job.start is not None:  # §3.2
+            write_jsonl(io / PROVED_PROMPTS, proved_prompts(job.prompts, job.start))
+        state = self._p1_state(job) if control_id == "P1" else None
+        if state is not None:
+            link_state(io, state)
+            copies: list[Path] = []
+        else:
+            copies = copy_state_after_commit(job.staging / "io", io)
         honest_models = job.models
         job.models = models or honest_models
         try:
@@ -2314,7 +2463,7 @@ class Runner:
                     "commitment_id": commitment,
                     "prover_files": list(job.commit.prover_files or ()),
                     "model_dir": "/models",
-                    "prompts_file": "/io/prompts.jsonl",
+                    "prompts_file": _prompts_file(job),
                     "batch_size": _run_shape(job)[0],
                     "batches": batches or shape.batches_per_session,
                 },
@@ -2335,7 +2484,9 @@ class Runner:
             job.models = honest_models
         self._log_call(log, job, control_id, None, "prove", result)
         try:
-            check_proofs(IoDirs(io), out, job.system)  # type: ignore[arg-type]
+            check_proofs(self._io_dirs(io), out, job.system)  # type: ignore[arg-type]
+            check_proved(out, proved_prompts(job.prompts, job.start),
+                         required=job.start is not None)  # fmt: skip
             report = None
             if out.binding_report:
                 host = IoDirs(io).host(out.binding_report, "prove")
@@ -2350,6 +2501,17 @@ class Runner:
             for i, e in enumerate(out.proofs or ())
         ]  # fmt: skip
         return calls, report
+
+    def _p1_state(self, job: Job) -> Path | None:
+        """P1's prover state in an in-place campaign (--in-place ROOT, §10.5): the site this job
+        set up on W' (`prepare_perturbed`), whose made.json names the stored perturbed
+        commitment; None outside one, where P1 proves from a copy of the session's state."""
+        if self.in_place is None:
+            return None
+        perturbed = self._perturbed(job)
+        if isinstance(perturbed, str):
+            raise IProofsError(ErrorKind.CONFIG, f"P1: {perturbed}", step="controls")
+        return check_made(self.in_place, IN_PLACE_PERTURBED, perturbed_made(perturbed))
 
     def _perturbed(self, job: Job) -> PerturbedCommitmentRecord | str:
         """The workload's perturbed commitment for this release and system, or why there is
@@ -2377,6 +2539,14 @@ class Runner:
         pinned = job.system.w_prime if job.system is not None else None
         if pinned is not None and record.model_digest != pinned:
             return f"W' {record.model_digest} is not the W' system.yaml records ({pinned})"
+        # §6.2: where W's committed form is made on the prover's GPUs, perturb converted W again;
+        # W' is one code from W only if that conversion is the one the session's setup committed
+        committed = job.commit.converted_digest if job.commit is not None else None
+        made_from = record.perturbation.get("digest_w")
+        if committed is not None and made_from != committed:
+            return (f"W' was made from a conversion of W of digest {made_from}, not the "
+                    f"session's setup's ({committed}): it may differ from W by more than the "
+                    "level's model change")  # fmt: skip
         return record
 
     def _mutator(self, job: Job, work: Path, log: JsonlLogger | None) -> Mutator:
@@ -2642,9 +2812,10 @@ class Runner:
                     {
                         "commitment_id": call.commitment_id,
                         "verifier_files": files,
-                        "request": list(call.request),
+                        "request": proved_prompt(call.request, job.start),
                         "claimed_output": list(call.claimed_output),
                         "proof_dir": "/io/proof",
+                        **self._verifier_home(job, io, call.commitment_id, files),
                     },
                     io=io,
                     control=True,
@@ -2778,6 +2949,42 @@ class Runner:
         copies = self._recorded(job, "verifier_files", io / "verifier", "verify")
         return [f"/io/verifier/{p.name}" for p in copies]
 
+    def _verifier_home(
+        self, job: Job, io: Path, commitment: str, files: Sequence[str]
+    ) -> dict[str, object]:
+        """§6.4: where the adapter lists `verifier_setup`, the home of `commitment` linked at
+        io/verifier-home, after the verifier's one-time work in it (the first time this job
+        verifies against that commitment, with the same verifier files, timed apart); the
+        verify job's field naming it. Nothing for an adapter that lists none."""
+        if "verifier_setup" not in job.optional_subcommands:
+            return {}
+        home = job.verifier_homes.get(commitment)
+        if home is None:
+            home = job.staging / VERIFIER_HOME / str(len(job.verifier_homes))
+            home.mkdir(parents=True)
+            give_io_to_adapter(home)
+            setup_io = job.staging / VERIFIER_HOME / f"setup-io-{len(job.verifier_homes)}"
+            setup_io.mkdir(parents=True)
+            shutil.copytree(io / "verifier", setup_io / "verifier")
+            (setup_io / VERIFIER_HOME).symlink_to(home.resolve(), target_is_directory=True)
+            _, result = self._call(
+                job,
+                "verifier_setup",
+                {"commitment_id": commitment, "verifier_files": list(files),
+                 "verifier_home": f"/io/{VERIFIER_HOME}"},
+                io=setup_io,
+                control=True,  # §6.4: never a step of the run's timing; reverify records it
+                hide_control=True,  # the same call before an honest or a control verify
+                ro_mounts=[(setup_io / "verifier", "/io/verifier")],
+            )  # fmt: skip
+            job.verifier_homes[commitment] = home
+            job.verifier_setups.append(
+                {"commitment_id": commitment,
+                 "seconds": span_seconds(result.started_mono_ns, result.ended_mono_ns)}
+            )  # fmt: skip
+        (io / VERIFIER_HOME).symlink_to(home.resolve(), target_is_directory=True)
+        return {"verifier_home": f"/io/{VERIFIER_HOME}"}
+
     def _verifier_profile(self, job: Job) -> str:
         profiles = job.reference.profiles if job.reference else {}
         return "verifier-cpu" if "verifier-cpu" in profiles else job.spec.profile
@@ -2841,9 +3048,9 @@ class Runner:
         write_text(job.staging / "digests.txt", "".join(sorted(lines)))
         # proof bytes never stay in a run directory (§12) unless --keep-io
         for scratch in (
-            ("prover-ro", "verify", "controls-io")
+            ("prover-ro", "verify", VERIFIER_HOME, "controls-io")
             if self.keep_io
-            else (*SCRATCH, "io", "verify", "controls-io")
+            else (*SCRATCH, "io", "verify", VERIFIER_HOME, "controls-io")
         ):
             shutil.rmtree(job.staging / scratch, ignore_errors=True)
         (job.staging / "job.lock").unlink()
@@ -3114,7 +3321,21 @@ class Runner:
             }
             | self._serving_manifest(job)
             | self._level_manifest(job)
+            | self._proved_manifest(job)
+            | self._ends_manifest(job)
         )
+
+    def _proved_manifest(self, job: Job) -> dict[str, object]:
+        """§3.2: manifest `proved_prompt` of a system with a documented start token."""
+        assert job.system is not None
+        block = manifest_block(job.system, job.proved_prompt_digest)
+        return {} if block is None else {MANIFEST_KEY: block}
+
+    def _ends_manifest(self, job: Job) -> dict[str, object]:
+        """§3.1: manifest `end_tokens` of a system whose reply writer ends a reply at them."""
+        assert job.system is not None
+        block = end_tokens_block(job.system)
+        return {} if block is None else {ENDS_KEY: block}
 
     def _system_record(self, job: Job, card: Path | None = None) -> dict[str, object]:
         """manifest `system` (and a setup record's): the system by digest, its pins, the
@@ -3162,9 +3383,11 @@ class Runner:
                 and job.workload.prompts.generator == BEACON_WINDOW:  # fmt: skip
             beacon = {"round": lv.beacon["round"], "seed": f"0x{job.seed:016x}"}
         requests = lv.requests if lv.slot is not None and not lv.probe else len(job.prompts)
-        return {"level": dict(job.level),
-                "session": {"slot": lv.slot, "rung": lv.rung, "requests": requests,
-                            "beacon": beacon}}  # fmt: skip
+        session: dict[str, object] = {"slot": lv.slot, "rung": lv.rung, "requests": requests,
+                                      "beacon": beacon}  # fmt: skip
+        if lv.probe_prompt is not None:  # §10.4: which of the slot's prompts the probe proved
+            session["probe_prompt"] = lv.probe_prompt
+        return {"level": dict(job.level), "session": session}
 
     def _serving_workload(self, job: Job) -> dict[str, object]:
         """§5.2: manifest `workload` fields of a production-serving run (§3.2, §4.5)."""
@@ -3204,10 +3427,13 @@ class Runner:
         if job.proofs is None or kind is None:
             return []
         entries = {p.proof_id: p for p in job.proofs.proofs or ()}
+        start = 0 if job.start is None else 1  # §3.2: the start token is a proved position
+        # §3.1: a reply that ended at a declared end token binds its own tokens alone
         return [
-            tokens_per_proof(kind, job.workload.shape, entries[pid].tokens_covered, pid)
+            tokens_per_proof(kind, job.workload.shape, entries[pid].tokens_covered, pid, start,
+                             None if job.ends is None else len(entries[pid].claimed_output))
             for pid, _ in job.releases
-        ]
+        ]  # fmt: skip
 
     def _substituted(self, job: Job) -> bool:
         assert job.system is not None
@@ -3461,6 +3687,7 @@ def _part_host(
         provider=runner.provider,
         verifier_host="separate" if verifier_only else "same_as_prover",
         redact=runner.redact,
+        gpu_indices=bound_gpus(env),
     )
     assert job.reference is not None
     lines: list[str] = []
@@ -3474,10 +3701,8 @@ def _part_host(
     else:
         profile = job.reference.profiles[job.spec.profile]
         if isinstance(profile, ProverProfile):
-            gpu = record.get("gpu")
-            node = gpu.get("numa_node") if isinstance(gpu, dict) else None
-            topology = usable_topology(env.host()).cpus
-            on_node = sum(c.node == node for c in topology) if node is not None else None
+            nodes = [c.node for c in usable_topology(env.host()).cpus]
+            on_node = fewest_on_gpu_nodes(record, nodes)
             lines = [f.line() for f in check_profile(record, profile, numa_node_cpus=on_node)]
         ran_on = (run_machine.get("gpu") or {}).get("model")
         here = (record.get("gpu") or {}).get("model")  # type: ignore[attr-defined]
@@ -3579,7 +3804,8 @@ def controls_for_run(
             log = JsonlLogger(stream, redactor=runner.redact, mono=runner.clock, on_record=progress)
             return runner._controls(job, log, seed=seed, only=ids, part=part)
     finally:
-        shutil.rmtree(run_dir / "controls-io", ignore_errors=True)
+        for scratch in ("controls-io", VERIFIER_HOME):  # the verifier's home is the job's alone
+            shutil.rmtree(run_dir / scratch, ignore_errors=True)
 
 
 def _p1_ready(runner: Runner, job: Job, *, prove: bool, kept: Path | None) -> None:
@@ -3624,6 +3850,12 @@ def p1_prove_for_run(runner: Runner, run_dir: Path) -> Path:
     if not (io / "proofs").is_dir() or not (io / "prove.out.json").is_file():
         raise IProofsError(ErrorKind.CONFIG, f"{run_dir} kept no proofs; rerun with --keep-io")
     doc = _completed_run(run_dir)
+    setup = doc.get("setup")
+    in_place = isinstance(setup, dict) and setup.get("archive_digest") is None
+    if (in_place or is_in_place(io)) and runner.in_place is None:
+        raise IProofsError(ErrorKind.CONFIG, f"{run_dir}'s state stayed in place and was deleted "
+                           "with its job: P1 proves in that job, with --in-place ROOT (§6.2, "
+                           "§10.5)")  # fmt: skip
     job = _stored_job(runner, run_dir, doc, models=True)
     perturbed = runner._no_perturb(job) or runner._perturbed(job)
     if isinstance(perturbed, str):
@@ -3642,7 +3874,8 @@ def p1_prove_for_run(runner: Runner, run_dir: Path) -> Path:
             runner.p1_prove(job, perturbed, weights, staging, host, log)
         staging.rename(target)
     finally:
-        shutil.rmtree(run_dir / "controls-io", ignore_errors=True)
+        for scratch in ("controls-io", VERIFIER_HOME):  # the verifier's home is the job's alone
+            shutil.rmtree(run_dir / scratch, ignore_errors=True)
     return target
 
 
@@ -3656,6 +3889,8 @@ def _kept_io(runner: Runner, job: Job, io: Path, manifest: Mapping[str, Any]) ->
         raise IProofsError(ErrorKind.INTEGRITY, f"{prompts} does not have the manifest's prompt "
                            f"set digest {digest}")  # fmt: skip
     job.prompts = [json.loads(line) for line in prompts.read_text().splitlines()]
+    job.start = recorded_start(manifest)  # §3.2: as the run proved them, not as system.yaml is
+    job.ends = recorded_ends(manifest)  # §3.1: likewise
     for name, attr in (("commit", "commit"), ("prove", "proofs")):
         out = load(io / f"{name}.out.json", runner.registry)
         assert isinstance(out, AdapterOut)
@@ -3775,6 +4010,8 @@ def reverify_run(  # noqa: PLR0912, PLR0915 (one refusal per missing record)
                   "git_dirty": dirty}, "host": host, "proofs": rows,
                   "identity": {"session": identity.of_run(manifest),
                                "verifier": runner._base(job)}}  # fmt: skip
+        if job.verifier_setups:  # §6.4: the verifier's one-time work, outside each verify time
+            record["verifier_setups"] = job.verifier_setups
         if job.raw:  # §4.3: under reverify/raw/
             record["raw"] = job.raw
         errors = runner.registry.errors("reverify/1", record)
@@ -3899,9 +4136,120 @@ def merge_controls(registry: SchemaRegistry, run_dir: Path, parts: Sequence[Path
     return target
 
 
+def perturbed_made(record: PerturbedCommitmentRecord) -> dict[str, object]:
+    """What ROOT/perturbed/made.json names: the perturbed commitment, by W''s digest and its
+    commitment id."""
+    return {"model_digest": record.model_digest,
+            "commitment_id": str(record.commitment["commitment_id"])}  # fmt: skip
+
+
 def perturbed_dir(results_root: Path, release: str, system: str, workload: str) -> Path:
     """Where a workload's perturbed commitment lives (§6.2)."""
     return results_root / release / system / "_controls" / workload
+
+
+def failed_perturbed_dir(out: Path) -> Path:
+    """Where a failed or stopped `--prepare-perturbed` keeps its evidence, beside `_controls/`
+    and never in it, so no controls job reads it as a perturbed commitment."""
+    return out.parent.parent / "_controls-failed" / out.name
+
+
+def _stage(runner: Runner, what: str) -> None:
+    """One progress line per stage of a long control step, with its UTC time: a stopped job's
+    log says where its time went."""
+    if runner.progress is not None:
+        now = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+        print(f"{now} prepare-perturbed: {runner.redact(what)}", file=runner.progress, flush=True)
+
+
+@contextlib.contextmanager
+def _evidence_on_failure(runner: Runner, job: Job, dest: Path) -> Iterator[None]:
+    """On any failure or stop (the job budget's SIGTERM, cli.main) the step's raw upstream
+    output and the adapter's captured stdout and stderr, each redacted and bounded, are copied
+    to `dest` before the staging folder is deleted (AGENTS.md rule 5). Nothing of W' or of the
+    prover's state is copied."""
+    try:
+        yield
+    except BaseException:
+        with contextlib.suppress(OSError):
+            shutil.rmtree(dest, ignore_errors=True)
+            (dest / "logs").mkdir(parents=True)
+            raw = job.raw_dir or job.staging / RAW_DIR
+            if real_dir(raw):
+                shutil.copytree(raw, dest / RAW_DIR, symlinks=True)
+            for name, capture in sorted(job.logs.items()):
+                if capture.total:
+                    (dest / "logs" / name).write_text(runner.redact(capture.text()))
+            print(f"prepare-perturbed: evidence kept in {dest}", file=sys.stderr, flush=True)
+        raise
+
+
+def _make_perturbed(runner: Runner, job: Job, cache: Path, change: str, out: Path) -> None:
+    """The body of `prepare_perturbed` in its staging folder: W', its setup and commit as C3,
+    and the record written to `out`."""
+    spec = job.spec
+    (job.staging / "logs").mkdir()
+    (job.staging / "io").mkdir()
+    if runner.in_place is not None:  # §10.5: W''s state stays here for P1, never moved
+        link_state(job.staging / "io", runner._new_state(IN_PLACE_PERTURBED))
+    runner._resolve_inputs(job)
+    runner._image(job)
+    runner._info(job)
+    assert job.models is not None
+    assert job.workload is not None
+    _stage(runner, "W's digest")
+    source = model_digest(job.models)
+    # one system's W' never replaces another's made from the same weights
+    weights = cache / "perturbed" / spec.system / source.removeprefix("sha256:")
+    shutil.rmtree(weights, ignore_errors=True)
+    _stage(runner, "perturb")
+    perturbation = runner._perturb(job, change, weights)
+    _stage(
+        runner,
+        f"perturb done, digest_w {perturbation.get('digest_w')} (the "
+        "session's converted_digest must match it, §6.2); W''s digest",
+    )
+    control = {"id": "C3", "perturbation": perturbation}
+    made = model_digest(weights)  # W' as made, before any container is given it
+    assert job.system is not None
+    if job.system.w_prime is not None and made != job.system.w_prime:
+        raise IProofsError(ErrorKind.INTEGRITY, f"perturb made W' {made}; system.yaml "
+                           f"records {job.system.w_prime} (§6.2)", step="perturb")  # fmt: skip
+    job.models = weights
+    _stage(runner, f"W' {made}; setup")
+    runner._setup(job, control)
+    _stage(runner, "commit")
+    runner._commit(job, control)
+    record: dict[str, Any] = {
+        "schema": "perturbed-commitment/1",
+        "release": spec.release,
+        "system": spec.system,
+        "workload": {"id": job.workload.id, "version": job.workload.version},
+        "source_model_digest": source,
+        "model_digest": made,
+        "perturbation": perturbation,
+        "commitment": job.commitment_record,
+        "image": job.image,
+        "harness_version": __version__,
+        "change": change,
+    }
+    if job.raw:  # §4.3: perturb's, setup's and commit's raw output, beside the record
+        record["raw"] = job.raw
+    errors = runner.registry.errors("perturbed-commitment/1", record)
+    if errors:
+        raise IProofsError(ErrorKind.INTERNAL, "perturbed.json: " + "; ".join(errors))
+    out.mkdir(parents=True)
+    verifier = STORE_SIDES["verifier_files"]
+    shutil.copytree(job.staging / COMMITMENT_STORE / verifier,
+                    out / COMMITMENT_STORE / verifier)  # fmt: skip
+    if job.raw:
+        shutil.copytree(job.staging / RAW_DIR, out / RAW_DIR)
+    write_json(out / "perturbed.json", record)
+    if runner.in_place is not None:
+        assert job.commitment_record is not None
+        write_made(runner.in_place, IN_PLACE_PERTURBED,
+                   {"model_digest": made,
+                    "commitment_id": str(job.commitment_record["commitment_id"])})  # fmt: skip
 
 
 def prepare_perturbed(runner: Runner, spec: JobSpec, cache: Path, change: str) -> Path:
@@ -3923,52 +4271,9 @@ def prepare_perturbed(runner: Runner, spec: JobSpec, cache: Path, change: str) -
         raise IProofsError(ErrorKind.CONFIG, f"{out} already holds a perturbed commitment")
     with tempfile.TemporaryDirectory() as tmp:
         job = Job(spec, f"perturbed-{spec.workload}", Path(tmp))
-        (job.staging / "logs").mkdir()
-        (job.staging / "io").mkdir()
-        runner._resolve_inputs(job)
-        runner._image(job)
-        runner._info(job)
-        assert job.models is not None
-        assert job.workload is not None
-        source = model_digest(job.models)
-        # one system's W' never replaces another's made from the same weights
-        weights = cache / "perturbed" / spec.system / source.removeprefix("sha256:")
-        shutil.rmtree(weights, ignore_errors=True)
-        perturbation = runner._perturb(job, change, weights)
-        control = {"id": "C3", "perturbation": perturbation}
-        made = model_digest(weights)  # W' as made, before any container is given it
-        assert job.system is not None
-        if job.system.w_prime is not None and made != job.system.w_prime:
-            raise IProofsError(ErrorKind.INTEGRITY, f"perturb made W' {made}; system.yaml "
-                               f"records {job.system.w_prime} (§6.2)", step="perturb")  # fmt: skip
-        job.models = weights
-        runner._setup(job, control)
-        runner._commit(job, control)
-        record: dict[str, Any] = {
-            "schema": "perturbed-commitment/1",
-            "release": spec.release,
-            "system": spec.system,
-            "workload": {"id": job.workload.id, "version": job.workload.version},
-            "source_model_digest": source,
-            "model_digest": made,
-            "perturbation": perturbation,
-            "commitment": job.commitment_record,
-            "image": job.image,
-            "harness_version": __version__,
-            "change": change,
-        }
-        if job.raw:  # §4.3: perturb's, setup's and commit's raw output, beside the record
-            record["raw"] = job.raw
-        errors = runner.registry.errors("perturbed-commitment/1", record)
-        if errors:
-            raise IProofsError(ErrorKind.INTERNAL, "perturbed.json: " + "; ".join(errors))
-        out.mkdir(parents=True)
-        verifier = STORE_SIDES["verifier_files"]
-        shutil.copytree(job.staging / COMMITMENT_STORE / verifier,
-                        out / COMMITMENT_STORE / verifier)  # fmt: skip
-        if job.raw:
-            shutil.copytree(job.staging / RAW_DIR, out / RAW_DIR)
-        write_json(out / "perturbed.json", record)
+        # a failed or stopped step keeps its evidence where the job uploads it (AGENTS.md rule 5)
+        with _evidence_on_failure(runner, job, failed_perturbed_dir(out)):
+            _make_perturbed(runner, job, cache, change, out)
     return out / "perturbed.json"
 
 
@@ -4007,6 +4312,12 @@ def profile_gpu_count(profile: object, name: str) -> int | None:
     if not isinstance(count, int) or count < 1:
         raise IProofsError(ErrorKind.CONFIG, f"profile {name} has GPU count {count!r}, not >= 1")
     return count
+
+
+def _prompts_file(job: Job) -> str:
+    """A prove job's `prompts_file`: the proved prompts of a system with a documented start
+    token (§3.2), else the prompt set."""
+    return f"/io/{PROVED_PROMPTS}" if job.start is not None else "/io/prompts.jsonl"
 
 
 def _run_shape(job: Job) -> tuple[int, int]:

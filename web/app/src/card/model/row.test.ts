@@ -15,8 +15,7 @@ const W = world({ ip });
 const B = board(ip);
 const stored = B.system('flashprove');
 if (!stored) throw new Error('no flashprove');
-/* flashprove with every figure of its rows there: its verify time and its top-token agreement are missing in the
-   stored data, so they are given */
+/* flashprove with every figure of its rows there, its verify time and its top-token agreement at given values */
 const fp: Sys = {
   ...stored,
   verify_s: { v: 17.83, unit: 's/request', n: 3, min: 17.66, max: 18.07 },
@@ -40,10 +39,10 @@ const SMALL_HAND = 4.1;
 
 describe('a row of figures with a figure missing', () => {
   it('prints not measured in its column', () => {
-    const s: Sys = { ...fp, proof_bytes: none('missing_input', MISSING) };
+    const s: Sys = { ...fp, verify_s: none('missing_input', MISSING) };
     const row = proverFront(W, s, 'hand').figs;
-    expect(row.items[0]?.value).toMatchObject({ at: 'nil', words: 'not measured' });
-    /* the figures there keep the size they had */
+    expect(row.items[1]?.value).toMatchObject({ at: 'nil', words: 'not measured' });
+    /* the figures there keep the size they had: the widest of them, the proof size, is still there */
     expect(row.size).toBe(proverFront(W, fp, 'hand').figs.size);
   });
   it('on the back: the one-time work is not measured; replies per proof missing are not stated', () => {

@@ -14,15 +14,15 @@ Each step names what it needs before it starts. Nothing is skipped: a figure fou
 
 ## 2. Probe (a few dollars)
 
-One request on the cheapest host that fits, launched like any other job. It keeps its proof, its command log and upstream's raw output, and records device use, throughput per position, a CPU-only verify of its proof, and the input checks of every counted prompt (§10.4). It runs on `prover-h200-hosted`, as every prover row does (§4.6). The probe's figures set the time limits and expected bytes in the plan (§10.2).
+One request on the cheapest host that fits, launched like any other job. It keeps its proof, its command log and upstream's raw output, and records device use, throughput per position, a CPU-only verify of its proof, and the input checks of every counted prompt (§10.4). It runs on the row's prover profile: `prover-h200-hosted`, or for a publisher that documents the model only on several GPUs the fewest H200 that hold its documented setup (`prover-h200x8-hosted` for FlashProve 2, §4.6). The probe's figures set the time limits and expected bytes in the plan (§10.2).
 
 ## 3. Setup
 
-One setup job per prover identity: `info`, `setup` and `commit` with no prompt (`iproofs run --make-setup`). Its record and its state archive go to the bucket; every session and control of the identity restores it (§11.2). A system whose state holds a secret (FlashProve) makes no stored setup and commits in each session.
+One setup job per prover identity: `info`, `setup` and `commit` with no prompt (`iproofs run --make-setup`). Its record and its state archive go to the bucket; every session and control of the identity restores it (§11.2). A system whose state holds a secret makes no stored setup: FlashProve 0.16.0 committed in each session, and where upstream forbids moving the state (FlashProve 2) one job on one host makes the setup, timed as its own call, then runs the three counted sessions, the state deleted when the job ends; W′'s setup and P1 proves need only the public commitment and may run in their own job (§10.5).
 
 ## 4. Sessions
 
-Three counted sessions per row, one per slot, each a cold start on a fresh container (§5.1). Each session keeps its proofs, and a session of a system that needs W′ commits it on the session's host (`perturbed`). A failed session is recorded and the slot takes the next complete one; five failures of the system's own code in one slot fail RUN.
+Three counted sessions per row, one per slot, each a cold start on a fresh container (§5.1), or, under a setup in place, each with its own record and fresh prover processes inside the setup's job (§10.5). Each session keeps its proofs, and a session of a system that needs W′ commits it on the session's host (`perturbed`). A failed session is recorded and the slot takes the next complete one; five failures of the system's own code in one slot fail RUN.
 
 ## 5. Controls
 

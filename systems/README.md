@@ -13,7 +13,7 @@ Open an issue that names the upstream repository, the full commit hash, and the 
 Merging an adapter does not create a row on the ladder. The rules are in [STANDARD.md](../STANDARD.md) and their machine copy in [`levels/L1.yaml`](../levels/L1.yaml):
 
 - **Rungs.** We choose each rung's model and release, never an entrant ([§3.1](../STANDARD.md#31-request-and-rungs)). A system commits to the copy its publisher documents for that model; we never quantize, convert or tune a copy for it.
-- **The request.** Every rung uses the same request: 512 prompt tokens, then a 512-token greedy reply, every reply token checked ([§2](../STANDARD.md#2-terms)). Each rung sets how many requests a session proves (`N`).
+- **The request.** Every rung uses the same request: 512 prompt tokens, then a 512-token greedy reply, every reply token checked ([§2](../STANDARD.md#2-terms)). A system whose verifier requires a documented start token is proved on that token followed by the 512 ids ([§3.2](../STANDARD.md#32-prompts)). Each rung sets how many requests a session proves (`N`).
 - **Who runs.** Only we run counted sessions. A run of your own, shared in an issue, is evidence for the plan, not a session.
 - **Required files for a row:**
   - `systems/<name>/claim.yaml`, the claim card: what the proof states, quoted at the pin ([§4.4](../STANDARD.md#44-statements)).
@@ -40,8 +40,9 @@ The interface is two schemas: [`adapter-job/1`](../schema/adapter-job/1.schema.j
 | `commit` | commits to the model; the harness records the commitment |
 | `prove` | receives all `N` requests at once and releases one proof per request |
 | `verify` | checks one proof against the commitment, prompt and reply from the harness's record |
-| `perturb` (optional, CPU) | writes W′ and logs tensor, index, old and new values ([§6.2](../STANDARD.md#62-controls-model-prompt-reply)) |
+| `perturb` (optional) | writes W′ and logs tensor, index, old and new values; sees the job's GPUs, as `commit` does ([§6.2](../STANDARD.md#62-controls-model-prompt-reply)) |
 | `mutate_reply` (optional) | changes one reply token inside a proof, where the verifier reads the reply from the proof; the change lives in `mutate_reply.py`, whose sha256 `info` reports as `mutate_reply_digest` (C1 keys on it, [§11.1](../STANDARD.md#111-prover-identity)) |
+| `verifier_setup` (optional, CPU) | the verifier's one-time work for one commitment, without weights: it gets the verifier files and `/io/verifier-home`, a folder every `verify` of that commitment in the job then gets too; called once per commitment in a verify job and timed apart ([§6.4](../STANDARD.md#64-verify-without-weights)) |
 
 Always exit 0 when the subcommand completed normally, whatever the verdict: a rejected proof exits 0 with `verdict: "reject"`. An optional subcommand that `info` does not list is never called.
 
@@ -57,7 +58,7 @@ Always exit 0 when the subcommand completed normally, whatever the verdict: a re
 
 **Releasing proofs.** Write all parts of a proof into `/io/proofs/.tmp-<proof_id>/`, then atomically rename that directory to `/io/proofs/<proof_id>`; the harness times the rename ([§4.2](../STANDARD.md#42-table-of-required-figures)). Never change a proof directory after the rename. The `proof_id` entries in `out.json` match the released directories one to one.
 
-**Generation.** Where the adapter generates the reply in a phase of its own, it renames empty files to `/io/marks/generation.start` and `/io/marks/generation.end`. Where generation happens inside `prove`, it reports its prove phases from upstream's own output lines, and `system.yaml` names the generation phase (`generation_phase`). The reported phases must sum to the timed `prove` call within 1 % ([§4.3](../STANDARD.md#43-generation-and-proving)).
+**Generation.** Where the adapter generates the reply in a phase of its own, it renames empty files to `/io/marks/generation.start` and `/io/marks/generation.end`. Where generation happens inside `prove`, it reports its prove phases from upstream's own output lines, and `system.yaml` names the generation phase (`generation_phase`). The reported phases must sum to the timed `prove` call within 1 % ([§4.3](../STANDARD.md#43-generation-and-proving)). Work a prover start does once, whatever the number of replies it then proves (loading weights or keys, a key set-up), is reported the same way, as prove phases read from upstream's own lines, and `system.yaml` names them (`fixed_phases`); under the same 1 % rule it moves from `c` to `F`. Where upstream starts the prover once per reply, that start stays in `c`.
 
 **The command log and raw output.** For every upstream subprocess, write upstream's whole stdout and stderr to `/io/raw/<call>.out` and `/io/raw/<call>.err`, where `<call>` is `<subcommand>-<NNN>-<program>` and `NNN` the line's index in `/io/commands.jsonl`, and append one JSON line there with `argv`, `cwd`, `started_mono_ns`, `exit_code`, `raw` (the call), `env` (the variables the adapter sets), `inputs` (each configuration file the adapter wrote for the call, `{path: sha256}`) and `request_args` (the indices of the arguments that carry prompt text, a prompt file, a request id or a request's own path) ([§4.3](../STANDARD.md#43-generation-and-proving), [§5.2](../STANDARD.md#52-records)). The harness moves the raw files after each call, redacted, with the digest of the bytes upstream wrote; a call that exits 0 and leaves a file no line names, or a named file missing, fails as `adapter`. The prover identity is computed from these lines ([§11.1](../STANDARD.md#111-prover-identity)). The policy gate reads the log to check that no forbidden flag reached a measured run. A line of adapter source that names a forbidden flag is guarded by a `control` check and listed in `systems/<name>/policy-allow.txt`.
 
@@ -71,9 +72,12 @@ Validated by [`schema/system/1.schema.json`](../schema/system/1.schema.json). Th
 - `image`: the published adapter image by manifest digest.
 - `base`, `identity`, `w_prime`: the prover base image, the row's prover identity (printed by `iproofs identity RUN_DIR`), and the digest W′ must reach ([§11.1](../STANDARD.md#111-prover-identity), [§6.2](../STANDARD.md#62-controls-model-prompt-reply)).
 - `generation_phase`: the prove phase that writes the reply, where generation happens inside `prove` ([§4.3](../STANDARD.md#43-generation-and-proving)).
+- `fixed_phases`: the prove phases that are the fixed work of the prover's start, done once whatever the number of replies ([§4.3](../STANDARD.md#43-generation-and-proving)).
 - `proofs.granularity`, `proofs.tokens_covered`: what each proof directory holds and how its tokens are counted.
 - `forbidden_flags`: flag prefixes that weaken the system's statement. No job passes one: the harness sends no flag, and a measured run whose command log holds one fails (AGENTS.md rule 4).
 - `p1_refusals`: upstream's documented stops that count as a refused P1 trial ([§6.2](../STANDARD.md#62-controls-model-prompt-reply)).
+- `start_token`: a start token the system's verifier requires, with the upstream file, line and quote at the pin that fix it; the harness puts it before the level's ids in every request it sends the adapter, and the adapter reports each proof's `proved_prompt` from upstream's own record ([§3.2](../STANDARD.md#32-prompts)).
+- `end_tokens`: the model's end tokens at which the system's documented reply writer ends a reply, where no documented call continues past them, with the upstream file, line and quote at the pin that name them; the system is then proved on the replies it writes, each at most the request's reply tokens, a shorter one ending at one of these ids, and the harness refuses any other (INV-REQ-2, [§3.1](../STANDARD.md#31-request-and-rungs)). Without it, every reply holds exactly the request's tokens.
 
 Run `uv run iproofs validate systems/<name>` to check the file.
 

@@ -1,0 +1,912 @@
+{
+  "archive": null,
+  "archive_seconds": {
+    "grade": "measured",
+    "null_reason": "not_applicable",
+    "scope": "primitive",
+    "source": {
+      "kind": "harness",
+      "ref": "/tmp/iproofs/out/dev-results/v1.0/flashprove/_setups/2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1/setup.json#/archive"
+    },
+    "unit": "s",
+    "value": null
+  },
+  "commands": [
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223",
+        "python3",
+        "/opt/flashprove/entrypoint",
+        "info",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223",
+      "exit_code": 0,
+      "gpus": "device=0,1,2,3,4,5,6,7",
+      "mems": "0,1",
+      "network": "provider",
+      "started_at": "2026-12-20T11:31:25Z",
+      "step": "info"
+    },
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223",
+        "python3",
+        "/opt/flashprove/entrypoint",
+        "setup",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223",
+      "exit_code": 0,
+      "gpus": "device=0,1,2,3,4,5,6,7",
+      "mems": "0,1",
+      "network": "provider",
+      "started_at": "2026-12-20T11:31:25Z",
+      "step": "setup"
+    },
+    {
+      "argv": [
+        "hosted",
+        "taskset",
+        "-c",
+        "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223",
+        "python3",
+        "/opt/flashprove/entrypoint",
+        "commit",
+        "/io/job.json",
+        "/io/out.json"
+      ],
+      "cpuset": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223",
+      "exit_code": 0,
+      "gpus": "device=0,1,2,3,4,5,6,7",
+      "mems": "0,1",
+      "network": "provider",
+      "started_at": "2026-12-20T11:31:25Z",
+      "step": "commit"
+    }
+  ],
+  "commitment": {
+    "commitment_id": "2bf8c8d5d0a63b712ad34849380afa645ee65c7e9fdf64e9794796d5912ad6ef",
+    "prover_files": [
+      {
+        "bytes": 530,
+        "digest": "sha256:603add40b529b14af1099e5c0e644406956667eac58ac0b1f2265edaf02ec0b5",
+        "name": "flashprove.json"
+      }
+    ],
+    "verifier_files": [
+      {
+        "bytes": 310,
+        "digest": "sha256:6a6b7707a0d2c7eb0cde9f71c1182a5055266de9e7cb7d189c510bd4a3a16d9a",
+        "name": "commitments.json"
+      },
+      {
+        "bytes": 11038720,
+        "digest": "sha256:8ba3a06936260c25886c46e34c31ea2bdbe30fecf4e8e1f42b486f7277a03a65",
+        "name": "public.tar"
+      },
+      {
+        "bytes": 31600640,
+        "digest": "sha256:685bb3e71f8cd60d2a1fe23fb343102af52591224bc90bfe80f255913b549004",
+        "name": "text.tar"
+      }
+    ]
+  },
+  "ended_at": "2026-12-20T12:25:36Z",
+  "failure": null,
+  "gpu_count": {
+    "grade": "asserted",
+    "null_reason": null,
+    "scope": null,
+    "source": {
+      "kind": "reference_file",
+      "ref": "reference/v1.0.yaml#/profiles/prover-h200x8-hosted/gpu/count"
+    },
+    "unit": "count",
+    "value": 8
+  },
+  "gpu_seconds": {
+    "grade": "derived",
+    "null_reason": null,
+    "scope": "whole_wall",
+    "source": {
+      "inputs": [
+        "/tmp/iproofs/out/dev-results/v1.0/flashprove/_setups/2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1/setup.json#/gpu_count",
+        "/tmp/iproofs/out/dev-results/v1.0/flashprove/_setups/2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1/setup.json#/total_seconds"
+      ],
+      "kind": "derivation",
+      "ref": "iproofs.setups.gpu_seconds@1"
+    },
+    "unit": "gpu_s",
+    "value": 26625.748084968
+  },
+  "harness": {
+    "git_commit": "7de26ef4466cd7425a0f7c873f3d2d4645c44a8f",
+    "git_dirty": false,
+    "lock_digest": "sha256:65a347f185a7de70e162c0d4184fb6aa1a52e560ba34a75ecb1d4ce8838c4c30",
+    "nonconforming": true,
+    "version": "1.0.0"
+  },
+  "identity": {
+    "base": "ghcr.io/openlabaiverification/flashprove@sha256:1d5570db2518e702cce41d89b1ab54586f0e35cc80c4646a3c80413f15d5724d",
+    "calls": {
+      "commit": [
+        {
+          "argv": [
+            "/opt/venv/bin/python3",
+            "/src/run/convert.py",
+            "ten",
+            "/models",
+            "/io/state/ten"
+          ],
+          "cwd": "/src",
+          "devices": 8,
+          "env": {
+            "HOME": "/io/state/home",
+            "TMPDIR": "/io/work/commit/tmp"
+          },
+          "inputs": {}
+        },
+        {
+          "argv": [
+            "/opt/venv/bin/python3",
+            "/src/run/kit.py",
+            "plan",
+            "/io/state/pk",
+            "--spec",
+            "fastest",
+            "--length-keys",
+            "all",
+            "--settings",
+            "/io/state/ten"
+          ],
+          "cwd": "/src",
+          "devices": 8,
+          "env": {
+            "HOME": "/io/state/home",
+            "KL": "/io/inputs/lean/programs",
+            "TMPDIR": "/io/work/commit/tmp"
+          },
+          "inputs": {
+            "/io/inputs/lean/MANIFEST": "sha256:ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"
+          }
+        },
+        {
+          "argv": [
+            "/opt/venv/bin/python3",
+            "/src/run/lean.py",
+            "keep",
+            "/io/state/pk",
+            "--own"
+          ],
+          "cwd": "/src",
+          "devices": 8,
+          "env": {
+            "HOME": "/io/state/home",
+            "KL": "/io/inputs/lean/programs",
+            "TMPDIR": "/io/work/commit/tmp"
+          },
+          "inputs": {
+            "/io/inputs/lean/MANIFEST": "sha256:ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"
+          }
+        },
+        {
+          "argv": [
+            "/opt/venv/bin/python3",
+            "/src/run/setup.py",
+            "/models",
+            "/io/state/pk",
+            "/io/state/site",
+            "--converted",
+            "/io/state/ten",
+            "--served",
+            "/models"
+          ],
+          "cwd": "/src",
+          "devices": 8,
+          "env": {
+            "HOME": "/io/state/home",
+            "KL": "/io/inputs/lean/programs",
+            "TMPDIR": "/io/work/commit/tmp"
+          },
+          "inputs": {
+            "/io/inputs/lean/MANIFEST": "sha256:ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"
+          }
+        },
+        {
+          "argv": [
+            "/opt/venv/bin/python3",
+            "/src/run/lean.py",
+            "keep",
+            "/io/state/pk",
+            "--own",
+            "--index-records",
+            "/io/state/site/public/keep"
+          ],
+          "cwd": "/src",
+          "devices": 8,
+          "env": {
+            "HOME": "/io/state/home",
+            "KL": "/io/inputs/lean/programs",
+            "TMPDIR": "/io/work/commit/tmp"
+          },
+          "inputs": {
+            "/io/inputs/lean/MANIFEST": "sha256:ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"
+          }
+        },
+        {
+          "argv": [
+            "/opt/venv/bin/python3",
+            "/src/run/lean.py",
+            "offer",
+            "/io/state/pk",
+            "/io/state/site/public",
+            "--keep"
+          ],
+          "cwd": "/src",
+          "devices": 8,
+          "env": {
+            "HOME": "/io/state/home",
+            "KL": "/io/inputs/lean/programs",
+            "TMPDIR": "/io/work/commit/tmp"
+          },
+          "inputs": {
+            "/io/inputs/lean/MANIFEST": "sha256:ed70f808870458b47812a62f84f8d70a5537f124193d394309d9c0b6ce726df6"
+          }
+        }
+      ],
+      "setup": []
+    },
+    "digest": "sha256:4557cb078add25be36c45d319edecc7b6a9a2865571ce14b64cab18f31056aff",
+    "model_digest": "sha256:6973dd167bbc03bc30f86d64e8837f158ed4975238089d496ff66111397df8ab",
+    "shape": {
+      "batch_size": 120,
+      "batches_per_session": 1,
+      "context_window": 1025,
+      "output_tokens": 512,
+      "prompt_tokens": 512
+    },
+    "upstream_commit": "c0b901329435f3060a9b98720529ef1d5575ae69"
+  },
+  "in_place": true,
+  "jobs": {
+    "commit": {
+      "contract": "adapter/1",
+      "control": false,
+      "model_dir": "/models",
+      "run_id": "2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1",
+      "schema": "adapter-job/1",
+      "shape": {
+        "batch_size": 120,
+        "batches_per_session": 1,
+        "context_window": 1025,
+        "output_tokens": 512,
+        "prompt_tokens": 512
+      },
+      "subcommand": "commit",
+      "workload": {
+        "id": "l1-maverick-p512-o512-b120",
+        "version": 1
+      }
+    },
+    "info": {
+      "contract": "adapter/1",
+      "control": false,
+      "run_id": "2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1",
+      "schema": "adapter-job/1",
+      "shape": {
+        "batch_size": 120,
+        "batches_per_session": 1,
+        "context_window": 1025,
+        "output_tokens": 512,
+        "prompt_tokens": 512
+      },
+      "subcommand": "info",
+      "workload": {
+        "id": "l1-maverick-p512-o512-b120",
+        "version": 1
+      }
+    },
+    "setup": {
+      "contract": "adapter/1",
+      "control": false,
+      "run_id": "2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1",
+      "schema": "adapter-job/1",
+      "shape": {
+        "batch_size": 120,
+        "batches_per_session": 1,
+        "context_window": 1025,
+        "output_tokens": 512,
+        "prompt_tokens": 512
+      },
+      "subcommand": "setup",
+      "workload": {
+        "id": "l1-maverick-p512-o512-b120",
+        "version": 1
+      }
+    }
+  },
+  "kernels": null,
+  "level": {
+    "constants": {
+      "baseline": "sha256:b870e57771473be2b6eb6f5f67e135061c202ba6a854d89883cbfc08854d4b2c",
+      "fidelity": "sha256:5b608970ab8117ee715f7b43d2a4ecedf84bf4a6fd28c4117c0475f3edfe0cdb",
+      "prompts": "sha256:26c8086f5c5a35c9f8ea88d279419b9caa52d4b2238d8b7e0c80e3d0acb52360",
+      "request": "sha256:b6ae878ed270bd05589628ed1d5b5351d23db14f19eac24b5e93b5b8aa661daf"
+    },
+    "digest": "sha256:f8b83256f45842eeac2fe1d26629048af832587ae55a3bd57a595f8caa5fe146",
+    "id": "L1",
+    "rung": "llama-4-maverick"
+  },
+  "logs": [],
+  "machine": {
+    "container": {
+      "cgroup_version": "2",
+      "execution": "hosted",
+      "shm_bytes": 3049218211840
+    },
+    "cpu": {
+      "bound_prover": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180,
+        181,
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        188,
+        189,
+        190,
+        191,
+        192,
+        193,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223
+      ],
+      "bound_verifier": [],
+      "cgroup_quota_cpus": 208.0,
+      "logical_cpus": 224,
+      "model": "INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.10GHz",
+      "physical_cores": 112,
+      "smt_active": true,
+      "sockets": 2
+    },
+    "disk": {
+      "free_bytes_at_start": 10577955418112
+    },
+    "gpu": {
+      "bound_index": 0,
+      "bound_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "count_visible": 8,
+      "cuda_driver_api": "13.0",
+      "driver_version": "580.196.11",
+      "memory_total_mib": 143771,
+      "model": "NVIDIA H200",
+      "numa_node": 0,
+      "numa_nodes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "nvlink_active_links": [
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18
+      ]
+    },
+    "kernel": {
+      "release": "6.18.65+"
+    },
+    "memory": {
+      "available_bytes_at_start": 3086367367168,
+      "cgroup_limit_bytes": 2880000000000,
+      "total_bytes": 3119975071744
+    },
+    "numa": {
+      "bound_mems": [
+        0,
+        1
+      ],
+      "nodes": 2
+    },
+    "os": {},
+    "provider": "Hugging Face Jobs",
+    "verifier_host": "same_as_prover"
+  },
+  "phases": {
+    "commit": {
+      "setup": {
+        "grade": "measured",
+        "null_reason": null,
+        "scope": "primitive",
+        "source": {
+          "kind": "adapter",
+          "ref": "/tmp/iproofs/out/dev-results/v1.0/flashprove/_setups/2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1/setup.json#/phases/commit/setup"
+        },
+        "unit": "s",
+        "value": 3250.1294304340263
+      }
+    }
+  },
+  "profile": {
+    "prover": "prover-h200x8-hosted",
+    "reference_digest": "sha256:8096a8bf794fc3b8b1671437cf7ef16c06a98612019dbbe1e14ff715c4a431bb",
+    "reference_file": "reference/v1.0.yaml"
+  },
+  "prompts_file": null,
+  "provider": "Hugging Face Jobs",
+  "raw": [
+    {
+      "bytes": 0,
+      "call": "commit-000-convert.py",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/commit-000-convert.py.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1299,
+      "call": "commit-000-convert.py",
+      "digest": "sha256:ffb55e223bfebb87389a22d96a2e9a8df9f6779f6d2ed585cee25e2cc2b10a49",
+      "path": "raw/io/commit-000-convert.py.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "commit-001-kit.py",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/commit-001-kit.py.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 2085,
+      "call": "commit-001-kit.py",
+      "digest": "sha256:02a65d2b209acb30996a9bd8a60e26d7868c69b6046d8c2b87b8c78ea42a2a3c",
+      "path": "raw/io/commit-001-kit.py.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "commit-002-lean.py",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/commit-002-lean.py.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 9529,
+      "call": "commit-002-lean.py",
+      "digest": "sha256:bc640edb0d4415681a5a295920897b21f0e04913696dc0e9f2f1d76b7959936f",
+      "path": "raw/io/commit-002-lean.py.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 460,
+      "call": "commit-003-setup.py",
+      "digest": "sha256:d90b5b963d30e5aff281c635dcd4900688f90deef7c2bfd5b367a81201cbe1ab",
+      "path": "raw/io/commit-003-setup.py.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 12008,
+      "call": "commit-003-setup.py",
+      "digest": "sha256:649efb80fa40e66986d4b1a0211087d2e019b8187261618d14bfb9824fa6bcf8",
+      "path": "raw/io/commit-003-setup.py.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 0,
+      "call": "commit-004-lean.py",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/commit-004-lean.py.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 1913,
+      "call": "commit-004-lean.py",
+      "digest": "sha256:48c01ae8788e1c559792d4cc2893050ccb7e024ad7692b7c692170619f430615",
+      "path": "raw/io/commit-004-lean.py.out",
+      "stream": "stdout"
+    },
+    {
+      "bytes": 74,
+      "call": "commit-005-lean.py",
+      "digest": "sha256:b7eccbf5a56451d119846a3bdd271f8413b25080576b657003fcf0105c6a0431",
+      "path": "raw/io/commit-005-lean.py.err",
+      "stream": "stderr"
+    },
+    {
+      "bytes": 0,
+      "call": "commit-005-lean.py",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "raw/io/commit-005-lean.py.out",
+      "stream": "stdout"
+    }
+  ],
+  "release": "v1.0",
+  "runner": {
+    "affiliated_systems": [],
+    "handle": "undeclared",
+    "organisation": "undeclared"
+  },
+  "schema": "setup/1",
+  "setup_id": "2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1",
+  "started_at": "2026-12-20T11:30:08Z",
+  "status": "completed",
+  "steps": {
+    "commit": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "commit",
+      "source": {
+        "kind": "harness",
+        "ref": "/tmp/iproofs/out/dev-results/v1.0/flashprove/_setups/2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1/setup.json#/steps/commit"
+      },
+      "unit": "s",
+      "value": 3250.200936732
+    },
+    "info": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "setup",
+      "source": {
+        "kind": "harness",
+        "ref": "/tmp/iproofs/out/dev-results/v1.0/flashprove/_setups/2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1/setup.json#/steps/info"
+      },
+      "unit": "s",
+      "value": 0.064117559
+    },
+    "setup": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "setup",
+      "source": {
+        "kind": "harness",
+        "ref": "/tmp/iproofs/out/dev-results/v1.0/flashprove/_setups/2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1/setup.json#/steps/setup"
+      },
+      "unit": "s",
+      "value": 0.064935816
+    }
+  },
+  "system": {
+    "adapter_commit": "ca0aa35f24c99f95703df46382002ea1f4871a33",
+    "adapter_dirty": false,
+    "claim_digest": "sha256:d045787c0a2ede7c740c851f7f7ad29ca1e5ef4442b9f4a5ca65a19acce7e82f",
+    "image": {
+      "digest_kind": "manifest",
+      "ref": "ghcr.io/openlabaiverification/flashprove@sha256:dbc64589607d571204591fad82f02f60bb31bb040a37af451aabed44fd9d9676"
+    },
+    "image_inputs": [
+      {
+        "digest": "sha256:9894b6ad9fa2f422e4932bb94747172bc2b2521d4f0ee6fe22e302328cca970b",
+        "name": "FlashProve",
+        "url": "https://github.com/anthropics/FlashProve.git#c0b901329435f3060a9b98720529ef1d5575ae69"
+      },
+      {
+        "digest": "sha256:c7adf826568d61fc1b7d3aadd4cae387a35a138bfc08e2deca2f34ecfa280716",
+        "name": "flashinfer-python-0.7.0.post1",
+        "url": "https://files.pythonhosted.org/packages/00/7d/16237087a2af99086ef4ae9808dff9b24f0a4db4cfd673233836821a32e0/flashinfer_python-0.7.0.post1-py3-none-any.whl"
+      },
+      {
+        "digest": "sha256:e6dc08f50b2b3e5d2bc8e6783ce198022bd2788d3c8e09969efd3056fcdb8dc1",
+        "name": "rust-nightly-2026-02-27-manifest",
+        "url": "https://static.rust-lang.org/dist/2026-02-27/channel-rust-nightly.toml"
+      },
+      {
+        "digest": "sha256:43112525a70ac18e2764bcf1a3c99dda0f4cbaf55a9afc0591653ee8dca8db78",
+        "name": "rust-nightly-2026-02-27-manifest-sha256",
+        "url": "https://static.rust-lang.org/dist/2026-02-27/channel-rust-nightly.toml.sha256"
+      },
+      {
+        "digest": "sha256:ae478fd86186d496a5108b93e486e52717e5a4f4ccf3673de725a0e008d24172",
+        "name": "rustc-nightly-2026-02-27",
+        "url": "https://static.rust-lang.org/dist/2026-02-27/rustc-nightly-x86_64-unknown-linux-gnu.tar.xz"
+      },
+      {
+        "digest": "sha256:3a6877e0ed21dc898e5bbeaca39b14d9b2e59494d1ee159ec40e91e934647081",
+        "name": "cargo-nightly-2026-02-27",
+        "url": "https://static.rust-lang.org/dist/2026-02-27/cargo-nightly-x86_64-unknown-linux-gnu.tar.xz"
+      },
+      {
+        "digest": "sha256:380289c807d22c1c8259d6ce6506e3ce854a8593a85e408ca96d0117d619f340",
+        "name": "rust-std-nightly-2026-02-27-x86_64-gnu",
+        "url": "https://static.rust-lang.org/dist/2026-02-27/rust-std-nightly-x86_64-unknown-linux-gnu.tar.xz"
+      },
+      {
+        "digest": "sha256:5588135148ec0b79b21a11927fe62a65b3b2fc295d4fc4e14b7b1d050d4f6381",
+        "name": "rust-std-nightly-2026-02-27-x86_64-musl",
+        "url": "https://static.rust-lang.org/dist/2026-02-27/rust-std-nightly-x86_64-unknown-linux-musl.tar.xz"
+      },
+      {
+        "digest": "sha256:019e6ffaebf1eb1b63f5d9404720a05b3824169691e0eedde497e7f30ef355c3",
+        "name": "rust-std-nightly-2026-02-27-aarch64-musl",
+        "url": "https://static.rust-lang.org/dist/2026-02-27/rust-std-nightly-aarch64-unknown-linux-musl.tar.xz"
+      },
+      {
+        "digest": "sha256:f81fab390ccbfd0f756186dcc20d7a29a52f0d656408a74d586a26084c2afda4",
+        "name": "rust-std-nightly-2026-02-27-wasm32-wasip1-threads",
+        "url": "https://static.rust-lang.org/dist/2026-02-27/rust-std-nightly-wasm32-wasip1-threads.tar.xz"
+      },
+      {
+        "digest": "sha256:a9edaecdb62629377ae64912e11acda132020899cfef2de4a2fa5306f1dd2448",
+        "name": "rust-src-nightly-2026-02-27",
+        "url": "https://static.rust-lang.org/dist/2026-02-27/rust-src-nightly.tar.xz"
+      }
+    ],
+    "name": "flashprove",
+    "optional_subcommands": [
+      "perturb",
+      "verifier_setup"
+    ],
+    "system_manifest_digest": "sha256:666319cf45d1c8db6200c85a0b9b7caea17092f7383450c1849139e71214f4e8",
+    "upstream": {
+      "commit": "c0b901329435f3060a9b98720529ef1d5575ae69",
+      "repo": "anthropics/FlashProve"
+    }
+  },
+  "total_seconds": {
+    "grade": "measured",
+    "null_reason": null,
+    "scope": "whole_wall",
+    "source": {
+      "kind": "harness",
+      "ref": "/tmp/iproofs/out/dev-results/v1.0/flashprove/_setups/2026-12-20-setup-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-1/setup.json#/started_at"
+    },
+    "unit": "s",
+    "value": 3328.218510621
+  },
+  "warnings": [
+    "conformance: PC-DRIVER: driver '580.196.11', the profile pins 'unpinned'"
+  ],
+  "workload": {
+    "file_digest": "sha256:f5eb351d9367986f9b69f5e58e20ab936f12f5a6e1d6db6b459457003974035f",
+    "id": "l1-maverick-p512-o512-b120",
+    "model": {
+      "digest": "sha256:6973dd167bbc03bc30f86d64e8837f158ed4975238089d496ff66111397df8ab",
+      "revision": "73d14711bcc77c16df3470856949c3764056b617",
+      "source": "huggingface:meta-llama/Llama-4-Maverick-17B-128E-Instruct"
+    },
+    "shape": {
+      "batch_size": 120,
+      "batches_per_session": 1,
+      "context_window": 1025,
+      "output_tokens": 512,
+      "prompt_tokens": 512
+    },
+    "version": 1
+  }
+}

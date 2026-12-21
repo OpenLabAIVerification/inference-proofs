@@ -49,6 +49,7 @@ from iproofs.runner import (
     Runner,
     VerifierEnvironment,
     controls_for_run,
+    level_run,
     p1_prove_for_run,
     reverify_run,
 )
@@ -968,3 +969,27 @@ def test_a_probe_proves_the_slots_first_batch_only(tmp_path: Path) -> None:
     slot = materialise_prompts(ROOT, wl, model_dir(ROOT, wl), 7, slot=2)
     proved = [json.loads(line) for line in (run_dir / "io/prompts.jsonl").read_text().splitlines()]
     assert proved == slot[:2]
+
+
+def test_a_probe_of_one_prompt_proves_that_prompt_alone(tmp_path: Path) -> None:
+    """§10.4: `--probe-prompt I` proves the slot's prompt I alone, at batch size 1, and the
+    manifest says which; an index outside the slot's N prompts is refused before any step."""
+    probe = dataclasses.replace(LEVEL, probe=True, probe_prompt=4)
+    run_dir = level_runner(os.environ["PATH"], level=probe).run(spec(tmp_path / "results"))
+    run, manifest = read(run_dir, "run.json"), read(run_dir, "manifest.json")
+    assert run["status"] == "completed", run["failure"]
+    assert REGISTRY.errors("manifest/1", manifest) == []
+    assert (manifest["session"]["requests"], manifest["session"]["probe_prompt"]) == (1, 4)
+    assert [p["request_index"] for p in run["proofs"]] == [0]
+    wl = load_workload("fake-tiny-ci", root=ROOT, registry=REGISTRY)
+    slot = materialise_prompts(ROOT, wl, model_dir(ROOT, wl), 7, slot=2)
+    proved = [json.loads(line) for line in (run_dir / "io/prompts.jsonl").read_text().splitlines()]
+    assert proved == [slot[4]]
+    workload = "l1-maverick-p512-o512-b120"  # a rung of N = 120
+    assert level_run(ROOT, REGISTRY, "L1", "flashprove", workload, 1, probe=True,
+                     probe_prompt=119).probe_prompt == 119  # fmt: skip
+    for probe_flag, index in ((True, 120), (False, 0)):
+        with pytest.raises(IProofsError) as e:
+            level_run(ROOT, REGISTRY, "L1", "flashprove", workload, 1, probe=probe_flag,
+                      probe_prompt=index)  # fmt: skip
+        assert e.value.kind is ErrorKind.CONFIG

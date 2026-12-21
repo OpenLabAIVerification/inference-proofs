@@ -8,6 +8,8 @@ import pytest
 
 from iproofs.derive import (
     FORMULAS,
+    fixed_seconds,
+    further_seconds,
     held_seconds,
     one_time_mark,
     one_time_seconds,
@@ -46,6 +48,29 @@ def test_one_time_work_of_a_session() -> None:
     assert one_time_seconds(0, 35 * NS, 2, 5.0) == 80.0
     with pytest.raises(IProofsError):
         one_time_seconds(35 * NS, 0, 2)
+
+
+def test_the_fixed_work_of_a_start_moves_from_c_to_f() -> None:
+    """§4.3: a start of 30 s and an end of 10 s on 8 GPUs: (30 + 10) x 8 = 320 held seconds of
+    fixed work; the batch phase is not named. A session held 1,000 GPU-s from prove to its last
+    of 5 replies: c = (1,000 - 320) / 5 = 136 GPU-s a reply. Commit at 0 s, prove at 35 s:
+    F = 35 x 8 + 320 = 600 GPU-s. F + 5 x c = 600 + 680 = 1,280 = 35 x 8 + 1,000, the session's
+    held seconds from commit to its last reply."""
+    phases = {"prepare": 2.0, "start": 30.0, "batch": 80.0, "end": 10.0}
+    fixed = fixed_seconds(phases, ["start", "end"], 8)
+    assert fixed == 320.0
+    further = further_seconds(1000.0, fixed)
+    assert further / 5 == 136.0
+    once = one_time_seconds(0, 35 * NS, 8, fixed=fixed)
+    assert once == 600.0
+    assert once + 5 * (further / 5) == 35 * 8 + 1000.0
+    assert further_seconds(1000.0, 0.0) == 1000.0  # nothing moved: c is charged whole
+    with pytest.raises(IProofsError):
+        fixed_seconds(phases, ["start", "release"], 8)  # a named phase not reported
+    with pytest.raises(IProofsError):
+        further_seconds(300.0, fixed)  # more fixed work than held time
+    with pytest.raises(IProofsError):
+        one_time_seconds(0, 35 * NS, 8, fixed=-1.0)
 
 
 def test_the_one_time_mark() -> None:
@@ -90,4 +115,5 @@ def test_formula_ids_are_registered() -> None:
             "D-L1-PROVING-MULTIPLE", "D-L1-ONE-TIME-SECONDS",
             "D-L1-ONE-TIME-MARK", "D-L1-BASELINE", "D-L1-FURTHER-TOKENS", "D-L1-SERVED-RATE",
             "D-L1-CPU-PER-REPLY", "D-L1-CPUS-BUSY", "D-L1-HOST-MEMORY",
-            "D-L1-VERIFY-PER-REPLY"} <= set(FORMULAS)  # fmt: skip
+            "D-L1-VERIFY-PER-REPLY", "D-L1-FURTHER-FIXED-ADAPTER",
+            "D-L1-ONE-TIME-SECONDS-FIXED-ADAPTER"} <= set(FORMULAS)  # fmt: skip

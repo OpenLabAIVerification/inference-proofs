@@ -7,8 +7,10 @@ Handlers import their modules lazily, so `iproofs --help` loads no optional extr
 import argparse
 import json
 import re
+import signal
 import subprocess
 import sys
+import threading
 import traceback
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -107,8 +109,15 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
     p.add_argument(
         "--probe",
         action="store_true",
-        help="with --level and --session: the probe of §10.4, the slot's first batch only (one "
-        "request at batch size 1); never a complete session",
+        help="with --level and --session: the probe of §10.4, the slot's first batch only; "
+        "never a complete session",
+    )
+    p.add_argument(
+        "--probe-prompt",
+        type=int,
+        metavar="I",
+        help="with --probe: the slot's prompt of 0-based index I alone, at batch size 1 (§10.4: "
+        "the prompt most likely to trip the prover's input checks)",
     )
     p.add_argument("--provider", metavar="NAME")
     p.add_argument("--prompts-from", type=Path, metavar="RUN_DIR")
@@ -174,6 +183,11 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
         help="a setup directory made by --make-setup: its archive is checked and restored, and "
         "commit checks it and makes nothing again; the commitment verified is the setup's",
     )
+    _place_args(
+        p,
+        "with --make-setup, the setup's state stays in ROOT/setup/state; with "
+        "--setup of such a setup, the session links that state (STANDARD.md §10.5)",
+    )
     p.set_defaults(handler=run)
 
     p = command("reverify", "verify a kept run again on a verifier host with no GPU (§6.4)")
@@ -199,6 +213,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
     )
     p.add_argument("--hosted", action="store_true", help="this container is the run's image")
     p.add_argument("--provider", metavar="NAME", help="the hosting provider, as declared")
+    _place_args(p, None)
 
     p = command("controls", "run the negative-control suite against a run (§6.2)")
     p.set_defaults(handler=controls)
@@ -257,7 +272,19 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
         "with --hosted on verifier-cpu-hosted (§6.2, §6.4)",
     )
     p.add_argument("--gpu", type=int, metavar="INDEX", help="with --prove: the bound GPU")
+    p.add_argument(
+        "--gpus",
+        type=gpu_list,
+        metavar="LIST",
+        help="with --prove or --prepare-perturbed: every bound GPU of a profile of several "
+        "(§4.6), comma-separated NVML indices",
+    )
     p.add_argument("--provider", metavar="NAME", help="the hosting provider, as declared")
+    _place_args(
+        p,
+        "with --prepare-perturbed, W''s state stays in ROOT/perturbed/state; with "
+        "--prove, P1's trials link it (STANDARD.md §6.2, §10.5)",
+    )
 
     p = command("identity", "print the prover identity digest of a stored session or setup (§11.1)")
     p.add_argument("run_dir", type=Path, help="a run or setup directory")
@@ -299,6 +326,67 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 (one statement p
         " by range reads at the pinned revision (§4.2 #20), and print it as JSON",
     )
     p.set_defaults(handler=fetch_model)
+
+    inputs = sub.add_parser("inputs", help="keyed inputs a job hands the adapter (§11.1)")
+    inputs_sub = inputs.add_subparsers(dest="inputs_command", required=True, metavar="ACTION")
+    p = command("pack", "store a folder of files under INTO/<hex>, the digest of its manifest; "
+                "prints sha256:<hex>", inputs_sub, "inputs pack")  # fmt: skip
+    p.add_argument("files", type=Path, help="the folder of regular files to store")
+    p.add_argument("into", type=Path, help="the folder the stored input goes in")
+    p.set_defaults(handler=inputs_pack)
+    p = command(
+        "load",
+        "copy a stored input (<hex>/) into DEST, every file checked against "
+        "its manifest, its mode set; prints sha256:<hex>",
+        inputs_sub,
+        "inputs load",
+    )
+    p.add_argument("stored", type=Path, help="a folder that `inputs pack` wrote")
+    p.add_argument("dest", type=Path, help="a new folder")
+    p.set_defaults(handler=inputs_load)
+
+    handoff = sub.add_parser("handoff", help="a campaign's session handed to another job (§10.5)")
+    handoff_sub = handoff.add_subparsers(dest="handoff_command", required=True, metavar="ACTION")
+    p = command("record", "print the session record of a completed session (its kept files' "
+                "sha256)", handoff_sub, "handoff record")  # fmt: skip
+    p.add_argument("run_dir", type=Path)
+    p.add_argument("run_path", help="the run directory's path in its upload folder")
+    p.set_defaults(handler=handoff_record)
+    p = command("stage", "hard-link the files a session record lists into a new folder",
+                handoff_sub, "handoff stage")  # fmt: skip
+    p.add_argument("run_dir", type=Path)
+    p.add_argument("record", type=Path)
+    p.add_argument("dest", type=Path)
+    p.set_defaults(handler=handoff_stage)
+    p = command("check", "check a copied session against its record; remove what it does not "
+                "list", handoff_sub, "handoff check")  # fmt: skip
+    p.add_argument("copy", type=Path)
+    p.add_argument("record", type=Path)
+    p.set_defaults(handler=handoff_check)
+    p = command("listed", "exit 0 when a bucket listing holds every file of a session record, "
+                "with the staged copy's size", handoff_sub, "handoff listed")  # fmt: skip
+    p.add_argument("record", type=Path)
+    p.add_argument("staged", type=Path)
+    p.add_argument("listing", type=Path, help="hf buckets ls BUCKET/PREFIX --recursive")
+    p.add_argument("--prefix", required=True, help="the run directory's path in the bucket")
+    p.set_defaults(handler=handoff_listed)
+    p = command("lowest", "print the lowest slot's record a listing of <folder>/sessions holds",
+                handoff_sub, "handoff lowest")  # fmt: skip
+    p.add_argument("listing", type=Path)
+    p.set_defaults(handler=handoff_lowest)
+    p = command("pointer", "print a campaign's pointer: its label, upload folder and commit",
+                handoff_sub, "handoff pointer")  # fmt: skip
+    for name in ("--label", "--folder", "--commit"):
+        p.add_argument(name, required=True)
+    p.add_argument("--started", type=int, required=True, help="UTC seconds")
+    p.set_defaults(handler=handoff_pointer)
+    p = command("folder", "print the upload folder a pointer names, if it runs COMMIT and its "
+                "campaign started at NOT_BEFORE or later", handoff_sub,
+                "handoff folder")  # fmt: skip
+    p.add_argument("pointer", type=Path)
+    p.add_argument("--commit", required=True)
+    p.add_argument("--not-before", type=int, required=True, help="UTC seconds")
+    p.set_defaults(handler=handoff_folder)
 
     prompts = sub.add_parser("prompts", help="prompt sets (§3)")
     prompts_sub = prompts.add_subparsers(dest="prompts_command", required=True, metavar="ACTION")
@@ -447,6 +535,32 @@ def fmt(args: argparse.Namespace) -> int:
     return 0
 
 
+def _place_args(p: argparse.ArgumentParser, in_place: str | None) -> None:
+    """`--inputs DIR`, and `--in-place ROOT` where the command keeps or loads state in place."""
+    p.add_argument(
+        "--inputs",
+        type=Path,
+        metavar="DIR",
+        help="the job's loaded inputs (iproofs inputs load), linked at /io/inputs for every "
+        "adapter call; with --hosted or --in-process (STANDARD.md §11.1)",
+    )
+    if in_place is not None:
+        p.add_argument("--in-place", type=Path, metavar="ROOT", help=f"{in_place}; with "
+                       "--hosted or --in-process, on this machine's own disk")  # fmt: skip
+
+
+def _placed(args: argparse.Namespace, *, docker: bool) -> tuple[Path | None, Path | None]:
+    """(`--in-place`, `--inputs`), each refused when the calls run in `docker`: the adapter
+    reads them through links on this machine, which no container mount follows."""
+    in_place, inputs = getattr(args, "in_place", None), args.inputs
+    if docker and (in_place is not None or inputs is not None):
+        raise IProofsError(ErrorKind.CONFIG, "--in-place and --inputs need --hosted or "
+                           "--in-process: a container does not follow their links")  # fmt: skip
+    if inputs is not None and not inputs.is_dir():
+        raise IProofsError(ErrorKind.CONFIG, f"--inputs {inputs} is not a folder")
+    return in_place, inputs
+
+
 def run(args: argparse.Namespace) -> int:
     """`iproofs run`: N repetitions; exit 4 when any job was recorded as failed."""
     from iproofs.runner import (  # noqa: PLC0415
@@ -472,6 +586,8 @@ def run(args: argparse.Namespace) -> int:
     if args.probe and args.session is None:
         raise IProofsError(ErrorKind.CONFIG, "--probe proves a slot's first batch: give "
                            "--level and --session (§10.4)")  # fmt: skip
+    if args.probe_prompt is not None and not args.probe:
+        raise IProofsError(ErrorKind.CONFIG, "--probe-prompt is a probe's: give --probe")
     if args.level is not None and args.repetitions is not None:
         message = "--repetitions does not apply under --level: one run is one session"
         raise IProofsError(ErrorKind.CONFIG, f"{message}; run each slot with --session K")
@@ -491,11 +607,24 @@ def run(args: argparse.Namespace) -> int:
         raise IProofsError(ErrorKind.CONFIG, f"{args.system} needs --prompts-from a system run")
     claims = recorded_claims(args.prompts_from) if args.prompts_from and recompute else None
     level = (
-        level_run(root, registry, args.level, args.system, wl.id, args.session, probe=args.probe)
+        level_run(
+            root,
+            registry,
+            args.level,
+            args.system,
+            wl.id,
+            args.session,
+            probe=args.probe,
+            probe_prompt=args.probe_prompt,
+        )
         if args.level is not None
         else None
     )
     setup = _session_setup(args, role, registry)
+    in_place, inputs = _placed(args, docker=not (args.hosted or args.in_process))
+    if in_place is not None and setup is None:
+        raise IProofsError(ErrorKind.CONFIG, "--in-place goes with --make-setup, or with --setup "
+                           "of a setup kept in place (§10.5)")  # fmt: skip
     runner = Runner(
         containers,
         root=root,
@@ -522,6 +651,8 @@ def run(args: argparse.Namespace) -> int:
         source_prompt_digest=_prompt_digest(args.prompts_from) if args.prompts_from else None,
         level=level,
         setup=setup,
+        in_place=in_place,
+        inputs=inputs,
     )
     spec = JobSpec(
         args.system,
@@ -588,6 +719,7 @@ def _make_setup(root: Path, args: argparse.Namespace) -> int:
         if args.level is not None
         else None
     )
+    in_place, inputs = _placed(args, docker=not (args.hosted or args.in_process))
     runner = Runner(
         containers,
         root=root,
@@ -607,6 +739,8 @@ def _make_setup(root: Path, args: argparse.Namespace) -> int:
         ),
         hosted=args.hosted,
         level=level,
+        in_place=in_place,
+        inputs=inputs,
     )
     release = _release(root, args.level)
     spec = JobSpec(args.system, args.workload, wl.version, args.profile, 1, False,
@@ -785,7 +919,7 @@ def controls(args: argparse.Namespace) -> int:
     if args.run_dir is None:
         raise IProofsError(ErrorKind.CONFIG, "give a RUN_DIR")
     root = repo_root(Path.cwd())
-    alone = args.only or args.seed or args.hosted or args.gpu is not None or args.prove
+    alone = args.only or args.seed or args.hosted or _bound(args) or args.prove
     if args.merge or args.draw_seed:
         flag = "--merge" if args.merge else "--draw-seed"
         if alone or (args.merge and args.draw_seed):
@@ -807,12 +941,16 @@ def controls(args: argparse.Namespace) -> int:
     containers, _, registry = _containers(system_file, in_process, hosted=args.hosted)
     if args.hosted:
         _check_hosted_image(system_file, registry, manifest)
-    env: Environment | None = None  # without --gpu or --hosted: the CPU-only host
-    if args.gpu is not None:
+    env: Environment | None = None  # without --gpu(s) or --hosted: the CPU-only host
+    if _bound(args):
         n_prover = _prover_cpus(root, run["profile"], registry, run["release"])
-        env = _environment(args.gpu, args.hosted, n_prover)
+        env = _environment(args.gpu, args.hosted, n_prover, args.gpus)
     elif args.hosted and not args.prove:
         env = _verifier_host(root, run["release"], registry)
+    in_place, inputs = _placed(args, docker=not (args.hosted or in_process))
+    if in_place is not None and not args.prove:
+        raise IProofsError(ErrorKind.CONFIG, "--in-place goes with --prepare-perturbed or with "
+                           "--only P1 --prove (§10.5)")  # fmt: skip
     runner = Runner(
         containers,
         root=root,
@@ -821,6 +959,8 @@ def controls(args: argparse.Namespace) -> int:
         hosted=args.hosted,
         provider=args.provider or "undeclared",
         progress=None if args.quiet else sys.stderr,
+        in_place=in_place,
+        inputs=inputs,
     )
     if args.prove:
         print(p1_prove_for_run(runner, args.run_dir))
@@ -836,9 +976,16 @@ def _check_controls_flags(args: argparse.Namespace) -> None:
         raise IProofsError(ErrorKind.CONFIG, "--seed goes with --only; a whole suite draws one")
     if args.prove and args.only != ["P1"]:
         raise IProofsError(ErrorKind.CONFIG, "--prove proves P1's trials: give --only P1")
-    if args.gpu is not None and not args.prove:
-        raise IProofsError(ErrorKind.CONFIG, "--gpu goes with --prove: every other control runs "
-                           "on verifier-cpu-hosted (§6.4)")  # fmt: skip
+    if _bound(args) and not args.prove:
+        raise IProofsError(ErrorKind.CONFIG, "--gpu or --gpus goes with --prove: every other "
+                           "control runs on verifier-cpu-hosted (§6.4)")  # fmt: skip
+
+
+def _bound(args: argparse.Namespace) -> bool:
+    """`--gpu` or `--gpus` given; both is refused (§4.6: one binding per job)."""
+    if args.gpu is not None and args.gpus:
+        raise IProofsError(ErrorKind.CONFIG, "give --gpu or --gpus, not both")
+    return args.gpu is not None or bool(args.gpus)
 
 
 def reverify(args: argparse.Namespace) -> int:
@@ -862,6 +1009,7 @@ def reverify(args: argparse.Namespace) -> int:
     system_file = root / "systems" / run["system"] / "system.yaml"
     containers, _, registry = _containers(system_file, False, hosted=True)
     _check_hosted_image(system_file, registry, manifest)
+    _, inputs = _placed(args, docker=False)
     runner = Runner(
         containers,
         root=root,
@@ -870,6 +1018,7 @@ def reverify(args: argparse.Namespace) -> int:
         hosted=True,
         provider=args.provider or "undeclared",
         progress=None if args.quiet else sys.stderr,
+        inputs=inputs,
     )
     only = [i for i in (args.only or "").split(",") if i] or None
     print(reverify_run(runner, args.run_dir, only, again=args.again))
@@ -936,11 +1085,14 @@ def _prepare_perturbed(args: argparse.Namespace) -> int:
     wl = load_workload(args.prepare_perturbed, root=root, registry=registry)
     release = _release(root, args.level)
     env = None
-    if args.gpu is not None:
+    if _bound(args):
         env = _environment(args.gpu, args.hosted,
-                           _prover_cpus(root, args.profile, registry, release))  # fmt: skip
+                           _prover_cpus(root, args.profile, registry, release),
+                           args.gpus)  # fmt: skip
+    in_place, inputs = _placed(args, docker=not (args.hosted or args.in_process))
     runner = Runner(containers, root=root, registry=registry, image=image, hosted=args.hosted,
-                    progress=None if args.quiet else sys.stderr, env=env)  # fmt: skip
+                    progress=None if args.quiet else sys.stderr, env=env, in_place=in_place,
+                    inputs=inputs)  # fmt: skip
     spec = JobSpec(args.system, wl.id, wl.version, args.profile, 1, False, str(args.results),
                    release)  # fmt: skip
     from iproofs.level import load_level  # noqa: PLC0415
@@ -950,6 +1102,94 @@ def _prepare_perturbed(args: argparse.Namespace) -> int:
         raise IProofsError(ErrorKind.CONFIG, f"{args.level} names no model change for "
                            f"{args.system} (§6.2)")  # fmt: skip
     print(prepare_perturbed(runner, spec, default_cache(), found.model_change))
+    return 0
+
+
+def inputs_pack(args: argparse.Namespace) -> int:
+    """`iproofs inputs pack FILES INTO` (iproofs.inputs)."""
+    from iproofs.inputs import pack  # noqa: PLC0415
+
+    print(pack(args.files, args.into))
+    return 0
+
+
+def inputs_load(args: argparse.Namespace) -> int:
+    """`iproofs inputs load STORED DEST` (iproofs.inputs)."""
+    from iproofs.inputs import load  # noqa: PLC0415
+
+    print(load(args.stored, args.dest))
+    return 0
+
+
+def handoff_record(args: argparse.Namespace) -> int:
+    """`iproofs handoff record RUN_DIR RUN_PATH` (iproofs.handoff)."""
+    from iproofs.handoff import session_record  # noqa: PLC0415
+
+    print(json.dumps(session_record(args.run_dir, args.run_path), indent=1, sort_keys=True))
+    return 0
+
+
+def handoff_stage(args: argparse.Namespace) -> int:
+    """`iproofs handoff stage RUN_DIR RECORD DEST` (iproofs.handoff)."""
+    from iproofs.handoff import load_record, stage  # noqa: PLC0415
+
+    record = load_record(args.record)
+    if record["run_id"] != args.run_dir.name:
+        raise IProofsError(ErrorKind.CONFIG, f"{args.record} is the record of {record['run_id']}")
+    stage(args.run_dir, record["files"], args.dest)
+    print(f"staged {len(record['files'])} files of {record['run_id']}")
+    return 0
+
+
+def handoff_check(args: argparse.Namespace) -> int:
+    """`iproofs handoff check COPY RECORD` (iproofs.handoff)."""
+    from iproofs.handoff import check_copy, load_record  # noqa: PLC0415
+
+    record = load_record(args.record)
+    removed = check_copy(args.copy, record)
+    for rel in removed:
+        print(f"removed {rel}: not in the session record")
+    print(f"checked {len(record['files'])} files of {record['run_id']}")
+    return 0
+
+
+def handoff_listed(args: argparse.Namespace) -> int:
+    """`iproofs handoff listed RECORD STAGED LISTING --prefix P` (iproofs.handoff): 1 and the
+    files the listing lacks, else 0."""
+    from iproofs.handoff import load_record, unlisted  # noqa: PLC0415
+
+    missing = unlisted(load_record(args.record), args.staged, args.listing.read_text(),
+                       args.prefix)  # fmt: skip
+    for rel in missing[:20]:
+        print(f"not in the bucket with its size: {rel}")
+    print(f"{len(missing)} files of the session record missing or of another size")
+    return 1 if missing else 0
+
+
+def handoff_lowest(args: argparse.Namespace) -> int:
+    """`iproofs handoff lowest LISTING` (iproofs.handoff): the record's name, or exit 1."""
+    from iproofs.handoff import lowest_slot  # noqa: PLC0415
+
+    found = lowest_slot(args.listing.read_text())
+    if found is None:
+        return 1
+    print(found)
+    return 0
+
+
+def handoff_pointer(args: argparse.Namespace) -> int:
+    """`iproofs handoff pointer --label --folder --commit --started` (iproofs.handoff)."""
+    from iproofs.handoff import pointer  # noqa: PLC0415
+
+    print(json.dumps(pointer(args.label, args.folder, args.commit, args.started), sort_keys=True))
+    return 0
+
+
+def handoff_folder(args: argparse.Namespace) -> int:
+    """`iproofs handoff folder POINTER --commit C --not-before T` (iproofs.handoff)."""
+    from iproofs.handoff import pointed_folder  # noqa: PLC0415
+
+    print(pointed_folder(args.pointer, args.commit, args.not_before))
     return 0
 
 
@@ -1284,19 +1524,34 @@ def phase_of(command: str) -> Phase:
     return "validate" if command in CHECK_COMMANDS else "preflight"
 
 
+def _stop(signum: int, _frame: object) -> None:
+    """SIGTERM (a job budget's `timeout`) unwinds like an interrupt: the running call's process
+    group is killed and its evidence kept on the way out, where the default action would leave
+    the adapter running and keep nothing (AGENTS.md rule 5)."""
+    raise SystemExit(128 + signum)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run one command; translate errors to exit codes (argparse errors exit 2)."""
     args = build_parser().parse_args(argv)
     handler: Handler = args.handler
+    main_thread = threading.current_thread() is threading.main_thread()
+    previous = signal.signal(signal.SIGTERM, _stop) if main_thread else None
     try:
         return handler(args)
     except IProofsError as e:
         from iproofs.log.redact import Redactor  # noqa: PLC0415 (only on the error path)
 
-        print(f"iproofs: {e.kind}: {Redactor.from_host()(e.message)}", file=sys.stderr)
+        redact = Redactor.from_host()
+        print(f"iproofs: {e.kind}: {redact(e.message)}", file=sys.stderr)
+        for line in e.last_lines:  # AGENTS.md rule 5: a failed call shows its last lines
+            print(f"iproofs:   {redact(line)}", file=sys.stderr)
         return exit_code(e.kind, phase_of(args.command_name))
     except Exception:  # every other exception is a harness bug
         from iproofs.log.redact import Redactor  # noqa: PLC0415
 
         print(Redactor.from_host()(traceback.format_exc()), file=sys.stderr)
         return exit_code(ErrorKind.INTERNAL, "preflight")
+    finally:
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)

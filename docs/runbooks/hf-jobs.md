@@ -2,7 +2,7 @@
 
 Every paid job of this project runs on Hugging Face Jobs, launched by [`hf-job.sh launch`](hf-job.sh) from a laptop. This page covers the one-time setup, launching, reading a job, and bringing its records home. The order of a campaign is in [`level-1.md`](level-1.md); what a job may do is in [STANDARD.md §10](../../STANDARD.md#10-before-any-paid-run) and [§13](../../STANDARD.md#13-what-the-repository-enforces).
 
-Hugging Face Jobs starts one container from a named image, with no inner Docker engine, and bills per minute from the image pull on ([jobs-pricing](https://huggingface.co/docs/hub/jobs-pricing)). The harness's hosted mode (`iproofs run --hosted --gpu <index>`) is built for it. Each job clones this repository at the launched commit and runs `hf-job.sh` inside the container.
+Hugging Face Jobs starts one container from a named image, with no inner Docker engine, and bills per minute from the image pull on ([jobs-pricing](https://huggingface.co/docs/hub/jobs-pricing)). The harness's hosted mode (`iproofs run --hosted --gpu <index>`, or `--gpus <list>` for a profile of several GPUs) is built for it. Each job clones this repository at the launched commit and runs `hf-job.sh` inside the container.
 
 ## Flavors
 
@@ -14,9 +14,9 @@ Provider list prices and hardware from `hf jobs hardware` and [jobs-configuratio
 | `cpu-xl` | none | 16 | 124 GB | 1,000 GB | 1.00 | `verifier-cpu-hosted`: verify again, verifier-side controls |
 | `cpu-performance` | none | 32 | 256 GB | 1,024 GB | 1.90 | proof builds |
 | `h200` | 1x H200 141 GB | 23 | 256 GB | 3,000 GB | 5.00 | `prover-h200-hosted`, `serving-h200x1-hosted` |
-| `h200x2` | 2x H200 | 46 | 512 GB | 6,000 GB | 10.00 | FlashProve (its `commit` needs more than 256 GB of host memory) |
+| `h200x2` | 2x H200 | 46 | 512 GB | 6,000 GB | 10.00 | FlashProve 0.16.0, the v1.0 runs (its `commit` needs more than 256 GB of host memory) |
 | `h200x4` | 4x H200 | 92 | 1,024 GB | | 20.00 | `serving-h200x4-hosted` |
-| `h200x8` | 8x H200 | 184 | 2,048 GB | | 40.00 | `fidelity-h200x8-hosted` |
+| `h200x8` | 8x H200 | 184 | 2,048 GB | 24,000 GB | 40.00 | `fidelity-h200x8-hosted`; `prover-h200x8-hosted` (FlashProve 2: setup in place and its three sessions in one job, W′ in its own, §10.5; the one-time build of Lean's programs) |
 
 A job binds the GPUs its profile names; any other GPU on the host is listed in the machine record and never counted (§2, held hardware).
 
@@ -58,7 +58,24 @@ docs/runbooks/hf-job.sh launch reference/<release>-plan.yaml <job id>    # a run
 
 `launch` runs on the laptop and calls `hf jobs run` only when, in order: `iproofs plan check --job` finds no empty entry in the plan; the harness, adapter, schema, level and reference trees are clean and `HEAD` is pushed (the job clones that commit); and the job's self-test runs first, a counted session keeps its proofs, every call's time limit comes from the plan, and the bucket has room for the job's expected bytes (§13). It then starts the job with the plan's flavor, timeout and image, `IPROOFS_COMMIT` set to `HEAD`, and `IPROOFS_JOB_BUDGET_S` set to the plan's timeout less its upload reserve. A job that repeats stored work names the row of §11.3 that forces it, or `launch` refuses it (§10.3).
 
-Inside the container, `hf-job.sh` checks out `IPROOFS_COMMIT` and stops if `HEAD` differs, probes the host (`host-probe.py`, written to `out/probe.json`), installs the harness from `uv.lock`, checks the CPU and GPU binding, runs the hosted self-test and stops before any weights if it fails (§5.2), fetches the workload's weights and checks every sha256 and the model digest, then runs the job's steps. The modes and step fields are listed at the head of [`hf-job.sh`](hf-job.sh).
+Inside the container, `hf-job.sh` checks out `IPROOFS_COMMIT` and stops if `HEAD` differs, probes the host (`host-probe.py`, written to `out/probe.json`), installs the harness from `uv.lock`, checks the CPU and GPU binding, runs the hosted self-test and stops before any weights if it fails (§5.2), fetches the workload's weights and checks every sha256 and the model digest, then runs the job's steps. The modes and step fields are listed at the head of [`hf-job.sh`](hf-job.sh). A row whose upstream forbids moving its secret setup state (FlashProve 2) makes its setup and its counted sessions in one job on one host's local disk, W′'s site in its own job, and stores only public outputs ([STANDARD.md §10.5](../../STANDARD.md#105-the-campaign)); programs it needs that hold no secret and take hours to build (FlashProve 2's Lean programs) are built once in a job of their own (`lean-build`, on an `h200x8` for its 184 cores, the GPUs idle) and loaded from the bucket by digest.
+
+A plan whose `campaign.stop_factor` is set (FlashProve 2: 1.5) holds every job's timeout between its estimate and that many times it, so the platform stops a job past 1.5 times its estimate; a job that saves partial results keeps each unit that finished, and one that saves none (`lean-build`) stores nothing when stopped. A job that needs less than the default upload reserve (900 s, 3,600 s for a job that keeps proofs) sets `IPROOFS_UPLOAD_RESERVE_S` in its plan entry.
+
+### W′ beside a campaign (STANDARD.md §10.5)
+
+The campaign and its `w-prime` job run side by side on two hosts of the profile, launched together. They meet in the bucket:
+
+1. As it starts, the campaign writes `handoff/<label>.json` at the bucket's top (`<label>` is `<system>-<job id>`, as `launch` names jobs): its upload folder and its commit.
+2. As each level session completes, the campaign sends the files that session keeps (its proofs, prompts, commit and prove outputs, the verifier side of its commitment and its records; never `io/state` or the prover side), checks them against the bucket listing, then writes `<folder>/sessions/slot-<K>.json` with each file's sha256.
+3. The `w-prime` job sets W′ up in place and uploads W′'s perturbed commitment at once (C3 needs nothing more from it). It then reads the pointer of the campaign its step names (`campaign=JOB_ID`), takes only a campaign of its own commit, and polls every `IPROOFS_HANDOFF_POLL_S` (60 s) for the lowest slot's record, at most `IPROOFS_HANDOFF_WAIT_S`. It copies that run, checks every file against the record (`iproofs handoff check`, which also removes what the record does not list), proves P1's trials on W′'s state against it, and uploads them as `dev-results/<release>/<system>/<run id>/controls-p1/` in its own folder. It never writes into the campaign's folder.
+4. `seed`, `reverify` and `controls` take a session that has a `sessions/slot-<K>.json` record as stored before its campaign's `upload.done`, so each session is verified while later ones run. `controls` with `IPROOFS_W_PRIME=runs/<w-prime folder>` reads W′'s perturbed commitment (C3) and the trials (P1) from the `w-prime` job's folder.
+
+Probe a single prompt with `probe:prompt=I` in a campaign's step (the slot's 0-based prompt `I`, alone in the session's batch shape). A campaign step without `level=` runs one plain run of its workload per slot on the setup's state, with no hand-off: a trial, such as a toy model's.
+
+### Upstream's toy (a trial)
+
+`upstream-toy SYSTEM` runs, after the probe, the binding check and the self-test, the system's `upstream-toy.sh OUT GPUS` on the bound GPUs from the prover base (no adapter call). The toy's folder, its log (`out/upstream-toy.log`) and `out/upstream-toy.json` (exit code, seconds, GPUs, last lines) go to the bucket, whatever the toy ends with. Nothing of it is a run record.
 
 ## Reading a job
 
@@ -77,7 +94,7 @@ Every job uploads `out/` (job log, probe, self-test, run directories) to `runs/<
 
 ## Stored-run modes: seed, controls, merge, reverify
 
-These modes work on a stored run at `RUN_PATH` = `runs/<folder>/dev-results/<release>/SYSTEM/<run id>` in the mounted bucket. Before the probe, each refuses a missing bucket mount, a malformed `RUN_PATH`, a run without `run.json` or `manifest.json`, or a folder without `upload.done`.
+These modes work on a stored run at `RUN_PATH` = `runs/<folder>/dev-results/<release>/SYSTEM/<run id>` in the mounted bucket. Before the probe, each refuses a missing bucket mount, a malformed `RUN_PATH`, a run without `run.json` or `manifest.json`, or a folder without `upload.done` unless its campaign handed that run off (`sessions/slot-<K>.json`, above).
 
 - `seed SYSTEM RUN_PATH`: installs only the harness, runs `iproofs controls --draw-seed`, and writes `controls-seed.json` into the stored run, once; a run with a seed is refused.
 - `controls SYSTEM RUN_PATH ID[,ID...]`: copies the stored run onto local disk (from `IPROOFS_STORED_DIR`, a read-only mount of it, if set) and runs `iproofs controls <copy> --hosted --only ID[,ID...]` with the recorded seed. The part and its logs go up under `controls/`. A prover-side id on a host with no GPU is refused before any copy. Exit 0 writes the part; exit 2 is a refusal; exit 124 or 137 means the job hit its deadline and wrote no part.

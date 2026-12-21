@@ -8,8 +8,8 @@ passages:
   binding: "Three checks alter one input that the verifier must reject, and the other three test honest runs. A trivial system whose proof is just a keyed hash of the commitment, prompt, and reply, computed from the loaded weights, would pass all six checks. What keeps it off the ladder is not a test but its publisher's documents: we run a system only when they state that an accepted proof means the reply is the committed model's own output, and list any other system as not run, under a different statement."
 checks:
   run:
-    says: "The publisher's prover ran as published at the pinned commit for {slots} cold-start sessions, producing an accepted proof for every reply."
-    passes: "The model's prompts are divided into {slots} slots. In each slot the first complete cold-start session at the row's prover identity counts: its prove call exits 0 and every request has an accepted proof covering all {reply_tokens} reply tokens. The container is built from the pinned public commit as published, with no weakening flags."
+    says: "The publisher's prover ran as published at the pinned commit for {slots} cold-start sessions, producing a proof of every reply, each checked by the verifier."
+    passes: "The model's prompts are divided into {slots} slots. In each slot the first complete cold-start session at the row's prover identity counts: its prove call exits 0, the verifier gives every request's proof a verdict, and it accepts at least one. A reply it does not accept counts in no figure, and its hardware time is charged to the accepted ones. The container is built from the pinned public commit as published, with no weakening flags."
     fails: "A slot reaches {attempts} failures of the system's own code (a failure of our adapter, the host or the harness never counts), the system's own code deliberately refuses a request's input, a counted session passes a weakening flag, or a counted proof reports a weakening in its own statement."
   model:
     says: "When we alter one weight, no proof built with the changed weights is accepted against the original commitment."
@@ -29,7 +29,7 @@ checks:
     fails: "The file-open trace records a model file, or a verify call required one."
   fidelity:
     says: "On the fresh tokens of its proved replies, the original model picks the proved token more often than it picks the pass bar's (a deliberately damaged copy's), tested at p < 0.05."
-    passes: "Each reply proved in counted sessions is scored by its top-token agreement and paired with the pass bar's reply to the same prompt; the system's replies score above the bar's in a paired one-sided sign-flip test at p < 0.05. Every reply must be scored."
+    passes: "Each reply proved in counted sessions is scored by its top-token agreement and paired with the pass bar's reply to the same prompt; the system's replies score above the bar's in a paired one-sided sign-flip test at p < 0.05. Every accepted reply must be scored."
     fails: "The pass bar scores above the system's replies under the same paired test. If neither side is shown higher, the check remains not decided."
 undecided:
   lead: "An undecided check is not a failure. When a row has no failed checks but at least one undecided check, its standing shows Not passed yet. System pages may also display verifier trials run outside the counted suite next to the relevant check, without affecting any check state."

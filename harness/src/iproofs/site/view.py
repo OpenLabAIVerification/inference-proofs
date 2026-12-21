@@ -242,9 +242,20 @@ def _device(raw: dict[str, Any], at: str, board: str) -> dict[str, Any]:
 
 
 def _split(raw: dict[str, Any]) -> dict[str, Any]:
-    """Where the generation part comes from (§4.3): the marks, or the adapter's phases with each
-    session's check against the prove call and the share it is checked within."""
+    """Where the generation part, or the fixed work of the prover's start, comes from (§4.3): the
+    marks, or the adapter's phases with each session's check against the prove call and the
+    share it is checked within."""
     return {**raw, "tolerance": ADAPTER_PHASE_TOLERANCE if raw["source"] == "adapter" else None}
+
+
+def _ended_early(raw: Any, at: str, board: str) -> dict[str, Any]:
+    """§3.1, §4.8: the row's replies that ended at a declared end token and the reply tokens
+    proved, as the pages print them; nothing for a row whose system declares no end tokens."""
+    if not isinstance(raw, dict):
+        return {}
+    return {"ended_early": {"end_tokens": list(raw["end_tokens"]),
+                            **{k: figure(raw[k], f"{at}/{k}", board)
+                               for k in ("replies", "tokens_proved")}}}  # fmt: skip
 
 
 def _row(raw: dict[str, Any], at: str, board: str, rung: dict[str, Any]) -> dict[str, Any]:
@@ -276,6 +287,8 @@ def _row(raw: dict[str, Any], at: str, board: str, rung: dict[str, Any]) -> dict
         "kl": raw["details"]["kl"],
         # §4.8, §7.2: matched leading tokens, a detail
         "matched_leading_tokens": raw["details"]["matched_leading_tokens"],
+        # §3.1, §4.8: replies that ended early, only for a system that declares end tokens
+        **_ended_early(raw["details"].get("ended_early"), f"{at}/details/ended_early", board),
         "security": raw["security"],
         "proved_precision": raw["proved_precision"],
         "proving_batch": raw["proving_batch"],
@@ -285,10 +298,16 @@ def _row(raw: dict[str, Any], at: str, board: str, rung: dict[str, Any]) -> dict
         # the note naming the difference, printed one step below the figure
         "capture": [dict(n) for n in raw["capture"]],
         "split": _split(raw["split"]),
+        # §4.3: the fixed work of the prover's start moved from c to F, with each session's check
+        # and the share it is checked within
+        "fixed": _split(raw["fixed"]),
         "one_time_setups": [dict(s) for s in raw["one_time_setups"]],
-        # completeness, the one property tested here: every reply of a counted session is
-        # released with an accepted proof (§5.1), so the replies accepted are the sessions' requests
-        "honest_accepted": len(raw["sessions"]) * rung["requests_per_session"],
+        # completeness, the one property tested here: the replies of the counted sessions the
+        # verify of §6.4 accepted (§5.1), over the replies asked
+        "honest_accepted": raw["replies"]["accepted"],
+        # §5.1: the replies asked and accepted, per session, and each proof not accepted with the
+        # verifier's exit code and last line
+        "replies": raw["replies"],
         # where the row's plain numbers (session values, mean prefix) are read from
         "record": f"{board}#{at}",
     }

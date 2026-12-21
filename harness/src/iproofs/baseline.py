@@ -93,8 +93,11 @@ def _record_path(run_dir: Path, name: str) -> str:
     return (run_dir / name).as_posix()
 
 
-def _rung_for(level: LevelLike, workload: str) -> RungLike | None:
-    """The rung that runs `workload`."""
+def _rung_for(level: LevelLike, workload: str, named: object = None) -> RungLike | None:
+    """The rung the run was made on: the one its manifest names (`session.rung`, §5.1), else
+    the rung that runs `workload`."""
+    if named is not None:
+        return next((r for r in level.rungs if r.id == named), None)
     return next((r for r in level.rungs if workload in r.workloads.values()), None)
 
 
@@ -198,7 +201,7 @@ def _read(run_dir: Path, level: LevelLike) -> _Records | str:  # noqa: PLR0911 (
     workload = manifest.get("workload") or {}
     if workload.get("load_point") != "ladder":
         return f"run {run_id} is not a ladder run (load point {workload.get('load_point')!r})"
-    rung = _rung_for(level, str(workload.get("id")))
+    rung = _rung_for(level, str(workload.get("id")), (manifest.get("session") or {}).get("rung"))
     if rung is None:
         return f"workload {workload.get('id')!r} is on no rung of the level"
     # a multi-GPU host records `bound_indices`, a one-GPU host a single `bound_index`

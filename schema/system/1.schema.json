@@ -133,6 +133,50 @@
     "deterministic_proofs": {
       "type": "boolean"
     },
+    "end_tokens": {
+      "$comment": "STANDARD.md §3.1: the model's end tokens at which the system's documented reply writer ends a reply, where no documented call continues past them; the system is proved on the replies it writes, each 1 to the request's reply tokens, a shorter one ending at one of these ids and none holding one before its last (INV-REQ-2). Absent: ignore_eos and exactly the request's reply tokens",
+      "additionalProperties": false,
+      "properties": {
+        "ids": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "source": {
+          "$comment": "the line of the upstream repository at upstream.commit that names the end tokens: `quote` is a substring of line `line` of `file` once whitespace runs are collapsed, and holds each id as a whole number (gate G2 END-TOKENS); the harness builds the link from upstream.repo and upstream.commit",
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$))[^\\t\\n#]+$",
+              "type": "string"
+            },
+            "line": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "quote": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "file",
+            "line",
+            "quote"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "ids",
+        "source"
+      ],
+      "type": "object"
+    },
     "engine": {
       "additionalProperties": false,
       "properties": {
@@ -166,6 +210,16 @@
         "pattern": "^-",
         "type": "string"
       },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "fixed_phases": {
+      "$comment": "STANDARD.md §4.3: the prove phases the adapter reports (run.json adapter_phases.prove.<phase>) as the fixed work of the prover's start, done once whatever the number of replies it then proves; moved from c to F",
+      "items": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$",
+        "type": "string"
+      },
+      "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
@@ -378,6 +432,45 @@
     },
     "schema": {
       "const": "system/1"
+    },
+    "start_token": {
+      "$comment": "STANDARD.md §3.2: a start token the system's verifier requires, as its publisher documents it at the pin; the harness puts it before the level's prompt ids in every request it sends the adapter (the proved prompt) and gives the reference the same prompt (§7.4)",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source": {
+          "$comment": "the line of the upstream repository at upstream.commit that fixes the token: `quote` is a substring of line `line` of `file` once whitespace runs are collapsed, and holds `id` as a whole number (gate G2 START-TOKEN); the harness builds the link from upstream.repo and upstream.commit",
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$))[^\\t\\n#]+$",
+              "type": "string"
+            },
+            "line": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "quote": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "file",
+            "line",
+            "quote"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "source"
+      ],
+      "type": "object"
     },
     "upstream": {
       "additionalProperties": false,
