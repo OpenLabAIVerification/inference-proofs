@@ -213,8 +213,9 @@ The folder was copied from `systems/zkvm-inference` at `195e5390` and changed wh
 was changed: its conclusions are about GPT-2's adapter at its pins. `git diff --no-index systems/zkvm-inference
 systems/zkvm-inference-8b` shows every change. They are:
 
-- **The pin.** `cc176ff` (`v0.2.0`) is now `9737e4b6e1294e170d3ed1a86b4f66b3570e9397`. `git archive --format=tar` at
-  the pin hashes to `850d6e6b…0a6b5a6761`, which `inputs.lock` records; the same method gives `c40ea7a7…6e29c4a` at
+- **The pin.** `cc176ff` (`v0.2.0`) is now `7f02672f15b7c776ca1fd4f9b628080531852357`, the merge of zkvm-inference's
+  pull request 70, whose tree is its head `9737e4b`'s. `git archive --format=tar` at the pin hashes to
+  `3c672df6…f881573f`, which `inputs.lock` records; the same method gives `c40ea7a7…6e29c4a` at
   `cc176ff`, as recorded there before. Every link moved to the line range where the same lines stand at the pin,
   found by their content. The passages that changed were read again: `SECURITY.md` L47-L56 (the bound for Llama 3.1
   8B and Llama 3.1 8B Instruct, and D-029's sentence), `INTEGRATION.md` L143-L149 (the verifier and the batch of

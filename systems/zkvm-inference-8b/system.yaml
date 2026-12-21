@@ -7,7 +7,7 @@ contract: "adapter/1"
 upstream:
   repo: "darshankabariya/zkvm-inference"
   url: "https://github.com/darshankabariya/zkvm-inference"
-  commit: "9737e4b6e1294e170d3ed1a86b4f66b3570e9397"
+  commit: "7f02672f15b7c776ca1fd4f9b628080531852357"
 # NOT BUILT: the digest below is a placeholder (all zeros) that no image has, as systems/zkvm-inference's was
 # at 32d6be53, so the runner's integrity check refuses every job until the maintainers build the image (the
 # images workflow) and set its digest here. The base and the row's identity are theirs too (STANDARD.md §11.1,
