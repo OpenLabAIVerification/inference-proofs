@@ -9,7 +9,7 @@ from zkvm8b_fixtures import SYSTEM, load, run_step
 
 from iproofs.provenance import dockerfile_problems
 
-COMMIT = "7f02672f15b7c776ca1fd4f9b628080531852357"
+COMMIT = "d39235e372b84e169586e647530b1fdd5039d97a"
 
 
 @pytest.fixture

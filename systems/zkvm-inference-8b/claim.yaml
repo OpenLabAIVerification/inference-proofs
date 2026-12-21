@@ -13,7 +13,7 @@ schema: "claim/1"
 system: "zkvm-inference-8b"
 configuration: "llama31-8b-instruct-greedy"
 card_version: 2
-upstream: {repo: "darshankabariya/zkvm-inference", commit: "7f02672f15b7c776ca1fd4f9b628080531852357"}
+upstream: {repo: "darshankabariya/zkvm-inference", commit: "d39235e372b84e169586e647530b1fdd5039d97a"}
 claim_class: "greedy-continuation/exact-match/committed-weights"
 relation: >
   A proof states that the integer model whose weights file has the root R, given this prompt, gives this
@@ -92,33 +92,33 @@ precision:
   quote: >-
     int8 matrices, directly after the last int32 array, in this order. Each is stored row after row, one byte
     per entry, two's complement
-  source: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/specs/SPEC-0005-integer-llama3.md#L313-L314"
+  source: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/specs/SPEC-0005-integer-llama3.md#L313-L314"
 availability: "research"
 sources:
-  relation: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/README.md#L18-L19"
-  relation.statement: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/specs/SPEC-0001-claim.md#L28-L30"
-  security.notion: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/plan/DECISIONS.md#L509"
-  security.notion.verifier: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/README.md#L18-L22"
-  security.level: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/SECURITY.md#L36-L56"
-  security.level.decision: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/plan/DECISIONS.md#L603-L606"
-  security.model: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/SECURITY.md#L14-L20"
-  security.model.basis: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/SECURITY.md#L41-L45"
-  security.setup: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/SECURITY.md#L10-L11"
-  zero_knowledge: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/README.md#L35"
-  assumptions: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/SECURITY.md#L25-L45"
-  assumptions.0: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/SECURITY.md#L43-L45"
-  assumptions.1: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/SECURITY.md#L25-L34"
-  assumptions.2: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/crates/tensor-model-verifier/src/main.rs#L10-L11"
-  coverage: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/specs/SPEC-0001-claim.md#L28-L37"
-  coverage.tokens_covered: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/specs/SPEC-0001-claim.md#L28-L37"
-  coverage.operations: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/README.md#L5-L8"
-  coverage.policy: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/specs/SPEC-0001-claim.md#L28-L30"
-  coverage.unit: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/README.md#L36"
-  binding: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/README.md#L18-L22"
-  residual: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/README.md#L24-L36"
-  residual.4: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/README.md#L29-L30"
-  availability: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/README.md#L14"
-  forbidden_flags: "https://github.com/darshankabariya/zkvm-inference/blob/7f02672f15b7c776ca1fd4f9b628080531852357/crates/README.md#L414-L416"
+  relation: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/README.md#L18-L19"
+  relation.statement: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/specs/SPEC-0001-claim.md#L28-L30"
+  security.notion: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/plan/DECISIONS.md#L509"
+  security.notion.verifier: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/README.md#L18-L22"
+  security.level: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/SECURITY.md#L36-L56"
+  security.level.decision: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/plan/DECISIONS.md#L603-L606"
+  security.model: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/SECURITY.md#L14-L20"
+  security.model.basis: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/SECURITY.md#L41-L45"
+  security.setup: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/SECURITY.md#L10-L11"
+  zero_knowledge: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/README.md#L35"
+  assumptions: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/SECURITY.md#L25-L45"
+  assumptions.0: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/SECURITY.md#L43-L45"
+  assumptions.1: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/SECURITY.md#L25-L34"
+  assumptions.2: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/crates/tensor-model-verifier/src/main.rs#L10-L11"
+  coverage: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/specs/SPEC-0001-claim.md#L28-L37"
+  coverage.tokens_covered: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/specs/SPEC-0001-claim.md#L28-L37"
+  coverage.operations: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/README.md#L5-L8"
+  coverage.policy: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/specs/SPEC-0001-claim.md#L28-L30"
+  coverage.unit: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/README.md#L36"
+  binding: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/README.md#L18-L22"
+  residual: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/README.md#L24-L36"
+  residual.4: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/README.md#L29-L30"
+  availability: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/README.md#L14"
+  forbidden_flags: "https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/crates/README.md#L414-L416"
 reviewed_by: []
 # the first design's options that exist only for the verifier's tests; build B's commands have none
 # (tensor-model-verify's usage, crates/tensor-model-verifier/src/main.rs L33), and the adapter refuses both

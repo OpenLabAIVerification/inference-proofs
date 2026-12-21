@@ -57,7 +57,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-UPSTREAM_COMMIT = "7f02672f15b7c776ca1fd4f9b628080531852357"  # INV-ADAPTER-2
+UPSTREAM_COMMIT = "d39235e372b84e169586e647530b1fdd5039d97a"  # INV-ADAPTER-2
 WORKLOADS = ["l1-l31-8b-p512-o512"]
 PROFILE = "prover-h200-hosted"
 INPUTS = Path(os.environ.get("IPROOFS_INPUTS", "/opt/iproofs/inputs.json"))  # B5
@@ -84,7 +84,7 @@ DESCRIPTIONS = "/src/descriptions"  # upstream's, in the source tree `tensor` wa
 DESCRIPTION = f"{DESCRIPTIONS}/llama-3.1-8b-instruct.txt"
 DESCRIPTION_SHA256 = "afb0b9454c7316e460bcf6fd5a70f5602abb7badd4462a9380f00100feda986d"
 PIECE = "28"  # a piece of 2^28, the card's (INTEGRATION.md L70, L196)
-# the session's settings for this model (INTEGRATION.md L195, L212-L215): the trees and the
+# the session's settings for this model (INTEGRATION.md L195, L212-L217): the trees and the
 # witness on the card, 21 of the 32 blocks held so that the engine and SP1's server fit the card,
 # and SP1's proof of one request beside the next request's tensor proof
 CARD_SETTINGS = {"CARD_TREES": "card", "CARD_WITNESS": "card", "CARD_MEMORY": "21",

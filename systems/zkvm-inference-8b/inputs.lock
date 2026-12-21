@@ -11,7 +11,7 @@
 # (scripts/install-protoc.sh, scripts/m5-gpu-setup.sh). NumPy 2.5.5 and safetensors 0.8.0 are the
 # wheels and hashes of upstream's convert/uv.lock. Cargo crates come through the Cargo.lock files the
 # Dockerfile names (checksums, or full commit hashes for git crates).
-zkvm-inference	https://github.com/darshankabariya/zkvm-inference.git#7f02672f15b7c776ca1fd4f9b628080531852357	sha256:3c672df6e7a62eb8aeaf458c9f11d9534772d917405e2c5e38c4bbe7f881573f
+zkvm-inference	https://github.com/darshankabariya/zkvm-inference.git#d39235e372b84e169586e647530b1fdd5039d97a	sha256:40669958006f98f389b15004515165e32c2b4df06e6cdb901450abf87067771a
 rust-1.99.0	https://static.rust-lang.org/dist/rust-1.99.0-x86_64-unknown-linux-gnu.tar.xz	sha256:891c6366d7100feda0bca4c03ce63f3c9ac827cbebbc283e7433061d42c6a376
 succinct-rust-1.96.0-64bit-v3	https://github.com/succinctlabs/rust/releases/download/succinct-1.96.0-64bit-v3/rust-toolchain-x86_64-unknown-linux-gnu.tar.gz	sha256:23905647c8ba007bed72e9207ceada06d08023f4dca73c87a122acbe7468ce07
 protoc-29.4	https://github.com/protocolbuffers/protobuf/releases/download/v29.4/protoc-29.4-linux-x86_64.zip	sha256:3074ee900792fa7bf06ab56bd14af83048016cac08abf2a2ae34aaa571a9c110

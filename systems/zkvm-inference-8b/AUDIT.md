@@ -213,14 +213,18 @@ The folder was copied from `systems/zkvm-inference` at `195e5390` and changed wh
 was changed: its conclusions are about GPT-2's adapter at its pins. `git diff --no-index systems/zkvm-inference
 systems/zkvm-inference-8b` shows every change. They are:
 
-- **The pin.** `cc176ff` (`v0.2.0`) is now `7f02672f15b7c776ca1fd4f9b628080531852357`, the merge of zkvm-inference's
-  pull request 70, whose tree is its head `9737e4b`'s. `git archive --format=tar` at the pin hashes to
-  `3c672df6…f881573f`, which `inputs.lock` records; the same method gives `c40ea7a7…6e29c4a` at
-  `cc176ff`, as recorded there before. Every link moved to the line range where the same lines stand at the pin,
-  found by their content. The passages that changed were read again: `SECURITY.md` L47-L56 (the bound for Llama 3.1
-  8B and Llama 3.1 8B Instruct, and D-029's sentence), `INTEGRATION.md` L143-L149 (the verifier and the batch of
-  one) and `crates/tensor-host/src/card.rs` L553-L558 (the public values' check). The build's toolchains are the
-  same; the guest program is M37's, and `crates/tensor-host` uses two more crates already in its `Cargo.lock`.
+- **The pin.** `cc176ff` (`v0.2.0`) is now `d39235e372b84e169586e647530b1fdd5039d97a` (`v0.3.0`), the merge of
+  zkvm-inference's pull request 72, whose tree is its head `73e8f7e`'s. `git archive --format=tar` at the pin hashes
+  to `40669958…7067771a`, which `inputs.lock` records; the same method gives `c40ea7a7…6e29c4a` at `cc176ff`, as
+  recorded there before. Every link moved to the line range where the same lines stand at the pin, found by their
+  content. The passages that changed were read again: `SECURITY.md` L47-L56 (the bound for Llama 3.1 8B and Llama
+  3.1 8B Instruct, and D-029's sentence), `INTEGRATION.md` L143-L149 (the verifier and the batch of one) and
+  L212-L217 (this model's session settings, to which `v0.3.0` adds the rehearsal's time), and
+  `crates/tensor-host/src/card.rs` L553-L558 (the public values' check). The build's toolchains are the same; the
+  guest program is M37's, and `crates/tensor-host` uses two more crates already in its `Cargo.lock`. From `7f02672`,
+  at which the rehearsal in README.md's "Expected run times" ran, `v0.3.0` changes documents and upstream's own
+  checking scripts (`model/m44_instruct.py`, `model/public.py`, `tests/stage4/test_m44.py`), none of which the
+  image builds or runs.
 - **The model.** `commit` runs upstream's converter for Llama 3 (`intgpt2.llama3.convert`, as `scripts/m30-setup.sh`
   L244-L245 runs it) on the four safetensors files and their index. The integer file is
   `llama3-8b-instruct-int.bin`, and the semantics `intllama3-v1`.
@@ -228,7 +232,7 @@ systems/zkvm-inference-8b` shows every change. They are:
   requires `model-root` to print that file's SHA-256, `afb0b945…986d`, and `verify` passes `--description` with the
   same file. The Dockerfile checks its SHA-256 and that `intgpt2.llama3.convert` imports.
 - **The session's settings.** `card-session` gets `CARD_TREES=card CARD_WITNESS=card CARD_MEMORY=21 CARD_SP1=overlap`
-  (`INTEGRATION.md` L195-L196, L212-L215).
+  (`INTEGRATION.md` L195-L196, L212-L217).
 - **`perturb`.** One BF16 weight of `model.layers.0.self_attn.o_proj.weight` (row 0) in place of GPT-2's F32 change,
   and no conversion. The one-int8 property was checked once on a laptop with upstream's converter: the integer files
   differ in byte 33,554,270 alone (README.md, "The MODEL check's weight change"). In C3, `commit` of W′ holds the
@@ -256,4 +260,4 @@ systems/zkvm-inference-8b` shows every change. They are:
 - `R` and `H` from `commit` in the image equal `611d9569…ac0541` and `160e55c9…bfa5d5`. The converter uses
   floating point.
 - `perturb`'s digests equal the table of README.md, and the harness's digest of W′ is `w_prime`.
-- `prove` reads `R` back (`R_from=saved`), and the prove call takes about 1,850 s for five requests (projected).
+- `prove` reads `R` back (`R_from=saved`), and the prove call's time, against M44's 2,396.0 s on 16 CPUs (README.md, "Expected run times").
