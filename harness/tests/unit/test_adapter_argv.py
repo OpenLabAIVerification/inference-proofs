@@ -4,7 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from iproofs.adapter import InProcessRunner, StepResult, check_image, docker_create_argv
+from iproofs.adapter import (
+    SHM_SIZE,
+    DockerRunner,
+    InProcessRunner,
+    StepResult,
+    check_image,
+    docker_create_argv,
+    parse_shm_size,
+)
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.model import AdapterOut
 from iproofs.schema import SchemaRegistry
@@ -53,6 +61,7 @@ def test_docker_argv_isolation_flags() -> None:
         "--cpuset-cpus 0-23",
         "--cpuset-mems 0",
         "--tmpfs /tmp:rw,",
+        "--shm-size 8g",
         "-v /srv/io:/io:rw",
         "-v /srv/models:/models:ro",
         "--gpus device=0",
@@ -63,6 +72,7 @@ def test_docker_argv_isolation_flags() -> None:
     assert "--gpus" not in verify
     assert "/models" not in verify  # a verifier never sees the weights
     assert "--memory 32g" in verify
+    assert "--shm-size 8g" in verify
 
 
 def test_mounts_are_absolute(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -108,6 +118,73 @@ def test_local_image_goes_to_docker_by_id() -> None:
 
 def test_no_gpu_without_index() -> None:
     assert "--gpus" not in argv("commit", gpu=None)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("8g", 8 * 1024**3),
+        ("8G", 8 * 1024**3),
+        ("512m", 512 * 1024**2),
+        ("64K", 64 * 1024),
+        ("4096b", 4096),
+        ("4096", 4096),
+    ],
+)
+def test_parse_shm_size_valid(raw: str, expected: int) -> None:
+    assert parse_shm_size(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["", "0", "0g", "08g", "-1g", "3.5g", "8gb", "8t", "8g ", " 8g", "8g\n", "8g --privileged"],
+)
+def test_parse_shm_size_rejects_invalid(bad: str) -> None:
+    with pytest.raises(IProofsError) as e:
+        parse_shm_size(bad)
+    assert e.value.kind is ErrorKind.CONFIG
+    with pytest.raises(IProofsError) as e:
+        argv("prove", shm_size=bad)
+    assert e.value.kind is ErrorKind.CONFIG
+    with pytest.raises(IProofsError) as e:
+        DockerRunner(REGISTRY, shm_size=bad)
+    assert e.value.kind is ErrorKind.CONFIG
+
+
+def test_docker_shm_size_default_and_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from iproofs.measure import CallTiming  # noqa: PLC0415
+
+    default_a = argv("prove")
+    i = default_a.index("--shm-size")
+    assert default_a[i + 1] == SHM_SIZE == "8g"
+    override_a = argv("prove", shm_size="16g")
+    assert override_a[override_a.index("--shm-size") + 1] == "16g"
+
+    seen: list[list[str]] = []
+
+    def fake_timed_call(cmd: list[str], timeout_s: float, **kw: object) -> CallTiming:
+        seen.append(cmd)
+        return CallTiming(start_ns=1, end_ns=2, exit_code=1, container_id="", stdout="", stderr="")
+
+    monkeypatch.setattr("iproofs.adapter.timed_call", fake_timed_call)
+    runner = DockerRunner(REGISTRY, shm_size="16g")
+    assert (runner.shm_size, runner.shm_bytes) == ("16g", 16 * 1024**3)
+    res = runner.run(
+        IMAGE,
+        "prove",
+        tmp_path,
+        models_dir=None,
+        gpu=0,
+        cpuset="0",
+        mems="0",
+        memory=None,
+        timeout_s=30,
+    )
+    assert len(seen) == 1
+    assert seen[0][seen[0].index("--shm-size") + 1] == "16g"
+    assert res.argv[res.argv.index("--shm-size") + 1] == "16g"
 
 
 def test_perturb_gets_the_jobs_gpus() -> None:

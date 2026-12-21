@@ -235,6 +235,9 @@ IMAGE_RE = re.compile(r"^[^@\s]+@sha256:[0-9a-f]{64}$")
 LOCAL_IMAGE_PREFIX = "local/"  # repository of an image built here and never pushed
 ADAPTER_UID = "10001"
 VERIFY_MEMORY = "32g"
+SHM_SIZE = "8g"  # SP1 peaked at 3.34 GiB; matches reference profiles' shm_gib_min: 8
+_SHM_SIZE_RE = re.compile(r"^([1-9][0-9]*)([bkmgBKMG]?)$")
+_SIZE_UNITS = {"": 1, "b": 1, "k": 1024, "m": 1024**2, "g": 1024**3}
 STDERR_TAIL = 50
 # §6.2: subcommands an adapter may implement; `info` lists those it does
 # (`optional_subcommands`), and one it does not list is unsupported and never called.
@@ -300,6 +303,14 @@ def check_image(image: str) -> str:
     return image
 
 
+def parse_shm_size(size: str) -> int:
+    """Parse a positive Docker `--shm-size` value (`<n>[b|k|m|g]`) into bytes."""
+    m = _SHM_SIZE_RE.fullmatch(size)
+    if m is None:
+        raise IProofsError(ErrorKind.CONFIG, f"invalid --shm-size {size!r}; expected <n>[b|k|m|g]")
+    return int(m.group(1)) * _SIZE_UNITS[m.group(2).lower()]
+
+
 def docker_create_argv(  # noqa: PLR0913 (mirrors ContainerRunner.run)
     image: str,
     subcommand: str,
@@ -311,6 +322,7 @@ def docker_create_argv(  # noqa: PLR0913 (mirrors ContainerRunner.run)
     mems: str,
     memory: str | None,
     tmpfs: str = "1g",
+    shm_size: str = SHM_SIZE,
     ro_mounts: Sequence[tuple[Path, str]] = (),
     cgroup_parent: str | None = None,
     trace_dir: Path | None = None,
@@ -320,6 +332,7 @@ def docker_create_argv(  # noqa: PLR0913 (mirrors ContainerRunner.run)
     `trace_dir` (a level run's verify, §6.4) the container runs the image's
     `entrypoint` through its shell, under strace when the image has it, writing the trace to
     `trace_dir` mounted at /trace."""
+    parse_shm_size(shm_size)
     argv = [
         "docker",
         "create",
@@ -340,6 +353,8 @@ def docker_create_argv(  # noqa: PLR0913 (mirrors ContainerRunner.run)
         mems,
         "--tmpfs",
         f"/tmp:rw,size={tmpfs},mode=1777",
+        "--shm-size",
+        shm_size,
         "-v",
         f"{io_dir.resolve()}:/io:rw",  # docker reads a relative path as a volume name
     ]
@@ -417,10 +432,14 @@ class DockerRunner:
         registry: SchemaRegistry,
         clock: Callable[[], int] = time.monotonic_ns,
         inspect: Callable[[list[str]], str] | None = None,
+        *,
+        shm_size: str = SHM_SIZE,
     ):
         self.registry = registry
         self.clock = clock
         self.inspect = inspect or _docker_output
+        self.shm_bytes = parse_shm_size(shm_size)
+        self.shm_size = shm_size
         self._entrypoints: dict[str, tuple[str, ...]] = {}
 
     def entrypoint(self, image: str) -> tuple[str, ...]:
@@ -469,6 +488,7 @@ class DockerRunner:
             cpuset=cpuset,
             mems=mems,
             memory=memory,
+            shm_size=self.shm_size,
             ro_mounts=ro_mounts,
             trace_dir=trace_dir if traced else None,
             entrypoint=self.entrypoint(image) if traced else (),

@@ -356,11 +356,13 @@ def machine_record(  # noqa: PLR0913 (one keyword per record input)
     verifier_host: str = "same_as_prover",
     redact: Callable[[str], str] = lambda s: s,
     gpu_indices: Sequence[int] = (),
+    shm_bytes: int | None = None,
 ) -> dict[str, object]:
     """§4.6: the machine record, exactly the listed fields, every string redacted.
     `gpu_indices` lists every bound GPU of a serving job (§4.6); with more than one, the record
     adds `bound_indices`, `numa_nodes` and `nvlink_active_links`. Every visible unbound GPU is
-    read for PC-GPU-IDLE (`unbound_samples`), and `/dev/shm` for PC-SHM."""
+    read for PC-GPU-IDLE (`unbound_samples`), and `/dev/shm` for PC-SHM (unless `shm_bytes`
+    gives the container's configured Docker `--shm-size`)."""
     cpu = host.cpu() | {
         "bound_prover": list(cpus.get("prover", ())),
         "bound_verifier": list(cpus.get("verifier", ())),
@@ -400,8 +402,14 @@ def machine_record(  # noqa: PLR0913 (one keyword per record input)
         if unbound:
             gpu["unbound_samples"] = unbound
         record["gpu"] = gpu
-        if (shm := host.shm_bytes()) is not None and isinstance(record["container"], dict):
+        if (
+            shm_bytes is None
+            and (shm := host.shm_bytes()) is not None
+            and isinstance(record["container"], dict)
+        ):
             record["container"]["shm_bytes"] = shm
+    if shm_bytes is not None and isinstance(record["container"], dict):
+        record["container"]["shm_bytes"] = shm_bytes
     clean: dict[str, object] = _redacted(record, redact)
     return clean
 
