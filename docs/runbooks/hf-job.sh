@@ -631,7 +631,13 @@ upload() {
   local folder unchecked=0
   folder=${UPLOAD_FOLDER:-"runs/$(date -u +%Y%m%dT%H%M%SZ)-${IPROOFS_LABEL:-$MODE}"}
   if [ -n "${HF_TOKEN:-}" ] && [ -n "${IPROOFS_UPLOAD_BUCKET:-}" ] && [ "${API_DEAD:-0}" != 1 ]; then
-    upload_api "$status" "$folder" && return
+    # uv runs the hf CLI: a job that stops before it is installed (a refused argument, a stored
+    # run that is not whole) has no API to retry until its budget ends (controls-3, 2026-12-20)
+    if command -v uv >/dev/null; then
+      upload_api "$status" "$folder" && return
+    else
+      log "upload: the job stopped before uv was installed, so the bucket API is not tried"
+    fi
     [ -n "${IPROOFS_UPLOAD_DIR:-}" ] || return
     log "upload: the bucket API did not take everything; the mount is tried too, unchecked"
     unchecked=1
