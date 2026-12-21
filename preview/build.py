@@ -26,6 +26,8 @@ and the KL logs, §7).
 `preview/top-token/<rung>/` holds the rung's top-token scores (`iproofs top-token run`, GPT-2's
 on the CPU reference image, the 8B's and Maverick's in their rung jobs: the reference's top
 token at each position of each control's and row's own replies, §7.4).
+`preview/proof-build/<system>/proof-build.json` holds our build of a system's named theorem at
+the commit it pins today (`iproofs proof-build record --out`, §8.5).
 `preview/teacher-forced/gpt-2/` and `preview/teacher-forced-cpu/gpt-2/` hold the passes of the
 definition §7.4 replaced (the controls' engines on the reference reply, on the CUDA and the CPU
 build), read by nothing here.
@@ -44,7 +46,8 @@ build), read by nothing here.
    `preview/fidelity` is copied to results/v1.0/fidelity/; the board scores the sessions now in
    the copy against it when it is built (§7.2, §7.3). Each rung directory of
    `preview/top-token` goes to results/v1.0/top-token/, where the board and
-   `iproofs top-token report` read it (§7.4).
+   `iproofs top-token report` read it (§7.4). Each `preview/proof-build/<system>/proof-build.json`
+   goes to results/v1.0/proof-build/<system>/, in the place of the release's own (§8.5).
 3. Builds the board (`iproofs release board v1.0 --standard COMMIT`, the checkout's last commit of
    STANDARD.md, written to OUT/tree/releases/v1.0/board.json), prints each row's figures of §4.2
    as the board stores them and the figures an incomplete row lacks, and writes the site's data
@@ -128,6 +131,18 @@ def place_sessions(tree: Path) -> list[str]:
         record.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(HERE / "sash" / "setup" / "setup.json", record)
     return ids
+
+
+def copy_proof_builds(tree: Path) -> list[str]:
+    """Each preview/proof-build/<system>/proof-build.json into the copy's
+    results/v1.0/proof-build/<system>/, byte for byte; returns the systems."""
+    systems = []
+    for src in sorted((HERE / "proof-build").glob("*/proof-build.json")):
+        dst = tree / "results" / "v1.0" / "proof-build" / src.parent.name / src.name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dst)
+        systems.append(src.parent.name)
+    return systems
 
 
 IMPORTED = ("ref-serve", "zkvm-inference", "deepprove", "flashprove")
@@ -239,6 +254,7 @@ def main() -> None:
     print("runs imported:", ", ".join(import_runs(tree, iproofs)))
     print("fidelity runs copied:", ", ".join(copy_fidelity(tree)))
     print("top-token runs copied:", ", ".join(copy_top_token(tree)))
+    print("proof builds copied:", ", ".join(copy_proof_builds(tree)))
     standard = subprocess.check_output(
         ["git", "-C", str(src), "log", "-1", "--format=%H", "--", "STANDARD.md"], text=True
     ).strip()

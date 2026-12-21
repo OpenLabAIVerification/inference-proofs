@@ -31,6 +31,17 @@ hf jobs run --detach --flavor rtx-pro-6000x4 --timeout 21h --name iproofs-proof-
 
 That run took 68,494 s (19 h): roughly 2 h 30 min for the build, followed by kernel replay that ran much slower than the publisher's 2 h 24 min. Because the check cannot resume after an interruption, `BUILD_TIMEOUT_S` should only act as a hang guard. An earlier attempt capped at 23,400 s timed out during kernel replay and wrote no record. The timeout is at least 3 times the slowest measured build on that machine class, set again when the machine changes (§10.2). For a local dry run in Docker (`--platform linux/amd64`), set `SETUP_ONLY=1` to stop right after the publisher's build-file check.
 
+For FlashProve 0.20.0 at `c0b9013` the named theorem is `FV.verify_sound` ([proved/FV/Top.lean L66](https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/proved/FV/Top.lean#L66)), and `MODE=proved` runs the publisher's check of that folder without Charon and Aeneas, `bash proved/check.sh proofs` ([proved/check.sh L6](https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/proved/check.sh#L6)): its text checks, the compilers' MIR, a build of the proofs from nothing on Lean 4.33.1, the walk of the axioms, the replay in Lean's kernel, the tests and the builds' sums. The translation of the Rust (`FV/Gen`) is taken as the publisher prints it, held to the sum of `proved/pins`. Before it the script runs the publisher's own fetches (`lake exe cache get` in `lean/`, `sh proved/build.sh fetch`, `bash proved/check.sh fetch`). After a pass it asks Lean for the theorem's axioms on the compiled files (`#print axioms FV.verify_sound`, from a file outside the tree).
+
+```sh
+hf jobs run --detach --flavor cpu-performance --timeout 11h --name iproofs-proof-build-flashprove \
+  -v hf://buckets/<namespace>/iproofs-dev-runs:/upload \
+  -e OUT=/upload/$D/out -e IMAGE=$IMG -e MODE=proved -e BUILD_TIMEOUT_S=36000 \
+  "$IMG" bash /upload/$D/proof-build.sh
+```
+
+A record for a row that is not in a release yet goes under `preview/`: `iproofs proof-build record OUT --system flashprove --release v1.0 --out preview/proof-build/flashprove/proof-build.json`; `preview/build.py` puts it in its copy of the tree.
+
 ## Record
 
 Download `OUT` from the bucket, then record the build and rebuild the board of the release it belongs to:

@@ -4,7 +4,10 @@
 writes, into one folder: `meta.jsonl` (one JSON object per line: what ran, its start, exit code and
 seconds, or the setup step that stopped it), `build.log` (the command's whole output), `job.log`
 (the job's own lines), `lean-version.txt` (what `lean --version` printed where the build ran) and,
-for the full check, `check/` (the logs check.py wrote in its scratch folder). This module reads that
+for the full check, `check/` (the logs check.py wrote in its scratch folder). For the check of
+FlashProve 2's proved/ (`bash proved/check.sh proofs`, mode `proved`), `check/` holds the logs
+check.sh wrote in proved/out/check and `axioms.txt` Lean's `#print axioms` line for the theorem
+on the compiled files. This module reads that
 folder and writes nothing; it types no value: the toolchain comes from the toolchain file the job
 read at the pin, checked against the Lean that ran, the axioms from Lean's own lines for the
 theorem, the status from the exit code and the output.
@@ -63,6 +66,20 @@ CHECK_GAVE_UP = re.compile(
     re.M,
 )
 CHECK_KILLED = re.compile(r"\bexit (?:137|143|-9|-15)\b")
+
+
+# proved/check.sh's own lines at FlashProve 2's pin (L7: "check.sh: passed: .." and exit 0,
+# "check.sh: FAILED: .." and 1, 3 if a tool is missing; L115 the passed line's steps and whether
+# it "built from nothing"; proved/Final.lean L46 the walk's line).
+PROVED_PASSED = "check.sh: passed: "
+PROVED_FAILED = "check.sh: FAILED: "
+PROVED_STEPS = ", proofs, axioms, replay, tests, "
+PROVED_FROM_NOTHING = "; built from nothing; "
+PROVED_WALK = re.compile(
+    r"^walked \d+ declarations, \d+ with all that they use: no axiom but \[([^\]]*)\];"
+    r".*stated: #\[([^\]]*)\]",
+    re.M,
+)
 
 
 def read_meta(folder: Path) -> dict[str, object]:
@@ -219,6 +236,68 @@ def check_status_of(
     return "failed", None
 
 
+def proved_status_of(
+    exit_code: int, out: str, kept: str, seconds: float, limit: float
+) -> tuple[str, dict[str, str] | None]:
+    """`bash proved/check.sh proofs`: `built`, `failed` or `stopped` (§8.5), from its exit code,
+    its own output and the logs it kept. Raises where it gave no verdict on the proofs: a
+    missing tool (exit 3), a pass on an earlier build, or an end it does not print."""
+    lines = [ln for ln in out.splitlines() if ln.strip()]
+    last = lines[-1] if lines else ""
+    if exit_code == 0:
+        if not (last.startswith(PROVED_PASSED) and PROVED_STEPS in last
+                and PROVED_FROM_NOTHING in last):  # fmt: skip
+            raise IProofsError(ErrorKind.CONFIG, f"check.sh exited 0 with last line {last!r}: not "
+                               "a pass of the proofs, axioms and replay from nothing")  # fmt: skip
+        return "built", None
+    if LEAN_GAVE_UP.search(out) or LEAN_GAVE_UP.search(kept):
+        return "failed", None
+    stop = _stop(exit_code, seconds, limit)
+    if stop is not None:
+        return "stopped", stop
+    if exit_code != 1 or not last.startswith(PROVED_FAILED):
+        raise IProofsError(ErrorKind.CONFIG, f"check.sh exited {exit_code} with no verdict on the "
+                           f"proofs ({last!r}): read build.log; no record is written")  # fmt: skip
+    killed = CHILD_KILLED.search(out) or CHILD_KILLED.search(kept)
+    if killed:
+        detail = f"a process check.sh started: {killed.group(0)!r}"
+        return "stopped", {"cause": "signal", "detail": detail}
+    return "failed", None
+
+
+def walked_axioms_of(kept: str, theorem: str) -> list[str] | None:
+    """The axioms proved/check.sh's walk allows and found no other of, under every declaration
+    of FV with all that it uses (Final.lean L33-L46), when its line states `theorem`; None
+    without such a line."""
+    m = PROVED_WALK.search(kept)
+    if m is None or theorem not in _names(m.group(2)):
+        return None
+    return _names(m.group(1))
+
+
+def _proved(
+    folder: Path, exit_code: int, log: str, seconds: float, limit: float, theorem: str
+) -> tuple[str, dict[str, str] | None, list[str] | None]:
+    """The status, the stop and the theorem's axioms of a `proved` build: Lean's own `#print
+    axioms` line (axioms.txt), which a pass must print within what check.sh's walk allows."""
+    kept = kept_logs(folder)
+    status, stop = proved_status_of(exit_code, log, kept, seconds, limit)
+    said = folder / "axioms.txt"
+    found = axioms_of(said.read_text(errors="replace") if said.is_file() else "", theorem)
+    walked = walked_axioms_of(kept, theorem)
+    if status == "built" and (walked is None or found is None or not set(found) <= set(walked)):
+        raise IProofsError(ErrorKind.CONFIG, f"check.sh passed, its walk allows {walked} and "
+                           f"Lean's own line gives {found} for {theorem}: read them")  # fmt: skip
+    return status, stop, found
+
+
+def _argv(meta: Mapping[str, object]) -> list[str]:
+    argv = meta["argv"]
+    if not isinstance(argv, list) or not argv:
+        raise IProofsError(ErrorKind.CONFIG, "meta.jsonl's argv is not a list")
+    return [str(a) for a in argv]
+
+
 def _lean_ran(folder: Path, version: str) -> None:
     """The Lean that ran is the toolchain file's version (AGENTS.md rule 11)."""
     path = folder / "lean-version.txt"
@@ -239,9 +318,10 @@ def build_record(folder: Path, system: str, formal: Mapping[str, object]) -> dic
     theorem, url = str(formal.get("theorem") or ""), str(formal.get("theorem_url") or "")
     if not theorem or not url:
         raise IProofsError(ErrorKind.CONFIG, f"{system}: properties names no theorem and link")
-    check = meta.get("mode") == "check"
+    mode = meta.get("mode")
+    check, proved = mode == "check", mode == "proved"
     keys = ["image", "repo", "commit", "toolchain_file", "timeout_s", "started_at", "seconds",
-            "exit_code", "argv" if check else "target"]  # fmt: skip
+            "exit_code", "argv" if check or proved else "target"]  # fmt: skip
     for key in keys:
         if key not in meta:
             raise IProofsError(ErrorKind.CONFIG, f"{folder}/meta.jsonl has no {key}")
@@ -252,7 +332,10 @@ def build_record(folder: Path, system: str, formal: Mapping[str, object]) -> dic
     _lean_ran(folder, toolchain["version"])
     log = (folder / "build.log").read_text(errors="replace")
     seconds, limit = float(str(meta["seconds"])), float(str(meta["timeout_s"]))
-    if check:
+    if proved:
+        status, stop, found = _proved(folder, exit_code, log, seconds, limit, theorem)
+        argv = _argv(meta)
+    elif check:
         kept = kept_logs(folder)
         status, stop = check_status_of(exit_code, log, kept, seconds, limit)
         found = audit_axioms_of(log, theorem)
@@ -260,13 +343,8 @@ def build_record(folder: Path, system: str, formal: Mapping[str, object]) -> dic
         if found is not None and lean_says is not None and set(found) != set(lean_says):
             raise IProofsError(ErrorKind.CONFIG, f"the audit reports axioms {found} and Lean's own "
                                f"line {lean_says} for {theorem}: read the logs")  # fmt: skip
-        argv_raw = meta["argv"]
-        if not isinstance(argv_raw, list) or not argv_raw:
-            raise IProofsError(ErrorKind.CONFIG, "meta.jsonl's argv is not a list")
         threads = str(meta.get("lean_num_threads") or "")
-        argv = (["env", f"LEAN_NUM_THREADS={threads}"] if threads else []) + [
-            str(a) for a in argv_raw
-        ]
+        argv = (["env", f"LEAN_NUM_THREADS={threads}"] if threads else []) + _argv(meta)
     else:
         status, stop = status_of(exit_code, log, seconds, limit)
         found = axioms_of(log, theorem)

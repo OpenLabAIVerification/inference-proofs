@@ -329,3 +329,126 @@ def test_last_lines_print_the_jobs_home_as_tilde() -> None:
     out = "  - the logs are in " + BUILDER_HOME + "scratch/lean-check-fd954dd1\nAll steps passed\n"
     lines = _last_lines(out)
     assert lines == ["  - the logs are in ~/scratch/lean-check-fd954dd1", "All steps passed"]
+
+
+# FlashProve 2's proved/: `bash proved/check.sh proofs` (mode proved), its own last line and the
+# walk's line as proved/check.sh L115 and proved/Final.lean L46 print them at c0b9013.
+P_PIN = "c0b901329435f3060a9b98720529ef1d5575ae69"
+P_NAME = "FV.verify_sound"
+P_FORMAL = {
+    "theorem": P_NAME,
+    "theorem_url": f"https://github.com/anthropics/FlashProve/blob/{P_PIN}/proved/FV/Top.lean#L66",
+}
+P_ARGV = ["timeout", "-k", "60", "36000", "bash", "proved/check.sh", "proofs"]
+P_PASSED = (
+    "check.sh: passed: text (NOT the translation), builds read alike, proofs, axioms, replay, "
+    "tests, builds, a toy on x86_64-v4; built from nothing; ../lean 4754fd47; 301 min\n"
+)
+P_WALK = (
+    "walked 9000 declarations, 41000 with all that they use: no axiom but [propext, "
+    "Classical.choice, Quot.sound]; all 12 names that bin/ takes occur in these files' statements "
+    "or definitions; stated: #[FV.verify_sound, FV.steps_sound, FV.klv_agrees]\n"
+)
+P_LEAN_LINE = f"'{P_NAME}' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+P_LEAN = "Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit abc, Release)\n"
+
+
+def proved_folder(
+    tmp: Path,
+    code: int,
+    out: str,
+    *,
+    walk: str = P_WALK,
+    lean_line: str | None = P_LEAN_LINE,
+    lake: str = "Build completed successfully.\n",
+    seconds: int = 18000,
+) -> Path:
+    tmp.mkdir(parents=True, exist_ok=True)
+    rows = [
+        {"started_at": "2026-12-21T00:30:00Z", "image": f"docker.io/library/ubuntu@{IMAGE}",
+         "repo": "anthropics/FlashProve", "commit": P_PIN, "timeout_s": 36000, "mode": "proved",
+         "toolchain_file": "leanprover/lean4:v4.33.1", "argv": P_ARGV, "theorem": P_NAME},
+        {"exit_code": code, "seconds": seconds},
+    ]  # fmt: skip
+    (tmp / "meta.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (tmp / "build.log").write_text(out)
+    (tmp / "lean-version.txt").write_text(P_LEAN)
+    (tmp / "check").mkdir()
+    (tmp / "check" / "walk.log").write_text(walk)
+    (tmp / "check" / "build.log").write_text(lake)
+    if lean_line is not None:
+        (tmp / "axioms.txt").write_text(lean_line)
+    return tmp
+
+
+def test_proved_check_built_reads_leans_own_axioms_line(tmp_path: Path) -> None:
+    rec = build_record(
+        proved_folder(tmp_path, 0, "5 min  text\n" + P_PASSED), "flashprove", P_FORMAL
+    )
+    assert (rec["status"], rec["exit_code"], rec["argv"]) == ("built", 0, P_ARGV)
+    assert rec["axioms_reported"] == ["propext", "Classical.choice", "Quot.sound"]
+    assert rec["toolchain"] == {"name": "leanprover/lean4", "version": "v4.33.1", "image": IMAGE}
+    assert rec["upstream"] == {"repo": "anthropics/FlashProve", "commit": P_PIN}
+    assert publisher_command(P_ARGV) == ["bash", "proved/check.sh", "proofs"]
+    assert SchemaRegistry.from_tree(ROOT / "schema").errors("proof-build/1", rec) == []
+
+
+P_FAILED = (
+    "check.sh: FAILED: proofs: error: FV/Sound/X.lean:3:0: unsolved goals (out/check/build.log)\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("code", "out", "lake", "seconds", "status", "cause"),
+    [
+        (1, P_FAILED, "error: unsolved goals\n", 9000, "failed", None),
+        (1, "check.sh: FAILED: proofs: PANIC (out/check/build.log)\n", PANIC, 9000, "failed", None),
+        (1, P_FAILED, CHILD + "137\n", 9000, "stopped", "signal"),  # the out-of-memory kill
+        (124, "40 min  alike.sh: passed\n", "", 36000, "stopped", "timeout"),
+        (1, "check.sh: FAILED: replay: a declaration is refused\n", "", 9000, "failed", None),
+    ],
+)
+def test_proved_check_status(
+    tmp_path: Path, code: int, out: str, lake: str, seconds: int, status: str, cause: str | None
+) -> None:
+    made = proved_folder(tmp_path, code, out, lake=lake, seconds=seconds, lean_line=None)
+    rec = build_record(made, "flashprove", P_FORMAL)
+    assert rec["status"] == status
+    assert (rec.get("stop") or {}).get("cause") == cause  # type: ignore[attr-defined]
+    assert rec["axioms_reported"] == []
+
+
+@pytest.mark.parametrize(
+    ("code", "out", "walk", "lean_line"),
+    [
+        (3, "MISSING: out/aeneas. bash check.sh fetch gets it.\n", P_WALK, None),  # a tool missing
+        (
+            0,
+            P_PASSED.replace(
+                "built from nothing", "on an earlier build in .lake/build, which it trusts"
+            ),
+            P_WALK,
+            P_LEAN_LINE,
+        ),
+        (0, "check.sh: fetched\n", P_WALK, P_LEAN_LINE),  # not the check's own pass
+        (0, P_PASSED, P_WALK, None),  # no line of Lean's for the theorem
+        (
+            0,
+            P_PASSED,
+            P_WALK.replace("FV.verify_sound, ", ""),
+            P_LEAN_LINE,
+        ),  # the walk states others
+        (
+            0,
+            P_PASSED,
+            P_WALK,
+            f"'{P_NAME}' depends on axioms: [propext, sorryAx]\n",
+        ),  # past the walk
+    ],
+)
+def test_proved_check_without_a_verdict_on_the_theorem_is_no_record(
+    tmp_path: Path, code: int, out: str, walk: str, lean_line: str | None
+) -> None:
+    with pytest.raises(IProofsError):
+        build_record(proved_folder(tmp_path, code, out, walk=walk, lean_line=lean_line),
+                     "flashprove", P_FORMAL)  # fmt: skip
