@@ -195,6 +195,12 @@ end-of-sequence token does not shorten it
 `prove` makes every reply before the first proof, between the marks `generation.start` and `generation.end`
 (§4.3), so the harness times generation itself. Each release after the marks is one request's SP1 proof.
 
+`card-session` loads the weights, `R` and SP1's key once, whatever the number of requests, and prints the session's
+set-up, nothing of its requests, as `setup_s` on its line `card_session_setup`
+([card.rs L567-L576](https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/crates/tensor-host/src/card.rs#L567-L576), [L815-L835](https://github.com/darshankabariya/zkvm-inference/blob/d39235e372b84e169586e647530b1fdd5039d97a/crates/tensor-host/src/card.rs#L815-L835)).
+The adapter reports it as the prove phase `session_setup`, which `system.yaml` names in `fixed_phases`: it is the
+fixed work of the prover's start and moves from `c` to `F` (§4.3).
+
 ### P1 (§6.2)
 
 The harness hands `prove` the honest state of `commit` with `/models` = W′.

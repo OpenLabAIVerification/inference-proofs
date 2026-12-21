@@ -225,6 +225,9 @@ systems/zkvm-inference-8b` shows every change. They are:
   at which the rehearsal in README.md's "Expected run times" ran, `v0.3.0` changes documents and upstream's own
   checking scripts (`model/m44_instruct.py`, `model/public.py`, `tests/stage4/test_m44.py`), none of which the
   image builds or runs.
+- **The start's fixed work.** As upstream's `ca0aa35f` did for GPT-2's row: `system.yaml` names `session_setup` in
+  `fixed_phases`, README.md says so before "P1 (§6.2)", and `plan.yaml`'s figures 1, 3, 5 and 7 follow. At the pin,
+  `card-session`'s passage is `crates/tensor-host/src/card.rs` L567-L576 and L815-L835.
 - **The model.** `commit` runs upstream's converter for Llama 3 (`intgpt2.llama3.convert`, as `scripts/m30-setup.sh`
   L244-L245 runs it) on the four safetensors files and their index. The integer file is
   `llama3-8b-instruct-int.bin`, and the semantics `intllama3-v1`.
