@@ -207,8 +207,8 @@ export function agreementBars(c: Ctx, g: VGlyph): { caption: string; max: number
 
 /* the foot: the replies accepted, of those asked, when the row holds them */
 export function completeness(c: Ctx): string | null {
-  const { row, vr } = c;
+  const { row } = c;
   if (!row || row.honest_accepted == null) return null;
-  const asked = vr?.requests_per_session && row.sessions ? vr.requests_per_session * row.sessions.length : null;
+  const asked = row.replies?.asked ?? null;
   return `: ${count(row.honest_accepted)}${asked ? ` of ${count(asked)}` : ''} replies accepted, our `;
 }

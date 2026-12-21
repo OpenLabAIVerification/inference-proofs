@@ -1,0 +1,360 @@
+Deriving in /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/derived. It says little for minutes, or with Lean for up to an hour.
+room to8K begins
+room to4K begins
+room to2K begins
+to2K: ... schedule, step 1 of 5: reasons, 54%
+to4K: ... schedule, step 1 of 5: reasons, 56%
+to8K: ... schedule, step 1 of 5: reasons, 54%
+to2K: ... schedule, step 1 of 5: reasons, 88%
+to4K: ... schedule, step 1 of 5: reasons, 91%
+to8K: ... schedule, step 1 of 5: reasons, 88%
+tape 3: 4989017 gates, records [135152, 886393, 1053799, 134590]
+derived: ... schedule, step 1 of 5: reasons, 94%
+to2K: ... schedule, step 4 of 5: writing moves, 80%
+to8K: ... schedule, step 4 of 5: writing moves, 85%
+tape 0: 25096123 gates, records [634617, 4113750, 6714751, 1348488]
+tape 0: 28805718 gates, records [647305, 5179558, 8089722, 1419223]
+tape 3: 4989017 gates, records [135152, 886393, 1053799, 134590]
+audit passed: 0 ticks, 1 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+tape 0: 49752342 gates, records [1058658, 10062564, 12688686, 1624068]
+to4K: ... schedule, step 1 of 5: reasons, 63%
+to2K: ... schedule, step 1 of 5: reasons, 60%
+to8K: ... schedule, step 1 of 5: reasons, 53%
+to8K: ... schedule, step 1 of 5: reasons, 94%
+tape 0: 25096123 gates, records [634617, 4113750, 6714751, 1348488]
+room to4K took 17 min
+room to1K begins
+tape 0: 28805718 gates, records [647305, 5179558, 8089722, 1419223]
+room to2K took 18 min
+to1K: ... schedule, step 1 of 5: reasons, 48%
+to1K: ... schedule, step 1 of 5: reasons, 94%
+tape 0: 49752342 gates, records [1058658, 10062564, 12688686, 1624068]
+room to8K took 21 min
+tape 0: 26843668 gates, records [540241, 5095208, 8009396, 1334045]
+to1K: ... schedule, step 1 of 5: reasons, 55%
+tape 0: 26843668 gates, records [540241, 5095208, 8009396, 1334045]
+room to1K took 14 min
+all rooms are planned; their common programs follow
+rooms: [["to1K", 43, 1024, "14 5 40 64 11"], ["to2K", 19, 2048, "14 6 41 78 11"], ["to4K", 8, 4096, "14 5 32 64 11"], ["to8K", 3, 8192, "15 5 39 50 7"]]
+tape 7: 479899 gates, records [4293, 155726, 99759, 4743]
+audit passed: 0 ticks, 1 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+pin 6d2fe50d789c442125e3ad83eb4cc503767c45e784b830a0d4f13d7815df6046 50286e0fbba1bb799aa1074ccfbe1820fada9d9f1cf49b3587b71060569f65bf 1b88a5f47672e7fc0828cbc84f9a70ebb7ba62b0ad423668e95f7ddaaf168a3d d2a8c0e334f9a9e4a24ffab9026c2dc0c6b34137f944819af4b42a718b6e8a1a
+1b88a5f47672e7fc0828cbc84f9a70ebb7ba62b0ad423668e95f7ddaaf168a3d
+6d2fe50d789c442125e3ad83eb4cc503767c45e784b830a0d4f13d7815df6046
+50286e0fbba1bb799aa1074ccfbe1820fada9d9f1cf49b3587b71060569f65bf
+d2a8c0e334f9a9e4a24ffab9026c2dc0c6b34137f944819af4b42a718b6e8a1a
+This digest of schedules isn't listed: 50286e0fbba1bb799aa1074ccfbe1820fada9d9f1cf49b3587b71060569f65bf
+This digest of schedules isn't listed:This digest of schedules isn't listed: d2a8c0e334f9a9e4a24ffab9026c2dc0c6b34137f944819af4b42a718b6e8a1a
+ 6d2fe50d789c442125e3ad83eb4cc503767c45e784b830a0d4f13d7815df6046
+This digest of schedules isn't listed: 1b88a5f47672e7fc0828cbc84f9a70ebb7ba62b0ad423668e95f7ddaaf168a3d
+pads: 58 of 453 oracles have none
+8192 rows, shared part b7919447806096282b4596206e26a4dab901499a378c81e931824c3d33ae7918, row 8191 shut, commit indexes YES and YES, plans not checked, 97788 ms
+pads: 58 of 453 oracles have none
+1024 rows, shared part b7919447806096282b4596206e26a4dab901499a378c81e931824c3d33ae7918, commit indexes YES and YES, plans not checked, 104193 ms
+pads: 58 of 453 oracles have none
+2048 rows, shared part b7919447806096282b4596206e26a4dab901499a378c81e931824c3d33ae7918, commit indexes YES and YES, plans not checked, 109809 ms
+pads: 58 of 453 oracles have none
+4096 rows, shared part b7919447806096282b4596206e26a4dab901499a378c81e931824c3d33ae7918, commit indexes YES and YES, plans not checked, 139252 ms
+pads: 58 of 453 oracles have none
+tie, text: true
+tie, check: true
+tie, batch: true
+tie, manner: true
+tie, seats: true
+tie, walk: true
+tie, sizes: true
+tie, reveal: true
+tie, steps: true
+tie, plain: true
+tie, values: true
+tie, places: true
+room for all members: 0 faults []
+tie, room: true
+programs as hashed: yes
+line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, members 0, first clear true, anchors true, clamps true, scores 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41, temperature to 320
+no heats, and some score: yes
+lines of matrices: yes
+index as named: yes
+lines on the weights: 0 faults []
+safeguard's schedule: yes
+one-time schedule: yes
+batch's schedule: yes
+sizes and count: yes
+index: yes
+check matrices: yes
+line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, 0 faults
+closed list: yes
+the function: yes
+form: yes
+one-time form: yes
+whole 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8, model 0ca1bd11e12eaee9da4b9c0f0028250adc2d7f6377fba0784078f233ed7ac714, served constraints 874fc15b511c0487fec23164d06aa73674ac4278ad5b0628629d498b3a8d4aeb (of the protocol the commit texts name Commitment; security, cards, batching, shown and the key's sizes are tied to the files)
+410857532 bytes, 397981 ms
+6291a0c51979962be5244434e77ee67de08a21bc7ec904aa3c4ce8a7e85065d8
+kept in /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348 for /tmp/iproofs/inputs/lean/programs/klv d1546b8c3ca9ac0abd78014274f311cf85d49a797f24b129fac9d8cdce945486
+to1K serves no check yet: keep it again with its index records (--index-records FOLDER).
+pads: 58 of 453 oracles have none
+tie, text: true
+tie, manner: true
+tie, check: true
+tie, sizes: true
+tie, seats: true
+tie, batch: true
+tie, walk: true
+tie, reveal: true
+tie, steps: true
+tie, plain: true
+tie, values: true
+tie, places: true
+room for all members: 0 faults []
+tie, room: true
+programs as hashed: yes
+line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, members 0, first clear true, anchors true, clamps true, scores 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41, temperature to 320
+no heats, and some score: yes
+lines of matrices: yes
+index as named: yes
+lines on the weights: 0 faults []
+safeguard's schedule: yes
+one-time schedule: yes
+batch's schedule: yes
+sizes and count: yes
+index: yes
+check matrices: yes
+line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, 0 faults
+closed list: yes
+the function: yes
+form: yes
+one-time form: yes
+whole 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8, model 0ca1bd11e12eaee9da4b9c0f0028250adc2d7f6377fba0784078f233ed7ac714, served constraints 874fc15b511c0487fec23164d06aa73674ac4278ad5b0628629d498b3a8d4aeb (of the protocol the commit texts name Commitment; security, cards, batching, shown and the key's sizes are tied to the files)
+444750935 bytes, 422426 ms
+735d22c63a35d8e527f2255e9b5e0d46c6015f94edfe9725dd06e5e378dbd7fd
+kept in /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc for /tmp/iproofs/inputs/lean/programs/klv d1546b8c3ca9ac0abd78014274f311cf85d49a797f24b129fac9d8cdce945486
+to2K serves no check yet: keep it again with its index records (--index-records FOLDER).
+pads: 58 of 453 oracles have none
+tie, reveal: true
+tie, sizes: true
+tie, seats: true
+tie, manner: true
+tie, steps: true
+tie, text: true
+tie, walk: true
+tie, check: true
+tie, batch: true
+tie, plain: true
+tie, values: true
+tie, places: true
+room for all members: 0 faults []
+tie, room: true
+programs as hashed: yes
+line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, members 0, first clear true, anchors true, clamps true, scores 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41, temperature to 320
+no heats, and some score: yes
+lines of matrices: yes
+index as named: yes
+lines on the weights: 0 faults []
+safeguard's schedule: yes
+one-time schedule: yes
+batch's schedule: yes
+sizes and count: yes
+index: yes
+check matrices: yes
+line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, 0 faults
+closed list: yes
+the function: yes
+form: yes
+one-time form: yes
+whole 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8, model 0ca1bd11e12eaee9da4b9c0f0028250adc2d7f6377fba0784078f233ed7ac714, served constraints 874fc15b511c0487fec23164d06aa73674ac4278ad5b0628629d498b3a8d4aeb (of the protocol the commit texts name Commitment; security, cards, batching, shown and the key's sizes are tied to the files)
+393344022 bytes, 456976 ms
+56c9d64b4a19d68c1701ac8c1434d54c26e204ab679acbe117cf9d6ef7007c9e
+kept in /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/2dbd7605aa0b999ceb1ce15605b053d73ddd2e91ff2c1495c16bd35638912af6 for /tmp/iproofs/inputs/lean/programs/klv d1546b8c3ca9ac0abd78014274f311cf85d49a797f24b129fac9d8cdce945486
+to4K serves no check yet: keep it again with its index records (--index-records FOLDER).
+pads: 58 of 453 oracles have none
+tie, text: true
+tie, reveal: true
+tie, steps: true
+tie, check: true
+tie, batch: true
+tie, sizes: true
+tie, manner: true
+tie, walk: true
+tie, seats: true
+tie, plain: true
+tie, values: true
+tie, places: true
+room for all members: 0 faults []
+tie, room: true
+programs as hashed: yes
+line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, members 0, first clear true, anchors true, clamps true, scores 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41, temperature to 320
+no heats, and some score: yes
+lines of matrices: yes
+index as named: yes
+lines on the weights: 0 faults []
+safeguard's schedule: yes
+one-time schedule: yes
+batch's schedule: yes
+sizes and count: yes
+index: yes
+check matrices: yes
+line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, 0 faults
+closed list: yes
+the function: yes
+form: yes
+one-time form: yes
+whole 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8, model 0ca1bd11e12eaee9da4b9c0f0028250adc2d7f6377fba0784078f233ed7ac714, served constraints 874fc15b511c0487fec23164d06aa73674ac4278ad5b0628629d498b3a8d4aeb (of the protocol the commit texts name Commitment; security, cards, batching, shown and the key's sizes are tied to the files)
+615540980 bytes, 563157 ms
+1fc3a6be25e22cd3649140ba22c9cbbe701d894d80ec3c467ebec8625c889f34
+kept in /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/ddab06f18c876b518dfb8907008bdb105438fd3ecf44ea7ed56de9ee095ede22 for /tmp/iproofs/inputs/lean/programs/klv d1546b8c3ca9ac0abd78014274f311cf85d49a797f24b129fac9d8cdce945486
+to8K serves no check yet: keep it again with its index records (--index-records FOLDER).
+pin 6d2fe50d789c442125e3ad83eb4cc503767c45e784b830a0d4f13d7815df6046, 1024 rows, shared part b7919447
+pin 50286e0fbba1bb799aa1074ccfbe1820fada9d9f1cf49b3587b71060569f65bf, 2048 rows, shared part b7919447
+pin 1b88a5f47672e7fc0828cbc84f9a70ebb7ba62b0ad423668e95f7ddaaf168a3d, 4096 rows, shared part b7919447
+pin d2a8c0e334f9a9e4a24ffab9026c2dc0c6b34137f944819af4b42a718b6e8a1a, 8192 rows, shared part b7919447, row 8191 shut
+spec 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8 (it counts beside klv keep's yes on each pin)
+4 rooms alike: YES
+plans not checked: soundness only
+Completeness and hiding are checked for: nothing
+NOT YET KEPT: checks don't ask Lean until a call with --index-records PUBLIC/keep has checked the index records.
+commit key and prover key: /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover
+6d2fe50d789c442125e3ad83eb4cc503767c45e784b830a0d4f13d7815df6046
+50286e0fbba1bb799aa1074ccfbe1820fada9d9f1cf49b3587b71060569f65bf
+1b88a5f47672e7fc0828cbc84f9a70ebb7ba62b0ad423668e95f7ddaaf168a3d
+d2a8c0e334f9a9e4a24ffab9026c2dc0c6b34137f944819af4b42a718b6e8a1a
+6d2fe50d789c442125e3ad83eb4cc503767c45e784b830a0d4f13d7815df6046
+50286e0fbba1bb799aa1074ccfbe1820fada9d9f1cf49b3587b71060569f65bf
+1b88a5f47672e7fc0828cbc84f9a70ebb7ba62b0ad423668e95f7ddaaf168a3d
+d2a8c0e334f9a9e4a24ffab9026c2dc0c6b34137f944819af4b42a718b6e8a1a
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/link.jsonl: the thin program agrees in 4 checks
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard.jsonl: the thin program agrees in 4 checks
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard-link.jsonl: the thin program agrees in 4 checks
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/ranges.jsonl: the thin program agrees in 4 checks
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to1K/proof.jsonl: the thin program agrees in 16 checks
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to2K/proof.jsonl: the thin program agrees in 16 checks
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to4K/proof.jsonl: the thin program agrees in 16 checks
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to8K/proof.jsonl: the thin program agrees in 16 checks
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to2K/proof.jsonl: audit passed: 54 ticks, 267 commitments, 0 rules of a function; 129.1 bits a round, 120.8 in all, 99.6 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/ranges.jsonl: audit passed: 0 ticks, 75 commitments, 0 rules of a function; 133.6 bits a round, 124.9 in all, 106.7 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard.jsonl: audit passed: 0 ticks, 21 commitments, 0 rules of a function; 133.2 bits a round, 128.9 in all, 107.0 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/link.jsonl: audit passed: 0 ticks, 40 commitments, 0 rules of a function; 133.5 bits a round, 130.8 in all, 107.4 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard-link.jsonl: audit passed: 0 ticks, 12 commitments, 0 rules of a function; 133.2 bits a round, 131.0 in all, 107.4 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/ranges.jsonl.index: audit passed: 0 ticks, 1 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard.jsonl.index: audit passed: 0 ticks, 1 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to2K/index.jsonl: audit passed: 0 ticks, 2 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+together 129.12 bits a round, 120.72 in all, 99.58 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to1K/proof.jsonl: audit passed: 54 ticks, 267 commitments, 0 rules of a function; 129.1 bits a round, 120.8 in all, 99.6 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/ranges.jsonl: audit passed: 0 ticks, 75 commitments, 0 rules of a function; 133.6 bits a round, 124.9 in all, 106.7 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard.jsonl: audit passed: 0 ticks, 21 commitments, 0 rules of a function; 133.2 bits a round, 128.9 in all, 107.0 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/link.jsonl: audit passed: 0 ticks, 40 commitments, 0 rules of a function; 133.5 bits a round, 130.8 in all, 107.4 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard-link.jsonl: audit passed: 0 ticks, 12 commitments, 0 rules of a function; 133.2 bits a round, 131.0 in all, 107.4 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/ranges.jsonl.index: audit passed: 0 ticks, 1 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard.jsonl.index: audit passed: 0 ticks, 1 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to1K/index.jsonl: audit passed: 0 ticks, 2 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+together 129.12 bits a round, 120.71 in all, 99.53 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to4K/proof.jsonl: audit passed: 54 ticks, 267 commitments, 0 rules of a function; 129.1 bits a round, 120.8 in all, 99.6 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/ranges.jsonl: audit passed: 0 ticks, 75 commitments, 0 rules of a function; 133.6 bits a round, 124.9 in all, 106.7 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard.jsonl: audit passed: 0 ticks, 21 commitments, 0 rules of a function; 133.2 bits a round, 128.9 in all, 107.0 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/link.jsonl: audit passed: 0 ticks, 40 commitments, 0 rules of a function; 133.5 bits a round, 130.8 in all, 107.4 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard-link.jsonl: audit passed: 0 ticks, 12 commitments, 0 rules of a function; 133.2 bits a round, 131.0 in all, 107.4 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/ranges.jsonl.index: audit passed: 0 ticks, 1 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard.jsonl.index: audit passed: 0 ticks, 1 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to4K/index.jsonl: audit passed: 0 ticks, 2 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+together 129.12 bits a round, 120.72 in all, 99.54 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to8K/proof.jsonl: audit passed: 54 ticks, 267 commitments, 0 rules of a function; 129.1 bits a round, 120.8 in all, 99.6 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/ranges.jsonl: audit passed: 0 ticks, 75 commitments, 0 rules of a function; 133.6 bits a round, 124.9 in all, 106.7 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard.jsonl: audit passed: 0 ticks, 21 commitments, 0 rules of a function; 133.2 bits a round, 128.9 in all, 107.0 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/link.jsonl: audit passed: 0 ticks, 40 commitments, 0 rules of a function; 133.5 bits a round, 130.8 in all, 107.4 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard-link.jsonl: audit passed: 0 ticks, 12 commitments, 0 rules of a function; 133.2 bits a round, 131.0 in all, 107.4 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/ranges.jsonl.index: audit passed: 0 ticks, 1 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/0/guard.jsonl.index: audit passed: 0 ticks, 1 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/prover/to8K/index.jsonl: audit passed: 0 ticks, 2 commitments, 0 rules of a function; 179.8 bits a round, 179.8 in all, 179.8 without work
+together 129.12 bits a round, 120.71 in all, 99.54 without work
+kit 9d652cfe32ec4eef427a957bca6e05df6305498a11d2c6f19f5ab53573925e2c
+kit d7e619b95faa49cc54cfa43dbf8f0a5dc907093b01ea51747564daee173e7240
+kit f140852420e511f0847ed471f9e1e35d7ef3a38f6355cd48d2756b86fc80fe28
+kit f4980fdeb20f4b7213a659e3c98be838631dcab11f4ffd0b77fc9f63d3082107
+kit of all length keys bbca4d819846f9b3a57c0d7ae9eb31272824176a1a751b0ed7e9d904f78286c9
+seats as booked
+1b88a5f47672e7fc0828cbc84f9a70ebb7ba62b0ad423668e95f7ddaaf168a3d
+6d2fe50d789c442125e3ad83eb4cc503767c45e784b830a0d4f13d7815df6046
+d2a8c0e334f9a9e4a24ffab9026c2dc0c6b34137f944819af4b42a718b6e8a1a
+50286e0fbba1bb799aa1074ccfbe1820fada9d9f1cf49b3587b71060569f65bf
+This digest of schedules isn't listed:This digest of schedules isn't listed:  d2a8c0e334f9a9e4a24ffab9026c2dc0c6b34137f944819af4b42a718b6e8a1a
+50286e0fbba1bb799aa1074ccfbe1820fada9d9f1cf49b3587b71060569f65bf
+This digest of schedules isn't listed: This digest of schedules isn't listed: 1b88a5f47672e7fc0828cbc84f9a70ebb7ba62b0ad423668e95f7ddaaf168a3d
+6d2fe50d789c442125e3ad83eb4cc503767c45e784b830a0d4f13d7815df6046
+form: yes
+the model's seal: yes
+the safeguard's seal: yes
+the batch's seal: yes
+index 6248420d1815d5f3d6aff79630dbbc404cd95c4972fb3a1799af88432567cbb8
+oindex 124f4ae9a528ceabbb258cda01e07450171d4dcee1b9d82410cec07924e61e27
+gindex 53ce2ac6fbeb81a9ee6f2148a373c1b8098954bccfe87d83b1f2752056725904
+243470451 bytes, 185373 ms
+08fbad48604e0df2249c5e55b22529202df2236f923c64fc7a239bc689327e5d
+form: yes
+the model's seal: yes
+the safeguard's seal: yes
+the batch's seal: yes
+index 346fbf770d2777f86a228fd4e795822413546b3b3df1f74ee5ebef6c3db3f2ef
+oindex 124f4ae9a528ceabbb258cda01e07450171d4dcee1b9d82410cec07924e61e27
+gindex 53ce2ac6fbeb81a9ee6f2148a373c1b8098954bccfe87d83b1f2752056725904
+465125502 bytes, 185383 ms
+844ba2ef281fe7c6f51d1068c59981f658e332bde4a4ff3f11da624d04511a89
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/ddab06f18c876b518dfb8907008bdb105438fd3ecf44ea7ed56de9ee095ede22/kept is trusted: it is worth one's own keep and seal, or its publisher, who must not be the prover
+build 1848485122094044509, pin d2a8c0e334f9a9e4a24ffab9026c2dc0c6b34137f944819af4b42a718b6e8a1a, states 883cffdbdd9ee5f0bc7b715293949c32b70be8edf0d732af25947458850bf322, line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, members 0, first clear true, anchors true, clamps true, scores 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41, temperature to 320, whole 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8, a check errs by 2^-121.05, within the count for 2^-120, oindex 124f4ae9a528ceabbb258cda01e07450171d4dcee1b9d82410cec07924e61e27, gindex 53ce2ac6fbeb81a9ee6f2148a373c1b8098954bccfe87d83b1f2752056725904, index 346fbf770d2777f86a228fd4e795822413546b3b3df1f74ee5ebef6c3db3f2ef
+plan=4f6f59fa352e9f0406145494ec2abaebe362872584122b92ee15060428f27c12
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/2dbd7605aa0b999ceb1ce15605b053d73ddd2e91ff2c1495c16bd35638912af6/kept is trusted: it is worth one's own keep and seal, or its publisher, who must not be the prover
+build 1848485122094044509, pin 1b88a5f47672e7fc0828cbc84f9a70ebb7ba62b0ad423668e95f7ddaaf168a3d, states 5e55b288e6dec753bf6a9df01770a0f492cb93d63bc6ac3400fea165b3efda5b, line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, members 0, first clear true, anchors true, clamps true, scores 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41, temperature to 320, whole 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8, a check errs by 2^-121.05, within the count for 2^-120, oindex 124f4ae9a528ceabbb258cda01e07450171d4dcee1b9d82410cec07924e61e27, gindex 53ce2ac6fbeb81a9ee6f2148a373c1b8098954bccfe87d83b1f2752056725904, index 6248420d1815d5f3d6aff79630dbbc404cd95c4972fb3a1799af88432567cbb8
+plan=2038af2159df385d073670c6437cebe65597cc168e1f126e6e5e25a48d01183f
+7678437 bytes, 3365 ms
+8bf72e89a2ac1da48546a3c4ad490ba734abae6a2f19d43395a81129259fa034
+1990649 bytes, 3375 ms
+bc6fcda86c6013c0f706191d0140c3050734141b8d725f1a85108dc7b4b3ad28
+already kept in /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/ddab06f18c876b518dfb8907008bdb105438fd3ecf44ea7ed56de9ee095ede22
+7678437 bytes, 3232 ms
+8bf72e89a2ac1da48546a3c4ad490ba734abae6a2f19d43395a81129259fa034
+1872486 bytes, 3243 ms
+028fed229b77afcbd04d4644b7882e9cb15e636f91adafebc312ac01a7bd1fb5
+already kept in /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/2dbd7605aa0b999ceb1ce15605b053d73ddd2e91ff2c1495c16bd35638912af6
+form: yes
+the model's seal: yes
+the safeguard's seal: yes
+the batch's seal: yes
+index 3be369f85f3299c5873554b93eaaaef83e51c8857cfb09657a8255727b032160
+oindex 124f4ae9a528ceabbb258cda01e07450171d4dcee1b9d82410cec07924e61e27
+gindex 53ce2ac6fbeb81a9ee6f2148a373c1b8098954bccfe87d83b1f2752056725904
+293627857 bytes, 209864 ms
+3849d119d440d251f641fc61c581f9c172dbf80a530751562d246ab6be4ad755
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc/kept is trusted: it is worth one's own keep and seal, or its publisher, who must not be the prover
+build 1848485122094044509, pin 50286e0fbba1bb799aa1074ccfbe1820fada9d9f1cf49b3587b71060569f65bf, states fe4c4d08c430d242b40ae89d618196fa75d5ac54e6d0426820934806109db0c3, line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, members 0, first clear true, anchors true, clamps true, scores 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41, temperature to 320, whole 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8, a check errs by 2^-121.06, within the count for 2^-120, oindex 124f4ae9a528ceabbb258cda01e07450171d4dcee1b9d82410cec07924e61e27, gindex 53ce2ac6fbeb81a9ee6f2148a373c1b8098954bccfe87d83b1f2752056725904, index 3be369f85f3299c5873554b93eaaaef83e51c8857cfb09657a8255727b032160
+plan=0c151fd058cb5b4cd040964c1dcde1c8fd10f10d73ddc60feb4d819fa5f91199
+7678437 bytes, 2693 ms
+8bf72e89a2ac1da48546a3c4ad490ba734abae6a2f19d43395a81129259fa034
+2229419 bytes, 2703 ms
+523fa099df3ce863ca54540d218c7f94e3ec81a330f9c4745c213462a8b2ef26
+already kept in /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc
+form: yes
+the model's seal: yes
+the safeguard's seal: yes
+the batch's seal: yes
+index e4434097aeb734371297ce2f7a223a8302cda01756cd7d95c3ca3818366ed13d
+oindex 124f4ae9a528ceabbb258cda01e07450171d4dcee1b9d82410cec07924e61e27
+gindex 53ce2ac6fbeb81a9ee6f2148a373c1b8098954bccfe87d83b1f2752056725904
+259816791 bytes, 111044 ms
+c97362802a3df73064a589bfb30b99f5d687311f4b5199da77e0479823afb949
+/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348/kept is trusted: it is worth one's own keep and seal, or its publisher, who must not be the prover
+build 1848485122094044509, pin 6d2fe50d789c442125e3ad83eb4cc503767c45e784b830a0d4f13d7815df6046, states bc5f202feba0dd586e15c2353487ede330809789d7cd19dce9458d472ad20097, line-up ten 290aa52689c122d41db637986dc771ec6f5e7a6a6323f6799dc13c4f15fec06d, question 23, marked true, pool 0, heats 0, members 0, first clear true, anchors true, clamps true, scores 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41, temperature to 320, whole 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8, a check errs by 2^-121.04, within the count for 2^-120, oindex 124f4ae9a528ceabbb258cda01e07450171d4dcee1b9d82410cec07924e61e27, gindex 53ce2ac6fbeb81a9ee6f2148a373c1b8098954bccfe87d83b1f2752056725904, index e4434097aeb734371297ce2f7a223a8302cda01756cd7d95c3ca3818366ed13d
+plan=e85b1b2174518d2499ea6f7e3cb1120cf4fbab04cce62bd341d784c2c3992a17
+7678437 bytes, 3087 ms
+8bf72e89a2ac1da48546a3c4ad490ba734abae6a2f19d43395a81129259fa034
+2389274 bytes, 3097 ms
+0acc20f830d7e2fcdb5fcb37d75083b22c3be53464d7307ae983b04803a60975
+already kept in /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348
+pin 6d2fe50d789c442125e3ad83eb4cc503767c45e784b830a0d4f13d7815df6046, 1024 rows, shared part b7919447
+pin 50286e0fbba1bb799aa1074ccfbe1820fada9d9f1cf49b3587b71060569f65bf, 2048 rows, shared part b7919447
+pin 1b88a5f47672e7fc0828cbc84f9a70ebb7ba62b0ad423668e95f7ddaaf168a3d, 4096 rows, shared part b7919447
+pin d2a8c0e334f9a9e4a24ffab9026c2dc0c6b34137f944819af4b42a718b6e8a1a, 8192 rows, shared part b7919447, row 8191 shut
+spec 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8 (it counts beside klv keep's yes on each pin)
+4 rooms alike: YES
+plans not checked: soundness only
+Completeness and hiding are checked for: nothing
+verifier key: /tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-2/.reverify-staging/verifier-home/0/keys/verifier bbca4d819846f9b3a57c0d7ae9eb31272824176a1a751b0ed7e9d904f78286c9 (not listed)
+commit key of safeguard: a7505c05154517e2a9353ef0cd645df49c32da905082f689c940d438b28a6ed9
+commit key of weights: f7bb642be8916e276a7583e6d5c106690eb86c1e6311a629af0006c74d767ae0

@@ -371,9 +371,24 @@ def test_row_replies_join_proofs_and_order_slots() -> None:
     rejected = run(7)
     proofs = rejected["proofs"]
     assert isinstance(proofs, list)
-    proofs[1]["verdict"] = "reject"
+    proofs[1]["verdict"] = "reject"  # §5.1: request 1 counts in no figure
+    assert session_replies(rejected) == [[7, 1, 3], None]
+    assert row_replies({1: [[1], None], 2: [[3], [4]]}, 2, 2) == [[1], None, [3], [4]]
+    proofs[0]["verdict"] = "reject"  # a proof of request 0 too: no request accepted
     assert session_replies(rejected) is None
     assert row_replies({1: [[1], [2]]}, 2, 2) is None  # slot 2 has no session
+
+
+def test_step_test_on_the_prompts_the_row_has() -> None:
+    """§5.1, §8.4: a row with no accepted reply on prompt 1 is paired on prompts 0 and 2 only.
+    The controls' sums (20, 0, 8) / 16, T = 28 / 96 over the 3 prompts; the row's (11, 5) / 16
+    on prompts 0 and 2 gives d = (22 - 20, 10 - 8) / 16 = (2, 2) / 16: n = 2, p = 1 / 4, and T
+    is still the rung's."""
+    f = Fraction
+    t = {"upper": Threshold("T_upper", ("a", "b"), 3, (f(20, 16), f(0), f(8, 16)), None)}
+    found = step_tests("sash", [f(11, 16), f(5, 16)], t, RULE, kept=[0, 2])["upper"]
+    assert found is not None
+    assert (found.n, found.p, found.value) == (2, 1 / 4, float(Fraction(28, 96) * 100))
 
 
 def test_a_controls_part_supplies_the_controls_a_vllm_run_left_out(tmp_path: Path) -> None:

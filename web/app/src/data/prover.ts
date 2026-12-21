@@ -208,6 +208,9 @@ export const viewRow = {
   kl: opt(z.object({ value: opt(num), unit: opt(str), n: opt(num), note: opt(str), source: opt(str) })),
   /* §4.8, §7.2: the row's matched leading tokens, a detail */
   matched_leading_tokens: opt(z.object({ n: num, mean_prefix: num })),
+  /* §3.1, §4.8: for a system whose reply writer ends a reply at the model's end tokens, the replies that ended early
+     and the reply tokens proved; absent for any other */
+  ended_early: opt(z.object({ end_tokens: z.array(num), replies: opt(Figure), tokens_proved: opt(Figure) })),
   machine: opt(
     z.object({
       sessions: opt(num),
@@ -234,6 +237,26 @@ export const viewRow = {
       phase: opt(str),
       sessions: opt(z.array(z.object({ phases_seconds: num, prove_call_seconds: num }))),
       tolerance: opt(num),
+    }),
+  ),
+  /* §4.3: the fixed work of the prover's start the adapter reports, moved from c to F */
+  fixed: opt(
+    z.object({
+      source: opt(z.enum(['adapter'])),
+      phases: opt(z.array(str)),
+      sessions: opt(z.array(z.object({ phases_seconds: num, prove_call_seconds: num }))),
+      cause: opt(str),
+      tolerance: opt(num),
+    }),
+  ),
+  /* §5.1: the replies the counted sessions were asked for and those the verifier accepted, a session each, and each
+     proof not accepted with the verifier's exit code and last line; a reply not accepted counts in no figure */
+  replies: opt(
+    z.object({
+      asked: num,
+      accepted: num,
+      sessions: z.array(z.object({ slot: opt(num), asked: num, accepted: num })),
+      not_accepted: z.array(z.object({ slot: opt(num), request_index: num, exit_code: opt(num), last_line: opt(str) })),
     }),
   ),
   precision: opt(

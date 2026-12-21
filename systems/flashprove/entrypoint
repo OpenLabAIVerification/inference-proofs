@@ -1,151 +1,188 @@
 #!/usr/bin/env python3
-"""FlashProve adapter (systems/README.md), standard library only.
+"""FlashProve 2 adapter (systems/README.md), standard library only: spec `fastest`, Llama 4
+Maverick, length keys up to 8K, exact mode, on eight H200 (STANDARD.md §4.6,
+`prover-h200x8-hosted`).
 
-Usage: entrypoint <info|setup|commit|prove|verify|perturb> /io/job.json /io/out.json
+Usage: entrypoint <info|setup|commit|prove|verify|verifier_setup|perturb> /io/job.json /io/out.json
 
-Each step calls one upstream program the way upstream's own scripts call it at the pin (U below
-is https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c):
+U below is https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69.
+Upstream's own entry points `start.py all` and `./fp commit|run|prove` refuse every card that is not
+named H100 (U/start.py L140-L141, reached from U/fp L95-L97), so each step calls the documented
+program they call, with the arguments they pass (U/run/all.py, the one command, and U/fp L63-L78):
 
-- `commit`: `cp_commit -weights W -config C -M 1 -ivk IVK -isk ISK`, as U/guide/performance.md
-  "Reproduce the numbers" line 2 (one leaf table, the seed drawn by cp_commit, so masking is on as
-  in the timed runs). W must hold the five weight files with the fit's `wsums.txt` and `fold.txt`
-  beside them, and C the fit's `policy.txt`, `KL.bin` and `layout.txt` (U/examples/maverick/
-  run.sh, stage_fit and stage_commit). The ID comes from the line `commitment ID: ` and success
-  from the last line `cp_commit: done. ... is complete and can be handed out`
-  (U/docs/operators-duties.md step 10). The secret key directory, whose files share names, is
-  handed to the harness as one tar file; the verifier gets the config files and the public key.
-- `prove`: one session of `cp_prove -isk ISK -spool S -batch B -in-step K -most-batches N -memory
-  lean,tensor-rooms=8` with HOME and TMPDIR below the work directory, every request laid into
-  `in/` before the start: what U/driver/measure_rate.py does (lines 567-571 and 685; K is 6, or B
-  if B is smaller). A request is T token ids, then r and e, then a 32-byte nonce, under the name
-  sha256("p258-spool-req-1" || bytes) (U/docs/service.md "A request file"). cp_prove releases a
-  batch's responses into `out/` together; a response is complete once `<id>.proof` exists
-  (U/docs/service.md "A response"). Each is hard-linked into /io/proofs/.tmp-req-<i>/ and
-  released by rename as soon as it is seen.
-  With one output token (the v0.1 workloads) the prompt fills the window, r = T - 1 and e = T, and
-  the proof states the next token. With a longer reply (Level 1, STANDARD.md §2) prove first
-  has the committed integer model write each reply, greedily, with the package that upstream ships
-  for it (U/integrations/vllm/integer_model/README.md "Python API" and "A request from the model's
-  own reply"), after that package's float64 check on the GPU (its OPERATING.md "Check that float64
-  products are exact on your GPU"); the request is then prompt, reply and filler 0 up to T, with
-  r = P - 1 and e = P + R - 1 (U/docs/verifying.md lines 115-128). Its phases are the float64
-  check, the generation (with its load, prompt and reply parts, details the adapter reports, §4.8), the
-  key's extraction with the requests laid (`spool`) and cp_prove.
-- `verify`: `cp_verify CONFIG IVK REQUEST TOKEN PROOF -id ID [-next-token] -j N`, as
-  U/driver/measure_rate.py line 698 and U/docs/verifying.md line 176; `-next-token` only when the
-  request asks only about y (U/verifier/docs/output.md line 314). The request and token files are
-  written here from the job (the client's side, U/docs/verifying.md), never taken from the proof
-  directory. The verdict map is STANDARD.md §6.1 verdicts over U/verifier/docs/output.md
-  "Exit codes".
-
-The programs need an x86-64 CPU with the SHA extensions and, for cp_commit and cp_prove, a
-sandbox that lets madvise(MADV_WIPEONFORK) through (U/prover/docs/build.md "What you need").
+- `setup` makes nothing (the one-time work needs the weights, so `commit` does it). It checks that
+  Lean's programs are where the job laid them, /io/inputs/lean/programs (the folder upstream's KL
+  names, U/run/lean.py L27), which every planning, keeping and setup call gets as KL.
+- `commit`, once per job (the setup run): `run/convert.py ten`, `run/kit.py plan --spec fastest
+  --length-keys all --settings`, `run/lean.py keep PK --own`, `run/setup.py CHECKPOINT PK SITE
+  --converted TEN --served CHECKPOINT`, `run/lean.py keep PK --own --index-records
+  SITE/public/keep` and `run/lean.py offer PK SITE/public --keep` (U/run/all.py L152-L181,
+  L382-L387). Upstream forbids copying or restoring SITE/private (U/guide/provider.md L12), so all
+  of it stays in /io/state on the job's disk (the harness's setup in place, STANDARD.md §10.5) and
+  each upstream call gets the resolved path, the same in every call, since links name whole paths.
+  A session's commit finds the committed site and makes nothing. The commitment is the four
+  digests setup prints last (`Clients pin:`, U/run/long/setup.py L704-L709): the model's is
+  commitment_id.
+- `prove`: each prompt of prompts_file (the harness's proved prompts: the documented start token,
+  then the level's ids, STANDARD.md §3.2) goes into one line of ASKED, with seed, temperature 0,
+  limit and the model's stops (U/run/reply.py L289-L299); `run/reply.py SITE ASKED REPLIES` writes
+  each reply with the exact writer (U/run/reply.py L106-L114), between the marks of §4.3; then
+  `run/prove.py SITE REPLIES OUT` proves them as one batch of one length key, filling the other
+  places itself (U/run/prove.py L8, L80-L85). OUT/verifier is check.py's FOLDER for the batch
+  (U/run/prove.py L9, L43-L51). Each request's proof directory holds the batch's files, its keep as
+  one tar file, and that request's receipt line, and is released by rename. While run/prove.py
+  runs, the adapter reads the prover's private log of each start as it grows (prove_split), and
+  reports the call as the phases start, batch and end (README.md §The steps of a prove call).
+- `verifier_setup`, once per commitment on a CPU with no weights: the client's own key, "Read the
+  texts in HOME/kit (model, prove, constraints, par), and give these" to `./fp index MODEL
+  CONSTRAINTS PAR KEYS --from HOME/public` (U/guide/client.md L44; U/README.md L119), which
+  plans, keeps with Lean, makes the key from the provider's index records and keeps it again
+  (U/run/index.py L154-L181). `./fp index` builds the clients' programs alone, so no H100 check
+  is reached without --cards (U/fp L286-L289; U/start.py L140-L141). The key must
+  have COMMITMENTS' digest.
+- `verify`, on a CPU with no weights: `python3 -I check.py VK COMMITMENTS FOLDER --requests REQUESTS
+  --text TEXT --exact` (U/check.py L9; U/start.py L312-L315 runs it so; `--exact` as U/fp L36 says
+  behind run/reply.py). VK is verifier_setup's key, COMMITMENTS and TEXT are commit's recorded
+  files, REQUESTS one line written from the job's request and claimed reply, FOLDER the proof's
+  parts with the verifier's programs from SITE/public/lean (U/check.py L21). The verdict is
+  check.py's exit code and the word that opens its last line (U/check.py L27-L29;
+  U/client/src/road/main.rs L32, L546-L550).
+- `perturb` (STANDARD.md §6.2), on the prover's cards: W' is the checkpoint with its `ten`
+  conversion beside it, in which one integer of block 0's attention output weights (`layer0/o`)
+  moved by one step toward zero: the only byte that differs from W's conversion. Upstream's setup
+  takes a converted folder by design (`--converted DIR`, U/run/setup.py L5, L8, L11), so the C3
+  commit on W' sets up from it and converts nothing. The digests are `run/convert.py sum`'s.
+- The toy (a trial, never counted): with the workload TOY_WORKLOAD the site is upstream's toy of
+  fastest, `run/toy.py make` and `run/setup.py ... --cards` (U/run/toy.py L5-L7); /models is not
+  read. A toy's key takes the toy's own flag, which system.yaml forbids and no call passes, so its
+  checks end in NO VERDICT, "this key is a toy's" (U/check.py L501-L502, L611-L613).
 
 Every upstream process leaves its whole stdout and stderr in /io/raw/<call>.{out,err} and one
 line in /io/commands.jsonl (STANDARD.md §4.3, §5.2), whose `request_args` mark the arguments
 that carry a request (§11.1).
 
-IPROOFS_IO and IPROOFS_MODELS map /io and /models to host directories, and IPROOFS_FLASHPROVE_SRC
-names the upstream checkout (default /src), when the tests run this file in process.
+The tests map /io and /models with IPROOFS_IO and IPROOFS_MODELS, the image's paths with
+IPROOFS_FLASHPROVE_SRC and IPROOFS_FLASHPROVE_PYTHON, and run every upstream process through the
+stub that IPROOFS_FLASHPROVE_EXEC names; the logged argv is unchanged.
 """
 
-import fcntl
+import contextlib
 import hashlib
 import json
-import math
+import lzma
 import os
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import tarfile
-import tempfile
+import threading
 import time
-from collections.abc import Callable
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, BinaryIO, NamedTuple
 
-UPSTREAM_COMMIT = "9e2bdd8ff5bf9c62f18263d7dac189b0400b260c"  # INV-ADAPTER-2
-WORKLOADS = ["fp-maverick-w1024-b1", "fp-maverick-w1024-b24", "l1-maverick-p512-o512"]
+UPSTREAM_COMMIT = "c0b901329435f3060a9b98720529ef1d5575ae69"  # INV-ADAPTER-2
+TOY_WORKLOAD = "flashprove-toy"  # a trial on upstream's toy of fastest, never counted
+WORKLOADS = ["l1-maverick-p512-o512-b120", TOY_WORKLOAD]
+PROFILE = "prover-h200x8-hosted"
 INPUTS = Path(os.environ.get("IPROOFS_INPUTS", "/opt/iproofs/inputs.json"))  # B5
-SRC = Path(os.environ.get("IPROOFS_FLASHPROVE_SRC", "/src"))
-BIN = SRC / "prover/build/hc"  # where upstream's default build puts the three programs
-MODEL = "/models/UD-Q4_K_XL"  # the workload's five GGUF files, read only
-STEM, PARTS_OF = "Llama-4-Maverick-17B-128E-Instruct-UD-Q4_K_XL", 5  # U/examples/maverick/run.sh L76-81
-SHARDS = [f"{STEM}-0000{i}-of-0000{PARTS_OF}.gguf" for i in range(1, PARTS_OF + 1)]
-# The integer model package (U/integrations/vllm/integer_model), installed in its own Python 3.13
-# environment as its README.md "Install and quick start" installs it (vLLM 0.29.0, torch 2.13.0)
-IM_PYTHON = os.environ.get("IPROOFS_FLASHPROVE_IM_PYTHON", "/opt/im-venv/bin/python")
-IM_SRC = "integrations/vllm/integer_model"
-# U/integrations/vllm/integer_model/README.md lines 61-67 and 124-135: load the model folder, then
-# per prompt one prefill call and one call per further reply token, each the greedy choice. No end
-# token stops the loop (ignore_eos, §2). One process, so the GPU and the 238 GB of pinned host
-# memory (OPERATING.md "Full size") are free again before cp_prove starts. The wall time of the
-# load, of each prefill call and of each request's decode calls goes to `seconds` (a detail,
-# §4.8): `extend` returns its token ids on the CPU (model.py L235-L236, L309), so a call's wall
-# time holds its GPU work. Timing them changes no call and no argument.
-GENERATE_PY = """import json, sys, time
-import integer_model
-folder, prompts_file, count, length, out, options, seconds = sys.argv[1:8]
-started = time.monotonic()
-model = integer_model.load_from_folder(folder, "cuda", json.loads(options))
-timed = {"load": time.monotonic() - started, "prompt": [], "reply": []}
-prompts = [json.loads(line) for line in open(prompts_file).read().splitlines()][: int(count)]
-with open(out, "x") as f:
-    for prompt in prompts:
-        sequence = model.new_sequence()
-        started = time.monotonic()
-        reply = [int(model.extend(sequence, prompt)[-1])]
-        prefilled = time.monotonic()
-        while len(reply) < int(length):
-            reply.append(int(model.extend(sequence, [reply[-1]])[0]))
-        timed["prompt"].append(prefilled - started)
-        timed["reply"].append(time.monotonic() - prefilled)
-        model.free(sequence)
-        f.write(json.dumps({"prompt_token_ids": prompt, "reply_token_ids": reply}) + "\\n")
-        f.flush()
-try:  # the replies are written: a timing file that cannot be written costs the parts only
-    with open(seconds, "x") as f:
-        json.dump(timed, f)
-except OSError:
-    pass
-"""
-# A pytest summary line that is not all passed: OPERATING.md "Check that float64 products are exact
-# on your GPU": "Every test should pass, and none be skipped."
-NOT_ALL_PASSED = re.compile(r"failed|skipped|error|xfailed|xpassed|deselected|no tests ran")
-# STANDARD.md §6.2: the control jobs in which W' may stand where the published files are required
-W_PRIME_CONTROLS = ("P1", "C3")
-OPTIONAL = ["perturb"]  # STANDARD.md §6.2
-WARNINGS: list[str] = []  # what this call accepted that a measured job would refuse
+STUB = os.environ.get("IPROOFS_FLASHPROVE_EXEC")
 CALLS = {"sub": "", "next": 0}  # set by main(): the subcommand, the next command-log line
-# GGUF (U/docs/model.md 11.1, 11.2): the value types of its metadata, and Q4_K's type number and
-# block size in ggml's numbering (gguf-py 0.19.0, constants.py GGMLQuantizationType)
-GGUF_SCALARS = {0: "<B", 1: "<b", 2: "<H", 3: "<h", 4: "<I", 5: "<i", 6: "<f", 7: "<?",
-                10: "<Q", 11: "<q", 12: "<d"}  # fmt: skip
-Q4_K, Q4_K_BYTES = 12, 144
-# the level's change (levels/L1.yaml systems.flashprove.model_change): the first of these that
-# is stored as Q4_K, in the first block whose scale step moves some element
-ATTENTION = [f"blk.0.attn_{n}.weight" for n in ("q", "k", "v", "output")]
-FIT = "/io/fit"  # setup's fit (U/examples/maverick/run.sh, stage fit)
-WEIGHTS = FIT + "/weights"  # the five GGUF files with the fit's wsums.txt and fold.txt beside
-FIT_CONFIG = FIT + "/config"  # the fit's policy.txt, KL.bin and layout.txt
-PYTHON = os.environ.get("IPROOFS_FLASHPROVE_PYTHON", "/opt/fp-venv/bin/python")
-CALIBRATION = Path(os.environ.get("IPROOFS_FLASHPROVE_CALIBRATION", "/opt/iproofs/calibration"))
-CONFIG_FILES = ("policy.txt", "KL.bin", "layout.txt")
-# Each gives up weight hiding (U/docs/operators-duties.md "Public weights", "What the secret key
-# directory holds"); refused outside a control job (STANDARD.md §13, weakening flags).
-FORBIDDEN_FLAGS = ["-public-weights", "-keep-for-the-audit"]
-MEMORY = "lean,tensor-rooms=8"  # measure_rate.py's default -memory
-PARTS = ["response.y", "response.proof"]
-POLL_S = 0.05
-# exit 1 is a rejection only with its documented last line `NO: <name>` (verdict())
-VERDICTS = {5: "no_verdict", 2: "invalid_call", 3: "invalid_call", 4: "invalid_call",
-            14: "invalid_call", 15: "invalid_call"}  # fmt: skip
-REJECTED = "NO: "  # U/verifier/docs/output.md "Exit codes": 1, last line `NO: <name>`
-# U/verifier/docs/output.md "Rejection names": "a name with `internal-`: the program or the machine
-# failed before the stages started. This says nothing about the files. Treat it like exit code 5"
-INTERNAL = "internal-"
+# perturb: W' for the MODEL check (§6.2); verifier_setup: the verifier makes and keeps the unlisted
+# key itself (§6.4)
+OPTIONAL = ["perturb", "verifier_setup"]
+SRC = "/src"  # upstream's tree at the pin, built (Dockerfile)
+PYTHON = "/opt/venv/bin/python3"  # the Python of upstream's requirements, hash-locked (Dockerfile)
+MODELS = "/models"  # the checkpoint as released (U/guide/model.md L7-L17), read only
+STATE = "/io/state"  # the setup in place: a link to the job's own folder (STANDARD.md §10.5)
+VHOME = "/io/verifier-home"  # the verifier's own home, one per commitment in a job (§6.4)
+KEYS = f"{VHOME}/keys"  # ./fp index's KEYS; KEYS/verifier is the key (U/run/index.py L9)
+CPUINFO = Path("/proc/cpuinfo")
+LEAN = "/io/inputs/lean"  # Lean's programs, keyed by the digest of MANIFEST (§11.1)
+WORK = "/io/work"
+# system.yaml forbidden_flags, each of which weakens what a verdict states (STANDARD.md §13,
+# AGENTS.md rule 4; README.md §Forbidden flags quotes upstream on each). No job passes one, and
+# run() refuses any argument that starts with one.
+FORBIDDEN_FLAGS = ["--published", "--unkept", "--toy", "--go-on", "--take-padded", "--given",
+                   "--drawn"]  # fmt: skip
+# The seed of every request. The proof holds for any seed (U/spec/ENDS.md L53) and a greedy reply
+# reads none; one fixed seed lets verify write the request from the harness's record alone. It
+# is neither the fillers' seed, zeros (U/run/fill.py L12), nor the pieces' mark, ones
+# (U/run/prove.py L73).
+SEED = hashlib.sha256(b"inference-proofs flashprove greedy request").hexdigest()
+# check.py's exit codes (U/check.py L27-L29) and the word that opens its last line, the road's
+# words (U/client/src/road/main.rs L32) or check.py's own `NO VERDICT:` (U/check.py L612). 2, "not
+# passed", is a reply the verifier does not take as the model's exact one: under --exact a reply
+# passes only if it is exact (U/check.py L26), so it is refused. 6, consistent, and 5, pending,
+# decide nothing.
+VERDICTS = {0: ("PASSED", "accept"), 1: ("NO", "reject"), 2: ("NOT PASSED", "reject"),
+            3: ("NO VERDICT", "no_verdict"), 4: ("ALARM", "reject"), 5: ("PENDING", "no_verdict"),
+            6: ("CONSISTENT", "no_verdict")}  # fmt: skip
+NOT_OFFERED = "run/lean.py offer laid no verifier's programs (exit 2): verify may give no verdict"
+TOY_TRIAL = ("a trial on upstream's toy of fastest, which \"hides and proves nothing\" "
+             "(U/run/toy.py L3): its checks take the toy's flag, which system.yaml forbids, so "
+             "verify has no verdict")  # fmt: skip
+RAW_LINE = 4096  # adapter-out/1: raw_last_line's maxLength
+# OUT/verifier's files (U/run/prove.py L44-L49). Its keep/ is SITE/public/keep, the commit proofs,
+# which go once per model in commit's public.tar (STANDARD.md §4.2 #14), with the files of a linked
+# copy (U/run/setup.py L997-L999) beside them: only a file of keep/ that SITE/public/keep lacks goes
+# with each request, in one tar file (a proof part is a plain file, systems/README.md). Each request
+# gets its own line of receipts.
+BATCH_FILES = ("proof", "layout", "room", "total")
+KEEP, RECEIPT = "keep.tar", "receipts"
+RECEIPT_KEYS = ("prompt", "reply", "seed", "temperature")  # U/run/prove.py L36, L47-L48
+# setup's last line: the model's commitment (weights or root), the safeguards', the verifier key's
+# and the texts' digests (U/run/long/setup.py L704-L709, U/run/ask.py L123-L126)
+PIN = re.compile(r"^Clients pin: ([0-9a-f]{64}) (\S+) ([0-9a-f]{64}) ([0-9a-f]{64})$", re.M)
+# ids.json's names as COMMITMENTS has them (U/fp L240)
+NAMES = {"weights": "model", "safeguard": "safeguards"}
+# run/convert.py's last line, one SHA-256 for the converted files (U/run/convert.py L170-L182,
+# L234-L235); it lists be869eb9... as ten "Of the revisions in guide/model.md" (L36-L41)
+SUMMED = re.compile(r"^([0-9a-f]{64}): (?:the listed files of (\w+)|no listed files)$", re.M)
+# ./fp index's line for the key it made (U/run/index.py L182-L184)
+MADE_KEY = re.compile(r"^verifier key: .* ([0-9a-f]{64}) \((?:not )?listed\)$", re.M)
+# The texts of a key, as a client reads them in its kit (U/statement/keys.py L88-L89; the kit has
+# them once, U/run/rooms.py L279); prove is there only for some specs.
+TEXTS = ("model", "prove", "constraints", "par")
+# W': block 0's attention output weights in fastest's integers, written as digit planes of 8
+# bits: "o" has WEIGHT_BITS 9 unless the settings or the layer give more (U/functions/ints/
+# settings.py L53-L60, L576-L585; convert.py L196-L204, L809-L816, L1004-L1008)
+PERTURBED = "layer0/o"
+O_BITS = 9
+# The prover's private log of one start, SITE/private/turn.<hex>/start<k>/log, which run/prove.py
+# makes (U/run/prove.py L91; U/faults.py L516, L220) and erases at its exit (U/run/prove.py
+# L106-L108, U/erase.py L43-L50: the file is unlinked, then zeroed). The prover's stdout is that
+# file, line-buffered (U/faults.py L159-L161; U/prover/main.cpp L890). Its timing lines
+# (U/prover/main.cpp L624-L625, L665, L717, L739, L766, L920), kept as written; the others are
+# kept only as their kind, or not at all.
+POLL_S = 0.02  # the tailer's poll; upstream's own reader polls every 10 ms (U/faults.py L242)
+START_DIR = re.compile(r"start(\d+)")
+BATCH = re.compile(r"batch (\d+): \d+\.\d{3} ms, \d+ bytes \(\d+\.\d ms after the last line; the "
+                   r"cards' threads lost their CPUs for \d+\.\d ms\)")  # fmt: skip
+PINNED = re.compile(r"all is pinned after \d+\.\d s")
+TIMING = (BATCH, PINNED, re.compile(r"placed after \d+\.\d s"),
+          re.compile(r"the last proof took \d+\.\d ms more to write"),
+          re.compile(r"read after \d+\.\d s, awake \d+\.\d, done \d+\.\d, cards given back "
+                     r"\d+\.\d, pinners gone \d+\.\d"))  # fmt: skip
+LOADED = re.compile(r"(loaded in \d+\.\d s)(?:, .*)?")  # the sizes after it name the model
+WROTE = re.compile(r"wrote .*/start\d+/(\d+)/proof")  # its path names the host's folders
+BEGAN, ENDED = re.compile(r"began \S+"), re.compile(r"ended \S+ (-?\d+)")
+# run/prove.py's stdout: a run's release (U/run/shift.py L302), a trial's (U/faults.py L687), and
+# the lines of a fault, a new start or a withheld proof (L731, L674; U/run/keeps.py L178)
+RELEASED = re.compile(r"^.*/start(\d+)/(\d+) is released: ", re.M)
+TRIED = re.compile(r"^.*/start(\d+)/(\d+): a trial gave the expected proof$", re.M)
+FAULTED = re.compile(r": a FAULT; |, and starts again$| is WITHHELD: ", re.M)
+LOGGED = "flashprove: run/prove.py's timing lines "  # opens the line prove writes to stderr
+
+
+class Ran(NamedTuple):
+    code: int
+    out: str
+    err: str
+    call: str  # /io/raw/<call>.{out,err}
+
+
+# ------------------------------------------------------------------ paths and calls
 
 
 def host(container_path: str) -> Path:
@@ -155,127 +192,35 @@ def host(container_path: str) -> Path:
     raise SystemExit(f"flashprove: path {container_path!r} outside /io and /models")
 
 
-def base(sub: str) -> dict[str, object]:
+def state() -> Path:
+    """The setup's folder, resolved: /io/state is a link to it in a campaign job (STANDARD.md
+    §10.5), and upstream's links and marks name whole paths, so every call gets this one. The
+    command log names it /io/state, as the job does, so the prover identity (§11.1) does not
+    hold where the job's disk put it; the harness's setup record says that."""
+    return host(STATE).resolve()
+
+
+def mapped(arg: str) -> str:
+    """A container path argument as the path the process opens: /io/state resolved, /io and
+    /models as the environment maps them, and the image's paths as the tests map them."""
+    for linked in (STATE, VHOME):  # links the harness made: every call gets the folder itself
+        if arg == linked or arg.startswith(linked + "/"):
+            return str(host(linked).resolve()) + arg[len(linked) :]
+    if arg == LEAN + "/programs":
+        return str(host(arg).resolve())
+    for prefix in ("/io", "/models"):
+        if arg == prefix or arg.startswith(prefix + "/"):
+            return str(host(arg))
+    if "IPROOFS_FLASHPROVE_SRC" in os.environ and (arg == SRC or arg.startswith(SRC + "/")):
+        return os.environ["IPROOFS_FLASHPROVE_SRC"] + arg[len(SRC) :]
+    if arg == PYTHON and "IPROOFS_FLASHPROVE_PYTHON" in os.environ:
+        return os.environ["IPROOFS_FLASHPROVE_PYTHON"]
+    return arg
+
+
+def base(sub: str) -> dict[str, Any]:
     return {"schema": "adapter-out/1", "contract": "adapter/1", "subcommand": sub,
             "phases": [], "warnings": []}  # fmt: skip
-
-
-def private(path: Path) -> Path:
-    """A new directory closed to group and others, as cp_prove asks of -isk, -spool, HOME and
-    TMPDIR (U/docs/service.md "What cp_prove does at startup", step 1)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.mkdir(mode=0o700)
-    return path
-
-
-def workdir(path: Path) -> Path:
-    """A step's work directory, with the HOME and TMPDIR that `run` gives the programs below it
-    (U/docs/operators-duties.md step 15; U/driver/measure_rate.py line 685)."""
-    for p in (path, path / "home", path / "tmp"):
-        private(p)
-    return path
-
-
-class Ran(NamedTuple):
-    """An upstream process that ran: its exit code and its raw stdout and stderr files."""
-
-    code: int
-    out: Path
-    err: Path
-
-
-def run(argv: list[str], cwd: Path, poll: Callable[[], None] | None = None,
-        at: Path | None = None, env: dict[str, str] | None = None,
-        inputs: tuple[Path, ...] = (), request: tuple[Path, ...] = ()) -> Ran:  # fmt: skip
-    """Starts one upstream process, after the AGENTS.md rule 4 check, with HOME and TMPDIR below
-    `cwd`, in `at` when given, else in `cwd`. Its stdout and stderr go whole to
-    /io/raw/<call>.{out,err}, and its line to /io/commands.jsonl (STANDARD.md §4.3, §5.2): `raw`
-    the call, `env` the variables set for it, `inputs` the configuration files the adapter wrote
-    for it by sha256 (the model is the workload's, by digest), `request_args` the arguments that
-    are one of `request` or a path below one (§11.1)."""
-    weakening = [a for a in argv if any(a.startswith(f) for f in FORBIDDEN_FLAGS)]
-    if weakening:
-        raise SystemExit(f"flashprove: refusing {weakening} (system.yaml forbidden_flags)")
-    given = {**(env or {}), "HOME": str(cwd / "home"), "TMPDIR": str(cwd / "tmp")}
-    program = re.sub(r"[^A-Za-z0-9_.-]", "_", Path(argv[0]).name)
-    call = f"{CALLS['sub']}-{CALLS['next']:03d}-{program}"
-    CALLS["next"] += 1
-    raw = host("/io/raw")
-    raw.mkdir(exist_ok=True)
-    started = time.monotonic_ns()
-    with (raw / f"{call}.out").open("wb") as o, (raw / f"{call}.err").open("wb") as e:
-        proc = subprocess.Popen(argv, cwd=at or cwd, env=dict(os.environ, **given), stdout=o,
-                                stderr=e)  # fmt: skip
-        while proc.poll() is None:
-            if poll is None:
-                proc.wait()
-            else:
-                poll()
-                time.sleep(POLL_S)
-    if poll is not None:
-        poll()
-    marked = [str(r) for r in request]
-    line = {
-        "argv": argv,
-        "cwd": str(at or cwd),
-        "started_mono_ns": started,
-        "exit_code": proc.returncode,
-        "raw": call,
-        "env": given,
-        "inputs": {str(f): f"sha256:{file_sha256(f)}" for f in inputs},
-        "request_args": [i for i, a in enumerate(argv)
-                         if any(a == r or a.startswith(r + "/") for r in marked)],
-    }  # fmt: skip
-    with host("/io/commands.jsonl").open("a") as f:
-        f.write(json.dumps(line, sort_keys=True) + "\n")
-    return Ran(proc.returncode, raw / f"{call}.out", raw / f"{call}.err")
-
-
-def last_line(path: Path) -> str:
-    lines = [ln for ln in path.read_text(errors="replace").splitlines() if ln.strip()]
-    return lines[-1].encode()[:4096].decode(errors="ignore") if lines else ""
-
-
-def said(ran: Ran) -> str:
-    """A failed process's own last word: its stderr's last line, or its stdout's."""
-    return last_line(ran.err) or last_line(ran.out)
-
-
-def pack(words: list[int]) -> bytes:
-    return b"".join(w.to_bytes(4, "little") for w in words)
-
-
-def info(job: dict) -> dict:
-    out = {**base("info"), "system": "flashprove", "upstream_commit": UPSTREAM_COMMIT,
-           "image_inputs": json.loads(INPUTS.read_text())["inputs"] if INPUTS.is_file() else [],
-           "workloads": WORKLOADS, "profile": "prover-h100",
-           "contract_versions": ["adapter/1"], "optional_subcommands": OPTIONAL}  # fmt: skip
-    if "IPROOFS_ADAPTER_COMMIT" in os.environ:  # baked in by the image build (B6)
-        out["adapter_commit"] = os.environ["IPROOFS_ADAPTER_COMMIT"]
-        out["adapter_dirty"] = os.environ.get("IPROOFS_ADAPTER_DIRTY", "true") != "false"
-    return out
-
-
-def clone(src: Path, dst: Path) -> None:
-    """A copy of src that shares its blocks where the file system can (FICLONE), else a copy."""
-    with src.open("rb") as i, dst.open("wb") as o:
-        try:
-            fcntl.ioctl(o.fileno(), 0x40049409, i.fileno())  # FICLONE, linux/fs.h
-        except OSError:
-            shutil.copyfileobj(i, o, 64 << 20)
-
-
-def cpu_count() -> int:
-    """The CPUs this process may use (its affinity), as upstream's programs size their threads."""
-    if hasattr(os, "sched_getaffinity"):
-        return len(os.sched_getaffinity(0))
-    return os.cpu_count() or 1
-
-
-def expected() -> dict[str, str]:
-    """U/examples/maverick/expected.txt: the published digests, by the name run.sh compares."""
-    text = (SRC / "examples/maverick/expected.txt").read_text()
-    return dict(ln.split()[::-1] for ln in text.splitlines() if ln.strip())
 
 
 def file_sha256(path: Path) -> str:
@@ -283,455 +228,956 @@ def file_sha256(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def control_id(job: dict) -> str | None:
-    """The id of a Level 1 control job (`control: {"id": ..., "perturbation": ...}`), else None."""
-    control = job.get("control")
-    return str(control.get("id")) if isinstance(control, dict) else None
+def tail(ran: Ran, count: int = 40) -> str:
+    """A failed process's last lines, stdout's then stderr's (AGENTS.md rule 5)."""
+    return "\n".join((ran.out + "\n" + ran.err).strip().splitlines()[-count:])
 
 
-def published(path: Path, name: str, job: dict) -> None:
-    """The file must have upstream's published digest; in a P1 or C3 control job, whose model
-    is W' (STANDARD.md §6.2), another digest is accepted and recorded in the warnings."""
-    if not path.is_file():
-        raise SystemExit(f"flashprove: {path} is missing")
-    if file_sha256(path) == expected()[name]:
-        return
-    if control_id(job) not in W_PRIME_CONTROLS:
-        raise SystemExit(f"flashprove: {path} is not the published {name}")
-    WARNINGS.append(f"{name} is not the published one: accepted in control job "
-                    f"{control_id(job)}, whose model is W' (STANDARD.md §6.2)")  # fmt: skip
+def last_line(text: str) -> str:
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    return lines[-1] if lines else ""
+
+
+def run(argv: list[str], *, home: str, env: dict[str, str] | None = None,
+        inputs: tuple[str, ...] = (), request: tuple[str, ...] = (),
+        check: bool = True, what: str = "") -> Ran:  # fmt: skip
+    """One upstream process in upstream's tree (STANDARD.md §4.3, §5.2), after the AGENTS.md
+    rule 4 check: HOME `home` and TMPDIR below the call's work folder, its stdout and stderr whole
+    in /io/raw/<call>.{out,err}, and its line in /io/commands.jsonl: `env` the variables set for
+    it, `inputs` the files it reads that key it ({path: sha256}), `request_args` the arguments that
+    are one of `request` (§11.1). With `check`, a non-zero exit stops the adapter with the last
+    lines."""
+    weakening = [a for a in argv if any(a.startswith(f) for f in FORBIDDEN_FLAGS)]
+    if weakening:
+        raise SystemExit(f"flashprove: refusing {weakening} (system.yaml forbidden_flags)")
+    script = next((a for a in argv[1:] if a.startswith(SRC + "/")), argv[0])  # upstream's program
+    program = re.sub(r"[^A-Za-z0-9_.-]", "_", Path(script).name)
+    call = f"{CALLS['sub']}-{CALLS['next']:03d}-{program}"
+    CALLS["next"] += 1
+    tmp = f"{WORK}/{CALLS['sub']}/tmp"
+    for folder in (home, tmp):
+        Path(mapped(folder)).mkdir(mode=0o700, parents=True, exist_ok=True)
+    given = {"HOME": home, "TMPDIR": tmp, **(env or {})}
+    raw = host("/io/raw")
+    raw.mkdir(exist_ok=True)
+    command = [*([STUB] if STUB else []), *map(mapped, argv)]
+    environ = {**os.environ, **{k: mapped(v) for k, v in given.items()}}
+    started = time.monotonic_ns()
+    with (raw / f"{call}.out").open("wb") as o, (raw / f"{call}.err").open("wb") as e:
+        code = subprocess.run(command, cwd=mapped(SRC), env=environ, stdout=o, stderr=e,
+                              check=False).returncode  # fmt: skip
+    line = {"argv": argv, "cwd": SRC, "started_mono_ns": started, "exit_code": code, "raw": call,
+            "env": given, "inputs": {p: f"sha256:{file_sha256(Path(mapped(p)))}" for p in inputs},
+            "request_args": [i for i, a in enumerate(argv) if a in request]}  # fmt: skip
+    with host("/io/commands.jsonl").open("a") as f:
+        f.write(json.dumps(line, sort_keys=True) + "\n")
+    ran = Ran(code, (raw / f"{call}.out").read_text(errors="replace"),
+              (raw / f"{call}.err").read_text(errors="replace"), call)  # fmt: skip
+    if check and code != 0:
+        raise SystemExit(f"flashprove: {what or program} exited {code}\n{tail(ran)}")
+    return ran
+
+
+def upstream(script: str, *words: str) -> list[str]:
+    return [PYTHON, f"{SRC}/{script}", *words]
+
+
+def has_lean() -> bool:
+    return (host(LEAN) / "MANIFEST").is_file() and (host(LEAN) / "programs").is_dir()
+
+
+def lean() -> tuple[dict[str, str], tuple[str, ...]]:
+    """KL for the calls that plan, keep or set up, and the file that keys Lean's programs."""
+    if not has_lean():
+        raise SystemExit(f"flashprove: Lean's programs are not at {LEAN} (MANIFEST, programs/): "
+                         "the job loads them before any call (IPROOFS_LEAN)")  # fmt: skip
+    return {"KL": f"{LEAN}/programs"}, (f"{LEAN}/MANIFEST",)
+
+
+def is_toy(job: dict[str, Any]) -> bool:
+    return bool(job.get("workload", {}).get("id") == TOY_WORKLOAD)
+
+
+def conversion(out: str, call: str) -> dict[str, Any]:
+    """run/convert.py's last line: the sum of the converted files, and whether upstream lists it
+    (and as which conversion)."""
+    found = SUMMED.findall(out)
+    if not found:
+        raise SystemExit(f"flashprove: {call} printed no sum of the converted files")
+    digest, listed = found[-1]
+    return {"sum": digest, "listed": listed or None}
+
+
+def not_listed(record: dict[str, Any], call: str) -> list[str]:
+    """A conversion upstream does not list as ten is recorded as such, never failed (Revision 3
+    of the row's design; U/guide/model.md L40: other cards "may give other files")."""
+    if record["listed"] == "ten":
+        return []
+    return [f"{call}: the converted files' sum {record['sum']} is not the one upstream lists as "
+            "ten (U/run/convert.py L36-L41)"]  # fmt: skip
+
+
+def place_tree() -> None:
+    """The files run/lean.py build leaves in upstream's own tree, which the Lean-build job stores
+    under programs/tree/ (lean_build.py), go back to the same path under /src, as that build
+    leaves them: proved/out/lower, with which keep lowers each kept file to the verifier's
+    programs (U/run/lean.py L25). A file already there with the same bytes is left."""
+    tree = host(LEAN) / "programs" / "tree"
+    files = sorted(p for p in tree.rglob("*") if p.is_file()) if tree.is_dir() else []
+    for path in files:
+        dest = Path(mapped(SRC)) / path.relative_to(tree)
+        if dest.is_file() and file_sha256(dest) == file_sha256(path):
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, dest)
 
 
 def mark(name: str) -> None:
     """STANDARD.md §4.3: an empty /io/marks/<name>, written under a temporary name and renamed, so
-    the harness times it as it times a proof release."""
+    the harness times it as it times a proof's release."""
     marks = host("/io/marks")
     marks.mkdir(parents=True, exist_ok=True)
     (marks / f".tmp-{name}").write_bytes(b"")
     os.rename(marks / f".tmp-{name}", marks / name)
 
 
-def setup(job: dict) -> dict:
-    """The stage fit of U/examples/maverick/run.sh (L1451-1513) into /io/fit: the calibration set
-    (U/scales/README.md "The calibration set"), wsums.txt by bin/weight_sums, fold.txt and
-    layout.txt, the scales by scales/calibrate.py on the GPU and policy.txt and KL.bin by
-    scales/words_to_policy.py; wsums.txt and KL.bin must have the published digests. cp_commit
-    and cp_prove read the weights with wsums.txt and fold.txt beside them, and /models is read
-    only, so the weight files are copied (cloned where the file system can) into /io/fit/weights."""
-    fit, model = workdir(host(FIT)), host(MODEL)
-    weights, config = private(host(WEIGHTS)), private(host(FIT_CONFIG))
-    private(fit / "model")
-    names = SHARDS
-    cal = [str(CALIBRATION / n) for n in ("wikitext-2-raw-v1-train.parquet",
-                                          "llama2-tokenizer.json", "llama4-tokenizer.json")]
-    calibration_set = fit / "calibration_set.npy"
-    steps = [
-        [PYTHON, "-Bs", str(SRC / "scales/make_calibration_set.py"), *cal, str(calibration_set)],
-        [str(SRC / "bin/weight_sums"), "--eres", "10", "--threads",
-         str(min(64, cpu_count())), "--out", str(fit / "model/wsums.txt"),
-         *(str(model / n) for n in names)],
-    ]  # fmt: skip
-    for argv in steps:
-        if (ran := run(argv, fit, at=SRC)).code != 0:
-            raise SystemExit(f"flashprove: {argv[0]} exited non-zero, last line {said(ran)!r}")
-    published(fit / "model/wsums.txt", "model/wsums.txt", job)
-    (fit / "model/fold.txt").write_text("eres 10\nqkrows asis\n")
-    shutil.copyfile(SRC / "prover/examples/target_full_f2/layout.txt", config / "layout.txt")
-    for name in names:  # cp_commit refuses a link, and a second hard link, to a weight file
-        clone(model / name, weights / name)
-    for name in ("wsums.txt", "fold.txt"):
-        shutil.copyfile(fit / "model" / name, weights / name)
-    later = [
-        [PYTHON, "-Bs", str(SRC / "scales/calibrate.py"), "--gguf", str(weights), "--wsums",
-         str(weights / "wsums.txt"), "--tokens", str(calibration_set), "--out",
-         str(fit / "calibration"), "--device", "cuda", "--eres", "10"],
-        [PYTHON, "-Bs", str(SRC / "scales/words_to_policy.py"),
-         str(SRC / "prover/examples/target_full_f2/policy.txt"), str(fit / "calibration/words.json"),
-         str(weights / "wsums.txt"), str(config / "policy.txt"), str(config / "KL.bin")],
-    ]  # fmt: skip
-    for argv in later:
-        if (ran := run(argv, fit, at=SRC)).code != 0:
-            raise SystemExit(f"flashprove: {argv[2]} exited non-zero, last line {said(ran)!r}")
-    published(config / "KL.bin", "config/KL.bin", job)
-    return {**base("setup"), "ready": True, "log_files": []}  # their output is in /io/raw
+def lines_of(path: Path) -> list[Any]:
+    return [json.loads(ln) for ln in path.read_text().splitlines() if ln.strip()]
 
 
-def commit(job: dict) -> dict:
-    weights, fit = host(WEIGHTS), host(FIT_CONFIG)
-    # The fit must be upstream's published one: run.sh's stages fit and compare check these two
-    # digests against examples/maverick/expected.txt before and after cp_commit.
-    published(weights / "wsums.txt", "model/wsums.txt", job)
-    published(fit / "KL.bin", "config/KL.bin", job)
-    state = host("/io/state")
-    work = workdir(state / "commit")
-    config = private(work / "config")
-    for name in CONFIG_FILES:
-        shutil.copyfile(fit / name, config / name)
-    argv = [str(BIN / "cp_commit"), "-weights", str(weights), "-config", str(config), "-M", "1",
-            "-ivk", str(work / "ivk"), "-isk", str(work / "isk")]  # fmt: skip
-    ran = run(argv, work, inputs=(weights / "fold.txt",))
-    text = ran.out.read_text(errors="replace") + "\n" + ran.err.read_text(errors="replace")
-    ids = re.findall(r"^commitment ID: ([0-9a-f]{64})$", text, re.M)
-    lasts = [last_line(ran.out), last_line(ran.err)]  # its streams apart: either one ends on it
-    done = any(x.startswith("cp_commit: done.") and "is complete and can be handed out" in x
-               for x in lasts)  # fmt: skip
-    if ran.code != 0 or not done or len(ids) != 1:
-        raise SystemExit(f"flashprove: cp_commit exited {ran.code}, last line {said(ran)!r}")
-    with tarfile.open(state / "isk.tar", "w") as tar:  # its files share names (count.bin)
-        tar.add(work / "isk", arcname="isk")
-    shutil.rmtree(work / "isk")  # prove uses the harness's recorded copy only
-    verifier = [config / n for n in CONFIG_FILES] + [work / "ivk/key.bin"]
-    verifier += sorted((work / "ivk/leaf").glob("*.bin"))
-    return {**base("commit"), "commitment_id": ids[0],
-            "verifier_files": [f"/io/state/{p.relative_to(state).as_posix()}" for p in verifier],
-            "prover_files": ["/io/state/isk.tar"],
-            "sizes": {"verifier_bytes": sum(p.stat().st_size for p in verifier),
-                      "prover_bytes": (state / "isk.tar").stat().st_size}}  # fmt: skip
+def plain_tar(folder: Path, out: Path) -> None:
+    """A tar file of a folder's files, folders and links, that the same tree always gives the
+    same bytes: members sorted, owner, group and times zero, modes as upstream left them. A link
+    stays a link (extraction refuses one that leaves the folder)."""
+    if any(not (p.is_symlink() or p.is_file() or p.is_dir()) for p in folder.rglob("*")):
+        raise SystemExit(f"flashprove: {folder} holds other than files, folders and links")
+    with tarfile.open(out, "w", format=tarfile.PAX_FORMAT) as tar:
+        for path in [folder, *sorted(folder.rglob("*"))]:
+            member = tar.gettarinfo(str(path), arcname=path.relative_to(folder.parent).as_posix())
+            member.uid = member.gid = member.mtime = 0
+            member.uname = member.gname = ""
+            if member.isfile():
+                with path.open("rb") as f:
+                    tar.addfile(member, f)
+            else:
+                tar.addfile(member)
 
 
-def window_of(policy: Path) -> int:
-    """T = 2^lt, from the line `lt` of the parameter file (U/docs/verifying.md lines 115-117;
-    U/integrations/vllm/integer_model/README.md line 153; target_full_f2 has `lt 10`)."""
-    lts = re.findall(r"^lt (\d+)$", policy.read_text(errors="replace"), re.M)
-    if len(lts) != 1:
-        raise SystemExit(f"flashprove: {policy} has {len(lts)} lines `lt`, not 1")
-    return 1 << int(lts[0])
+def drop_work() -> None:
+    """The calls' scratch folders (TMPDIR), which no later call reads."""
+    work = host(WORK)
+    if work.exists():
+        shutil.rmtree(work)
 
 
-def request_words(prompt: list[int], reply: list[int], t: int) -> list[int]:
-    """A request for a whole reply (U/docs/verifying.md lines 115-128; the words of
-    U/verifier/docs/output.md lines 364-368): the window of T tokens, prompt, reply, then filler 0
-    up to T (both sides pad with 0), then r = P - 1 and e = P + R - 1, so every reply token is
-    checked (§2). A reply that ends one past the window (e = T) is not written here."""
-    p, r = len(prompt), len(reply)
-    if p < 1 or r < 1 or p + r > t:
-        raise SystemExit(f"flashprove: {p} prompt and {r} reply tokens do not fit a window of {t}")
-    return [*prompt, *reply, *[0] * (t - p - r), p - 1, p + r - 1]
+def unpack(tar_file: Path, into: Path) -> None:
+    with tarfile.open(tar_file) as tar:
+        tar.extractall(into, filter="data")
 
 
-def integer_model_folder(job: dict, work: Path, phases: list[dict]) -> tuple[Path, str]:
-    """The folder `integer_model.load_from_folder` reads and its `sha256` options, after the
-    package's float64 check on the GPU: the fit's policy.txt and KL.bin, the weights with
-    wsums.txt and fold.txt beside them, every tensor checked against wsums.txt ("verify_sums")
-    and the five small files against their digests, KL.bin's and wsums.txt's being the published
-    ones (OPERATING.md "The files of a model", "Verify what was loaded"; integer_model/model.py
-    load_from_folder)."""
+# ------------------------------------------------------------------ the site
+
+
+def pins_record() -> dict[str, Any]:
+    path = state() / "flashprove.json"
+    if not path.is_file():
+        raise SystemExit(f"flashprove: {STATE} holds no committed site (flashprove.json)")
+    record: dict[str, Any] = json.loads(path.read_text())
+    return record
+
+
+def chat_form(text: Path) -> dict[str, Any]:
+    """The site's chat form (U/run/text.py L75, L388-L396): its start token, stops and longest
+    prompt and reply."""
+    chat: dict[str, Any] = json.loads((text / "chat.json").read_text())
+    if not (isinstance(chat.get("start"), int) and isinstance(chat.get("stops"), list)
+            and isinstance(chat.get("most"), int)):  # fmt: skip
+        raise SystemExit(f"flashprove: {text}/chat.json has no start, stops and most")
+    return chat
+
+
+def make_site(model: str, converted: str | None = None) -> None:
+    """The one-time work, as U/run/all.py does it for fastest with --length-keys all and --exact:
+    convert (L155-L157), plan (L158, L169), keep PK ahead of setup (L174-L175, which skip it for a
+    listed plan: whether this one is listed is known only once it is made, so the adapter always
+    keeps), set up with the checkpoint as served (L176-L181; U/run/long/setup.py L759 takes
+    `--served` equal to the checkpoint), keep the index records, and offer the verifier's programs
+    (L382-L387). A step whose folder says it ended is not run again (U/run/all.py L86-L92, L155).
+    `converted` is W''s conversion (perturb), which setup takes as it is: nothing is converted."""
+    kl, keyed = lean()
+    place_tree()
+    home, pk, site = f"{STATE}/home", f"{STATE}/pk", f"{STATE}/site"
+    ten, converting = (converted, False) if converted else (f"{STATE}/ten", True)
+    made: dict[str, Any] | None = None
+    if converting and not (state() / "ten/done").exists():
+        ran = run(upstream("run/convert.py", "ten", model, ten), home=home)
+        made = conversion(ran.out, "run/convert.py ten")
+    if not (state() / "pk/record").exists():
+        run(upstream("run/kit.py", "plan", pk, "--spec", "fastest", "--length-keys", "all",
+                     "--settings", ten), home=home, env=kl, inputs=keyed)  # fmt: skip
+    run(upstream("run/lean.py", "keep", pk, "--own"), home=home, env=kl, inputs=keyed)
+    setup = run(upstream("run/setup.py", model, pk, site, "--converted", ten, "--served", model),
+                home=home, env=kl, inputs=keyed)  # fmt: skip
+    run(upstream("run/lean.py", "keep", pk, "--own", "--index-records", f"{site}/public/keep"),
+        home=home, env=kl, inputs=keyed)  # fmt: skip
+    # exit 2: nothing is offered (U/run/lean.py L948); U/run/all.py L387 goes on behind it
+    offered = run(upstream("run/lean.py", "offer", pk, f"{site}/public", "--keep"), home=home,
+                  env=kl, inputs=keyed, check=False)  # fmt: skip
+    if offered.code not in (0, 2):
+        raise SystemExit(f"flashprove: run/lean.py offer exited {offered.code}\n{tail(offered)}")
+    commitment, pins = pinned(setup.out, "run/setup.py")
+    # the conversion's sum as this setup's convert call printed it: none if a call before it
+    # converted, or if W' brought its own conversion, whose sums perturb recorded
+    write_site_record({"commitment_id": commitment, "offered": offered.code == 0, "pins": pins,
+                       "conversion": made})  # fmt: skip
+
+
+def write_site_record(record: dict[str, Any]) -> None:
+    """commit's files: the verifier files of STATE/verifier, and flashprove.json, written last,
+    the only prover file, which says the site is committed."""
+    pins = record["pins"]
+    folder = state() / "verifier"
+    folder.mkdir(mode=0o755, exist_ok=True)
+    (folder / "commitments.json").write_text(json.dumps(pins, sort_keys=True) + "\n")
+    plain_tar(state() / "site/public", folder / "public.tar")  # SITE/public is for all
+    plain_tar(state() / "site/text", folder / "text.tar")  # SITE/text for clients
+    (state() / "flashprove.json").write_text(json.dumps(record, sort_keys=True) + "\n")
+
+
+def pinned(setup_out: str, call: str) -> tuple[str, dict[str, Any]]:
+    """The model's commitment from setup's last line, and COMMITMENTS as `./fp commit` prints it
+    (U/fp L236-L240): SITE/public/ids.json's commitments under check.py's names (U/check.py
+    L11-L15), and the key's and the texts' digests."""
+    found = PIN.findall(setup_out)
+    if len(found) != 1:
+        raise SystemExit(f"flashprove: {call} printed {len(found)} lines `Clients pin:`, not one")
+    model, _, vk, text = found[0]
+    ids = json.loads((state() / "site/public/ids.json").read_text())
+    pins = {NAMES.get(k, k): v for k, v in ids.items()} | {"vk": vk, "text": text}
+    if model not in (pins.get("model"), pins.get("root")):
+        raise SystemExit(f"flashprove: setup pinned {model}, which SITE/public/ids.json lacks")
+    return model, pins
+
+
+def make_toy_site() -> None:
+    """Upstream's toy of fastest, a trial: `run/toy.py make OUT --fastest` writes its keys,
+    safeguard and made-up checkpoint (U/run/toy.py L5, L8), and `run/setup.py OUT/maverick
+    OUT/plan SITE --safeguards OUT/guard --cards` commits to it on the cards (L7). With Lean's
+    programs the keys have schedules (L10); a toy needs none. A prompt of 16 tokens fits the toys
+    in integers (L9), and the made-up tokenizer's start token is 5 (U/run/made_up.py L131)."""
+    kl, keyed = lean() if has_lean() else ({}, ())
+    if kl:
+        place_tree()
+    home, toy, site = f"{STATE}/home", f"{STATE}/toy", f"{STATE}/site"
+    if not (state() / "toy/maverick/config.json").exists():
+        run(upstream("run/toy.py", "make", toy, "--fastest"), home=home, env=kl, inputs=keyed)
+    setup = run(upstream("run/setup.py", f"{toy}/maverick", f"{toy}/plan", site, "--safeguards",
+                         f"{toy}/guard", "--cards"), home=home, env=kl, inputs=keyed)  # fmt: skip
+    model, pins = pinned(setup.out, "run/setup.py")
+    # nothing is offered: no verifier's check of the toy reads Lean's programs (TOY_TRIAL)
+    write_site_record({"commitment_id": model, "offered": False, "pins": pins,
+                       "conversion": None})  # fmt: skip
+
+
+def prover_bytes() -> int:
+    """The bytes the prover keeps: the converted weights, PK and the site, or the toy's folder
+    and site (links not followed)."""
+    total = 0
+    for name in ("ten", "pk", "site", "toy"):
+        for at, _, files in os.walk(state() / name):
+            total += sum(os.lstat(Path(at, f)).st_size for f in files
+                         if not Path(at, f).is_symlink())  # fmt: skip
+    return total
+
+
+# ------------------------------------------------------------------ subcommands
+
+
+def info(job: dict[str, Any]) -> dict[str, Any]:
+    out = {**base("info"), "system": "flashprove", "upstream_commit": UPSTREAM_COMMIT,
+           "image_inputs": json.loads(INPUTS.read_text())["inputs"] if INPUTS.is_file() else [],
+           "workloads": WORKLOADS, "profile": PROFILE, "contract_versions": ["adapter/1"],
+           "optional_subcommands": OPTIONAL}  # fmt: skip
+    if "IPROOFS_ADAPTER_COMMIT" in os.environ:  # baked in by the image build (B6)
+        out["adapter_commit"] = os.environ["IPROOFS_ADAPTER_COMMIT"]
+        out["adapter_dirty"] = os.environ.get("IPROOFS_ADAPTER_DIRTY", "true") != "false"
+    return out
+
+
+def setup(job: dict[str, Any]) -> dict[str, Any]:
+    """Nothing is made: every one-time step needs the weights, so commit makes them. Lean's
+    programs must be there, since commit's planning and keeping read them; the toy needs none."""
+    if not is_toy(job):
+        lean()
+    return {**base("setup"), "ready": True, "log_files": []}
+
+
+def w_prime_conversion(job: dict[str, Any]) -> str | None:
+    """W''s conversion, which perturb laid beside its checkpoint, for the C3 commit on W' alone: a
+    released checkpoint holds no conversion, and W' always does."""
+    model, control = job["model_dir"], job.get("control")
+    c3 = isinstance(control, dict) and control.get("id") == "C3"
+    brought = (host(model) / "ten/done").is_file()
+    if c3 and not brought:
+        raise SystemExit(f"flashprove: C3 sets up from W''s conversion, and {model} holds none "
+                         "(ten/done): perturb lays it beside W'")  # fmt: skip
+    if brought and not c3:
+        raise SystemExit(f"flashprove: {model} holds a conversion (ten/done): only C3's commit "
+                         "on W' sets up from one")  # fmt: skip
+    return f"{model}/ten" if c3 else None
+
+
+def commit(job: dict[str, Any]) -> dict[str, Any]:
+    """The site in /io/state: made unless it is committed there already (the setup run's commit
+    makes it, a session's commit finds it). With `setup_state` the site must be there and its model
+    commitment the setup's (hard rule 6: the commitment is the harness's record)."""
     started = time.monotonic()
-    argv = [IM_PYTHON, "-B", "-m", "pytest", "-p", "no:cacheprovider", "-rs",
-            "tests/test_arithmetic_edges.py"]  # fmt: skip
-    ran = run(argv, work, at=SRC / IM_SRC, env={"INTEGER_MODEL_TEST_DEVICE": "cuda"})
-    summary = last_line(ran.out)  # pytest's summary line is on its stdout
-    if ran.code != 0 or "passed" not in summary or NOT_ALL_PASSED.search(summary):
-        raise SystemExit(f"flashprove: the float64 check exited {ran.code}, last line "
-                         f"{summary or said(ran)!r}: not every test passed: this GPU does not "
-                         "serve the integer model")  # fmt: skip
-    phases.append({"name": "float64_check", "seconds": time.monotonic() - started})
-    weights, config = host(WEIGHTS), host(FIT_CONFIG)
-    model = private(work / "integer-model")
-    for name in ("policy.txt", "KL.bin"):
-        shutil.copyfile(config / name, model / name)
-    spec = {"weights": "blocks", "weight_settings": {
-        "blocks": "gguf", "setup_folder": str(weights),
-        "shards": [str(weights / n) for n in SHARDS], "verify_sums": True}}  # fmt: skip
-    if control_id(job) == "P1":  # W' is proved against W's commitment and W's wsums.txt
-        spec["weight_settings"]["verify_sums"] = False  # type: ignore[index]
-        WARNINGS.append("integer model: verify_sums off in control job P1, whose weights are W'")
-    (model / "integer_model.json").write_text(json.dumps(spec, indent=2) + "\n")
-    published = expected()
-    sha = {n: file_sha256(model / n) for n in ("integer_model.json", "policy.txt")}
-    sha |= {
-        "KL.bin": published["config/KL.bin"],
-        "wsums.txt": published["model/wsums.txt"],
-        "fold.txt": file_sha256(weights / "fold.txt"),
-    }
-    return model, json.dumps({"sha256": sha}, sort_keys=True)
+    restored = job.get("setup_state")
+    committed = (state() / "flashprove.json").is_file()
+    if restored is not None and not committed:
+        raise SystemExit(f"flashprove: setup_state is given, but {STATE} holds no committed site")
+    if not committed and is_toy(job):
+        make_toy_site()
+    elif not committed:
+        make_site(job["model_dir"], w_prime_conversion(job))
+    drop_work()  # §10.5: an in-place setup leaves nothing in io beside /io/state
+    record = pins_record()
+    if restored is not None and restored.get("commitment_id") != record["commitment_id"]:
+        raise SystemExit(f"flashprove: the site in {STATE} commits to {record['commitment_id']}, "
+                         f"not to the setup's {restored.get('commitment_id')}")  # fmt: skip
+    warnings = [TOY_TRIAL] if is_toy(job) else [] if record["offered"] else [NOT_OFFERED]
+    if not committed and record.get("conversion"):
+        warnings += not_listed(record["conversion"], "run/convert.py ten")
+    verifier = [f"{STATE}/verifier/{n}" for n in ("commitments.json", "public.tar", "text.tar")]
+    phase = "setup" if not committed else "reuse"
+    # §6.2: W as this site committed it, `run/convert.py ten`'s sum, which perturb's digest_w
+    # must equal (perturb converts W again); none when this setup converted nothing
+    converted = {"converted_digest": record["conversion"]["sum"]} if record.get("conversion") else {}
+    return {**base("commit"), **converted, "commitment_id": record["commitment_id"],
+            "verifier_files": verifier,
+            "prover_files": [f"{STATE}/flashprove.json"], "warnings": warnings,
+            "sizes": {"verifier_bytes": sum(Path(mapped(p)).stat().st_size for p in verifier),
+                      "prover_bytes": prover_bytes()},
+            "phases": [{"name": phase, "seconds": time.monotonic() - started}]}  # fmt: skip
 
 
-def generate(job: dict, prompts: list[list[int]], length: int, work: Path,
-             phases: list[dict]) -> list[list[int]]:  # fmt: skip
-    """§2: each reply is the committed integer model's own greedy reply, from the
-    package upstream ships for it, on the files the commitment was made from
-    (`integer_model_folder`)."""
-    t = window_of(host(FIT_CONFIG) / "policy.txt")
-    for prompt in prompts:
-        request_words(prompt, [0] * length, t)  # refuses a request that does not fit
-    mark("generation.start")  # §4.3: the GPU's time for the replies starts here
-    model, options = integer_model_folder(job, work, phases)
-    started = time.monotonic()
-    listed = work / "prompts.jsonl"
-    listed.write_text("".join(json.dumps(p) + "\n" for p in prompts))
-    replies, timed = work / "replies.jsonl", work / "generate-seconds.json"
-    argv = [IM_PYTHON, "-B", "-c", GENERATE_PY, str(model), str(listed), str(len(prompts)),
-            str(length), str(replies), options, str(timed)]  # fmt: skip
-    ran = run(argv, work, inputs=(model / "integer_model.json",), request=(listed,))
-    if ran.code != 0:
-        raise SystemExit(f"flashprove: the integer model exited non-zero, last line "
-                         f"{said(ran)!r}")  # fmt: skip
-    rows = [json.loads(ln) for ln in replies.read_text().splitlines()]
-    if [r["prompt_token_ids"] for r in rows] != prompts or any(
-        len(r["reply_token_ids"]) != length for r in rows
-    ):
-        raise SystemExit(f"flashprove: {replies} is not one reply of {length} per prompt")
-    phases.append({"name": "generate", "seconds": time.monotonic() - started})
-    parts = generate_parts(timed, len(prompts), phases[-1]["seconds"])
-    if isinstance(parts, str):
-        WARNINGS.append(f"generate is not reported by side: {parts}")
-    else:
-        phases += parts
-    mark("generation.end")
-    return [[int(x) for x in r["reply_token_ids"]] for r in rows]
+def asked_line(prompt: list[int], limit: int, chat: dict[str, Any]) -> dict[str, Any]:
+    """A verifier's greedy request in tokens with exactly the keys run/reply.py takes
+    (U/run/request.py L52-L58; U/run/reply.py L291-L299): the start token first, the model's
+    stops, and a limit that the longest key holds."""
+    if prompt[:1] != [chat["start"]]:
+        raise SystemExit(f"flashprove: a prompt does not begin with the start token "
+                         f"{chat['start']} (U/run/text.py L136-L143)")  # fmt: skip
+    if limit > chat["most"] - len(prompt):
+        raise SystemExit(f"flashprove: {len(prompt)} prompt and {limit} reply tokens exceed the "
+                         f"site's {chat['most']}")  # fmt: skip
+    return {"prompt": prompt, "seed": SEED, "temperature": 0, "limit": limit,
+            "stops": chat["stops"]}  # fmt: skip
 
 
-def generate_parts(path: Path, count: int, whole: float) -> list[dict] | str:
-    """The parts of `generate` that GENERATE_PY timed, as phases:
-    `generate__load` (load_from_folder), `generate__prompt` (each request's prefill call, which
-    also chooses the reply's first token) and `generate__reply` (each request's further calls, one
-    a token), each summed over the requests. Returns why there are none: the file is not one value
-    a request on each side, or the parts exceed the phase they are parts of."""
-    try:
-        doc = json.loads(path.read_text())
-        load, prompt, reply = float(doc["load"]), doc["prompt"], doc["reply"]
-        sides = [math.fsum(float(x) for x in side) for side in (prompt, reply)]
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        return f"{path.name} is unreadable ({e})"
-    if len(prompt) != count or len(reply) != count:
-        return f"{path.name} times {len(prompt)} and {len(reply)} requests, not {count}"
-    values = [load, *sides]
-    if min(values) < 0 or math.fsum(values) > whole:
-        return f"its parts ({math.fsum(values):.1f} s) exceed generate ({whole:.1f} s)"
-    return [{"name": f"generate__{n}", "seconds": v}
-            for n, v in zip(("load", "prompt", "reply"), values, strict=True)]
+def answered(wanted: list[dict[str, Any]], written: list[Any], name: str) -> list[dict[str, Any]]:
+    """REPLIES: each line of ASKED with its reply, in order (U/run/reply.py L318, L323-L324)."""
+    same = len(written) == len(wanted) and all(
+        isinstance(w, dict) and isinstance(w.get("reply"), list) and {k: w.get(k) for k in a} == a
+        for a, w in zip(wanted, written, strict=True)
+    )
+    if not same:
+        raise SystemExit(f"flashprove: {name} is not one reply for each line asked")
+    return written
 
 
-def prove(job: dict) -> dict:  # noqa: PLR0915
-    size, batches = job["batch_size"], job["batches"]
-    prompts = [json.loads(ln) for ln in host(job["prompts_file"]).read_text().splitlines()]
-    prompts = prompts[: size * batches]
-    tokens, length = job["shape"]["prompt_tokens"], job["shape"]["output_tokens"]
-    if len(prompts) < size * batches or any(len(p) != tokens for p in prompts):
-        raise SystemExit(f"flashprove: need {size * batches} prompts of {tokens} token ids")
-    [isk_tar] = job["prover_files"]
-    work = workdir(host("/io/state/prove"))
-    phases: list[dict] = []
-    if control_id(job) == "P1":
-        # cp_prove loads the weights from the directory cp_commit recorded, not from /models
-        # (U/weight_sums/README.md L178-180): W' goes there, W's wsums.txt and fold.txt stay
-        for name in SHARDS:
-            clone(host(MODEL) / name, host(WEIGHTS) / name)
-        WARNINGS.append("control job P1: the weight files cp_prove reads are W' from /models, "
-                        "committed as W")  # fmt: skip
-    # one output token: the next token after a full window, which cp_prove states (v0.1); a
-    # longer reply: the integer model's own, then the whole of it checked (Level 1)
-    replies = generate(job, prompts, length, work, phases) if length > 1 else None
-    t = window_of(host(FIT_CONFIG) / "policy.txt") if replies else tokens
-    started = time.monotonic()  # `spool`: the key extracted and the requests laid
-    with tarfile.open(host(isk_tar)) as tar:
-        # "tar", not "data": the data filter gives directories the default mode, and cp_prove
-        # refuses a key directory that is not 0700 as cp_commit made it (refusal cp-isk)
-        tar.extractall(work, filter="tar")
-    spool = private(work / "spool")
-    private(private(spool / "in") / ".tmp")
-    pending: dict[str, int] = {}
-    for i, prompt in enumerate(prompts):  # laid in order: cp_prove takes the oldest first
-        words = request_words(prompt, replies[i], t) if replies else [*prompt, t - 1, t]
-        data = pack(words) + os.urandom(32)
-        rid = hashlib.sha256(b"p258-spool-req-1" + data).hexdigest()
-        (spool / "in/.tmp" / rid).write_bytes(data)
-        os.link(spool / "in/.tmp" / rid, spool / "in" / f"{rid}.req")
-        os.unlink(spool / "in/.tmp" / rid)
-        pending[rid] = i
-    phases.append({"name": "spool", "seconds": time.monotonic() - started})
+def receipt_of(receipts: list[dict[str, Any]], line: dict[str, Any]) -> dict[str, Any] | None:
+    """The receipt run/prove.py released for this request: the one with its prompt, reply, seed
+    and temperature (U/run/prove.py L47-L48)."""
+    key = [line[k] for k in RECEIPT_KEYS]
+    found = [r for r in receipts if [r.get(k) for k in RECEIPT_KEYS] == key]
+    return found[0] if found else None
+
+
+def keep_beyond(keep: Path, public: Path) -> list[Path]:
+    """The files of a batch's keep/ that SITE/public/keep does not hold with the same bytes."""
+
+    def same(path: Path) -> bool:
+        there = public / path.relative_to(keep)
+        return there.is_file() and file_sha256(there) == file_sha256(path)
+
+    return [p for p in sorted(keep.rglob("*")) if p.is_file() and not same(p)]
+
+
+def release(out: Path, batch: list[tuple[int, dict[str, Any]]],
+            warnings: list[str]) -> list[dict[str, Any]]:  # fmt: skip
+    """Each request with a receipt in OUT/verifier gets /io/proofs/req-<i>: the batch's files (hard
+    links of the same bytes), KEEP with the files of its keep/ beyond SITE/public/keep if it has
+    any, and its own receipt line, released by rename."""
+    verifier = out / "verifier"
+    receipts = lines_of(verifier / "receipts")
+    beyond = keep_beyond(verifier / "keep", state() / "site/public/keep")
+    if beyond:
+        for path in beyond:
+            dest = out / "beyond/keep" / path.relative_to(verifier / "keep")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, dest)
+        plain_tar(out / "beyond/keep", out / KEEP)
+    shared = [n for n in BATCH_FILES if (verifier / n).is_file()]
+    shared += [KEEP] if beyond else []
     proofs_dir = host("/io/proofs")
     proofs_dir.mkdir(parents=True, exist_ok=True)
-    proofs: list[dict] = []
-    failed: list[int] = []
+    proofs: list[dict[str, Any]] = []
+    for i, line in batch:
+        receipt = receipt_of(receipts, line)
+        if receipt is None:
+            warnings.append(f"request {i}: run/prove.py gave it no receipt; no proof released")
+            continue
+        tmp = proofs_dir / f".tmp-req-{i}"
+        tmp.mkdir()
+        for name in shared:
+            os.link((out if name == KEEP else verifier) / name, tmp / name)
+        (tmp / RECEIPT).write_text(json.dumps(receipt) + "\n")
+        os.rename(tmp, proofs_dir / f"req-{i}")  # atomic release (systems/README.md)
+        proofs.append({"proof_id": f"req-{i}", "request_index": i,
+                       "parts": sorted([*shared, RECEIPT]),
+                       "claimed_output": [int(x) for x in receipt["reply"]],
+                       "proved_prompt": [int(x) for x in receipt["prompt"]]})  # fmt: skip
+    return proofs
 
-    def sweep() -> None:
-        for rid, i in list(pending.items()):
-            out = spool / "out" / rid
-            if out.with_suffix(".proof").exists():
-                y = out.with_suffix(".y").read_bytes()
-                tmp = proofs_dir / f".tmp-req-{i}"
-                tmp.mkdir()
-                for part, src in zip(PARTS, (".y", ".proof"), strict=True):
-                    os.link(out.with_suffix(src), tmp / part)
-                os.rename(tmp, proofs_dir / f"req-{i}")
-                # the reply the integer model wrote, or the next token cp_prove states in .y
-                claimed = replies[i] if replies else [int.from_bytes(y, "little")]
-                proofs.append({"proof_id": f"req-{i}", "request_index": i, "parts": PARTS,
-                               "claimed_output": claimed})  # fmt: skip
-            elif out.with_suffix(".failed").exists():
-                failed.append(i)
-            else:
+
+def timing_line(text: str) -> str | None:
+    """A line of the prover's log as the adapter keeps it: a timing line as written, `began`,
+    `ended CODE` and `wrote RUN` without the wall clock or the path, and None for every other
+    line (sizes, CPU ids, places, stderr's lines)."""
+    if any(p.fullmatch(text) for p in TIMING):
+        return text
+    if found := LOADED.fullmatch(text):
+        return found[1]
+    if found := WROTE.fullmatch(text):
+        return f"wrote {found[1]}"
+    if found := ENDED.fullmatch(text):
+        return f"ended {found[1]}"
+    return "began" if BEGAN.fullmatch(text) else None
+
+
+class Tailer:
+    """The prover's private logs of one run/prove.py call, read while it runs, since run/prove.py
+    erases them at its exit. Every POLL_S it finds the start logs of the turn folder that
+    appeared after it was made, reads their new bytes, and stamps each whole line with
+    time.monotonic() as it reads it. It stops at a log's first NUL: an erased file reads as
+    zeros (U/erase.py L48-L50). It keeps timing_line's lines alone."""
+
+    def __init__(self, private: Path) -> None:
+        self.private = private
+        self.before = set(self.turns())
+        self.files: dict[Path, tuple[BinaryIO, bytearray]] = {}
+        self.lines: dict[Path, list[tuple[float, str]]] = {}
+        self.ended: set[Path] = set()
+        self.broken = ""
+        self.stopping = threading.Event()
+        self.thread = threading.Thread(target=self.follow, daemon=True)
+
+    def __enter__(self) -> "Tailer":
+        self.thread.start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.stopping.set()
+        self.thread.join()
+        for file, _ in self.files.values():
+            file.close()
+
+    def turns(self) -> list[Path]:
+        return sorted(p for p in self.private.glob("turn.*") if p.is_dir())
+
+    def follow(self) -> None:
+        try:
+            while not self.stopping.is_set():
+                self.read()
+                self.stopping.wait(POLL_S)
+        except Exception as error:  # noqa: BLE001  a log that cannot be read fails no session
+            self.broken = repr(error)
+
+    def read(self) -> None:
+        for turn in set(self.turns()) - self.before:
+            for log in sorted(turn.glob("start*/log")):
+                if log not in self.files and START_DIR.fullmatch(log.parent.name):
+                    with contextlib.suppress(FileNotFoundError):  # erased since the glob
+                        self.files[log] = (log.open("rb"), bytearray())
+        for log, (file, held) in self.files.items():
+            if log in self.ended:
                 continue
-            del pending[rid]
+            data = file.read()
+            at = time.monotonic()
+            if b"\0" in data:
+                data = data[: data.index(b"\0")]
+                self.ended.add(log)
+            held += data
+            *whole, rest = held.split(b"\n")
+            held[:] = rest
+            kept = [k for line in whole if (k := timing_line(line.decode(errors="replace")))]
+            self.lines.setdefault(log, []).extend((at, k) for k in kept)
 
-    argv = [str(BIN / "cp_prove"), "-isk", str(work / "isk"), "-spool", str(spool),
-            "-batch", str(size), "-in-step", str(min(6, size)), "-most-batches", str(batches),
-            "-memory", MEMORY]  # fmt: skip
-    started = time.monotonic()
-    ran = run(argv, work, poll=sweep)
-    phases.append({"name": "cp_prove", "seconds": time.monotonic() - started})
-    if ran.code != 0 or failed or pending:
-        unanswered = sorted(pending.values())
-        raise SystemExit(f"flashprove: cp_prove exited {ran.code}, last line {said(ran)!r}; "
-                         f"failed {sorted(failed)}, unanswered {unanswered}")  # fmt: skip
-    return {
-        **base("prove"),
-        "proofs": sorted(proofs, key=lambda p: p["request_index"]),
-        "phases": phases,
-    }
-
-
-def verdict(code: int, last: str) -> tuple[str, str | None]:
-    """STANDARD.md §6.1 verdicts; anything else is an adapter failure, never a guess."""
-    if code == 0 and last == "YES":
-        return "accept", "exact-match"
-    if code == 0 and last.startswith("WITHIN LIMITS: clipped-gap"):
-        return "accept", "clipped-gap"
-    if code == 1 and last.startswith(REJECTED) and len(last) > len(REJECTED):
-        name = last.removeprefix(REJECTED)
-        return ("no_verdict" if name.startswith(INTERNAL) else "reject"), None
-    if code in VERDICTS:
-        return VERDICTS[code], None
-    raise SystemExit(f"flashprove: cp_verify exit {code}, last line {last!r}: not documented")
+    def starts(self) -> dict[int, list[tuple[float, str]]] | None:
+        """Each start's kept lines by its number, or None if the logs read are not of one turn
+        folder."""
+        if len({log.parent.parent for log in self.files}) > 1:
+            return None
+        return {int(log.parent.name.removeprefix("start")): self.lines.get(log, [])
+                for log in self.files}  # fmt: skip
 
 
-def verify(job: dict) -> dict:
-    claimed, request = job["claimed_output"], job["request"]
-    if not claimed:
-        raise SystemExit("flashprove: no claimed token")
-    work = workdir(Path(tempfile.mkdtemp(prefix="flashprove-verify-")) / "work")
-    config, leaf = private(work / "config"), private(work / "ivk/leaf")
-    for path in map(host, job["verifier_files"]):
-        into = leaf.parent if path.name == "key.bin" else leaf
-        into = config if path.name in CONFIG_FILES else into
-        shutil.copyfile(path, into / path.name)
-    if len(claimed) == 1:  # the next token after a full window, in the token file (v0.1)
-        words, y, ask = [*request, len(request) - 1, len(request)], claimed, ["-next-token"]
-    else:  # the whole reply in the window, every token checked; y unused, so 0 (Level 1)
-        words, y, ask = request_words(request, claimed, window_of(config / "policy.txt")), [0], []
-    (work / "request.req").write_bytes(pack(words))
-    (work / "token.y").write_bytes(pack(y))
-    cpus = cpu_count()
-    argv = [str(BIN / "cp_verify"), str(config), str(work / "ivk"), str(work / "request.req"),
-            str(work / "token.y"), str(host(job["proof_dir"]) / PARTS[1]),
-            "-id", job["commitment_id"], *ask, "-j", str(min(256, cpus or 1))]  # fmt: skip
-    started = time.monotonic()
-    ran = run(argv, work, request=(work.parent,))  # its files are this request's, in a fresh dir
-    seconds = time.monotonic() - started
-    last = last_line(ran.out)
-    v, policy = verdict(ran.code, last)
-    out = {**base("verify"), "verdict": v, "raw_exit_code": ran.code, "seconds": seconds,
-           "raw_last_line": last or last_line(ran.err)}  # fmt: skip
-    shutil.rmtree(work.parent)
-    return out | ({"policy": policy} if policy else {})
-
-
-def gguf_tensors(path: Path) -> tuple[int, dict[str, tuple[int, int]]]:
-    """(data start, {name: (type, offset from data start)}) of a GGUF file of version 3: header,
-    metadata, tensor table, then the data at the next multiple of `general.alignment` (32 if
-    absent) (U/docs/model.md 11.1)."""
-    with path.open("rb") as f:
-
-        def read(fmt: str) -> int | float | bool:
-            return struct.unpack(fmt, f.read(struct.calcsize(fmt)))[0]  # type: ignore[no-any-return]
-
-        def string() -> str:
-            return f.read(int(read("<Q"))).decode()
-
-        def value(kind: int) -> object:
-            if kind == 8:
-                return string()
-            if kind == 9:
-                inner, count = int(read("<I")), int(read("<Q"))
-                return [value(inner) for _ in range(count)]
-            return read(GGUF_SCALARS[kind])
-
-        if f.read(4) != b"GGUF" or read("<I") != 3:
-            raise SystemExit(f"flashprove: {path} is not a GGUF file of version 3")
-        n_tensors, n_meta = int(read("<Q")), int(read("<Q"))
-        meta = {string(): value(int(read("<I"))) for _ in range(n_meta)}
-        tensors = {}
-        for _ in range(n_tensors):
-            name = string()
-            for _ in range(int(read("<I"))):
-                read("<Q")
-            tensors[name] = (int(read("<I")), int(read("<Q")))
-        align = int(meta.get("general.alignment", 32))  # type: ignore[call-overload]
-        return -(-f.tell() // align) * align, tensors
-
-
-def q4k_step(block: bytes) -> int | None:
-    """The first sub-block j < 4 of a Q4_K block whose 6-bit scale sc = b[j] mod 64 can rise by
-    one and whose step moves an element: h not 0 and some 4-bit code c of the sub-block not 0
-    (v = RN32(RN32(RN32(h sc) c) - RN32(h_min mn)), U/docs/model.md L377-L393). None if none."""
-    if block[0:2] == b"\x00\x00" or block[0:2] == b"\x00\x80":
+def released_start(out: str) -> int | None:
+    """The start that proved our batch, from run/prove.py's stdout: the one run released is run 1
+    of start k, whose trials 0 and 2 gave the expected proof (U/faults.py L584-L587, L620-L633:
+    the known batch, ours, the known batch), and no fault, new start or withheld proof was
+    printed. None otherwise."""
+    released = RELEASED.findall(out)
+    if FAULTED.search(out) or len(released) != 1 or released[0][1] != "1":
         return None
-    for j in range(4):
-        codes = block[16 + 32 * (j // 2) : 48 + 32 * (j // 2)]
-        nibbles = [b >> 4 if j % 2 else b & 15 for b in codes]
-        if block[4 + j] & 63 < 63 and any(nibbles):
-            return j
-    return None
+    k = released[0][0]
+    return int(k) if {(k, "0"), (k, "2")} <= set(TRIED.findall(out)) else None
 
 
-def perturb(job: dict) -> dict:
-    """STANDARD.md §6.2 on a CPU: W' is the workload's five GGUF files with one Q4_K block scale of
-    a dense attention tensor of block 0 raised by one step, written to out_dir; the change is
-    shown by upstream's own digest tool, bin/weight_sums, whose wsums.txt for W' must differ
-    from the published one for W (the commitment ID cannot show it: cp_commit draws a fresh
-    seed, U/examples/accepted-proof/README.md L75)."""
-    if "Q4_K" not in job["change"]:
-        raise SystemExit(f"flashprove: perturb makes a Q4_K scale step, not {job['change']!r}")
-    src = host(job["model_dir"]) / Path(MODEL).name
-    out = host(job["out_dir"]) / Path(MODEL).name
-    out.mkdir(parents=True, exist_ok=True)
-    found = None
-    for name in SHARDS:
-        start, tensors = gguf_tensors(src / name)
-        for tensor in ATTENTION:
-            if tensor in tensors and tensors[tensor][0] == Q4_K and found is None:
-                found = (name, tensor, start + tensors[tensor][1])
-    if found is None:
-        raise SystemExit(f"flashprove: none of {ATTENTION} is stored as Q4_K")
-    shard, tensor, at = found
-    with (src / shard).open("rb") as f:
-        for k in range(1 << 20):
-            f.seek(at + k * Q4_K_BYTES)
-            block = f.read(Q4_K_BYTES)
-            j = q4k_step(block) if len(block) == Q4_K_BYTES else None
-            if j is not None:
-                break
+def batch_numbers(lines: list[tuple[float, str]]) -> list[int]:
+    """The batches a start's kept lines name, in order."""
+    return [int(found[1]) for _, text in lines if (found := BATCH.fullmatch(text))]
+
+
+def unwalked(starts: dict[int, list[tuple[float, str]]], proving: int) -> int | None:
+    """The first start before `proving` that is not a walk's, two trials, batch 0 and 1
+    (U/faults.py L770-L787): a start that proved more may have proved our batch, which is not
+    fixed work (U/run/hall.py L207-L217). None when every earlier start is a walk's."""
+    return next((k for k in sorted(starts) if k < proving
+                 and batch_numbers(starts[k]) != [0, 1]), None)  # fmt: skip
+
+
+def prove_split(starts: dict[int, list[tuple[float, str]]], launch: float, exit_at: float,
+                proving: int | None) -> dict[str, float] | None:  # fmt: skip
+    """The phases of one run/prove.py call from its start logs' stamped lines, its launch and its
+    exit (README.md §The steps of a prove call): `start` to the later of `batch 0:`, the opening
+    trial, and `all is pinned after`, the pin wait before batch 1 (U/prover/main.cpp L739);
+    `batch` to `batch 1:`, ours; `end` to the exit. They sum to exit_at - launch. None unless
+    `proving` (released_start) is the last start, every earlier start is a walk's (unwalked),
+    and its log has batch 0, 1 and 2 in order, stamped within the call, with at most one pin
+    line before batch 1."""
+    if proving is None or not starts or proving != max(starts) \
+            or unwalked(starts, proving) is not None:  # fmt: skip
+        return None
+    lines = starts[proving]
+    batches = [(at, int(found[1])) for at, text in lines if (found := BATCH.fullmatch(text))]
+    pinned = [at for at, text in lines if PINNED.fullmatch(text)]
+    if [n for _, n in batches] != [0, 1, 2] or len(pinned) > 1:
+        return None
+    (b0, _), (b1, _), (b2, _) = batches
+    begun = max([b0, *pinned])
+    if not launch <= b0 <= begun <= b1 <= b2 <= exit_at:
+        return None
+    return {"start": begun - launch, "batch": b1 - begun, "end": exit_at - b1}
+
+
+def split_cause(tailer: Tailer, starts: dict[int, list[tuple[float, str]]] | None,
+                proving: int | None, total: bool) -> str:  # fmt: skip
+    """Why a call has no split, in a warning's words."""
+    if tailer.broken:
+        return f"its log could not be read: {tailer.broken}"
+    if total:
+        return ("OUT/verifier/total: the room's total program proved the batch, in a start that "
+                "may follow an earlier start's proving of it (U/run/hall.py L207-L217)")
+    if starts is None:
+        return "the logs read are of more than one turn folder"
+    if not starts:
+        return "no log of a start was read"
+    if proving is None:
+        return "its stdout names no run 1 released after its start's trials 0 and 2, with no fault"
+    if proving != max(starts):
+        return f"start{max(starts)} came after start{proving}, the one released"
+    if (k := unwalked(starts, proving)) is not None:
+        return f"start{k}, before start{proving}, is not a walk's: its batches are not 0 and 1"
+    return f"start{proving}'s log has no batch 0, 1 and 2 in order within the call"
+
+
+def proved_batch(names: tuple[str, str], home: str, warnings: list[str]) -> list[dict[str, Any]]:
+    """One run/prove.py call, its prover's start logs read as they grow. Returns its phases:
+    start, batch and end (prove_split), or the one phase prove with a warning when its lines are
+    not the expected ones, so the session keeps its proofs. The stamped lines go to stderr, one
+    JSON line after LOGGED, with the launch, the exit and the start released, so the phases can
+    be read again from the stored record."""
+    tailer = Tailer(state() / "site/private")
+    launch = time.monotonic()
+    with tailer:
+        # exit 2: a line got no receipt, and the others have theirs (U/run/prove.py L9, L111)
+        ran = run(upstream("run/prove.py", f"{STATE}/site", *names), home=home,
+                  request=names[:1], check=False)  # fmt: skip
+        exit_at = time.monotonic()
+    starts, proving = tailer.starts(), released_start(ran.out)
+    record = {"call": ran.call, "launch": launch, "exit": exit_at, "released": proving,
+              "starts": {str(k): lines for k, lines in sorted((starts or {}).items())}}  # fmt: skip
+    print(LOGGED + json.dumps(record, sort_keys=True), file=sys.stderr, flush=True)
+    if ran.code not in (0, 2) or not (host(names[1]) / "verifier/receipts").is_file():
+        raise SystemExit(f"flashprove: run/prove.py exited {ran.code}\n{tail(ran)}")
+    # a batch the prover dropped is proved again on the room's total program, in a new start,
+    # with nothing on stdout (U/run/keeps.py L49-L74), and its release touches `total`
+    # (U/run/hall.py L167; U/run/prove.py L46): its first proving would fall in `start`
+    total = (host(names[1]) / "verifier/total").exists()
+    broken = tailer.broken or starts is None or total
+    split = None if broken else prove_split(starts or {}, launch, exit_at, proving)
+    if split is None:
+        warnings.append(f"{ran.call}: run/prove.py's call is one phase, prove, since "
+                        f"{split_cause(tailer, starts, proving, total)}")  # fmt: skip
+        return [{"name": "prove", "seconds": exit_at - launch}]
+    return [{"name": n, "seconds": s} for n, s in split.items()]
+
+
+def prove(job: dict[str, Any]) -> dict[str, Any]:
+    """STANDARD.md §4.3: every batch's replies first, between the marks, then each batch's proof.
+    A reply that ended at one of the model's stops is released as upstream wrote it (AGENTS.md
+    rule 5): run/reply.py writes no further, so system.yaml declares the stops (`end_tokens`,
+    STANDARD.md §3.1) and the harness checks each reply against them (INV-REQ-2): at most the
+    shape's tokens, a shorter one ending at a declared end token."""
+    started = time.monotonic()
+    size, batches, length = job["batch_size"], job["batches"], job["shape"]["output_tokens"]
+    prompts = lines_of(host(job["prompts_file"]))[: size * batches]
+    if len(prompts) < size * batches or not all(
+        isinstance(p, list) and all(isinstance(x, int) for x in p) for p in prompts
+    ):
+        raise SystemExit(f"flashprove: {job['prompts_file']} has no {size * batches} prompts of "
+                         "token ids")  # fmt: skip
+    record, warnings = pins_record(), []
+    if record["commitment_id"] != job["commitment_id"]:
+        if not (isinstance(job.get("control"), dict) and job["control"].get("id") == "P1"):
+            raise SystemExit(f"flashprove: the site in {STATE} commits to "
+                             f"{record['commitment_id']}, not to the job's "
+                             f"{job['commitment_id']}")  # fmt: skip
+        warnings.append("control job P1: the site in /io/state is W''s; its proofs are checked "
+                        "against the commitment of W")  # fmt: skip
+    site, home = f"{STATE}/site", f"{STATE}/home"
+    chat = chat_form(state() / "site/text")
+    asked = [asked_line(p, length, chat) for p in prompts]
+    work = host(f"{WORK}/prove")
+    if work.exists():  # run/prove.py takes a new OUT (U/run/prove.py L9)
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    for k in range(batches):
+        lines = asked[k * size : (k + 1) * size]
+        (work / f"asked-{k}.jsonl").write_text("".join(json.dumps(a) + "\n" for a in lines))
+    phases = [{"name": "prepare", "seconds": time.monotonic() - started}]
+    t = time.monotonic()
+    mark("generation.start")  # §4.3: the exact writer's replies, all batches
+    replies: list[dict[str, Any]] = []
+    for k in range(batches):
+        names = (f"{WORK}/prove/asked-{k}.jsonl", f"{WORK}/prove/replies-{k}.jsonl")
+        run(upstream("run/reply.py", site, *names), home=home, request=names)
+        replies += answered(asked[k * size : (k + 1) * size], lines_of(host(names[1])), names[1])
+    mark("generation.end")
+    phases.append({"name": "write", "seconds": time.monotonic() - t})
+    proofs: list[dict[str, Any]] = []
+    for k in range(batches):
+        names = (f"{WORK}/prove/replies-{k}.jsonl", f"{WORK}/prove/out-{k}")
+        phases += proved_batch(names, home, warnings)
+        t = time.monotonic()
+        batch = list(enumerate(replies[k * size : (k + 1) * size], start=k * size))
+        proofs += release(host(names[1]), batch, warnings)
+        phases.append({"name": "release", "seconds": time.monotonic() - t})
+    merged: dict[str, float] = {}
+    for p in phases:
+        merged[p["name"]] = merged.get(p["name"], 0.0) + p["seconds"]
+    return {**base("prove"), "proofs": proofs, "warnings": warnings,
+            "phases": [{"name": n, "seconds": s} for n, s in merged.items()]}  # fmt: skip
+
+
+def verdict_of(code: int, last: str) -> str:
+    """check.py's exit code with the word its last line opens with (VERDICTS). Anything else is
+    no documented signal: the adapter stops rather than guess."""
+    word, verdict = VERDICTS.get(code, ("", ""))
+    if word and re.fullmatch(rf"{re.escape(word)}(?:[:,( ].*)?", last):
+        return verdict
+    raise SystemExit(f"flashprove: check.py exited {code} with {last!r}, no documented signal")
+
+
+def fv_class() -> str:
+    """The CPU class of the image's fv: the SUMS line it matched at the build (inputs.json
+    `sums`, Dockerfile), such as `x86_64-v4/fv`."""
+    sums = json.loads(INPUTS.read_text())["toolchains"].get("sums", "") if INPUTS.is_file() else ""
+    found = [w.removesuffix("/fv") for w in str(sums).split() if w.endswith("/fv")]
+    if len(found) != 1:
+        raise SystemExit(f"flashprove: {INPUTS} names no one class of fv (toolchains.sums)")
+    return found[0]
+
+
+def fv_missing(kind: str) -> list[str]:
+    """The CPU flags of fv's class `kind` this host lacks, by the test with which
+    proved/build.sh picks a class (U/proved/build.sh L117-L120); elsewhere fv answers "this
+    processor can't run it. Build it here." and check.py stops with `the verifier doesn't start;
+    ./build.sh proved builds it`, no verdict (U/check.py L291-L292)."""
+    flags = Path(mapped(f"{SRC}/proved/fast/{kind}.flags"))
+    if not flags.is_file():  # the plain class of a machine, which has no flags
+        return [] if kind == os.uname().machine else [f"the {kind} class"]
+    # sed 's/.*=//; s/[+,]/ /g; s/lzcnt/abm/; s/aes/aes pmull/' (L118), word by word
+    words = re.sub(r"[+,]", " ", flags.read_text().rsplit("=", 1)[-1]).split()
+    renamed = {"lzcnt": ["abm"], "aes": ["aes", "pmull"]}
+    wanted = [w for word in words for w in renamed.get(word, [word])]
+    have = set(re.findall(r"\w+", CPUINFO.read_text()))
+    return [w for w in wanted if w not in have]
+
+
+def host_fv_class() -> str:
+    """The class `sh build.sh proved` builds fv for here: of the machine's classes this host
+    runs, the best last (U/proved/build.sh L116-L120, `native`); the plain machine without one."""
+    machine = os.uname().machine
+    fast = sorted(Path(mapped(f"{SRC}/proved/fast")).glob(f"{machine}-*.flags"))
+    runs = [f.stem for f in fast if not fv_missing(f.stem)]
+    return runs[-1] if runs else machine
+
+
+def fv_built_here() -> tuple[str | None, float]:
+    """verifier_setup's part: where the image's fv cannot run on this host, upstream's own
+    remedy, `sh build.sh proved` (U/check.py L292; U/build.sh L56-L58), builds it here, offline,
+    for this host's class. The class it holds goes to VHOME/fv-class, which every verify of the
+    job reads. Returns the class built here (None: the image's fv runs) and the build's seconds."""
+    kind, started = fv_class(), time.monotonic()
+    if fv_missing(kind):
+        run(["sh", f"{SRC}/build.sh", "proved"], home=f"{VHOME}/home", what="fv's build")
+        kind = host_fv_class()
+        if missing := fv_missing(kind):
+            raise SystemExit(f"flashprove: fv built here is for {kind}, and this host lacks "
+                             f"{', '.join(missing)}")  # fmt: skip
+        (host(VHOME) / "fv-class").write_text(kind + "\n")
+        return kind, time.monotonic() - started
+    return None, 0.0
+
+
+def fv_runs_here() -> None:
+    """A verify call's check: the fv of this job (the image's, or the one verifier_setup built
+    here, VHOME/fv-class) runs on this host, so a check never ends with no verdict for that."""
+    built = host(VHOME) / "fv-class"
+    kind = built.read_text().strip() if built.is_file() else fv_class()
+    if missing := fv_missing(kind):
+        raise SystemExit(f"flashprove: this host's CPUs lack {', '.join(missing)}, which fv "
+                         f"({kind}) needs, and verifier_setup built none here")  # fmt: skip
+
+
+def verifier_files(job: dict[str, Any]) -> dict[str, Path]:
+    """commit's three verifier files from the job, which must commit to its commitment_id."""
+    files = {Path(f).name: host(f) for f in job["verifier_files"]}
+    if set(files) != {"commitments.json", "public.tar", "text.tar"}:
+        raise SystemExit(f"flashprove: verifier files {sorted(files)} are not commit's")
+    pins = json.loads(files["commitments.json"].read_text())
+    if job["commitment_id"] not in (pins.get("model"), pins.get("root")):
+        raise SystemExit("flashprove: the verifier files do not match commitment_id")
+    return files
+
+
+def verifier_env(kl: dict[str, str] | None = None) -> dict[str, str]:
+    """check.py's cache is XDG_CACHE_HOME, else HOME/.cache (U/check.py L68): set to the
+    verifier home's, so what the verifier made and kept there is what its checks find."""
+    return {"XDG_CACHE_HOME": f"{VHOME}/home/.cache", **(kl or {})}
+
+
+def packed_text(packed: Path, name: str) -> bytes | None:
+    """A plain file of the packed key's top folder, or None if it holds no such member."""
+    with tarfile.open(packed, "r:xz") as tar:
+        if name not in tar.getnames():
+            return None
+        reader = tar.extractfile(tar.getmember(name))
+        if reader is None or not tar.getmember(name).isfile():
+            raise SystemExit(f"flashprove: the key's {name} is no plain file")
+        return reader.read()
+
+
+def key_texts(public: Path, into: Path) -> list[str]:
+    """The texts of the provider's key, which a client reads and gives to ./fp index ("Read the
+    texts in HOME/kit (model, prove, constraints, par), and give these", U/guide/client.md L44):
+    from SITE/public/kit.txz, or from the folder kit whose files may be packed one by one
+    (U/run/rooms.py L292-L301). Returns their names; model, constraints and par must be there."""
+    into.mkdir()
+    packed, folder = public / "kit.txz", public / "kit"
+    for name in TEXTS:
+        data: bytes | None = None
+        if packed.is_file():
+            data = packed_text(packed, name)
+        elif (folder / name).is_file():
+            data = (folder / name).read_bytes()
+        elif (folder / f"{name}.xz").is_file():
+            data = lzma.decompress((folder / f"{name}.xz").read_bytes())
+        if data is not None:
+            (into / name).write_bytes(data)
+    lacking = [n for n in TEXTS if n != "prove" and not (into / n).is_file()]
+    if lacking:
+        raise SystemExit(f"flashprove: the provider's key has no {', '.join(lacking)} among its "
+                         "texts (SITE/public/kit.txz or kit/)")  # fmt: skip
+    return [n for n in TEXTS if (into / n).is_file()]
+
+
+def verifier_setup(job: dict[str, Any]) -> dict[str, Any]:
+    """STANDARD.md §6.4: the verifier's one-time work for this commitment, in the home every
+    verify call of the job shares. fastest's key is not listed, and at the pin a check gives no
+    verdict on such a key "unless you made and kept all of it yourself" (U/run/README.md L145;
+    U/client/src/road/unkept.txt L1 "refused"; U/client/src/road/main.rs L453-L468, whose refusal
+    names `fp index --from` first, L467). So the verifier gives the key's texts to `./fp index
+    TEXTS... KEYS --from PUBLIC` (U/guide/client.md L44), which "needs no weights" and plans,
+    keeps with Lean, makes the key from the provider's index records, "which are checked", and
+    keeps it again (U/run/index.py L4, L10, L154-L181), with Lean's programs from /io/inputs. The
+    key it makes must be the one COMMITMENTS pins. A toy's texts take the toy's flag (index.py
+    L123), which no call passes: on the toy nothing is made, and its checks have no verdict."""
+    started = time.monotonic()
+    files, home = verifier_files(job), host(VHOME)
+    if not home.is_dir() or any(home.iterdir()):
+        raise SystemExit(f"flashprove: {VHOME} is not an empty folder the harness made")
+    built, build_s = fv_built_here()
+    for name in ("public.tar", "text.tar"):
+        unpack(files[name], home)
+    (home / "commitments.json").write_bytes(files["commitments.json"].read_bytes())
+    warnings: list[str] = []
+    if built is not None:
+        warnings.append(f"the image's fv is built for {fv_class()}, which this host cannot run; "
+                        f"upstream's `sh build.sh proved` (U/check.py L292) built it here for "
+                        f"{built}, offline, in {build_s:.1f} s, within verifier_key")  # fmt: skip
+    if is_toy(job):
+        warnings.append("the toy's key takes the toy's flag (U/run/index.py L123; U/check.py "
+                        "L501-L502), which system.yaml forbids: no key is made, and its checks "
+                        "have no verdict")  # fmt: skip
+    else:
+        kl, keyed = lean()
+        place_tree()
+        texts = key_texts(home / "public", home / "kit")
+        argv = [PYTHON, f"{SRC}/fp", "index", *(f"{VHOME}/kit/{n}" for n in texts), KEYS,
+                "--from", f"{VHOME}/public"]  # fmt: skip
+        ran = run(argv, home=f"{VHOME}/home", env=verifier_env(kl), inputs=keyed)
+        made = MADE_KEY.findall(ran.out)
+        pinned_vk = json.loads(files["commitments.json"].read_text()).get("vk")
+        if made[-1:] != [pinned_vk]:
+            raise SystemExit(f"flashprove: ./fp index made the key {made[-1:] or 'none'}, and "
+                             f"COMMITMENTS pins {pinned_vk}")  # fmt: skip
+    drop_work()
+    phases = [{"name": "verifier_key", "seconds": time.monotonic() - started}]
+    return {**base("verifier_setup"), "ready": True, "log_files": [], "phases": phases,
+            "warnings": warnings}  # fmt: skip
+
+
+def verify(job: dict[str, Any]) -> dict[str, Any]:
+    """check.py on one request, with the verifier key that verifier_setup made in the job's
+    verifier home and that home's cache (U/check.py L9, L68)."""
+    files = verifier_files(job)
+    # the key verifier_setup made; on the toy its own, which has no verdict here (TOY_WORKLOAD)
+    vk = f"{VHOME}/public/kit.txz" if is_toy(job) else f"{KEYS}/verifier"
+    if job.get("verifier_home") != VHOME or not host(vk).exists():
+        raise SystemExit(f"flashprove: verify needs {VHOME} with the key verifier_setup made")
+    if (host(VHOME) / "commitments.json").read_bytes() != files["commitments.json"].read_bytes():
+        raise SystemExit(f"flashprove: {VHOME} was made for another commitment")
+    fv_runs_here()
+    work = host(f"{WORK}/verify")
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    for name in ("public.tar", "text.tar"):
+        unpack(files[name], work)
+    (work / "commitments.json").write_bytes(files["commitments.json"].read_bytes())
+    public, text = work / "public", work / "text"
+    # FOLDER (U/client/README.md L12-L19): the batch's files from the proof; keep/, the commit
+    # proofs from commit's record (SITE/public/keep) with the proof's KEEP over them; and the
+    # verifier's programs that setup offered in SITE/public/lean (U/check.py L21, L512-L514)
+    folder, proof = work / "folder", host(job["proof_dir"])
+    folder.mkdir()
+    shutil.copytree(public / "keep", folder / "keep")
+    for part in sorted(proof.iterdir()):
+        if part.name == KEEP:
+            unpack(part, folder)
         else:
-            raise SystemExit(f"flashprove: no Q4_K block of {tensor} has a scale step that moves")
-    offset, old = at + k * Q4_K_BYTES + 4 + j, block[4 + j]
-    new = (old & 0xC0) | ((old & 63) + 1)
-    for name in SHARDS:
-        clone(src / name, out / name)
-    with (out / shard).open("r+b") as f:
-        f.seek(offset)
-        f.write(bytes([new]))
-    work = workdir(host("/io/perturb-work"))
-    wsums = work / "wsums.txt"
-    argv = [str(SRC / "bin/weight_sums"), "--eres", "10", "--threads", str(min(64, cpu_count())),
-            "--out", str(wsums), *(str(out / n) for n in SHARDS)]  # fmt: skip
-    if (ran := run(argv, work, at=SRC)).code != 0:
-        raise SystemExit(f"flashprove: weight_sums exited non-zero, last line {said(ran)!r}")
-    digest_w, digest_w_prime = (
-        expected()["model/wsums.txt"],
-        file_sha256(wsums),
-    )
-    if digest_w_prime == digest_w:
-        raise SystemExit("flashprove: the scale step left every committed integer as it was")
-    return {**base("perturb"), "perturbation": {
-        "tensor": tensor, "index": k * 256 + 32 * j,
-        "old": bytes([old]).hex(), "new": bytes([new]).hex(),
-        "unit": f"one step of the 6-bit scale sc of sub-block {j} of Q4_K block {k} (elements "
-                f"{k * 256 + 32 * j} to {k * 256 + 32 * j + 31}), byte {offset} of {shard}",
-        "digest_w": f"sha256:{digest_w}", "digest_w_prime": f"sha256:{digest_w_prime}",
-        "digest_tool": "bin/weight_sums: wsums.txt, the SHA-256 of every committed tensor's "
-                       "integers; W's is the published one (examples/maverick/expected.txt)"}}
+            shutil.copyfile(part, folder / part.name)
+    if (public / "lean").is_dir():
+        shutil.copytree(public / "lean", folder / "lean")
+    chat = chat_form(text)
+    request = asked_line(list(job["request"]), job["shape"]["output_tokens"], chat)
+    request["reply"] = list(job["claimed_output"])
+    (work / "requests.jsonl").write_text(json.dumps(request) + "\n")
+    rel = f"{WORK}/verify"
+    argv = [PYTHON, "-I", f"{SRC}/check.py", vk, f"{rel}/commitments.json",
+            f"{rel}/folder", "--requests", f"{rel}/requests.jsonl", "--text", f"{rel}/text",
+            "--exact"]  # fmt: skip
+    t = time.monotonic()
+    ran = run(argv, home=f"{VHOME}/home", env=verifier_env(),
+              request=(f"{rel}/folder", f"{rel}/requests.jsonl"), check=False)  # fmt: skip
+    seconds = time.monotonic() - t
+    last = last_line(ran.out) or last_line(ran.err)
+    verdict = verdict_of(ran.code, last)
+    return {**base("verify"), "verdict": verdict, "raw_exit_code": ran.code,
+            "raw_last_line": last[:RAW_LINE], "seconds": seconds}  # fmt: skip
+
+
+def o_digits(ten: Path) -> int:
+    """How many digit planes of 8 bits hold layer 0's o: weight_digits("o", settings, layer)
+    (U/functions/ints/settings.py L576-L585), from the bits that settings.json and layer0.json
+    give (convert.py L673-L682, L892, L1006)."""
+    bits = O_BITS
+    for told in (json.loads((ten / "settings.json").read_text()),
+                 json.loads((ten / "layer0.json").read_text())):  # fmt: skip
+        more = told.get("bits", {}) if isinstance(told, dict) else {}
+        bits = int(more.get("o", bits)) if isinstance(more, dict) else bits
+    return (bits + 7) // 8
+
+
+def signed(byte: int) -> int:
+    return byte - 256 if byte > 127 else byte
+
+
+def one_step(path: Path, digits: int) -> tuple[int, int, int]:
+    """Moves the first integer of a file of digit planes whose step toward zero changes its
+    lowest digit alone by one, in place: save() writes digit d of x as int8 of x >> 8d, rounded
+    (U/functions/ints/convert.py L196-L204), so x = sum of digit_d * 256^d with signed digits.
+    Returns its index, and its value before and after."""
+    size = path.stat().st_size
+    if size == 0 or size % digits:
+        raise SystemExit(f"flashprove: {path} has {size} bytes, not {digits} planes of integers")
+    count = size // digits
+    with path.open("r+b") as f:
+        for start in range(0, count, 1 << 20):
+            planes = []
+            for d in range(digits):
+                f.seek(d * count + start)
+                planes.append(f.read(min(1 << 20, count - start)))
+            for k, low in enumerate(planes[0]):
+                value = sum(signed(planes[d][k]) << 8 * d for d in range(digits))
+                moved = signed(low) - (value > 0) + (value < 0)
+                if value != 0 and -128 <= moved <= 127:
+                    f.seek(start + k)
+                    f.write(bytes([moved & 0xFF]))
+                    return start + k, value, value - (value > 0) + (value < 0)
+    raise SystemExit(f"flashprove: {path} has no integer that one step toward zero moves alone")
+
+
+def perturb(job: dict[str, Any]) -> dict[str, Any]:
+    """STANDARD.md §6.2: W' in /io/perturbed is the checkpoint's files with `ten`, the conversion of
+    W by `run/convert.py ten` (on the cards, U/run/convert.py L3-L5), in which one integer of block
+    0's attention output weights, layer0/o, moved by one step toward zero, the only byte that
+    differs. The two digests are `run/convert.py sum`'s over the converted files (L8, L170-L182).
+    The conversion's mark of this call's account (.own, U/own.py L260-L263) is no part of W'."""
+    if PERTURBED not in str(job["change"]):
+        raise SystemExit(f"flashprove: perturb changes {PERTURBED}, not {job['change']!r}")
+    model, out = job["model_dir"].rstrip("/"), job["out_dir"].rstrip("/")
+    if host(out).exists():
+        raise SystemExit(f"flashprove: {out} exists; perturb writes W' anew")
+    shutil.copytree(host(model), host(out))  # a link's target is copied: W' holds plain files
+    for path in [host(out), *host(out).rglob("*")]:
+        path.chmod(0o755 if path.is_dir() else 0o644)
+    home, ten = f"{WORK}/perturb/home", f"{out}/ten"
+    w = conversion(run(upstream("run/convert.py", "ten", model, ten), home=home).out,
+                   "run/convert.py ten")  # fmt: skip
+    folder = host(ten)
+    index, old, new = one_step(folder / PERTURBED, o_digits(folder))
+    (folder / ".own").unlink(missing_ok=True)
+    w_prime = conversion(run(upstream("run/convert.py", "sum", ten), home=home).out,
+                         "run/convert.py sum")  # fmt: skip
+    if w_prime["sum"] == w["sum"]:
+        raise SystemExit("flashprove: W''s converted files have W's sum")
+    drop_work()
+    unit = (f"one step toward zero of integer {index} of {PERTURBED}, block 0's attention output "
+            "weights in fastest's ten conversion (model.layers.0.self_attn.o_proj; "
+            f"U/functions/ints/convert.py L809-L816): {old} to {new}, the lowest digit alone, the "
+            "only byte of the converted files that differs; W' is the checkpoint with that "
+            "conversion in ten/, which the C3 commit gives setup as --converted")  # fmt: skip
+    return {**base("perturb"), "warnings": not_listed(w, "run/convert.py ten"),
+            "perturbation": {
+                "tensor": f"ten/{PERTURBED}", "index": index, "old": old, "new": new,
+                "unit": unit, "digest_w": w["sum"], "digest_w_prime": w_prime["sum"],
+                "digest_tool": "run/convert.py sum: one SHA-256 over the converted weights' and "
+                               "settings' files (U/run/convert.py L8, L170-L182)"}}  # fmt: skip
 
 
 def main() -> int:
@@ -739,15 +1185,20 @@ def main() -> int:
     job = json.loads(host(job_path).read_text())
     if job.get("subcommand") != sub:
         raise SystemExit(f"flashprove: job.json is for {job.get('subcommand')!r}, not {sub!r}")
-    handlers = {"info": info, "setup": setup, "commit": commit, "prove": prove, "verify": verify,
-                "perturb": perturb}  # fmt: skip
+    handlers = {
+        "info": info,
+        "setup": setup,
+        "commit": commit,
+        "prove": prove,
+        "verify": verify,
+        "verifier_setup": verifier_setup,
+        "perturb": perturb,
+    }
     if sub not in handlers:
         raise SystemExit(f"flashprove: no subcommand {sub!r}")
-    WARNINGS.clear()
     lines = host("/io/commands.jsonl")
     CALLS.update(sub=sub, next=len(lines.read_bytes().splitlines()) if lines.is_file() else 0)
     out = handlers[sub](job)
-    out["warnings"] = [*out.get("warnings", []), *WARNINGS]
     host(out_path).write_text(json.dumps(out, sort_keys=True, indent=2) + "\n")
     return 0
 

@@ -624,6 +624,21 @@ def idle_use(during: Sequence[Mapping[str, Any]], record: Mapping[str, Any]) -> 
     return out
 
 
+def fewest_on_gpu_nodes(record: Mapping[str, Any], node_of_cpu: Sequence[int]) -> int | None:
+    """§4.6 PC-CPU-NUMA: the fewest of `node_of_cpu` (the NUMA node of each CPU this process
+    may use) on the node of any bound GPU of the machine record (`numa_nodes` when several are
+    bound, else `numa_node`; -1, sysfs's "none", counts no CPU); None when the record names no
+    node for a bound GPU."""
+    gpu = record.get("gpu")
+    if not isinstance(gpu, Mapping):
+        return None
+    nodes: list[object] = list(gpu.get("numa_nodes") or [gpu.get("numa_node")])
+    found = [n for n in nodes if isinstance(n, int) and not isinstance(n, bool)]
+    if len(found) != len(nodes):
+        return None
+    return min(sum(c == n for c in node_of_cpu) for n in found)
+
+
 def check_profile(  # noqa: PLR0912, PLR0915 (one branch per profile check)
     record: Mapping[str, Any],
     profile: ProverProfile,
@@ -631,8 +646,9 @@ def check_profile(  # noqa: PLR0912, PLR0915 (one branch per profile check)
     numa_node_cpus: int | None = None,
     gpu_processes: int | None = None,
 ) -> list[ConformanceFailure]:
-    """The profile conformance check (§4.6). `numa_node_cpus` (logical CPUs on the GPU's NUMA
-    node, from the topology) and `gpu_processes` (NVML) are probes the record does not hold."""
+    """The profile conformance check (§4.6). `numa_node_cpus` (the fewest logical CPUs on the
+    NUMA node of any bound GPU, from the topology: `fewest_on_gpu_nodes`) and `gpu_processes`
+    (NVML) are probes the record does not hold."""
     found: list[ConformanceFailure] = []
 
     def fail(check: str, message: str) -> None:
@@ -652,10 +668,10 @@ def check_profile(  # noqa: PLR0912, PLR0915 (one branch per profile check)
         if gpu.get("count_visible", 0) < spec.count:
             fail("PC-GPU-COUNT", f"{gpu.get('count_visible')} visible GPUs < {spec.count}")
         bound = gpu.get("bound_indices") or ([gpu["bound_index"]] if "bound_index" in gpu else [])
-        if profile.kind == "serving" and len(bound) != spec.count:  # §4.6: every bound GPU
-            fail(
-                "PC-GPU-COUNT", f"{len(bound)} bound GPU(s), the serving profile binds {spec.count}"
-            )
+        # §4.6: a serving profile, and a prover profile of several GPUs, binds every one
+        if (profile.kind == "serving" or spec.count > 1) and len(bound) != spec.count:
+            fail("PC-GPU-COUNT", f"{len(bound)} bound GPU(s), the {profile.kind} profile binds "
+                 f"{spec.count}")  # fmt: skip
         for idle in gpu.get("unbound_samples") or []:  # PC-GPU-IDLE, every profile
             if (idle["compute_processes_max"] or idle["memory_used_mib_max"] > IDLE_MIB
                     or idle["util_percent_max"] > IDLE_UTIL):  # fmt: skip
@@ -673,7 +689,8 @@ def check_profile(  # noqa: PLR0912, PLR0915 (one branch per profile check)
             )
         need = profile.cpu.logical_cpus_on_gpu_numa_node
         if numa_node_cpus is None or numa_node_cpus < need:
-            fail("PC-CPU-NUMA", f"{numa_node_cpus} logical CPUs on the GPU's NUMA node < {need}")
+            fail("PC-CPU-NUMA", f"{numa_node_cpus} logical CPUs on a bound GPU's NUMA node "
+                 f"< {need}")  # fmt: skip
     if cpu.get("logical_cpus", 0) < profile.cpu.logical_cpus_total_min:
         fail(
             "PC-CPU-TOTAL",

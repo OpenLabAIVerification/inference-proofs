@@ -5,6 +5,7 @@ runs anywhere. With IPROOFS_REAL_DOCKER=1 it builds the fake images from systems
 and runs real containers through the same DockerRunner (the fake-e2e CI job).
 """
 
+import dataclasses
 import json
 import os
 import shutil
@@ -325,3 +326,49 @@ def test_campaign_chain(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert [(by_id[c]["outcome"], by_id[c]["passed"]) for c in ("C2", "C3", "P1")] == [
         ("rejected", True)
     ] * 3
+
+
+def test_in_place_campaign(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """§10.5: the in-place campaign of one job (hf-job.sh campaign): setup once with its state
+    left in ROOT/setup/state, three sessions that link it and never set up again, each saved as
+    it completes with its proofs, then W' set up in ROOT/perturbed/state and P1 proved there.
+    The state is never copied: every session's io/state is the same folder, and no setup or
+    record holds an archive of it."""
+    monkeypatch.setenv("IPROOFS_CACHE", str(tmp_path / "cache"))
+    root = tmp_path / "in-place"
+    results = tmp_path / "job/results"
+    spec = JobSpec("fake", "fake-tiny-ci", 1, "ci-cpu", 1, False, str(results), "v0.1")
+
+    def runner(**kw: Any) -> Runner:
+        containers = InProcessRunner(repo / "systems/fake/entrypoint", REGISTRY, env=L1_FAKE)
+        return Runner(containers, root=repo, registry=REGISTRY, image=IMAGE, in_place=root, **kw)
+
+    made = runner(level=LEVEL).make_setup(spec)
+    assert not list(made.glob("*.tar"))
+    assert not (made / "commitment/prover").exists()
+    setup = load_setup(made, REGISTRY)
+    assert setup.in_place
+    assert setup.archive_digest is None
+    state = root / "setup/state"
+    inode = state.stat().st_ino
+    sessions = []
+    for k in (1, 2, 3):
+        level = dataclasses.replace(LEVEL, slot=k)
+        run = runner(level=level, setup=setup, replay_seed=7, keep_io=True).run(spec)
+        doc = read(run, "run.json")
+        assert doc["status"] == "completed", doc["failure"]
+        assert (run / "io/state").resolve() == state.resolve()
+        assert len(list((run / "io/proofs").iterdir())) == LEVEL.requests  # saved, kept
+        phases = read(run, "io/commit.out.json")["phases"]
+        assert isinstance(phases, list)
+        assert [p["name"] for p in phases] == ["setup_check"]  # the site found, nothing remade
+        assert doc["setup"]["archive_digest"] is None  # type: ignore[index]
+        sessions.append(run)
+    assert state.stat().st_ino == inode
+    assert len({read(r, "run.json")["run_id"] for r in sessions}) == 3
+
+    prepare_perturbed(runner(level=LEVEL), spec, tmp_path / "cache", L1_CHANGE)
+    assert (root / "perturbed/made.json").is_file()
+    trials = p1_prove_for_run(runner(), sessions[0])
+    assert list(trials.glob("trial-*/prove.json"))
+    assert (sessions[0] / "io/state").resolve() == state.resolve()  # P1 proved in its own io

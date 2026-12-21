@@ -245,17 +245,8 @@
               "type": "null"
             },
             {
-              "$comment": "§4.6: a prover profile binds one GPU",
-              "allOf": [
-                {
-                  "$ref": "#/$defs/gpu"
-                }
-              ],
-              "properties": {
-                "count": {
-                  "maximum": 1
-                }
-              }
+              "$comment": "§4.6: a prover profile binds one GPU, or the fewest that hold the publisher's documented setup when it documents the rung's model only on several; a count above 1 is in the profile id, prover-<gpu>x<count>-... (iproofs.model.load_reference)",
+              "$ref": "#/$defs/gpu"
             }
           ]
         },

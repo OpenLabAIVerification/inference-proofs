@@ -16,10 +16,12 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from iproofs.controls import LEVEL_SUITE, seeded_index, system_failure
+from iproofs.end_tokens import recorded_ends, reply_problem, row_ends
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.fidelity import row_fidelity, rung_bar
 from iproofs.identity import base_of, of_run
 from iproofs.level import constants_match
+from iproofs.proved_prompt import row_start
 from iproofs.runview import REVERIFY_DIR, RunView, ineligible
 from iproofs.schema import SchemaRegistry
 from iproofs.serialize import load_yaml
@@ -236,15 +238,33 @@ def _requests(run: RunView) -> dict[int, list[dict[str, object]]]:
 NOT_VERIFIED = "not verified on verifier-cpu-hosted yet"  # §5.1, §6.4
 
 
+VERDICTS = frozenset({"accept", "reject"})  # §5.1: what the verify of §6.4 gives as a verdict
+
+
 def _accepted(run: RunView, proofs: Sequence[Mapping[str, object]]) -> bool:
     """Every one of a request's proofs has the verdict `accept` that counts for it (§6.4)."""
     verdicts = run.verdicts()
     return bool(proofs) and all(verdicts.get(str(p.get("proof_id"))) == "accept" for p in proofs)
 
 
+def _verdict_given(run: RunView, proofs: Sequence[Mapping[str, object]]) -> bool:
+    """A request has proofs, and the verify of §6.4 gave each a verdict, accept or reject."""
+    verdicts = run.verdicts()
+    return bool(proofs) and all(verdicts.get(str(p.get("proof_id"))) in VERDICTS for p in proofs)
+
+
+def accepted_requests(run: RunView, n: int) -> list[int]:
+    """§5.1: the indices of the session's N requests whose proofs the verify of §6.4 all
+    accepted, in order: the replies a counted session counts in its figures."""
+    requests = _requests(run)
+    return [i for i in range(n) if _accepted(run, requests.get(i, ()))]
+
+
 def _incomplete_cause(run: RunView, n: int) -> str | None:
-    """§5.1: complete when `prove` exited 0 and every one of the N requests has proofs the
-    verify of §6.4 accepted; None when complete, else the cause."""
+    """§5.1: complete when `prove` exited 0, every one of the N requests has proofs on which
+    the verify of §6.4 gave a verdict, and at least one request has accepted proofs; None when
+    complete, else the cause. A request not accepted stays in the record and counts in no
+    figure."""
     if not run.ok:
         failure = run.run.get("failure")
         message = failure.get("message") if isinstance(failure, dict) else None
@@ -252,9 +272,11 @@ def _incomplete_cause(run: RunView, n: int) -> str | None:
     if not run.verdicts():
         return NOT_VERIFIED
     requests = _requests(run)
-    accepted = sum(1 for i in range(n) if _accepted(run, requests.get(i, ())))
-    if accepted != n:
-        return f"{accepted} of {n} requests have accepted proofs"
+    given = sum(1 for i in range(n) if _verdict_given(run, requests.get(i, ())))
+    if given != n:
+        return f"{given} of {n} requests have proofs with a verdict"
+    if not accepted_requests(run, n):
+        return f"none of the {n} requests has accepted proofs"
     return None
 
 
@@ -290,7 +312,8 @@ def row_sessions(root: Path, release: str, level: object, rung: str, system: str
     """The row's sessions among the release's runs: the system's runs of the rung's workload
     whose manifest's level used the level's request and prompts (§3.1), ordered by start time.
     A run ineligible for the release is kept apart with its reasons; a session at another prover
-    identity than `system.yaml` names is archived (§5.1). Neither is ever counted or an
+    identity than `system.yaml` names, or of another workload the system ran on the rung before
+    the level file named this one, is archived (§5.1). Neither is ever counted or an
     attempt."""
     workload = rung_workload(level, rung, system)
     n = int_of(rung_of(level, rung), "requests_per_session", 0)
@@ -301,8 +324,9 @@ def row_sessions(root: Path, release: str, level: object, rung: str, system: str
     kept_out: list[tuple[Session, tuple[str, ...]]] = []
     for path in release_run_dirs(root, release):
         run = RunView.read(path)
+        current = run.get("manifest", "workload", "id") == workload
         if (run.run.get("system") != system
-                or run.get("manifest", "workload", "id") != workload
+                or not (current or run.get("manifest", "session", "rung") == rung)
                 or constants_match(root, level, rung, run.get("manifest", "level"),
                                    SESSION_CONSTANTS)):  # fmt: skip
             continue
@@ -319,7 +343,7 @@ def row_sessions(root: Path, release: str, level: object, rung: str, system: str
         if slot is None:
             cause = cause or f"the manifest names no session slot from 1 to {slots}"
         session = Session(run, rel(root, path), slot, started_at(run), cause is None, cause)
-        (found if of_run(run.manifest) == identity else archived).append(session)
+        (found if current and of_run(run.manifest) == identity else archived).append(session)
     for group in (found, archived):
         group.sort(key=lambda s: (s.started, s.run_id))
     kept_out.sort(key=lambda x: (x[0].started, x[0].run_id))
@@ -515,7 +539,7 @@ def _position(trial: Mapping[str, object]) -> str | None:
 
 def _interior_ok(seed: object, trial: Mapping[str, object], output: int) -> bool:
     """§6.2: an interior trial k mutates `seeded_index(control_seed, "C1-interior", k, R - 2)
-    + 1`; a trial at another index does not count."""
+    + 1`, `R` = `output` the target's reply tokens; a trial at another index does not count."""
     mutation = trial.get("mutation")
     index = mutation.get("index") if isinstance(mutation, Mapping) else None
     k = trial.get("seed_index")
@@ -581,6 +605,7 @@ def control_trials(
         ):
             same_commitment = "the weight change left the commitment unchanged (§6.2)"
         seed = doc.get("control_seed")
+        reply = _target_tokens(s.run, output)
         for i, c in counted:
             cid = str(c["id"])
             present.append(cid)
@@ -596,13 +621,27 @@ def control_trials(
                 if (
                     position == "interior"
                     and outcome not in UNCOUNTED
-                    and not _interior_ok(seed, t, output)
+                    and not _interior_ok(seed, t, reply)
                 ):
                     continue  # not the seeded interior position: it does not count
                 sent = json.dumps([s.path, t.get("mutation")], sort_keys=True)
                 trials.append(Trial(cid, position, outcome, int(t.get("seed_index") or 0),
                                     f"{path}#/controls/{i}", sent))  # fmt: skip
     return trials, present, same_commitment
+
+
+def _target_tokens(run: RunView, output: int) -> int:
+    """§3.1, §6.2: the reply tokens of the proof C1 changes, `output` unless the session
+    declared end tokens; then the claimed reply of its first accepted proof released, the
+    target `iproofs.controls.select` takes."""
+    if recorded_ends(run.manifest) is None:
+        return output
+    verdicts = run.verdicts()
+    proofs = [p for p in _list(run.run.get("proofs")) if isinstance(p, dict)
+              and verdicts.get(str(p.get("proof_id"))) == "accept"]  # fmt: skip
+    first = min(proofs, key=lambda p: int(p.get("release_mono_ns") or 0), default=None)
+    claimed = None if first is None else first.get("claimed_output")
+    return len(claimed) if isinstance(claimed, list) else output
 
 
 @dataclass(frozen=True)
@@ -701,15 +740,23 @@ PROVER_REFUSED = frozenset({"rejected", "prover_failed"})  # P1: no accepted pro
 
 
 def coverage_state(sessions: RowSessions, output: int) -> CheckState:
-    """REPLY, first half (§6.1): every request's accepted proofs claim
-    `output` reply tokens between them."""
+    """REPLY, first half (§6.1): every request's accepted proofs claim `output` reply tokens
+    between them; where the counted sessions declared end tokens (§3.1), 1 to `output`, a
+    shorter reply ending at one and none before its last. A request not accepted counts in no
+    figure (§5.1) and is not read."""
+    ends = row_ends(s.run.manifest for s in sessions.counted.values())
     for s in sessions.counted_in_order():
         for i, proofs in sorted(_requests(s.run).items()):
-            claimed = sum(len(_list(p.get("claimed_output"))) for p in proofs)
-            if claimed != output:
+            if not _accepted(s.run, proofs):
+                continue
+            claimed = [t for p in proofs for t in _list(p.get("claimed_output"))
+                       if isinstance(t, int)]  # fmt: skip
+            problem = reply_problem(claimed, output, ends)
+            if problem is not None:
+                why = (f"{len(claimed)} of {output} reply tokens covered" if ends is None
+                       else f"{problem}, the request has {output}")  # fmt: skip
                 return CheckState(FAILED, None, (f"{s.path}/run.json",),
-                                  f"{s.run_id} request {i}: {claimed} of {output} reply tokens "
-                                  "covered")  # fmt: skip
+                                  f"{s.run_id} request {i}: {why}")  # fmt: skip
     return _held(f"{s.path}/run.json" for s in sessions.counted_in_order())
 
 
@@ -837,7 +884,8 @@ def fidelity_state(
     if stored.fidelity is None:
         return _undecided(NOT_RUN, stored.evidence, stored.cause)
     counted = {k: s.run.verified_run() for k, s in sessions.counted.items()}
-    found = row_fidelity(stored, system, counted)
+    start = row_start(s.run.manifest for s in sessions.counted.values())  # §3.2, §7.4
+    found = row_fidelity(stored, system, counted, start)
     if found.state in (HELD, FAILED):
         return CheckState(found.state, None, stored.evidence)
     return _undecided(found.cause or NOT_RESOLVED, stored.evidence, found.note)

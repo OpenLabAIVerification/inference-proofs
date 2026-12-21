@@ -1151,7 +1151,8 @@
               "slot": 1,
               "proving_multiple": 20.0,
               "total_multiple": 40.0,
-              "units": 1
+              "units": 1,
+              "fixed_seconds": 0.0
             },
             {
               "cause": null,
@@ -1162,7 +1163,8 @@
               "slot": 2,
               "proving_multiple": 20.0,
               "total_multiple": 40.0,
-              "units": 1
+              "units": 1,
+              "fixed_seconds": 0.0
             },
             {
               "cause": null,
@@ -1173,14 +1175,46 @@
               "slot": 3,
               "proving_multiple": 20.0,
               "total_multiple": 40.0,
-              "units": 1
+              "units": 1,
+              "fixed_seconds": 0.0
             }
           ],
+          "replies": {
+            "asked": 15,
+            "accepted": 15,
+            "sessions": [
+              {
+                "slot": 1,
+                "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-1",
+                "asked": 5,
+                "accepted": 5
+              },
+              {
+                "slot": 2,
+                "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-2",
+                "asked": 5,
+                "accepted": 5
+              },
+              {
+                "slot": 3,
+                "run_id": "2026-12-01-sash-l1-l31-8b-p512-o512-prover-h200-hosted-3",
+                "asked": 5,
+                "accepted": 5
+              }
+            ],
+            "not_accepted": []
+          },
           "split": {
             "cause": null,
             "phase": null,
             "sessions": [],
             "source": "marks"
+          },
+          "fixed": {
+            "cause": null,
+            "phases": null,
+            "sessions": [],
+            "source": null
           },
           "system": "sash",
           "top_token": {

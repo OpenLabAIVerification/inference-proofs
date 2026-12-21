@@ -62,6 +62,20 @@ def test_exit_codes(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
+def test_a_failed_adapter_call_prints_its_last_lines(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AGENTS.md rule 5: a failed call is reported with its exit code and its last lines."""
+
+    def adapter(args: argparse.Namespace) -> int:
+        raise IProofsError(ErrorKind.ADAPTER, "verifier_setup exited 1", exit_code=1,
+                           last_lines=("first", "flashprove: the reason"))  # fmt: skip
+
+    assert run_with(adapter, ["machine-record"], monkeypatch) != 0
+    err = capsys.readouterr().err.splitlines()
+    assert [line.split(maxsplit=1)[1] for line in err[-2:]] == ["first", "flashprove: the reason"]
+
+
 def test_every_command_has_a_handler() -> None:
     parser = cli.build_parser()
     leaves = [["validate"], ["derive", "x"], ["controls"], ["machine-record"], ["fetch-model", "w"],

@@ -523,6 +523,7 @@
               "verify",
               "perturb",
               "mutate_reply",
+              "verifier_setup",
               "control"
             ]
           }
@@ -577,6 +578,54 @@
     },
     "control": {
       "type": "boolean"
+    },
+    "end_tokens": {
+      "$comment": "STANDARD.md §3.1: present when the system declares the end tokens its reply writer ends a reply at: the ids and their upstream source with the link at the pin; each request's claimed reply then holds 1 to the request's reply tokens, a shorter one ending at one of these ids (INV-REQ-2)",
+      "additionalProperties": false,
+      "properties": {
+        "ids": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "source": {
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "line": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "quote": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "url": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          "required": [
+            "file",
+            "line",
+            "quote",
+            "url"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "ids",
+        "source"
+      ],
+      "type": "object"
     },
     "engine": {
       "$comment": "SRV-3, SRV-6 (STANDARD.md §4.5): the production-serving engine as the run's system.yaml pins it, and the interface the adapter built it in; the image digest is a join key of D-OVERHEAD-S (INV-DERIVE-2 (e))",
@@ -768,6 +817,53 @@
       },
       "type": "array"
     },
+    "proved_prompt": {
+      "$comment": "STANDARD.md §3.2: present when the system declares a start token: the token, its upstream source with the link at the pin, and the digest of the proved prompts (io/proved-prompts.jsonl) the adapter was given",
+      "additionalProperties": false,
+      "properties": {
+        "prompt_set_digest": {
+          "$ref": "../quantity/1.schema.json#/$defs/digest"
+        },
+        "source": {
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "line": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "quote": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "url": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          "required": [
+            "file",
+            "line",
+            "quote",
+            "url"
+          ],
+          "type": "object"
+        },
+        "start_token": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_token",
+        "source",
+        "prompt_set_digest"
+      ],
+      "type": "object"
+    },
     "provider": {
       "minLength": 1,
       "type": "string"
@@ -942,6 +1038,11 @@
             }
           ]
         },
+        "probe_prompt": {
+          "$comment": "STANDARD.md §10.4: a probe of one prompt, its 0-based index among the slot's prompts",
+          "minimum": 0,
+          "type": "integer"
+        },
         "requests": {
           "minimum": 1,
           "type": "integer"
@@ -1044,6 +1145,7 @@
             "enum": [
               "perturb",
               "mutate_reply",
+              "verifier_setup",
               "score"
             ]
           },

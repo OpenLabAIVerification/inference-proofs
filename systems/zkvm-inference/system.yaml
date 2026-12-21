@@ -41,3 +41,9 @@ proofs:
 # at the pin). Build B's commands, as the adapter calls them, have none; the adapter still refuses a
 # call that carries one
 forbidden_flags: ["--any-program", "--unchecked"]
+# the fixed work of the prover's start (STANDARD.md §4.3), moved from c to F: the prove phase the
+# adapter copies from upstream's line `card_session_setup ... setup_s=`, the time from the start of
+# `card-session` to SP1's key set-up, done once whatever the number of requests ("Once: the
+# description, the weights file, R's values and R's commitment ..., the card's context, SP1's
+# client and the key's set-up", crates/tensor-host/src/card.rs L347-L428 at the pin)
+fixed_phases: ["session_setup"]

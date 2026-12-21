@@ -60,11 +60,13 @@ def check_workload(wl: Workload, root: Path) -> list[str]:
             f"INV-WL-4: prompts.length_rule.prompt_tokens {wl.prompts.length_rule.prompt_tokens}"
             f" != shape.prompt_tokens {shape.prompt_tokens}"
         )
-    needed = shape.prompt_tokens + shape.output_tokens - 1
+    start = int(any(declares_start_token(root, s, wl.id) for s in wl.systems))  # §3.2
+    needed = shape.prompt_tokens + start + shape.output_tokens - 1
     if shape.context_window < needed:
+        named = " + 1 (a start token)" if start else ""
         problems.append(
-            f"shape.context_window {shape.context_window} < prompt_tokens + output_tokens - 1"
-            f" = {needed}"
+            f"shape.context_window {shape.context_window} < prompt_tokens{named} + output_tokens"
+            f" - 1 = {needed}"
         )
     source = wl.model.tokenizer_source
     if source is not None and wl.model.tokenizer_file != source.file.path:
@@ -85,6 +87,19 @@ def check_workload(wl: Workload, root: Path) -> list[str]:
             " names at most one with reference_role serve (§4.5)"
         )
     return problems
+
+
+def declares_start_token(root: Path, system: str, workload: str) -> bool:
+    """Whether the system's system.yaml declares a start token its prompts are proved with
+    (§3.2) and lists `workload` among those it runs at its pin, read as written; False without a
+    system.yaml. A workload the system ran at an earlier pin keeps the shape its records ran."""
+    import yaml  # noqa: PLC0415
+
+    path = root / "systems" / system / "system.yaml"
+    doc = yaml.safe_load(path.read_text()) if path.is_file() else None
+    if not isinstance(doc, dict) or doc.get("start_token") is None:
+        return False
+    return workload in (doc.get("workloads") or [])
 
 
 def reference_role(root: Path, system: str) -> str | None:

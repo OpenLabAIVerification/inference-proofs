@@ -164,7 +164,13 @@ jobs:
   # the rung; the job's budget ends this call long before it. The rate check holds the call to
   # the load and the reply rate above (§10): the first save more than 2 x (290.7 + 0.1108) s
   # after the call's start, or the second more than 2 x 0.1108 s a reply after the first, stops
-  # it. No preview tree: FlashProve's rows are the stored v1.0 sessions the site shows.
+  # it. That run (2026-12-09, preview/top-token/llama-4-maverick) scored the six controls and
+  # the v1.0 FlashProve sessions. FlashProve 2's rows are the development sessions of
+  # preview/flashprove/2026-12-20, so the job reads the copy preview/build.py writes
+  # (IPROOFS_TOP_TOKEN_TREE=preview, built before any weights) and scores what that run did not:
+  # the 358 accepted replies of the three sessions (§5.1). The measured call of 2026-12-09: load
+  # 288.4 s and 55.8 s for 2,500 replies; here 290.7 + 358 x 0.1108 = 330.4 s, and around it as
+  # above: 29 + 309 + 112 + 330 + 50 = 830 s held.
   - id: "top-token-4-maverick"
     system: "ref-fidelity-vllm"
     rung: "llama-4-maverick"
@@ -172,13 +178,13 @@ jobs:
     computes: "the reference's top token on every stored reply of llama-4-maverick's controls and rows not scored before, which gives each row its top-token agreement (§7.4, §4.2 #16)"
     mode: "fidelity"
     args: ["llama-4-maverick"]
-    env: {IPROOFS_TOP_TOKEN: "1", IPROOFS_FIDELITY_ENGINE: "vllm"}
+    env: {IPROOFS_TOP_TOKEN: "1", IPROOFS_FIDELITY_ENGINE: "vllm", IPROOFS_TOP_TOKEN_TREE: "preview"}
     flavor: "h200x8"
     profile: "fidelity-h200x8-hosted"
-    image: "ghcr.io/ai-verification-observatory/ref-fidelity-vllm@sha256:eb047b0c425db65bdbaed4593ba38ab02d65f769ea90a47ddb6a8017c821dad2"
+    image: "ghcr.io/openlabaiverification/ref-fidelity-vllm@sha256:eb047b0c425db65bdbaed4593ba38ab02d65f769ea90a47ddb6a8017c821dad2"
     call_limit_s: 31440
     timeout_s: 4710
-    estimate_s: 1070
+    estimate_s: 830
     saves_partial: true
     counted: false
     probe: false

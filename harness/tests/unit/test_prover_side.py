@@ -169,6 +169,43 @@ def test_perturbed_commitment_stores_no_prover_file(tmp_path: Path, cache: Path)
         assert (control(doc, cid)["outcome"], control(doc, cid)["passed"]) == ("rejected", True)
 
 
+class Converted:
+    """The fake adapter, whose commit also reports W as its setup converted it (§6.2), the way
+    an adapter whose committed form is made on the prover's GPUs does."""
+
+    def __init__(self, r: Path, digest: str) -> None:
+        self.inner = InProcessRunner(r / "systems/fake/entrypoint", REGISTRY, env=ENV)
+        self.digest = digest
+
+    def run(self, image: str, sub: str, io: Path, **kw: Any) -> StepResult:
+        result = self.inner.run(image, sub, io, **kw)
+        if sub != "commit" or result.out is None:
+            return result
+        return dataclasses.replace(
+            result, out=dataclasses.replace(result.out, converted_digest=self.digest)
+        )
+
+
+@pytest.mark.parametrize("same", [True, False])
+def test_w_prime_counts_only_from_the_conversion_the_session_committed(
+    tmp_path: Path, cache: Path, same: bool
+) -> None:
+    """§6.2: where the commit reports W's converted digest, C3 and P1 run only on a W' whose
+    perturb converted W to that digest; another gives them no W', with the reason recorded."""
+    r = repo(tmp_path)
+    stored = prepare_perturbed(runner(r), spec(r, False), cache, CHANGE)
+    digest_w = str(json.loads(stored.read_text())["perturbation"]["digest_w"])
+    reported = digest_w if same else "f" * 64
+    converted = Runner(Converted(r, reported), root=r, registry=REGISTRY, image=IMAGE)  # type: ignore[arg-type]
+    doc = json.loads((converted.run(spec(r, True)) / "controls.json").read_text())
+    for cid in ("C3", "P1"):
+        if same:
+            assert (control(doc, cid)["outcome"], control(doc, cid)["passed"]) == ("rejected", True)
+        else:
+            assert control(doc, cid)["outcome"] == "not_applicable"
+            assert digest_w in str(control(doc, cid)["note"])
+
+
 def test_prover_side_without_perturbed_commitment(tmp_path: Path, cache: Path) -> None:
     """With no perturbed commitment C3 and P1 do not apply: the record keeps the reason, the
     command that makes one goes to the progress stream, never into the published note."""
@@ -206,3 +243,34 @@ def test_prepare_perturbed_needs_a_level(
     assert cli.main(argv) == 2
     assert "--prepare-perturbed takes --system, --profile and --level" in capsys.readouterr().err
     assert not (tmp_path / "results").exists()
+
+
+class Stopped:
+    """The fake adapter, whose commit is stopped mid-call (the job budget's SIGTERM, which
+    cli.main turns into SystemExit) after upstream wrote raw output and the adapter a line."""
+
+    def __init__(self, r: Path) -> None:
+        self.inner = InProcessRunner(r / "systems/fake/entrypoint", REGISTRY, env=ENV)
+
+    def run(self, image: str, sub: str, io: Path, **kw: Any) -> StepResult:
+        if sub != "commit":
+            return self.inner.run(image, sub, io, **kw)
+        (io / "raw").mkdir(exist_ok=True)
+        (io / "raw/commit-000-setup.py.out").write_bytes(b"walked 12 of 48\n")
+        (io / "raw/commit-000-setup.py.err").write_bytes(b"")
+        kw["log_sinks"][1].feed(b"flashprove: setup.py still running\n")
+        raise SystemExit(143)
+
+
+def test_a_stopped_prepare_perturbed_keeps_its_evidence(tmp_path: Path, cache: Path) -> None:
+    """A W' step stopped in its commit keeps upstream's raw output and the adapter's stderr
+    beside `_controls/`, never in it, and stores no perturbed commitment."""
+    r = repo(tmp_path)
+    stopped = Runner(Stopped(r), root=r, registry=REGISTRY, image=IMAGE)  # type: ignore[arg-type]
+    with pytest.raises(SystemExit):
+        prepare_perturbed(stopped, spec(r, False), cache, CHANGE)
+    system = r / "results/v0.1/fake"
+    kept = system / "_controls-failed/fake-tiny-ci"
+    assert (kept / "raw/io/commit-000-setup.py.out").read_bytes() == b"walked 12 of 48\n"
+    assert (kept / "logs/commit.stderr").read_text() == "flashprove: setup.py still running\n"
+    assert not (system / "_controls").exists()

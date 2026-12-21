@@ -193,7 +193,7 @@
       ]
     },
     "sets": {
-      "$comment": "each set of replies asked for (a control, a row, or the reference's own replies): the key of each reply in prompt order",
+      "$comment": "each set of replies asked for (a control, a row, or the reference's own replies): the key of each reply in prompt order; a row's holds its accepted replies only (STANDARD.md §5.1)",
       "additionalProperties": {
         "items": {
           "$ref": "../quantity/1.schema.json#/$defs/digest"
@@ -201,6 +201,15 @@
         "minItems": 1,
         "type": "array"
       },
+      "type": "object"
+    },
+    "starts": {
+      "$comment": "STANDARD.md §3.2, §7.4: each row whose counted sessions proved their prompts after a documented start token, with the token; its requests were sent, and keyed, with the token before the prompt. Absent on a rung without such a row",
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "minProperties": 1,
       "type": "object"
     },
     "requested": {

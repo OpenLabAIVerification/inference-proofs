@@ -104,6 +104,26 @@ def test_a_published_proof_needs_every_verifier_file(tmp_path: Path) -> None:
     assert (lost.proofs, lost.files, lost.not_kept) == ({}, {}, ["req-0", "req-1", "req-2"])
 
 
+def test_a_verifier_file_that_is_a_tar_is_published_whole(tmp_path: Path) -> None:
+    run_dir, held = run(tmp_path)
+    key = held / "commitment" / "key.bin"
+    archive = held / "commitment" / "public.tar"  # the verifier file is itself a tar
+    with tarfile.open(archive, "w") as tar:
+        tar.add(key, arcname="inner.bin")
+    key.unlink()
+    manifest = json.loads((run_dir / "manifest.json").read_text())
+    manifest["commitment"]["verifier_files"] = [
+        {"name": "public.tar", "digest": file_digest(archive), "bytes": archive.stat().st_size}
+    ]
+    write_json(run_dir / "manifest.json", manifest)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    p = plan(run_dir, [held], scratch)
+    assert list(p.proofs) == ["req-0", "req-1", "req-2"]
+    assert p.files["verifier/public.tar"] == (archive, file_digest(archive))
+    assert [f["name"] for f in p.verifier_files] == ["public.tar"]
+
+
 def test_record_checks_catch_a_wrong_digest_a_missing_proof_and_another_run(
     tmp_path: Path,
 ) -> None:
@@ -153,3 +173,22 @@ def test_a_level_session_enters_results_only_with_its_record_and_keeps_its_path(
     assert problems(target, doc) == []  # run id and manifest digest name the imported run
     rels = [str(target.relative_to(root) / n) for n in ("manifest.json", PUBLISHED)]
     assert g2_published(root, rels) == []
+
+
+def test_a_proof_directory_holding_a_tar_part_is_published_with_it(tmp_path: Path) -> None:
+    """A proof's part may be a tar (FlashProve 2's keep.tar): it stays a file of its directory,
+    so the directory's listing digest is the recorded proof digest."""
+    run_dir, held = run(tmp_path)
+    req = held / "proofs" / "req-2"
+    with tarfile.open(req / "keep.tar", "w") as tar:
+        tar.add(req / "tag.bin", arcname="inner.bin")
+    manifest = json.loads((run_dir / "manifest.json").read_text())
+    (entry,) = [p for p in manifest["proofs"] if p["proof_id"] == "req-2"]
+    entry["digest"] = proof_digest(req)
+    write_json(run_dir / "manifest.json", manifest)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    p = plan(run_dir, [held], scratch)
+    assert list(p.proofs) == ["req-0", "req-1", "req-2"]
+    assert p.not_kept == []
+    assert p.files["proofs/req-2/keep.tar"] == (req / "keep.tar", file_digest(req / "keep.tar"))

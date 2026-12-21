@@ -108,6 +108,7 @@ def _set(path: str, value: object) -> Callable[[dict[str, Any]], None]:
     [
         _set("jobs.0.estimate_s", None),  # an entry not known yet
         _set("jobs.0.repeats", None),  # §10.3: the row of §11.3 a repeat rests on
+        _set("jobs.0.env", {"IPROOFS_LEAN": None}),  # a stored input not stored yet
         _set("campaign.bucket_quota_bytes", None),
         _set("time_limits_s.prover-h200-hosted.prove", None),  # §10.2: no default
         _set("time_limits_s.prover-h200-hosted.perturb", None),  # the session commits W'
@@ -161,6 +162,29 @@ def test_a_limit_below_three_times_the_slowest_stored_call_is_refused(tree: Path
     assert plan_problems(load_plan(tree, "fake", REGISTRY), tree, REGISTRY) == []
 
 
+def test_a_plan_names_the_fixed_phases_where_figures_1_and_7_read_them(tree: Path) -> None:
+    """§4.3, §10: system.yaml names start and end as the fixed work of the prover's start, so
+    figure 1 (less it) and figure 7 (plus it) each name the prove phases they are read from."""
+    yaml = tree / "systems/fake/system.yaml"
+    yaml.write_text(yaml.read_text() + 'fixed_phases: ["start", "end"]\n')
+    events = "run.json#/events, prove.start to the last proof.released"
+    entry = {"command": "prove", "evidence": {"test": "test_board.py::test_it"}}
+    doc = complete()
+    keys = json.loads((tree / "schema/plan/1.schema.json").read_text())["properties"]["figures"]
+    doc["figures"] = {
+        **{k: {"missing": "not in this test"} for k in keys["properties"]},
+        "1": {**entry, "field": events},
+        "7": {**entry, "field": "run.json#/adapter_phases/prove/start"},
+    }
+    (tree / "systems/fake/plan.yaml").write_text(json.dumps(doc))
+    found = plan_problems(load_plan(tree, "fake", REGISTRY), tree, REGISTRY)
+    assert [f.split(":")[0] for f in found] == ["figures.1", "figures.7"]
+    for key in ("1", "7"):
+        doc["figures"][key]["field"] = f"{events}; run.json#/adapter_phases/prove/start, end"
+    (tree / "systems/fake/plan.yaml").write_text(json.dumps(doc))
+    assert plan_problems(load_plan(tree, "fake", REGISTRY), tree, REGISTRY) == []
+
+
 def test_cost_hand_case(tree: Path) -> None:
     """7,200 s on the h200 flavor at 5.00 USD an hour (docs/runbooks/hf-jobs.md):
     2 h x 5.00 = 10.00 USD."""
@@ -192,3 +216,91 @@ def test_a_run_with_no_prove_limit_stops_before_any_container(
     assert (failure["kind"], failure["step"]) == ("config", "resolved")
     assert "names no limit for prove on ci-cpu" in failure["message"]
     assert started == []
+
+
+def campaign(step: str = "fake-tiny-ci:level=L1:perturbed") -> dict[str, Any]:
+    """complete(), its counted job a campaign on the 8-GPU prover profile (§10.5)."""
+    doc = complete()
+    doc["time_limits_s"]["prover-h200x8-hosted"] = doc["time_limits_s"].pop("prover-h200-hosted")
+    doc["jobs"][0] |= {"mode": "campaign", "args": ["fake", step], "flavor": "h200x8",
+                       "profile": "prover-h200x8-hosted"}  # fmt: skip
+    return doc
+
+
+def test_a_counted_campaign_keeps_its_proofs_and_needs_w_prime(tree: Path) -> None:
+    """A campaign keeps every session's proofs (no keep-proofs field); it still commits W' for
+    P1 (perturbed) and names a limit for each call it makes, perturb included."""
+    assert problems(tree, campaign()) == []
+    found = problems(tree, campaign("fake-tiny-ci:level=L1"))
+    assert found
+    assert all("perturbed" in f for f in found), found
+    doc = campaign()
+    doc["time_limits_s"]["prover-h200x8-hosted"]["perturb"] = None
+    assert problems(tree, doc)
+
+
+def test_a_lean_build_job_makes_no_adapter_call(tree: Path) -> None:
+    doc = complete()
+    doc["jobs"].append(doc["jobs"][0] | {"id": "lean", "mode": "lean-build", "args": ["fake"],
+                                         "counted": False, "flavor": "cpu-performance",
+                                         "profile": "verifier-cpu-hosted"})  # fmt: skip
+    doc["time_limits_s"] = {"prover-h200-hosted": doc["time_limits_s"]["prover-h200-hosted"]}
+    assert problems(tree, doc, "lean") == []
+
+
+def w_prime_plan() -> dict[str, Any]:
+    """campaign() without W' in its job, and a W' job on another h200x8 naming it."""
+    doc = campaign("fake-tiny-ci:level=L1")
+    step = "fake-tiny-ci:level=L1:campaign=session"
+    doc["jobs"].append(doc["jobs"][0] | {"id": "w-prime", "mode": "w-prime", "counted": False,
+                                         "args": ["fake", step]})  # fmt: skip
+    return doc
+
+
+def test_a_counted_campaign_commits_w_prime_in_a_w_prime_job_of_its_plan(tree: Path) -> None:
+    """§10.5: W' set up on another machine of the profile, in a job that names the campaign,
+    is the campaign's W'; the W' job names a limit for every call it makes."""
+    doc = w_prime_plan()
+    assert problems(tree, doc) == []
+    assert problems(tree, doc, "w-prime") == []
+    doc["time_limits_s"]["prover-h200x8-hosted"]["perturb"] = None
+    assert problems(tree, doc, "w-prime")
+    for step in ("fake-tiny-ci:level=L1:campaign=nothing", "fake-tiny-ci:level=L1",
+                 "other:level=L1:campaign=session"):  # fmt: skip
+        doc = w_prime_plan()
+        doc["jobs"][1]["args"] = ["fake", step]
+        assert problems(tree, doc, "w-prime"), step
+        if "campaign=session" not in step:
+            assert any("perturbed" in f for f in problems(tree, doc)), step
+
+
+@pytest.mark.parametrize(("timeout", "ok"), [(7200, True), (10800, True), (10801, False),
+                                             (7199, False), (21600, False)])  # fmt: skip
+def test_a_stop_factor_holds_every_timeout_to_its_estimate(
+    tree: Path, timeout: int, ok: bool
+) -> None:
+    """The plan's stop factor 1.5 and an estimate of 7,200 s: a timeout from 7,200 to 10,800 s
+    passes, 3 x the estimate does not; a job that saves no partial result is held the same."""
+    doc = complete()
+    doc["campaign"]["stop_factor"] = 1.5
+    doc["jobs"][0] |= {"timeout_s": timeout}
+    assert (problems(tree, doc) == []) is ok
+    doc["jobs"][0] |= {"saves_partial": False}
+    assert (problems(tree, doc) == []) is ok
+
+
+def test_a_base_job_starts_from_the_prover_base(tree: Path) -> None:
+    """A lean-build or upstream-toy job runs no adapter call: its image is system.yaml's base,
+    which exists before an adapter image is built over it."""
+    base = IMAGE.replace("a" * 64, "c" * 64)
+    system = (tree / "systems/fake/system.yaml").read_text()
+    repo, digest = base.split("@")
+    (tree / "systems/fake/system.yaml").write_text(
+        system + f'base: {{repository: "{repo}", digest: "{digest}"}}\n')  # fmt: skip
+    doc = complete()
+    for mode in ("lean-build", "upstream-toy"):
+        doc["jobs"].append(doc["jobs"][0] | {"id": mode, "mode": mode, "args": ["fake"],
+                                             "counted": False, "image": base})  # fmt: skip
+        assert problems(tree, doc, mode) == []
+        doc["jobs"][-1]["image"] = IMAGE
+        assert any("base" in f for f in problems(tree, doc, mode))

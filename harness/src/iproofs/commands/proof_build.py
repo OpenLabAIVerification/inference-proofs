@@ -25,6 +25,8 @@ def register(sub: "argparse._SubParsersAction[argparse.ArgumentParser]", command
     p.add_argument("--release", required=True)
     p.add_argument("--replace", action="store_true",
                    help="replace a stored targeted build with this full check")  # fmt: skip
+    p.add_argument("--out", type=Path,
+                   help="write the record to this new file instead (a preview record)")  # fmt: skip
     p.set_defaults(handler=proof_build_record)
 
 
@@ -44,8 +46,13 @@ def proof_build_record(args: argparse.Namespace) -> int:
     errors = SchemaRegistry.from_tree(root / "schema").errors("proof-build/1", record)
     if errors:
         raise IProofsError(ErrorKind.INTERNAL, f"the record fails proof-build/1: {errors[0]}")
-    out = root / record_path(args.release, args.system)
-    replaces(out, record, args.replace, root)
+    if args.out is not None:
+        if args.out.exists():
+            raise IProofsError(ErrorKind.CONFIG, f"{args.out} exists: a record is never edited")
+        out = args.out.resolve()
+    else:
+        out = root / record_path(args.release, args.system)
+        replaces(out, record, args.replace, root)
     out.parent.mkdir(parents=True, exist_ok=True)
     write_json(out, record)
     print(out.relative_to(root))

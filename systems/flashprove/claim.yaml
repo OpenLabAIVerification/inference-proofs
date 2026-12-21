@@ -1,186 +1,242 @@
-# FlashProve claim card (STANDARD.md §4.4), draft: not reviewed by FlashProve's maintainers (none reached).
-# Every value copies FlashProve's documentation at the pinned commit (AGENTS.md rule 9); quoted
-# text is upstream's own wording. The configuration is the one the adapter's `verify` runs: the C++
-# verifier `cp_verify` under the published commitment's exact-match policy (systems/flashprove/
-# README.md). Upstream proves soundness for its Lean verifier `verify`, not for `cp_verify`, so a
-# Lean-verifier configuration would be a second card (STANDARD.md §4.7).
+# FlashProve 2 (0.20.0) claim card (STANDARD.md §4.4), draft: not reviewed by FlashProve's
+# maintainers. Every value copies FlashProve's documentation at the pinned commit (AGENTS.md rule 9);
+# quoted text is upstream's own wording. The configuration is the one the adapter runs
+# (systems/flashprove/README.md): spec fastest (10-bit integers) under its key to2K, replies written by
+# upstream's exact writer, each request checked by check.py --exact, which runs the Rust verifier fv,
+# under a verifier key that the row plans and Lean's programs keep on the row's own machines.
+# card_version 2: the configuration's name is kept so the stored v1.0 runs (FlashProve 0.16.0) still
+# resolve to this card (CLAIM-REF); this card describes 0.20.0 only.
 # Sources keyed `<field>.<n>` give the link for one item of a list field.
 schema: "claim/1"
 system: "flashprove"
 configuration: "exact-match-cp-verify"
-card_version: 1
-upstream: {repo: "anthropics/FlashProve", commit: "9e2bdd8ff5bf9c62f18263d7dac189b0400b260c"}
-claim_class: "next-token/exact-match/committed-weights"
+card_version: 2
+upstream: {repo: "anthropics/FlashProve", commit: "c0b901329435f3060a9b98720529ef1d5575ae69"}
+claim_class: "greedy-continuation/exact-match/committed-weights"
 relation: >-
-  Under exact match, a `YES` from `cp_verify` "is meant to show that each checked token is the
-  committed integer model's top choice at its position, up to the error bound". With the range
-  r = T - 1, e = T that the adapter sends, the one checked token is the next token after the
-  T-token window, which the proof covers.
-# The Lean theorem (lean/THEOREM.md) is stated for the Lean verifier `verify`; upstream states no
-# formal statement for `cp_verify` ("no theorem says that they run the protocol the Lean verifier
-# checks", guide/what-is-proved.md#L272-L274).
-relation_formal: "not stated"
+  A yes says that the request's proved score is true for the committed function: "A yes only says
+  that the score is true." The row checks with --exact, which "passes exact replies alone", and
+  "G = 0 says that each token of the reply is the function's own, greedy or sampled, and not that
+  the reply is complete." The row's requests are greedy ("The temperature counts 256ths, and 0 is
+  greedy."), and the proved text is "the prompt followed by the reply", here the start token 200000,
+  the 512 prompt ids and the reply.
+# The theorem that ties a score of 0 to the function's own sampled tokens, in the page of statements
+# the publisher writes for its claims (lean-spec/).
+relation_formal: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/lean-spec/Theorems/ExtraDecodingRules.lean#L11-L17"
 security:
   notion:
     kind: "soundness"
     verifier: >-
-      Stated for the Lean verifier `verify` only, not for `cp_verify`, which this configuration
-      runs: "The C++ verifier and the CUDA prover are written to follow the same protocol and are
-      tested against it, not themselves proved." Its formal name is "index-binding knowledge
-      soundness, in its witness-free case"; upstream: "This is binding for the language, not
-      knowledge soundness".
+      Stated for the Lean verifier klv: "**Soundness and binding** are proved in Lean for the
+      verifier written in Lean." The Rust verifier fv, which check.py runs, "is proved to accept only
+      batches and commit proofs that Lean's accepts", on its terms: "such keys, a trusted translation,
+      by default our list and an unproved fast build, tested code around it, which ties programs to
+      key and spec". Its form: "the page's knowledge soundness: extractors without a bound on time,
+      whose result isn't said to open the commitment".
   level: >-
-    Not claimed for `cp_verify`: "Neither figure, 124 bits per query or 128 bits per round, is
-    claimed for the C++ programs." For the Lean verifier: "The Lean verifier accepts a proof of a
-    false claim with probability at most about q/2^124 + 2^-101 after q hash queries (about 124
-    bits per query; not "128 bits")", at exact match, for one proof. Of `cp_verify`'s printed bits:
-    "The C++ programs' printed "bits" are their own accounting, not a theorem".
+    "with probability at most about q/2^128 + 2^-119 a request (2^-119.4 on keys that you keep
+    yourself) after q hash queries, counting all work, honest batches' too". In full, for
+    `KL.Final.Top.soundness`: "q/2^128 + 47/2^125 + 0.6/2^125 + 16 (q + 2^49 + 1)(q + 2^49 + 2)/2^256
+    + 2^-250." Behind work: "behind one try the theorem leaves at most 97.6 bits".
   model:
     assumption: >-
-      "The random-oracle model for the hash, with a second, fixed hash function, built on
-      BLAKE2b's compression function, assumed independent of it" (stated for the Lean verifier)
+      "BLAKE2b is a random oracle, against classical adversaries. A real hash is no oracle (ePrint
+      2025/118, 2026/1838), so this step is heuristic, and fails where what is checked can compute
+      the hash."
     adversary: "classical"
   setup: "not_stated"
 zero_knowledge:
   claimed: true
   hidden: >-
-    The weights: "by design, beyond a declared list, every published value that depends on the
-    weights is masked or published only as a salted hash. Zero knowledge, Lean's form of weight
-    hiding, is proved in Lean for the protocol, at full size and at the exact-match policy, with
-    fresh random masks. The honest prover in these theorems is a Lean definition, not the CUDA
-    prover." Of the programs: "we expect, rather than know, that the programs hide the weights at
-    the default setting, in honest runs, if the provider keeps its duties (this does not reach any
-    real model's weights, or the parameter file and scales fitted to them)".
+    The weights: "The system is built to hide the weights, and in hidden also which model of a class
+    answered. Zero knowledge is proved in Lean for the protocol, of a prover that is a Lean
+    definition, and for schedules that pass Lean's checker." For the weights under one key: "All that
+    colluding clients see in 2^64 hash queries and one copy's batches is within a statistical
+    distance of about 2^-146 of a simulator's output". Of the programs: "The programs are tested, not
+    proved" and "**The GPU prover is built to hide, and that isn't proved.**"
   not_hidden: >-
-    The declared list, "At least eleven things are visible": each reply, whether a request was
-    served or failed, time, the architecture and every size, settings fitted to the weights, that
-    `cp_commit`'s checks passed, that a batch failed or the service stopped, how much a provider has
-    served and when, who shared a batch and how many, lengths, places in the batch and nonces,
-    masked sums of the weights. "The list says what is visible by design, not that everything else
-    is hidden." In Lean's theorem, one bit per request (served or refused) is revealed, "and it
-    depends on the weights".
-  # Upstream: proved in Lean for the protocol with a Lean-defined prover; "nothing is proved for
-  # the programs", which are "tested, not verified". The card runs the programs.
-  status: "tested"
+    In fastest, "the shape and all fitted settings, over 400,000 numbers", "enough to match a known
+    checkpoint's body"; the publisher's advice: "So take fastest for public weights, or where such a
+    fingerprint may show." Also each reply ("Each reply, its score, one of 42, and its bits, which
+    depend on the weights."), time ("Time, which follows the model's true sizes and so tells the
+    model"), "The tokenizer and token numbers, which name the model to every client", the length key
+    ("With length keys: the key, so a bound on prompt and limit, counts by key, and links."), "Equal
+    commitments show one model, or one safeguard, across keys and sites", and to a client "its place
+    in the batch and the bits that the spec reveals on its request".
+  status: "proved_and_tested"
 assumptions:
   - >-
-    The commitment ID comes from "a party your user trusts, never from the server being checked or
-    from files sent with the proof".
+    "A voucher, the tokenizer's digest, fresh seeds and the client's code stay trusted."
   - >-
-    "The client must trust what no call checks: the commitment ID, the expected policy and its
-    numbers, the tokenizer and chat template, and `cp_verify` itself."
+    The verifier key and the commitments "decide what a yes is worth. Never take them from whoever
+    sent the proof, since a false key passes anything: ask your user for a source of its trust."
   - >-
-    "Configuration files fixed before the hash function is drawn: the three public files
-    (parameter, layout and scale file). A provider that tunes them to the real hash function is
-    outside the statement." (a condition of the Lean theorem)
+    "Schedules, or the planner that writes them, have to be audited for such Fiat-Shamir breaks, like
+    the verifier's source code; keep and plan/audit/ don't do this. Short of that their author is
+    trusted".
   - >-
-    "One proof format and model size: full size, not the small examples'." (a condition of the
-    Lean theorem)
+    "the code that writes a key's files [...] stays trusted, and so, audited or not, does the maker of
+    our lists [...] unless you plan, keep and lower the key yourself."
   - >-
-    "One proof. N proofs handed in at once under one commitment, or N members of a batch, cost N
-    times that error, taken at the whole list's hash queries; for proofs checked one after
-    another, or members checked in separate sessions, no bound is stated."
+    "The public files (schedules, circuits, layout), and an honest provider's secrets, are fixed
+    before the hash function (files made by someone who can compute BLAKE2b meet this only by the
+    heuristic)".
   - >-
-    "Nothing is proved of the C++ verifier that the examples and most users run, of the CUDA
-    prover, or of the committer, and no theorem says that they run the protocol the Lean verifier
-    checks: that rests on tests. [...] compilers and hardware are trusted."
+    "Whoever makes the list of names can try further ones, so it must be honest and not the prover;
+    klv's keep tests the list; on taken files and programs their maker closes it. We made the
+    released list ourselves."
   - >-
-    For weight hiding, four conditions: the run is honest and uses a production build; the
-    provider follows the thirteen duties, no untrusted code shares its machine, and its GPU is
-    never given to anyone else; the machine has no faults; the seed is secret and `cp_commit`
-    itself sampled it (so not `-public-weights`).
+    "Prompt, temperature and your share of the seed come from your own files (in a chat the prompt
+    holds earlier replies). Only reply, share, score, bits and receipt with its opening come from the
+    provider." The client's line also carries its limit, "the most tokens that it allowed", and its
+    stops, "its model's end tokens. A reply that ends at neither counts as cut".
+  - >-
+    For fv: "**Trusted.** The translation, with Aeneas's models of Rust's library, on a newer Lean
+    than Aeneas pins (where it fails and the program returns, the theorems say nothing)".
+  - >-
+    "No proof names the model. Someone trusted who sees them committed must vouch for the weights,
+    since crafted ones pass any greedy reply at a score above 0".
 coverage:
   phase: "prefill"
   unit: "request"
   tokens_covered: >-
-    The window's T = 1,024 positions: upstream's rate counts "a batch's requests times T tokens",
-    and one proof file covers one request, here its next token.
+    Every token of the reply, on "the prompt followed by the reply": "G = 0 says that each token of
+    the reply is the function's own". A proof covers a batch, and "In all bounds a check is one
+    request on one proof, also within a batch".
   operations: >-
-    "Model is Llama 4 Maverick's text transformer in integer arithmetic: integer weights,
-    fixed-point activations with fitted power-of-two scales, and lookup tables for the non-linear
-    functions"; the statement is about "the logits and the output token that Model computes from
-    those weights on those tokens in one forward pass".
+    fastest's function, ints in the recipe ten: "weights and activations are rounded; curves such as
+    exp are approximated in pieces; some values are clamped; faint attention keys are dropped".
+    "Fastest's attention gives no weight to tokens over 12 nats under a row's top".
   policy:
     kind: "exact_match"
     detail: >-
-      "the policy under which every checked token must be the integer model's top choice. It is
-      `cp_verify`'s default." The published commitment's acceptance policy is exact match.
+      "With `--exact` the service writes by the proved function itself" and the check is "`check.py
+      --exact`, which passes nothing less". check.py: "--exact passes exact replies alone."
 binding:
   statement: >-
-    "The commitment ID is a hash, in 64 hex digits, of the configuration, the Merkle root and
-    shape of the first weight table, a masked encoding of the weights, and the out-of-domain (OOD)
-    seeds and answers. [...] the ID covers them by design, but the soundness theorem on `verify` is
-    stated at given public files and does not itself say that one ID cannot verify under two sets
-    of them. The ID does not cover the leaf files or the key file's proofs, which `cp_verify`
-    checks on reading."
+    "At that bound the commitment opens to no other weights (that setup commits as Lean's committer
+    does is only tested)." "All yeses then speak of the weights and safeguard to which the commitments
+    open." The commitments "fix the model, the constraints with the list of scores (but for a judge
+    and a flag that reads it) and the commitment's parameters as written, but no matrix, batch or
+    length: the verifier key's digest does". "Two setups of the same files give different
+    commitments, so nobody can make a provider's again from the public files."
 residual:
   - >-
-    "Proofs are about the integer model, quantized and fixed-point. How far its outputs track the
-    original floating-point model's is a measurement, not part of any proof".
+    "**No proof says which model was committed.** A small, cheap or hollow model under another name
+    passes too."
   - >-
-    "A yes does not say whose weights they are, that the shipped committer made the commitment, or
-    which real model it is. A provider can commit to any model it likes, a small or degenerate one
-    included, and a scale file within the admitted range can switch off model blocks, up to all of
-    them".
+    "**The proved function isn't the released model.** The integer specs round and clamp, and small
+    clamps touch a tenth to a fifth of Maverick's tokens untold."
   - >-
-    "Only the named output positions are covered, and a reply stopped short verifies as a shorter
-    one. [...] A proof names no client or time."
-  - "A parameter file can pass the C++ verifier and yet give less soundness than the figures it prints."
+    "**That the reply is whole, or a GPU's.** A reply that was cut short can score 0."
   - >-
-    "A committer that alters part of the table it stores beside a commitment can still have its
-    proofs accepted by the C++ verifier [...] a yes vouches for the claim, not for every byte
-    stored."
+    "**That the settings are sound.** They are part of the function, public in fastest and private
+    in hidden, and poor ones can make a yes say little."
   - >-
-    "Some bytes of an honest proof, or of a commitment's files, can be altered and the proof still
-    accepted, for the same true claim; non-malleability is not claimed, and an accept does not show
-    that this exact file came from the prover."
-# Upstream's own figures (grade external, tier reported), each "a Python implementation, not the
-# released programs", 3 runs where stated.
+    "Proofs speak of token numbers, not of tokenizer, chat template, person or time. Only a fresh
+    seed ties a proof to your request: under a used one an old proof passes again."
+  - >-
+    "A request's revealed bits are part of the same statement, at the same bound. Nothing is said of
+    requests that aren't shown."
+  - >-
+    "**These bytes.** Non-malleability isn't claimed: verifiers take another passing last nonce, so
+    anyone can make a second valid file with another digest and batch's name. Stored rows may differ
+    from the weights that they decode to."
+  - >-
+    Of the exact writer: "It can't avoid unused control tokens, as run/write.py does. A reply that
+    draws one is cut there, and doesn't pass." "Nothing proves it equal to the function. Only each
+    reply's score shows that".
+  - >-
+    "**Little has run at full size,** each thing about once".
+  - >-
+    "**There has been no independent security audit.** AI systems, under human direction, wrote
+    nearly all of this, and made the tests and readings reported here."
+# STANDARD.md §4.2 #20. The headline names 10-bit integers; the recipe gives some tensors other widths.
+precision:
+  scope: "part"
+  bits: 10
+  quote: "fastest, 10-bit integers"
+  source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/README.md#L26"
+  read_as:
+    what: >-
+      10 bits, of the weights alone: the table names fastest's 10-bit integers, and the recipe ten
+      gives 10 bits to Wd and Wo but 9 to Wo in the last four layers, 15 to the router and 23 to the
+      embedding; no width is stated for the activations
+    quotes:
+      - text: "fastest, 10-bit integers"
+        source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/README.md#L26"
+      - text: "Wd has 10 bits, Wo 10 (9 in the last four layers), the router 15 and the embedding 23."
+        source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/functions/ints/FUNCTION.md#L46"
+# Upstream's own figures (grade external, tier reported): Maverick's replies to 1,584 texts of up to
+# 1,000 tokens, against the released model in float32, without proofs.
 quality_gap:
-  - metric: "positions at which the integer model's top token differs from the 16-bit model's, all texts"
-    value: "6.81 % (one value, 3 runs; public 4-bit files against 16-bit; a Python implementation, not the released programs; external, reported)"
-    source: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/figures.tsv#L45"
-  - metric: "positions at which the integer model's top token differs from the 16-bit model's, on WikiText-2 only"
-    value: "9.41 % (one value, 3 runs; public 4-bit files against 16-bit; a Python implementation, not the released programs; external, reported)"
-    source: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/figures.tsv#L46"
-  - metric: "positions at which the integer model's top token differs from the same 4-bit file's in float32"
-    value: "3.11 % (one value; run count not stated; a Python implementation, not the released programs; external, reported)"
-    source: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/figures.tsv#L47"
+  - metric: "99.5th percentile of a token's error (largest difference of next-token probabilities from the released model in float32)"
+    value: "0.105 for 10 bits, against 0.112 for vLLM in bf16 (one read, 1,584 texts up to 1,000 tokens, without proofs; external, reported)"
+    source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/performance.md#L114-L118"
+  - metric: "tokens whose first choice differs from float32's"
+    value: "0.86 % for 10 bits, against 0.79 % for vLLM in bf16 (one read, up to 8K; external, reported)"
+    source: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/performance.md#L120"
 availability: "research"
-forbidden_flags: ["-public-weights", "-keep-for-the-audit"]
+# --published commits under a PRF key all know and hides nothing; --unkept takes a key Lean hasn't
+# kept, whose proofs aren't shown sound; --toy takes a toy's key; --go-on lets a site pass the
+# theorem's count of a commitment's masks; --take-padded passes padded replies; --given proves
+# replies the caller picks, which read logits off their scores; --drawn takes a made-up checkpoint.
+forbidden_flags: ["--published", "--unkept", "--toy", "--go-on", "--take-padded", "--given", "--drawn"]
 sources:
-  relation: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/how-it-works.md#L57-L59"
-  relation.range: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/service.md#L84"
-  security.notion: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L3-L8"
-  security.notion.formal_name: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L352-L359"
-  security.notion.not_knowledge_soundness: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/LIMITS.md#L1155-L1157"
-  security.level: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L46-L70"
-  security.level.printed_bits: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/known-limits.md#L65-L73"
-  security.model: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L57-L58"
-  zero_knowledge: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L3-L5"
-  zero_knowledge.claimed: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/README.md#L7-L12"
-  zero_knowledge.not_hidden: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L5-L21"
-  zero_knowledge.status: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L9-L27"
-  assumptions: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/README.md#L147-L148"
-  assumptions.1: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/how-it-works.md#L39-L41"
-  assumptions.2: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L59-L61"
-  assumptions.3: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L62-L65"
-  assumptions.4: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L66-L68"
-  assumptions.5: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L272-L277"
-  assumptions.6: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L29-L34"
-  coverage: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/driver/README.md#L55"
-  coverage.phase: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/README.md#L20-L22"
-  coverage.unit: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/service.md#L84-L86"
-  coverage.operations: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/model.md#L3-L10"
-  coverage.policy: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/terms.md#L39-L40"
-  coverage.policy.published: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/examples/maverick/README.md#L287-L288"
-  binding: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/how-it-works.md#L32-L37"
-  residual: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/known-limits.md#L58-L60"
-  residual.1: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/known-limits.md#L29-L32"
-  residual.2: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/known-limits.md#L51-L55"
-  residual.3: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/known-limits.md#L161-L162"
-  residual.4: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/known-limits.md#L171-L174"
-  residual.5: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/known-limits.md#L176-L178"
-  availability: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/README.md#L3"
-  forbidden_flags: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/operators-duties.md#L198-L204"
+  relation: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/spec/ENDS.md#L49-L55"
+  relation.exact: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/check.py#L26"
+  relation.request: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/spec/ENDS.md#L10"
+  relation_formal: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/lean-spec/Theorems/ExtraDecodingRules.lean#L11-L17"
+  security.notion: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L5"
+  security.notion.fv: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/README.md#L45"
+  security.notion.form: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L148"
+  security.level: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/README.md#L45"
+  security.level.full: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L76-L80"
+  security.model: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L95"
+  zero_knowledge: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/weight-hiding.md#L5"
+  zero_knowledge.weights: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/weight-hiding.md#L24"
+  zero_knowledge.programs: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/known-limits.md#L25"
+  zero_knowledge.not_hidden: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/weight-hiding.md#L8-L15"
+  assumptions: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/ARCHITECTURE.md#L23"
+  assumptions.0: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/ARCHITECTURE.md#L23"
+  assumptions.1: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/README.md#L117"
+  assumptions.2: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L95"
+  assumptions.3: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L95"
+  assumptions.4: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L100"
+  assumptions.5: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L103"
+  assumptions.6: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/client.md#L18"
+  assumptions.6.ends: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/spec/ENDS.md#L12"
+  assumptions.7: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/proved/README.md#L11"
+  assumptions.8: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/README.md#L18"
+  coverage: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/spec/ENDS.md#L10"
+  coverage.phase: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/spec/ENDS.md#L10"
+  coverage.unit: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L80"
+  coverage.tokens_covered: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/spec/ENDS.md#L49"
+  coverage.operations: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/model.md#L62"
+  coverage.operations.attention: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/known-limits.md#L19"
+  coverage.policy: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/scores.md#L81"
+  coverage.policy.check: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/check.py#L26"
+  binding: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L101"
+  binding.statement: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L101"
+  binding.opens: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L5"
+  binding.setups: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/model.md#L31"
+  residual: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/known-limits.md#L7"
+  residual.0: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/known-limits.md#L7"
+  residual.1: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/known-limits.md#L19"
+  residual.2: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L159"
+  residual.3: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L160"
+  residual.4: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L162"
+  residual.5: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L80"
+  residual.6: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/what-is-proved.md#L163"
+  residual.7: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/writer/README.md#L46-L50"
+  residual.8: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/known-limits.md#L37"
+  residual.9: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/known-limits.md#L39"
+  precision: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/README.md#L26"
+  availability: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/README.md#L3"
+  forbidden_flags: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/run/setup.py#L25-L26"
+  forbidden_flags.toy: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/check.py#L25"
+  forbidden_flags.go_on: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/known-limits.md#L27"
+  forbidden_flags.take_padded: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/check.py#L26"
+  forbidden_flags.given: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/guide/weight-hiding.md#L66"
+  forbidden_flags.drawn: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/run/setup.py#L24"
 reviewed_by: []

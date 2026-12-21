@@ -1,0 +1,14 @@
+verifier key bbca4d819846f9b3a57c0d7ae9eb31272824176a1a751b0ed7e9d904f78286c9; its spec says what is proved (fp spec)
+spec 9235fcfc37a37c1fd348bf42e856d99a7fc50b3e32b7b9d08ff6642aa53080c8
+model 2bf8c8d5d0a63b712ad34849380afa645ee65c7e9fdf64e9794796d5912ad6ef
+safeguards fc423bb5a781875ad4db426692636cf1316f664cbaa64e53540be900111c2f61
+text f6a86f97f4734f3f84a7f1294ade79c1f7afdcd0e5033bde6e15e1e7fb0dc5be
+of to1K alone its maker notes: by the audit, 99 bits or more are left without the proofs of work
+of to2K alone its maker notes: by the audit, 99 bits or more are left without the proofs of work
+of to4K alone its maker notes: by the audit, 99 bits or more are left without the proofs of work
+of to8K alone its maker notes: by the audit, 99 bits or more are left without the proofs of work
+revealed bits: probe_0, unclear, saturated, pattern_0_prompt, pattern_0_output, pattern_1_prompt, pattern_1_output, piece
+line 1: yes, exact; length key to2K; bits: none set
+the group: read one by one (1 exact)
+0 replies lack bits that are due. Set bits, which bar no pass: 1 none set
+PASSED (an unlisted verifier key, the safeguard on trust, with Lean, with the proved verifier on all proofs, its fast build in part unproved, tokens, seed and limit as given, one by one)

@@ -147,17 +147,15 @@
     },
     "flashprove": {
       "generation": {
-        "quote": "greedy decoding, one sequence at a time, one GPU",
-        "url": "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/integrations/vllm/integer_model/README.md#L18-L19",
-        "words": "the publisher's integer model, one reply at a time"
+        "quote": "It writes replies token by token, and each token is the proved function's own choice under the request's noise.",
+        "url": "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/writer/README.md#L2",
+        "words": "the publisher's exact writer, token by token"
       },
       "licence": {
         "name": "Apache-2.0",
-        "url": "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/LICENSE"
+        "url": "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/LICENSE"
       },
       "name": "FlashProve",
-      "overview_workload": "fp-maverick-w1024-b24",
-      "paper": "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/paper/paper.pdf",
       "publisher": {
         "kind": "organisation",
         "mark": "publishers/anthropic.svg",
@@ -166,7 +164,7 @@
       },
       "reason": "not yet run",
       "status": {
-        "quote": "A research artifact: not maintained, not accepting contributions.",
+        "quote": "Released as research: it isn't maintained, and takes no contributions",
         "state": "unmaintained"
       },
       "technique": "hash-based IOP (Merkle trees, Fiat-Shamir) over linear-code commitments; may use sumcheck and lookups inside"

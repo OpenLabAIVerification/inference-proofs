@@ -58,7 +58,7 @@ Several open-source systems can now cryptographically prove that a language mode
 | Variable | Why published results diverge | How this benchmark controls it |
 |---|---|---|
 | **Model** | An 8B dense model vs a 400B mixture-of-experts model at a different precision | One ladder of open-weights models chosen by us, each pinned by public source and content hash, and one fixed request on every rung |
-| **Hardware** | Each team's own GPU, driver, and CPU setup | One H200 for every prover row, named hardware profiles with full machine records |
+| **Hardware** | Each team's own GPU, driver, and CPU setup | One H200 for every prover row (the fewest H200 that hold the publisher's setup where it documents only several GPUs), named hardware profiles with full machine records |
 | **Timing rule** | "Proving time" may or may not include start-up, weight commitment, or batching | One timing rule, measured by our harness from outside the prover container |
 | **Claim** | One proof binds the weights, another samples activations, a third checks a single layer | A claim card per system, copied from the system's own documentation |
 

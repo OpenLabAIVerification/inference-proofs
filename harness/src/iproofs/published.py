@@ -46,9 +46,10 @@ def _manifest(run_dir: Path) -> dict[str, Any]:
 
 def _groups(sources: Sequence[Path], scratch: Path, secret: set[str]) -> Iterator[dict[str, Path]]:
     """Each directory's own regular files, by name, for every directory under the sources; a
-    `.tar` source or a `.tar` found under one is unpacked into `scratch` first (data filter:
-    no link, device or path outside the target), unless it is a prover file (`secret`, by
-    digest), which is never opened."""
+    `.tar` source or a `.tar` found under one is unpacked into `scratch` (data filter: no link,
+    device or path outside the target) and is also a group of its own, since a verifier file
+    may be a tar; a `.tar` inside a directory stays one of its files too, since a proof's part
+    may be a tar; a prover tar (`secret`, by digest) is never unpacked nor yielded."""
     pending = list(sources)
     unpacked = 0
     while pending:
@@ -62,13 +63,18 @@ def _groups(sources: Sequence[Path], scratch: Path, secret: set[str]) -> Iterato
             with tarfile.open(src) as tar:
                 tar.extractall(target, filter="data")
             pending.append(target)
+            yield {src.name: src}
         elif src.is_dir():
             files = {}
             for p in sorted(src.iterdir()):
                 if p.is_symlink():
                     raise IProofsError(ErrorKind.INTEGRITY, f"{p}: symlinks are not published")
-                if p.is_dir() or p.suffix == ".tar":
+                if p.is_dir():
                     pending.append(p)
+                elif p.is_file() and p.suffix == ".tar":
+                    pending.append(p)
+                    if file_digest(p) not in secret:
+                        files[p.name] = p
                 elif p.is_file():
                     files[p.name] = p
             if files:

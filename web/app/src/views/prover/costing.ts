@@ -6,7 +6,7 @@
 import { val } from '../../card/model';
 import type { Figure } from '../../data/ip';
 import { type Ctx, figureOf } from './ctx';
-import { count, type Kind, num, plain, plural, span } from './figures';
+import { count, type Kind, num, plain, plural, span, vfig } from './figures';
 import { fill } from './grading';
 
 /* a setup run every session loads, with its held GPU-seconds */
@@ -108,6 +108,24 @@ export function deviceView(c: Ctx): { lines: DeviceLine[]; cpu: string | null } 
     ],
     cpu: dv.cpu_model,
   };
+}
+
+/* §3.1, §4.8: for a system whose reply writer ends a reply at the model's end tokens, the replies that ended early and
+   the reply tokens proved over the counted sessions, each with n and its range a session; none for any other */
+export type EndedLine = { name: string; n: string; words: string };
+export function endedView(c: Ctx): EndedLine[] {
+  const e = c.row?.ended_early;
+  if (!e) return [];
+  const line = (name: string, f: typeof e.replies, what: string): EndedLine[] => {
+    const v = vfig(f);
+    if (!v) return [];
+    const bits = [v.n != null ? `n = ${v.n}` : '', v.range ? `${v.range} a session` : ''].filter(Boolean);
+    return [{ name, n: v.num, words: `${what}${bits.length ? ` · ${bits.join(' · ')}` : ''}` }];
+  };
+  return [
+    ...line('Ended early', e.replies, `replies, at an end token (${e.end_tokens.join(', ')})`),
+    ...line('Tokens proved', e.tokens_proved, 'reply tokens'),
+  ];
 }
 
 /* the fold of a prover the view holds no row for: where the card's record says its runs ran */

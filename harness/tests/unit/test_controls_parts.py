@@ -139,9 +139,24 @@ def test_merge_restores_control_order_and_recomputes() -> None:
 
 @pytest.mark.parametrize("key", ctl.PART_KEYS)
 def test_merge_refuses_parts_that_differ(key: str) -> None:
-    other = part("C2", "C3", "P1", **{key: {"different": True}})
+    other = part("C2", "C3", **{key: {"different": True}})
     with pytest.raises(IProofsError, match=rf"b\.json differs from a\.json in {key}"):
-        ctl.merge_parts({"a.json": part("C1"), "b.json": other})
+        ctl.merge_parts({"a.json": part("C1", "P1"), "b.json": other})
+
+
+def test_a_part_without_c3_or_p1_takes_the_perturbed_commitment_of_those_with_them() -> None:
+    """C1 and C2 may run before W' is there (§10.5): their part records no perturbed
+    commitment, and the merged document has the one C3's and P1's parts share."""
+    made = {"commitment_id": "c" * 64, "model_digest": "sha256:" + "2" * 64}
+    merged = ctl.merge_parts({"a.json": part("C1", "C2"),
+                              "b.json": part("C3", perturbed_commitment=made),
+                              "c.json": part("P1", perturbed_commitment=made)})  # fmt: skip
+    assert merged["perturbed_commitment"] == made
+    assert [r["id"] for r in merged["controls"]] == SUITE  # type: ignore[attr-defined]
+    with pytest.raises(IProofsError, match="perturbed_commitment"):
+        ctl.merge_parts({"a.json": part("C1", "C2"),
+                         "b.json": part("C3", perturbed_commitment=made),
+                         "c.json": part("P1")})  # fmt: skip
 
 
 def test_merge_refuses_records_other_than_the_subset() -> None:

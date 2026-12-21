@@ -21,11 +21,13 @@ from fixtures.board import (
     Tree,
     fidelity,
     properties2,
+    reject,
     session,
     three_sessions,
     top_token,
 )
 from fixtures.serving_baseline import full_load_of, serving_baseline_run
+from fixtures.stored import v1_identities, v1_level
 from iproofs.board import (
     NOT_ON_VERIFIER_HOST,
     NOT_READ_AT_PIN,
@@ -212,6 +214,46 @@ def test_a_complete_passing_row_is_ranked(tree: Tree, monkeypatch: pytest.Monkey
     assert [s["total_multiple"] for s in r["sessions"]] == [pytest.approx(40.0)] * 3
     assert [s["proving_multiple"] for s in r["sessions"]] == [pytest.approx(20.0)] * 3
     assert b["date"] == "2026-12-04"
+
+
+def test_a_reply_not_accepted_is_in_no_figure(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:
+    """§5.1: the sessions of the ranked row above, with slot 3's last reply (request 4, released
+    at 140 s) rejected by its verifier, exit 2. Each session still holds 100 GPU-s from prove to
+    its last release, generation 50: slot 3's c is 100 / 4 = 25, and pooled c = 300 / 14 =
+    21.428571 GPU-s a reply, generation 150 / 14 = proving. b = 0.5: total multiple 600 / 14 =
+    42.857143, proving multiple 300 / 14. #8: ceil(19 x 40 / (300 / 14)) = ceil(35.47) = 36.
+    #10: 512 x 14 / 300. #12: 200 CPU-seconds over 5, 5 and 4 replies: (40 + 40 + 50) / 3.
+    #13, #14 stay over all 5 proofs: 2 s and 1,000,000 B a request. #16 and the FIDELITY test
+    are over the 14 accepted replies: 3 of 4 fresh positions each, p = 2^-14 above the bar."""
+    complete(tree, monkeypatch)
+    (path,) = (tree.root / "results" / RELEASE / SYSTEM).glob("*-hosted-3")
+    reject(path, "req-4", exit_code=2, last_line="NOT PASSED (cut short)")
+    r = row_of(board(tree))
+    assert (r["incomplete"], r["position"]) == ([], 1)
+    assert math.isclose(value(r["held_seconds_per_reply"]), 300 / 14)
+    assert r["held_seconds_per_reply"]["stats"]["max"] == 25.0
+    assert math.isclose(value(r["generation_seconds_per_reply"]), 150 / 14)
+    assert math.isclose(value(r["proving_seconds_per_reply"]), 150 / 14)
+    assert math.isclose(value(r["total_multiple"]), 600 / 14)
+    assert math.isclose(value(r["proving_multiple"]), 300 / 14)
+    assert value(r["one_time_mark_replies"]) == 36
+    assert math.isclose(value(r["proved_tokens_per_second"]), 512 * 14 / 300)
+    assert math.isclose(value(r["device"]["cpu_seconds_per_reply"]), 130 / 3)
+    assert (value(r["verify_seconds_per_reply"]), value(r["proof_bytes_per_reply"])) == (
+        2.0, 1_000_000.0)  # fmt: skip
+    assert [s["held_seconds_per_reply"] for s in r["sessions"]] == [20.0, 20.0, 25.0]
+    assert (r["top_token"]["n"], r["top_token"]["percent"]) == (14, 75.0)
+    assert r["fidelity"] == {"n": 14, "p_above_bar": 1 / 2**14, "p_below_bar": 1.0}
+    assert r["details"]["matched_leading_tokens"] == {"n": 14, "mean_prefix": 512.0}
+    replies = r["replies"]
+    assert (replies["asked"], replies["accepted"]) == (15, 14)
+    assert [(x["slot"], x["asked"], x["accepted"]) for x in replies["sessions"]] == [
+        (1, 5, 5), (2, 5, 5), (3, 5, 4)]  # fmt: skip
+    (refused,) = replies["not_accepted"]
+    assert (refused["slot"], refused["request_index"], refused["proof_id"], refused["verdict"],
+            refused["exit_code"], refused["last_line"]) == (
+        3, 4, "req-4", "reject", 2, "NOT PASSED (cut short)")  # fmt: skip
+    assert refused["record"].endswith(f"{path.name}/reverify/verifier/req-4.json")
 
 
 def no_job_verdicts(run: dict[str, Any]) -> None:
@@ -443,6 +485,114 @@ def phases(ids: float, rest: float, call: float) -> Any:
     return edit
 
 
+FP_PHASES = {"prepare": 2.0, "write": 10.0, "start": 30.0, "batch": 47.0, "end": 10.0,
+             "release": 1.0}  # fmt: skip
+
+
+def fp_phases(call: float = 100.0, **seconds: float | None) -> Any:
+    """A run.json edit: the adapter reports FlashProve-shaped prove phases (`seconds` replaces
+    some, a None drops one) and the harness timed the prove call at `call` seconds."""
+
+    def edit(run: dict[str, Any]) -> None:
+        def q(v: float) -> dict[str, object]:
+            return {"value": v, "unit": "s", "scope": "primitive", "grade": "measured",
+                    "null_reason": None, "source": {"kind": "adapter", "ref": "x"}}  # fmt: skip
+
+        named = {**FP_PHASES, **seconds}
+        run["adapter_phases"] = {"prove": {k: q(v) for k, v in named.items() if v is not None}}
+        run["metrics"]["prove_call_seconds"]["value"] = call
+
+    return edit
+
+
+def name_fixed(tree: Tree, **keys: object) -> None:
+    path = tree.root / "systems" / SYSTEM / "system.yaml"
+    path.write_text(yaml.safe_dump({**yaml.safe_load(path.read_text()), **keys}))
+
+
+def test_the_fixed_work_of_a_start_moves_from_c_to_f(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """§4.3: prove at 40 s, five replies, the last at 140 s, one GPU: 100 held GPU-s. The
+    adapter's phases (2 + 10 + 30 + 47 + 10 + 1 = 100 s) sum to the 100 s prove call, and
+    system.yaml names start (30 s) and end (10 s): 40 GPU-s move to F. c = (100 - 40) / 5 = 12;
+    generation (marks at 40 and 50 s) 10 / 5 = 2; proving 10. b = 0.5: total multiple 24,
+    proving multiple 20. F = 40 (commit at 0 s to prove) + 40 = 80; F + 5 x c = 140, the
+    session's held seconds from commit to its last reply. Mark ceil(19 x 80 / 12) = 127.
+    Proved rate 512 / 12."""
+    name_fixed(tree, fixed_phases=["start", "end"])
+    complete(tree, monkeypatch, generation=(40.0, 50.0), run_edit=fp_phases())
+    r = row_of(board(tree))
+    assert (r["incomplete"], r["position"]) == ([], 1)
+    assert value(r["held_seconds_per_reply"]) == 12.0
+    assert (value(r["generation_seconds_per_reply"]), value(r["proving_seconds_per_reply"])) == (
+        2.0, 10.0)  # fmt: skip
+    assert math.isclose(value(r["total_multiple"]), 24.0)
+    assert math.isclose(value(r["proving_multiple"]), 20.0)
+    assert value(r["one_time_seconds"]) == 80.0
+    assert value(r["one_time_seconds"]) + 5 * value(r["held_seconds_per_reply"]) == 140.0
+    assert value(r["one_time_mark_replies"]) == 127
+    assert math.isclose(value(r["proved_tokens_per_second"]), 512 / 12)
+    assert r["held_seconds_per_reply"]["source"]["ref"].startswith(
+        "derive:D-L1-FURTHER-FIXED-ADAPTER@")  # fmt: skip
+    assert r["one_time_seconds"]["source"]["ref"].startswith(
+        "derive:D-L1-ONE-TIME-SECONDS-FIXED-ADAPTER@")  # fmt: skip
+    fixed = r["fixed"]
+    assert (fixed["source"], fixed["phases"], fixed["cause"]) == ("adapter", ["start", "end"],
+                                                                   None)  # fmt: skip
+    assert [s["within"] for s in fixed["sessions"]] == [True] * 3
+    assert [s["fixed_seconds"] for s in r["sessions"]] == [40.0] * 3
+    assert [s["proving_multiple"] for s in r["sessions"]] == [20.0] * 3
+
+
+@pytest.mark.parametrize(("keys", "edit"), [
+    # the phases sum to 100 s against a prove call of 110 s: no split is taken
+    ({}, fp_phases(110.0)),
+    # the adapter reports no end phase
+    ({}, fp_phases(90.0, end=None)),
+    # a fixed phase that is also the generation would be counted twice
+    ({"generation_phase": "start"}, fp_phases()),
+    # end runs past the last release: 340 s of fixed work against 100 held
+    ({}, fp_phases(400.0, end=310.0)),
+])  # fmt: skip
+def test_fixed_work_the_board_cannot_take_stays_in_c(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch, keys: dict[str, object], edit: Any
+) -> None:
+    """§4.2 #1, §4.3: where a session's fixed work cannot be taken, c is charged whole,
+    (140 - 40) / 5 = 20 GPU-s a reply, F stays the 40 GPU-s before prove, and the row stays
+    complete and ranked, the fixed block saying why."""
+    name_fixed(tree, fixed_phases=["start", "end"], **keys)
+    complete(tree, monkeypatch, generation=(40.0, 50.0), run_edit=edit)
+    r = row_of(board(tree))
+    assert (value(r["held_seconds_per_reply"]), value(r["one_time_seconds"])) == (20.0, 40.0)
+    assert r["held_seconds_per_reply"]["source"]["ref"].startswith("derive:D-L1-FURTHER@")
+    assert (r["fixed"]["source"], r["incomplete"], r["position"]) == (None, [], 1)
+    assert r["fixed"]["cause"] is not None
+    assert [s["fixed_seconds"] for s in r["sessions"]] == [0.0] * 3
+
+
+def test_one_session_charged_whole_beside_two_that_moved(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """§4.3: slots 1 and 2 move 40 GPU-s each, slot 3's phases miss its 110 s prove call. Pooled
+    c = (60 + 60 + 100) / 15 = 14.666..., its range 12 to 20; F = mean(80, 80, 40) = 66.666...;
+    the fixed block lists slot 3 alone in its cause."""
+    name_fixed(tree, fixed_phases=["start", "end"])
+    complete(tree, monkeypatch, generation=(40.0, 50.0), run_edit=fp_phases())
+    for path in tree.root.glob(f"results/{RELEASE}/{SYSTEM}/*-3/run.json"):
+        run = json.loads(path.read_text())
+        run["metrics"]["prove_call_seconds"]["value"] = 110.0
+        path.write_text(json.dumps(run))
+    r = row_of(board(tree))
+    c = r["held_seconds_per_reply"]
+    assert math.isclose(value(c), 220 / 15)
+    assert (c["stats"]["min"], c["stats"]["max"]) == (12.0, 20.0)
+    assert math.isclose(value(r["one_time_seconds"]), 200 / 3)
+    assert r["fixed"]["source"] == "adapter"
+    assert r["fixed"]["cause"].startswith("slot 3:")
+    assert [s["fixed_seconds"] for s in r["sessions"]] == [40.0, 40.0, 0.0]
+
+
 def setup_record(tree: Tree, setup_id: str, seconds: float) -> str:
     """A setup record of `seconds` on one GPU of PROFILE stored beside the sessions, its
     digest returned."""
@@ -555,10 +705,14 @@ def test_board_is_deterministic(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> 
     assert dumps(build_board(tree.root, RELEASE, tree.level, standard=STANDARD)) == first
 
 
-def test_stored_records_served_over_proved_is_the_total_multiple() -> None:
-    """On the stored v1.0 records: for every row, the served rate over the proved one is the
-    row's total multiple, and each cost's parts add up."""
-    b = build_board(ROOT, "v1.0", "L1", standard=STANDARD)
+def test_stored_records_served_over_proved_is_the_total_multiple(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On the stored v1.0 records, under the level file and the identities they ran at: for
+    every row, the served rate over the proved one is the row's total multiple, and each cost's
+    parts add up."""
+    v1_identities(monkeypatch, ROOT)
+    b = build_board(ROOT, "v1.0", v1_level(ROOT), standard=STANDARD)
     assert SchemaRegistry.from_tree(ROOT / "schema").errors("board/2", b) == []
     seen = 0
     for rung in b["rungs"]:  # type: ignore[attr-defined]

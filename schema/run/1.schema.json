@@ -541,7 +541,15 @@
       "additionalProperties": false,
       "properties": {
         "archive_digest": {
-          "$ref": "../quantity/1.schema.json#/$defs/digest"
+          "$comment": "null for a setup kept in place (setup/1 in_place, STANDARD.md §10.5)",
+          "anyOf": [
+            {
+              "$ref": "../quantity/1.schema.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "build_key": {
           "$comment": "the kernel-store build key the setup record names; null for a setup whose system compiles no kernels",

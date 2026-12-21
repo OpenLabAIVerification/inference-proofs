@@ -28,7 +28,8 @@
           "request": false,
           "setup_state": false,
           "token": false,
-          "verifier_files": false
+          "verifier_files": false,
+          "verifier_home": false
         },
         "required": []
       }
@@ -58,7 +59,8 @@
           "request": false,
           "setup_state": false,
           "token": false,
-          "verifier_files": false
+          "verifier_files": false,
+          "verifier_home": false
         },
         "required": []
       }
@@ -86,7 +88,8 @@
           "prover_files": false,
           "request": false,
           "token": false,
-          "verifier_files": false
+          "verifier_files": false,
+          "verifier_home": false
         },
         "required": [
           "model_dir"
@@ -111,7 +114,8 @@
           "request": false,
           "setup_state": false,
           "token": false,
-          "verifier_files": false
+          "verifier_files": false,
+          "verifier_home": false
         },
         "required": [
           "commitment_id",
@@ -151,6 +155,38 @@
           "request",
           "claimed_output",
           "proof_dir"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "subcommand": {
+            "const": "verifier_setup"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "batch_size": false,
+          "batches": false,
+          "change": false,
+          "claimed_output": false,
+          "claims_file": false,
+          "model_dir": false,
+          "out_dir": false,
+          "position": false,
+          "prompts_file": false,
+          "proof_dir": false,
+          "prover_files": false,
+          "request": false,
+          "setup_state": false,
+          "token": false
+        },
+        "required": [
+          "commitment_id",
+          "verifier_files",
+          "verifier_home"
         ]
       }
     },
@@ -208,6 +244,7 @@
           "timed_batches": false,
           "token": false,
           "verifier_files": false,
+          "verifier_home": false,
           "warmup_batches": false
         },
         "required": [
@@ -243,6 +280,7 @@
           "setup_state": false,
           "timed_batches": false,
           "verifier_files": false,
+          "verifier_home": false,
           "warmup_batches": false
         },
         "required": [
@@ -479,7 +517,8 @@
         "prove",
         "verify",
         "perturb",
-        "mutate_reply"
+        "mutate_reply",
+        "verifier_setup"
       ]
     },
     "timed_batches": {
@@ -498,6 +537,10 @@
         "type": "string"
       },
       "type": "array"
+    },
+    "verifier_home": {
+      "$comment": "verifier_setup and verify (STANDARD.md §6.4): the folder the harness gives every verify call of one job for one commitment, where verifier_setup did the verifier's one-time work",
+      "const": "/io/verifier-home"
     },
     "warmup_batches": {
       "$comment": "STANDARD.md §4.5: warm-up batches per concurrency of a ladder prove job (baseline.warmup_batches)",

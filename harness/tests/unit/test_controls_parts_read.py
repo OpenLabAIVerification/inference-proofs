@@ -268,12 +268,10 @@ def test_part_placed_twice_refused(verify_reads: object) -> None:
 
 
 def test_shipped_declarations() -> None:
-    """FlashProve reads response.proof and not response.y; SASH reads every part."""
-    flashprove = ctl.parts_read(load_system("flashprove"))
-    assert flashprove.read == frozenset({"response.proof"})
-    assert [part for part, _ in flashprove.not_read] == ["response.y"]
-    flashprove.check("req-0", ["response.proof", "response.y"])  # the parts prove writes
-    assert ctl.parts_read(load_system("sash")).read is None
+    """FlashProve 2 and SASH read every part (check.py reads the whole request directory)."""
+    for name in ("flashprove", "sash"):
+        assert ctl.parts_read(load_system(name)).read is None
+    assert load_system("flashprove").proofs.verify_reads == "all"  # type: ignore[union-attr]
     assert load_system("sash").proofs.verify_reads == "all"  # type: ignore[union-attr]
 
 

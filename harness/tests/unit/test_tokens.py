@@ -29,6 +29,18 @@ def test_tokens_prompt_plus_output() -> None:
     assert metrics["tokens_covered_total"]["source"] == {"kind": "harness", "ref": f"{RUN}#/proofs"}
 
 
+def test_a_start_token_is_a_proved_prompt_position() -> None:
+    """FlashProve 2's fastest: the start token, then 512 level ids and 512 reply tokens, 1,025
+    positions a proof (§3.2); 120 proofs cover 123,000."""
+    maverick = Shape(prompt_tokens=512, output_tokens=512, batch_size=120,
+                     batches_per_session=1, context_window=1025)  # fmt: skip
+    assert tokens_per_proof("prompt_plus_output", maverick, None, "req-0", 1) == (513, 512)
+    assert tokens_per_proof("prompt_plus_output", maverick, 1025, "req-0", 1) == (513, 512)
+    assert tokens_metrics([(513, 512)] * 120, RUN)["tokens_covered_total"]["value"] == 123000
+    with pytest.raises(IProofsError):  # 1,024 is the level's ids alone
+        tokens_per_proof("prompt_plus_output", maverick, 1024, "req-0", 1)
+
+
 def test_tokens_mismatch_is_adapter_error() -> None:
     with pytest.raises(IProofsError) as e:
         tokens_per_proof("window", FP_B24, 1025, "p3")

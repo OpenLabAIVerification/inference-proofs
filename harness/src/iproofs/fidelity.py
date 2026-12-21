@@ -30,7 +30,9 @@ change of the counted sessions changes the state with no record rewritten (§12)
   identity, or no scores stored: no bar, `not run`. A row is `held` when its per-reply
   agreement scores above the bar's, paired by prompt, `failed` when the bar's scores above the
   row's, else `undecided`, `not resolved`; a row whose replies are not all scored is
-  `undecided`, `not run`, with the cause.
+  `undecided`, `not run`, with the cause. A row's replies are those its counted sessions'
+  verifiers accepted (§5.1): a prompt whose reply was not accepted is left out of every test,
+  the bar's and the thresholds' replies to it with it.
 - §8.4: the scores are §7.3's, each reply's own top-token agreement, an exact fraction.
   T_green is the midpoint of the reference rerun's and Q8_0's mean score over the n prompts,
   T_upper of Q8_0's and Q4_K_M's: T = (S_a + S_b) / (2n), S the two controls' score sums. A
@@ -64,6 +66,7 @@ from iproofs.level import beacon_file, constants_match
 from iproofs.quantity import Unit
 from iproofs.top_token import (
     NO_ROW,
+    Replies,
     ReplyScore,
     RungScores,
     fresh_percent,
@@ -434,17 +437,20 @@ def step_tests(
     scores: Sequence[Fraction],
     steps: Mapping[str, Threshold],
     rule: SignFlipRule,
+    kept: Sequence[int] | None = None,
 ) -> dict[str, StepTest | None]:
     """The row's test over each threshold on its replies' top-token agreement in prompt order;
-    None where the threshold has no value."""
+    None where the threshold has no value. `kept` names the prompts the scores are on, in
+    order, where the row has no reply on some (§5.1); the controls' sums are paired on those."""
     out: dict[str, StepTest | None] = {}
     for key, t in steps.items():
         n = len(scores)
         value = t.value
-        if t.sums is None or value is None or n != t.n:
+        if t.sums is None or value is None or (kept is None and n != t.n):
             out[key] = None
             continue
-        diffs = step_diffs(scores, t.sums)
+        sums = t.sums if kept is None else [t.sums[i] for i in kept]
+        diffs = step_diffs(scores, sums)
         exact = n <= rule.exact_up_to
         seed = None if exact else pair_seed(rule.randomness_hex, system, t.name)
         p = sign_flip_p(diffs, exact_up_to=rule.exact_up_to, resamples=rule.resamples,
@@ -495,12 +501,18 @@ class RowResult:
 
 
 def against_bar(
-    system: str, mine: Sequence[Fraction], bar: Bar, rule: SignFlipRule
+    system: str,
+    mine: Sequence[Fraction],
+    bar: Bar,
+    rule: SignFlipRule,
+    kept: Sequence[int] | None = None,
 ) -> tuple[State, PairTest, PairTest]:
     """§7.3: the row's state from its replies' top-token agreement against the bar's, paired by
     prompt: held when the row scores above the bar, failed when the bar scores above the row,
-    else undecided; and the two tests."""
-    theirs = [reply_agreement(s) for s in bar.scores]
+    else undecided; and the two tests. `kept` names the prompts the row's scores are on, in
+    order, where it has no reply on some (§5.1)."""
+    scores = bar.scores if kept is None else [bar.scores[i] for i in kept]
+    theirs = [reply_agreement(s) for s in scores]
     above = beats(system, mine, bar.control, theirs, rule)
     below = beats(bar.control, theirs, system, mine, rule)
     state: State = "undecided"
@@ -562,38 +574,44 @@ def kl_quantity(value: float, source_ref: str) -> dict[str, object]:
     }
 
 
-def session_replies(run: Mapping[str, object]) -> list[list[int]] | None:
-    """§7.2: a counted session's replies by request index, from its `run.json` as the runner
-    stores it: the claimed outputs of the proofs of each request, joined in record order
-    (§6.1 REPLY), every proof accepted. None when a request has no proof or a proof
-    that was not accepted: such a session is not complete (§5.1)."""
+def session_replies(run: Mapping[str, object]) -> list[list[int] | None] | None:
+    """§5.1, §7.2: a counted session's accepted replies by request index, from its `run.json`
+    with the verdicts that count (`RunView.verified_run`): the claimed outputs of the proofs
+    of each request, joined in record order (§6.1 REPLY); None at a request with a proof not
+    accepted, which counts in no figure. None when a proof names no request or no claimed
+    reply, when the requests do not run from 0, or when no request is accepted: such a session
+    is not complete (§5.1)."""
     proofs = run.get("proofs")
     if not isinstance(proofs, list) or not proofs:
         return None
     by_request: dict[int, list[int]] = {}
+    refused: set[int] = set()
     for proof in proofs:
-        if not isinstance(proof, Mapping) or proof.get("verdict") != "accept":
+        if not isinstance(proof, Mapping):
             return None
         index, claimed = proof.get("request_index"), proof.get("claimed_output")
         if not isinstance(index, int) or not isinstance(claimed, list):
             return None
         by_request.setdefault(index, []).extend(int(t) for t in claimed)
-    if set(by_request) != set(range(len(by_request))):
+        if proof.get("verdict") != "accept":
+            refused.add(index)
+    if set(by_request) != set(range(len(by_request))) or not set(by_request) - refused:
         return None
-    return [by_request[i] for i in range(len(by_request))]
+    return [None if i in refused else by_request[i] for i in range(len(by_request))]
 
 
 def row_replies(
-    sessions: Mapping[int, Sequence[Sequence[int]]], slots: int, per_session: int
-) -> list[list[int]] | None:
-    """The row's replies in prompt order: slot k answers prompts [(k-1) N, k N) (§2).
-    None unless every slot has a session of exactly N replies."""
-    out: list[list[int]] = []
+    sessions: Mapping[int, Sequence[Sequence[int] | None]], slots: int, per_session: int
+) -> list[list[int] | None] | None:
+    """The row's replies in prompt order: slot k answers prompts [(k-1) N, k N) (§2), None at a
+    prompt whose reply was not accepted (§5.1). None unless every slot has a session of exactly
+    N requests."""
+    out: list[list[int] | None] = []
     for k in range(1, slots + 1):
         replies = sessions.get(k)
         if replies is None or len(replies) != per_session:
             return None
-        out += [list(r) for r in replies]
+        out += [None if r is None else list(r) for r in replies]
     return out
 
 
@@ -655,29 +673,37 @@ class RungFidelity:
                    dict(engine), scored)  # fmt: skip
 
     def row(
-        self, system: str, replies: Sequence[Sequence[int]] | None, missing_cause: str = NOT_RUN
+        self,
+        system: str,
+        replies: Replies | None,
+        missing_cause: str = NOT_RUN,
+        start: int | None = None,
     ) -> RowResult:
         """The row's state from its replies in prompt order (None without its counted sessions:
-        `undecided` with `missing_cause`), its matched leading tokens, its replies' top-token
-        agreement and its test over each step threshold."""
+        `undecided` with `missing_cause`; None at a prompt whose reply was not accepted, left
+        out of every figure and test, §5.1), its matched leading tokens, its replies' top-token
+        agreement and its test over each step threshold; `start` the start token its prompts
+        were proved after (§3.2, §7.4)."""
         if replies is None:
             return RowResult(system, "undecided", missing_cause, NO_ROW)
         if len(replies) != len(self.reference):
             raise ValueError(f"{system}: {len(replies)} replies for {len(self.reference)} prompts")
+        kept = [i for i, r in enumerate(replies) if r is not None]
         scores = tuple(matched_prefix(r, ref) for r, ref in zip(replies, self.reference,
-                                                                 strict=True))  # fmt: skip
+                                                                 strict=True)
+                       if r is not None)  # fmt: skip
         found = RowResult(system, "undecided", NOT_RESOLVED, None, scores)
-        figure = None if self.scored is None else self.scored.figure(system, replies)
+        figure = None if self.scored is None else self.scored.figure(system, replies, start)
         if figure is not None and figure.cause is None:
             mine = tuple(reply_agreement(s) for s in figure.scores)
-            tests = step_tests(system, mine, self.steps, self.rule)
+            tests = step_tests(system, mine, self.steps, self.rule, kept)
             found = dataclasses.replace(found, agreement=mine, step_tests=tests)
         if isinstance(self.bar, NoBar):
             return dataclasses.replace(found, cause=self.bar.cause, note=self.bar.why)
         if figure is None or figure.cause is not None:
             why = NO_SCORES if figure is None else figure.cause
             return dataclasses.replace(found, cause=NOT_RUN, note=f"the row is {why}")
-        state, above, below = against_bar(system, found.agreement, self.bar, self.rule)
+        state, above, below = against_bar(system, found.agreement, self.bar, self.rule, kept)
         return dataclasses.replace(
             found, state=state, cause=None if state != "undecided" else NOT_RESOLVED,
             p_above_bar=above.p, p_below_bar=below.p, tests=(above, below))  # fmt: skip
@@ -705,7 +731,7 @@ def build_fidelity(
     rule: SignFlipRule,
     reference: Sequence[Sequence[int]],
     controls: Sequence[StoredControl],
-    rows: Mapping[str, Sequence[Sequence[int]] | None],
+    rows: Mapping[str, Replies | None],
     *,
     engine: Mapping[str, object],
     scored: RungScores | None,
@@ -896,11 +922,15 @@ def rung_bar(root: Path, release: str, level: object, rung_id: str) -> StoredFid
 
 
 def row_fidelity(
-    stored: StoredFidelity, system: str, counted: Mapping[int, Mapping[str, object]]
+    stored: StoredFidelity,
+    system: str,
+    counted: Mapping[int, Mapping[str, object]],
+    start: int | None = None,
 ) -> RowResult:
-    """§6.1 FIDELITY, §7.3: the row's result from the claimed replies of its counted sessions
-    (`counted`: slot to its `run.json`), `not run` without a fidelity result for the rung or
-    without a session of N accepted replies in every slot."""
+    """§6.1 FIDELITY, §7.3: the row's result from the accepted replies of its counted sessions
+    (`counted`: slot to its `run.json` with the verdicts that count; `start` the start token
+    their prompts were proved after, §3.2), `not run` without a fidelity result for the rung or
+    without a counted session of N requests in every slot."""
     if stored.fidelity is None:
         return RowResult(system, "undecided", NOT_RUN)
     by_slot = {}
@@ -908,4 +938,5 @@ def row_fidelity(
         found = session_replies(run)
         if found is not None:
             by_slot[slot] = found
-    return stored.fidelity.row(system, row_replies(by_slot, stored.slots, stored.per_session))
+    replies = row_replies(by_slot, stored.slots, stored.per_session)
+    return stored.fidelity.row(system, replies, start=start)

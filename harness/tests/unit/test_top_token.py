@@ -4,6 +4,7 @@ scored."""
 
 import hashlib
 import json
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from iproofs.top_token import (
     loop_positions,
     percent_interval,
     read_scores,
+    reply_agreement,
     runs,
     score,
     score_key,
@@ -77,6 +79,25 @@ def test_keys_bind_identity_prompts_index_and_reply() -> None:
                 score_key(ident, PROMPTS, 3, [7, 7, 3, 2])}) == 4  # fmt: skip
 
 
+def test_a_start_token_is_one_more_part_of_the_key() -> None:
+    """§3.2, §7.4: a reply proved after a start token is scored on that prompt, so its key holds
+    the token; a key without one is the key of every other set, unchanged."""
+    ident = identity_digest(IDENTITY)
+    plain = (ident.encode(), PROMPTS.encode(), b"3", b"[7,7,3,1]")
+    data = b"\x00".join((*plain, b"start:200000"))
+    started = score_key(ident, PROMPTS, 3, [7, 7, 3, 1], 200000)
+    assert started == "sha256:" + hashlib.sha256(data).hexdigest()
+    assert score_key(ident, PROMPTS, 3, [7, 7, 3, 1], None) == score_key(
+        ident, PROMPTS, 3, [7, 7, 3, 1]
+    ) == "sha256:" + hashlib.sha256(b"\x00".join(plain)).hexdigest()  # fmt: skip
+    assert score_key(ident, PROMPTS, 3, [7, 7, 3, 1], 1) != started
+    replies = [[7, 7, 3, 1]]
+    tops = {score_key(ident, PROMPTS, 0, replies[0], 200000): [7, 2, 3, 1]}
+    assert set_figure("row", replies, tops, ident, PROMPTS).cause is not None
+    found = set_figure("row", replies, tops, ident, PROMPTS, 200000)
+    assert [s.fresh_matches for s in found.scores] == [3]
+
+
 def test_interval_of_equal_scores_and_of_one_score() -> None:
     half = ReplyScore(fresh_matches=100, fresh=200, matches=256, positions=512)
     assert percent_interval("a", [half] * 15) == [50.0, 50.0]
@@ -100,13 +121,25 @@ def test_read_scores_refuses_a_key_stored_with_other_tops(tmp_path: Path) -> Non
 
 @pytest.mark.parametrize(
     "line",
-    [{"key": "sha256:" + "1" * 64, "top": [7, 7, 3]}, {"key": "x", "top": [7, 7, 3, 1]},
+    [{"key": "sha256:" + "1" * 64, "top": [7, 7, 3, 1, 1]},
+     {"key": "sha256:" + "1" * 64, "top": []}, {"key": "x", "top": [7, 7, 3, 1]},
      {"key": "sha256:" + "1" * 64, "top": [7, 7, 3, -1]}],
 )  # fmt: skip
 def test_read_scores_refuses_a_line_that_is_not_a_score(tmp_path: Path, line: object) -> None:
     _write(tmp_path, "scores-a.jsonl", [line])
     with pytest.raises(IProofsError, match="not a key"):
         read_scores(tmp_path, 4)
+
+
+def test_a_reply_that_ended_early_is_scored_over_its_own_positions(tmp_path: Path) -> None:
+    """§3.1, §7.4: a reply of 3 tokens under a request of 4 stores 3 tops and is scored over
+    them: tops 5, 6, 0 on reply 5, 6, 9 match at positions 0 and 1, all 3 fresh, so 2 / 3."""
+    key = "sha256:" + "2" * 64
+    _write(tmp_path, "scores-a.jsonl", [{"key": key, "top": [5, 6, 0]}])
+    top = read_scores(tmp_path, 4)[key]
+    found = score(top, [5, 6, 9])
+    assert found == ReplyScore(fresh_matches=2, fresh=3, matches=2, positions=3)
+    assert reply_agreement(found) == Fraction(2, 3)
 
 
 def test_runs_oldest_first_by_start(tmp_path: Path) -> None:
@@ -131,3 +164,16 @@ def test_set_figure_needs_every_reply_scored_at_the_identity() -> None:
     assert found.record()["percent"] == pytest.approx(700 / 12)
     other = identity_digest({**IDENTITY, "dtype": "f32"})
     assert set_figure("q2_k", replies, tops, other, PROMPTS).cause is not None
+
+
+def test_a_row_is_scored_over_its_accepted_replies() -> None:
+    """§5.1, §7.4: a row with no accepted reply on prompt 1 is scored on prompts 0 and 2, each
+    keyed by its own prompt index: 3 + 0 of 8 fresh positions match, n = 2."""
+    ident = identity_digest(IDENTITY)
+    replies: list[list[int] | None] = [[7, 7, 3, 1], None, [7, 7, 3, 1]]
+    tops = {score_key(ident, PROMPTS, 0, [7, 7, 3, 1]): [7, 2, 3, 1],
+            score_key(ident, PROMPTS, 2, [7, 7, 3, 1]): [0, 0, 0, 0]}  # fmt: skip
+    found = set_figure("row", replies, tops, ident, PROMPTS)
+    assert [s.fresh_matches for s in found.scores] == [3, 0]
+    assert (found.record()["n"], found.record()["percent"]) == (2, 300 / 8)
+    assert set_figure("row", [None, None], tops, ident, PROMPTS).cause is not None

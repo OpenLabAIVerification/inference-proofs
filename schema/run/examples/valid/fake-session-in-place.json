@@ -1,0 +1,800 @@
+{
+  "adapter_phases": {
+    "commit": {
+      "setup_check": {
+        "grade": "measured",
+        "null_reason": null,
+        "scope": "primitive",
+        "source": {
+          "kind": "adapter",
+          "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/adapter_phases/commit/setup_check"
+        },
+        "unit": "s",
+        "value": 5.349982529878616e-05
+      }
+    }
+  },
+  "claim": null,
+  "control": false,
+  "events": [
+    {
+      "event": "info.start",
+      "mono_ns": 2492146414855583
+    },
+    {
+      "event": "info.end",
+      "mono_ns": 2492146452575000
+    },
+    {
+      "event": "setup.start",
+      "mono_ns": 2492146454120833
+    },
+    {
+      "event": "setup.end",
+      "mono_ns": 2492146492549208
+    },
+    {
+      "event": "commit.start",
+      "mono_ns": 2492146494155375
+    },
+    {
+      "event": "commit.end",
+      "mono_ns": 2492146533176333
+    },
+    {
+      "event": "prove.start",
+      "mono_ns": 2492146535487333
+    },
+    {
+      "event": "prove.end",
+      "mono_ns": 2492146573643166
+    },
+    {
+      "event": "proof.released",
+      "mono_ns": 2492146573669750
+    },
+    {
+      "event": "proof.released",
+      "mono_ns": 2492146573690750
+    },
+    {
+      "event": "proof.released",
+      "mono_ns": 2492146573694583
+    },
+    {
+      "event": "proof.released",
+      "mono_ns": 2492146573698083
+    },
+    {
+      "event": "proof.released",
+      "mono_ns": 2492146573700416
+    },
+    {
+      "event": "proof.released",
+      "mono_ns": 2492146573702458
+    }
+  ],
+  "failure": null,
+  "inputs": {
+    "active_parameters_per_token": {
+      "grade": "asserted",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "reference_file",
+        "ref": "workloads/fake-tiny-ci.yaml#/model/parameters/active_per_token"
+      },
+      "unit": "count",
+      "value": 64
+    },
+    "weight_bits": {
+      "grade": "asserted",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "reference_file",
+        "ref": "workloads/fake-tiny-ci.yaml#/precision/weight_bits"
+      },
+      "unit": "bit/weight",
+      "value": 8.0
+    }
+  },
+  "metrics": {
+    "active_param_tokens_per_second_prove.session": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": "prove.session",
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/rate_prove.session",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/inputs/active_parameters_per_token"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-APT-S@1.0.0"
+      },
+      "unit": "param_token/s",
+      "value": 80387.01953742137
+    },
+    "commit_cpu_seconds": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": "commit",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/commit"
+      },
+      "unit": "s",
+      "value": null
+    },
+    "commit_gpu_energy": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/commit"
+      },
+      "unit": "J",
+      "value": null
+    },
+    "commit_gpu_memory_peak": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/commit"
+      },
+      "unit": "MiB",
+      "value": null
+    },
+    "commit_gpu_util_mean": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/commit"
+      },
+      "unit": "%",
+      "value": null
+    },
+    "commit_gpu_util_p95": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/commit"
+      },
+      "unit": "%",
+      "value": null
+    },
+    "commit_host_memory_peak_anon": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/commit"
+      },
+      "unit": "B",
+      "value": null
+    },
+    "commit_host_memory_peak_kernel": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/commit"
+      },
+      "unit": "B",
+      "value": null
+    },
+    "commit_seconds": {
+      "grade": "measured",
+      "null_reason": "setup_reused",
+      "scope": "commit",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/setup"
+      },
+      "unit": "s",
+      "value": null
+    },
+    "commit_seconds_per_token_h1": {
+      "grade": "derived",
+      "null_reason": "setup_reused",
+      "scope": "commit",
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/commit_seconds",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/tokens_covered_total",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/requests_count"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-COMMIT-AMORT-H1@1.0.0"
+      },
+      "unit": "s/token",
+      "value": null
+    },
+    "commit_seconds_per_token_h1000": {
+      "grade": "derived",
+      "null_reason": "setup_reused",
+      "scope": "commit",
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/commit_seconds",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/tokens_covered_total",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/requests_count"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-COMMIT-AMORT-H1000@1.0.0"
+      },
+      "unit": "s/token",
+      "value": null
+    },
+    "info_seconds": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "setup",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/events"
+      },
+      "unit": "s",
+      "value": 0.037719417
+    },
+    "proof_bytes": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs"
+      },
+      "stats": {
+        "max": 64.0,
+        "mean": 64.0,
+        "median": 64.0,
+        "min": 64.0,
+        "n": 6,
+        "n_failed": 0,
+        "stdev": 0.0
+      },
+      "unit": "B",
+      "value": 64.0
+    },
+    "proof_bytes_per_active_weight_bit_token": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/proof_bytes_per_token",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/inputs/active_parameters_per_token",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/inputs/weight_bits"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-BPAB@1.0.0"
+      },
+      "unit": "B/bit_token",
+      "value": 0.015625
+    },
+    "proof_bytes_per_request": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/proof_bytes_total",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/requests_count"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-BPR@1.0.0"
+      },
+      "unit": "B/request",
+      "value": 64.0
+    },
+    "proof_bytes_per_token": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/proof_bytes_total",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/tokens_covered_total"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-BPT@1.0.0"
+      },
+      "unit": "B/token",
+      "value": 8.0
+    },
+    "proof_bytes_total": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs"
+      },
+      "unit": "B",
+      "value": 384.0
+    },
+    "proofs_count": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs"
+      },
+      "unit": "count",
+      "value": 6
+    },
+    "prove_call_seconds": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "prove.session",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/events"
+      },
+      "unit": "s",
+      "value": 0.038155833
+    },
+    "prove_cpu_seconds": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": "prove.session",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/prove"
+      },
+      "unit": "s",
+      "value": null
+    },
+    "prove_gpu_energy": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/prove"
+      },
+      "unit": "J",
+      "value": null
+    },
+    "prove_gpu_memory_peak": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/prove"
+      },
+      "unit": "MiB",
+      "value": null
+    },
+    "prove_gpu_util_mean": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/prove"
+      },
+      "unit": "%",
+      "value": null
+    },
+    "prove_gpu_util_p95": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/prove"
+      },
+      "unit": "%",
+      "value": null
+    },
+    "prove_host_memory_peak_anon": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/prove"
+      },
+      "unit": "B",
+      "value": null
+    },
+    "prove_host_memory_peak_kernel": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/prove"
+      },
+      "unit": "B",
+      "value": null
+    },
+    "prove_session_seconds": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "prove.session",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/events"
+      },
+      "unit": "s",
+      "value": 0.038215125
+    },
+    "prover_keep_bytes": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs"
+      },
+      "unit": "B",
+      "value": 0
+    },
+    "rate_prove.session": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": "prove.session",
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/tokens_covered_total",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/prove_session_seconds"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-RATE-S@1.0.0"
+      },
+      "unit": "token/s",
+      "value": 1256.0471802722088
+    },
+    "requests_count": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs"
+      },
+      "unit": "count",
+      "value": 6
+    },
+    "seconds_per_active_weight_bit_token_prove.session": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": "prove.session",
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/seconds_per_token_prove.session",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/inputs/active_parameters_per_token",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/inputs/weight_bits"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-SPAB-S@1.0.0"
+      },
+      "unit": "s/bit_token",
+      "value": 1.5549774169921877e-06
+    },
+    "seconds_per_token_prove.session": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": "prove.session",
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/prove_session_seconds",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/tokens_covered_total"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-SPT-S@1.0.0"
+      },
+      "unit": "s/token",
+      "value": 0.0007961484375000001
+    },
+    "setup_seconds": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "setup",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/events"
+      },
+      "unit": "s",
+      "value": 0.038428375
+    },
+    "tokens_covered_output": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs"
+      },
+      "unit": "token",
+      "value": 0
+    },
+    "tokens_covered_per_proof": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/tokens_covered_total",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/proofs_count"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-TPP@1.0.0"
+      },
+      "unit": "token",
+      "value": 8.0
+    },
+    "tokens_covered_per_request": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/tokens_covered_total",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/requests_count"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-TPR@1.0.0"
+      },
+      "unit": "token/request",
+      "value": 8.0
+    },
+    "tokens_covered_prompt": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs"
+      },
+      "unit": "token",
+      "value": 48
+    },
+    "tokens_covered_total": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs"
+      },
+      "unit": "token",
+      "value": 48
+    },
+    "verdicts_accept_count": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs"
+      },
+      "unit": "count",
+      "value": 6
+    },
+    "verifier_download_bytes": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs"
+      },
+      "unit": "B",
+      "value": 0
+    },
+    "verify_host_memory_peak_anon": {
+      "grade": "measured",
+      "null_reason": "not_applicable",
+      "scope": null,
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/raw/verify"
+      },
+      "unit": "B",
+      "value": null
+    },
+    "verify_seconds": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "verify",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/verifier"
+      },
+      "stats": {
+        "max": 0.040017,
+        "mean": 0.038680153,
+        "median": 0.038286084,
+        "min": 0.037777375,
+        "n": 6,
+        "n_failed": 0,
+        "stdev": 0.0010617783818609222
+      },
+      "unit": "s",
+      "value": 0.038680153
+    },
+    "verify_seconds_per_active_weight_bit_token": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": "verify",
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/verify_seconds_per_token",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/inputs/active_parameters_per_token",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/inputs/weight_bits"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-VSPAB@1.0.0"
+      },
+      "unit": "s/bit_token",
+      "value": 9.443396728515625e-06
+    },
+    "verify_seconds_per_request": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": "verify",
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/verify_seconds_total",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/requests_count"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-VSPR@1.0.0"
+      },
+      "unit": "s/request",
+      "value": 0.038680153
+    },
+    "verify_seconds_per_token": {
+      "grade": "derived",
+      "null_reason": null,
+      "scope": "verify",
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/verify_seconds_total",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/tokens_covered_total"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-VSPT@1.0.0"
+      },
+      "unit": "s/token",
+      "value": 0.004835019125
+    },
+    "verify_seconds_total": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "verify",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/verifier"
+      },
+      "unit": "s",
+      "value": 0.232080918
+    },
+    "verify_single_thread_seconds_per_token": {
+      "grade": "derived",
+      "null_reason": "missing_input",
+      "scope": "verify.single_thread",
+      "source": {
+        "inputs": [
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/metrics/verify_single_thread_seconds",
+          "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/proofs/0/tokens_covered"
+        ],
+        "kind": "derivation",
+        "ref": "derive:D-VSPT-1T@1.0.0"
+      },
+      "unit": "s/token",
+      "value": null
+    }
+  },
+  "profile": "ci-cpu",
+  "proofs": [
+    {
+      "claimed_output": [
+        181
+      ],
+      "proof_id": "req-0",
+      "release_mono_ns": 2492146573669750,
+      "request_index": 0,
+      "tokens_covered": 8,
+      "verdict": "accept"
+    },
+    {
+      "claimed_output": [
+        39
+      ],
+      "proof_id": "req-1",
+      "release_mono_ns": 2492146573690750,
+      "request_index": 1,
+      "tokens_covered": 8,
+      "verdict": "accept"
+    },
+    {
+      "claimed_output": [
+        130
+      ],
+      "proof_id": "req-4",
+      "release_mono_ns": 2492146573694583,
+      "request_index": 4,
+      "tokens_covered": 8,
+      "verdict": "accept"
+    },
+    {
+      "claimed_output": [
+        101
+      ],
+      "proof_id": "req-3",
+      "release_mono_ns": 2492146573698083,
+      "request_index": 3,
+      "tokens_covered": 8,
+      "verdict": "accept"
+    },
+    {
+      "claimed_output": [
+        164
+      ],
+      "proof_id": "req-2",
+      "release_mono_ns": 2492146573700416,
+      "request_index": 2,
+      "tokens_covered": 8,
+      "verdict": "accept"
+    },
+    {
+      "claimed_output": [
+        225
+      ],
+      "proof_id": "req-5",
+      "release_mono_ns": 2492146573702458,
+      "request_index": 5,
+      "tokens_covered": 8,
+      "verdict": "accept"
+    }
+  ],
+  "raw": {},
+  "release": "v0.1",
+  "repetition": 1,
+  "replaces": null,
+  "run_id": "2026-12-18-fake-fake-tiny-ci-ci-cpu-1",
+  "schema": "run/1",
+  "setup": {
+    "archive_digest": null,
+    "build_key": null,
+    "commitment_id": "0d951ffa6aedb3da5b14eabb8676ed363e472b62b8649fb6de8d6e3b6a6613f5",
+    "identity_digest": "sha256:6b8da8b9f0013e93ff5ee169cbc411d2ad0c8da897e9289a38ae5f1382c43980",
+    "record_digest": "sha256:370c6a0a7b6b2af1aea5a8055a1a23da385672302d24590e279932b4a33c6ff8",
+    "restore_seconds": {
+      "grade": "measured",
+      "null_reason": null,
+      "scope": "primitive",
+      "source": {
+        "kind": "harness",
+        "ref": "results/v0.1/fake/2026-12-18-fake-fake-tiny-ci-ci-cpu-1/run.json#/setup"
+      },
+      "unit": "s",
+      "value": 0.000241375
+    },
+    "setup_id": "2026-12-18-setup-fake-fake-tiny-ci-ci-cpu-1"
+  },
+  "status": "completed",
+  "system": "fake",
+  "system_kind": "test",
+  "warnings": [],
+  "workload": {
+    "id": "fake-tiny-ci",
+    "version": 1
+  }
+}

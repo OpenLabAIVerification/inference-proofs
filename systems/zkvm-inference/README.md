@@ -179,6 +179,12 @@ token (50256) does not shorten it
 (§4.3), so the harness times generation itself. Each release after the marks is one request's tensor proof and SP1
 proof.
 
+`card-session` loads the weights, `R` and SP1's key once, whatever the number of requests, and prints the time to
+its end as `setup_s` on its line `card_session_setup`
+([card.rs L347-L428](https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/crates/tensor-host/src/card.rs#L347-L428)).
+The adapter reports it as the prove phase `session_setup`, which `system.yaml` names in `fixed_phases`: it is the
+fixed work of the prover's start and moves from `c` to `F` (§4.3).
+
 ### P1 (§6.2)
 
 The harness hands `prove` the honest state of `commit` with `/models` = W′.

@@ -127,10 +127,17 @@
           "type": "boolean"
         },
         "env": {
-          "$comment": "more variables of hf-job.sh the job sets (IPROOFS_DEV_IMAGE, IPROOFS_TOP_TOKEN and the like); launch sets the commit, budget, label, profile, release and upload ones",
+          "$comment": "more variables of hf-job.sh the job sets (IPROOFS_DEV_IMAGE, IPROOFS_TOP_TOKEN, IPROOFS_LEAN and the like); launch sets the commit, budget, label, profile, release and upload ones. null: not known yet (a stored input's path before the job that stores it)",
           "additionalProperties": {
-            "minLength": 1,
-            "type": "string"
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "propertyNames": {
             "pattern": "^IPROOFS_[A-Z0-9_]+$"
@@ -195,6 +202,10 @@
             "probe",
             "run",
             "setup",
+            "campaign",
+            "w-prime",
+            "lean-build",
+            "upstream-toy",
             "seed",
             "controls",
             "merge",
@@ -377,6 +388,11 @@
               "type": "null"
             }
           ]
+        },
+        "stop_factor": {
+          "$comment": "STANDARD.md §10.2: when set, every job's timeout_s lies between its estimate and this many times it, so the platform stops a job past that multiple of its estimate (in place of 3 times the estimate, and of the platform's maximum for a job that saves no partial result)",
+          "minimum": 1,
+          "type": "number"
         }
       },
       "required": [
@@ -757,6 +773,17 @@
             ]
           },
           "setup": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verifier_setup": {
             "anyOf": [
               {
                 "exclusiveMinimum": 0,

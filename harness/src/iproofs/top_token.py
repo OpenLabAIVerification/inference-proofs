@@ -13,6 +13,16 @@ tops under `results/<release>/top-token/<rung>/`; this module reads them.
   positions, pooled over the set's replies, as a percentage, with a 95 % bootstrap interval over
   the replies (`percent_interval`); the loop share and the agreement over all positions are its
   details (§4.8).
+- A reply that ended at an end token its system declares (§3.1, `iproofs.end_tokens`) has
+  fewer positions than the request; it is scored over the positions it has, so its own
+  agreement is a fraction of its own fresh positions. A stored score holds one top token per
+  position of the reply it keys on.
+- A row's set holds the replies its counted sessions' verifiers accepted (§5.1): a prompt whose
+  reply was not accepted has none (`None` in prompt order), is never sent and never scored, and
+  the row's figure is over its accepted replies.
+- A row whose system proves its prompts after a documented start token (§3.2,
+  `iproofs.proved_prompt`) is scored on the prompt as it proved it: the reference receives the
+  start token, the prompt, then the reply, and the key holds the token too.
 - A score keys on the reference identity, the prompt and the reply ids (`score_key`). The
   identity is the engine, its commit, the build (the digest of the image that holds the engine
   build), the dtype, the digest of the release files and of the mask-buffer copy (§7.1); its
@@ -44,7 +54,10 @@ DIR = "top-token"
 RUN_SCHEMA = "top-token-run/1"
 LABEL = "the original model's choice at each fresh proved token"  # §7.4
 NGRAM = 4  # §7.4: the tokens ending at a position that make it a loop position when seen before
-NO_ROW = "no counted session with accepted replies in every slot"
+NO_ROW = "no counted session in every slot"
+# A set's replies in prompt order; a row's is None at a prompt whose reply its verifier did not
+# accept (§5.1), a control's never
+Replies = Sequence[Sequence[int] | None]
 INTERVAL_RESAMPLES = 10_000  # §7.4: bootstrap resamples of the replies
 INTERVAL_TAIL = 250  # resamples left out below and above: 2.5 % of 10,000 on each side
 
@@ -59,14 +72,17 @@ def identity_digest(identity: Mapping[str, object]) -> str:
     return "sha256:" + hashlib.sha256(dumps(identity)).hexdigest()
 
 
-def score_key(identity: str, prompts_digest: str, index: int, reply: Sequence[int]) -> str:
+def score_key(
+    identity: str, prompts_digest: str, index: int, reply: Sequence[int], start: int | None = None
+) -> str:
     """§7.4: the key of one score, sha256 over the identity digest, the prompt set's digest,
-    the prompt's index in that set and the reply ids, each part ended by a zero byte."""
-    data = b"\x00".join(
-        (identity.encode(), prompts_digest.encode(), str(index).encode(),
-         json.dumps(list(reply), separators=(",", ":")).encode())
-    )  # fmt: skip
-    return "sha256:" + hashlib.sha256(data).hexdigest()
+    the prompt's index in that set and the reply ids, joined by zero bytes; with a start token
+    (§3.2: the prompt was proved after it), one more part `start:<id>`."""
+    parts = [identity.encode(), prompts_digest.encode(), str(index).encode(),
+             json.dumps(list(reply), separators=(",", ":")).encode()]  # fmt: skip
+    if start is not None:
+        parts.append(f"start:{start}".encode())
+    return "sha256:" + hashlib.sha256(b"\x00".join(parts)).hexdigest()
 
 
 def loop_positions(reply: Sequence[int]) -> list[bool]:
@@ -142,14 +158,14 @@ def percent_interval(ident: str, scores: Sequence[ReplyScore]) -> list[float] | 
 
 def read_scores(folder: Path, positions: int) -> dict[str, tuple[int, ...]]:
     """Every stored score of the folder, by key, from each `scores-*.jsonl`. A line that is not
-    a key with `positions` token ids, or a key stored twice with other tops, stops the reading:
-    the record is not what the run wrote."""
+    a key with 1 to `positions` token ids (§3.1: a reply that ended early has fewer), or a key
+    stored twice with other tops, stops the reading: the record is not what the run wrote."""
     found: dict[str, tuple[int, ...]] = {}
     for path in sorted(folder.glob("scores-*.jsonl")):
         for n, line in enumerate(path.read_text().splitlines(), start=1):
             key, top = parse_line(line, positions)
             if key is None or top is None:
-                raise IProofsError(ErrorKind.INTEGRITY, f"{path}:{n}: not a key with "
+                raise IProofsError(ErrorKind.INTEGRITY, f"{path}:{n}: not a key with 1 to "
                                    f"{positions} top tokens")  # fmt: skip
             if found.get(key, top) != top:
                 raise IProofsError(ErrorKind.INTEGRITY, f"{path}:{n}: {key} is stored with "
@@ -159,7 +175,8 @@ def read_scores(folder: Path, positions: int) -> dict[str, tuple[int, ...]]:
 
 
 def parse_line(line: str, positions: int) -> tuple[str | None, tuple[int, ...] | None]:
-    """One scores line as (key, tops), or (None, None) when it is not one."""
+    """One scores line as (key, tops), or (None, None) when it is not one: a key and 1 to
+    `positions` top tokens, one per position of the reply it keys on (§3.1, §7.4)."""
     try:
         doc = json.loads(line)
     except ValueError:
@@ -168,7 +185,7 @@ def parse_line(line: str, positions: int) -> tuple[str | None, tuple[int, ...] |
     top = doc.get("top") if isinstance(doc, dict) else None
     if not isinstance(key, str) or not key.startswith("sha256:"):
         return None, None
-    if not isinstance(top, list) or len(top) != positions:
+    if not isinstance(top, list) or not 1 <= len(top) <= positions:
         return None, None
     if not all(isinstance(t, int) and not isinstance(t, bool) and t >= 0 for t in top):
         return None, None
@@ -213,21 +230,27 @@ class SetFigure:
 
 def set_figure(
     ident: str,
-    replies: Sequence[Sequence[int]],
+    replies: Replies,
     scores: Mapping[str, Sequence[int]],
     identity: str,
     prompts_digest: str,
+    start: int | None = None,
 ) -> SetFigure:
-    """§7.4 for the replies of one set in prompt order, from the stored scores of `identity`.
-    A reply with no stored score leaves the set without a figure, with the cause."""
+    """§7.4 for the replies of one set in prompt order, from the stored scores of `identity`;
+    `start` the start token the set's prompts were proved after (§3.2). A prompt with no reply
+    (None: not accepted, §5.1) is left out. A reply with no stored score leaves the set without
+    a figure, with the cause."""
     found: list[ReplyScore] = []
-    for i, reply in enumerate(replies):
-        top = scores.get(score_key(identity, prompts_digest, i, reply))
+    present = [(i, reply) for i, reply in enumerate(replies) if reply is not None]
+    if not present:
+        return SetFigure(ident, cause="no accepted reply")
+    for i, reply in present:
+        top = scores.get(score_key(identity, prompts_digest, i, reply, start))
         if top is not None:
             found.append(score(top, reply))
-    if len(found) != len(replies):
+    if len(found) != len(present):
         return SetFigure(ident, cause=f"not scored at reference {identity[:19]}: "
-                         f"{len(found)} of {len(replies)} replies")  # fmt: skip
+                         f"{len(found)} of {len(present)} replies")  # fmt: skip
     return SetFigure(ident, tuple(found))
 
 
@@ -243,9 +266,11 @@ class RungScores:
     positions: int
     scores: Mapping[str, Sequence[int]]
 
-    def figure(self, ident: str, replies: Sequence[Sequence[int]]) -> SetFigure:
-        """§7.4 for one set of replies in prompt order, at the rung's identity."""
-        return set_figure(ident, replies, self.scores, self.identity_digest, self.prompts_digest)
+    def figure(self, ident: str, replies: Replies, start: int | None = None) -> SetFigure:
+        """§7.4 for one set of replies in prompt order, at the rung's identity; `start` the
+        start token its prompts were proved after (§3.2)."""
+        return set_figure(ident, replies, self.scores, self.identity_digest, self.prompts_digest,
+                          start)  # fmt: skip
 
 
 def rung_scores(folder: Path, positions: int, prompts_digest: str) -> RungScores | None:
@@ -268,19 +293,20 @@ def rung_scores(folder: Path, positions: int, prompts_digest: str) -> RungScores
 
 def rung_block(
     scored: RungScores,
-    sets: Mapping[str, Sequence[Sequence[int]]],
+    sets: Mapping[str, Replies],
     causes: Mapping[str, str],
     kinds: Mapping[str, str],
+    starts: Mapping[str, int] | None = None,
 ) -> dict[str, object]:
     """§4.2 #16 of a rung as the board prints it, from its stored scores: each row's figure, and
     each control's (`kinds`: id to honest or damaged, in level-file order) and the reference's
     own as the rung's scale, a figure or why it has none. `sets` holds the replies, `causes` why a
-    set has none."""
+    set has none, `starts` the start token of each row that proved its prompts after one (§3.2)."""
 
     def figure(i: str) -> dict[str, object]:
         if i in causes:
             return {"cause": causes[i]}
-        return scored.figure(i, sets[i]).record()
+        return scored.figure(i, sets[i], (starts or {}).get(i)).record()
 
     rows = sorted(i for i in (*sets, *causes) if i != "reference" and i not in kinds)
     return {

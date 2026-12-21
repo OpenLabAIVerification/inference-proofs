@@ -28,6 +28,7 @@ from iproofs.runner import (
     Job,
     JobSpec,
     Runner,
+    ServingEnvironment,
     VerifierEnvironment,
     _part_host,
     controls_for_run,
@@ -303,6 +304,31 @@ def test_prover_part_records_its_host_and_refuses_another_gpu(kept: tuple[Path, 
     assert host["machine"]["cpu"]["bound_prover"] == [0]  # type: ignore[index]
     assert host["nonconforming"]  # the fixture host meets few of ci-cpu's checks
     assert not list(other.glob("controls-part-*")) + list(other.glob("controls-p1"))
+
+
+def test_a_prover_part_on_several_gpus_records_each_bound_gpu(kept: tuple[Path, Path]) -> None:
+    """§4.6: a prover profile of several GPUs proves P1 on every GPU its session bound
+    (`--gpus`); the part's machine record names each of them, as the session's does."""
+    r, run_dir = kept
+    other = twin_of(run_dir, "h200x2-run")
+    manifest = json.loads((other / "manifest.json").read_text())
+    manifest["machine"]["gpu"] = {"model": "NVIDIA H200", "count_visible": 2}
+    nvml = {"pci_bus_id": "00000000:17:00.0", "model": "NVIDIA H200", "count_visible": 2}
+    host = Host(FIXTURE_HOST, run=lambda _: None, nvml=lambda i: nvml, hosted=True)
+    runner_ = runner(r, env=ServingEnvironment([0, 1], host, 1))
+    job = Job(JobSpec("fake", "fake-tiny-ci", 1, "ci-cpu", 1, True, str(r / "results"), "v0.1"),
+              "run", other)  # fmt: skip
+    runner_._resolve_inputs(job, models=False)
+    found = _part_host(runner_, job, manifest["machine"], prover_side=True)
+    assert found["machine"]["gpu"]["bound_indices"] == [0, 1]  # type: ignore[index]
+
+
+def test_cli_controls_takes_one_binding_and_gpus_only_to_prove(kept: tuple[Path, Path]) -> None:
+    run_dir = kept[1]
+    base = ["controls", str(run_dir)]
+    assert cli.main([*base, "--only", "P1", "--prove", "--gpu", "0", "--gpus", "0,1"]) == 2
+    assert cli.main([*base, "--only", "C1", "--gpus", "0,1"]) == 2  # a GPU host proves P1 only
+    assert not list(run_dir.glob("controls-part-*")) + list(run_dir.glob("controls-p1"))
 
 
 def test_each_control_call_logs_its_span(kept: tuple[Path, Path]) -> None:

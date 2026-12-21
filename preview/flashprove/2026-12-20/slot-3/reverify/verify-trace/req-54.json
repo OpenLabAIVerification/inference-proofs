@@ -1,0 +1,1178 @@
+{
+  "failed_opens": 34,
+  "gpu_devices_opened": [],
+  "gpu_visible": false,
+  "mode": "hosted",
+  "model_files_opened": [],
+  "model_files_present": false,
+  "opened": [
+    {
+      "bytes": null,
+      "path": "/etc/ld.so.cache"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libc.so.6"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libm.so.6"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libz.so.1"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libexpat.so.1"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/locale/C.utf8/LC_CTYPE"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache"
+    },
+    {
+      "bytes": null,
+      "path": "/opt/venv/pyvenv.cfg"
+    },
+    {
+      "bytes": null,
+      "path": "/etc/localtime"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/encodings"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/opt/venv/lib/python3.12/site-packages"
+    },
+    {
+      "bytes": null,
+      "path": "/opt/venv/lib/python3.12/site-packages/distutils-precedence.pth"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload"
+    },
+    {
+      "bytes": null,
+      "path": "/opt/venv/lib/python3.12/site-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/opt/flashprove/entrypoint"
+    },
+    {
+      "bytes": null,
+      "path": "/opt/flashprove"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/operator.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/functools.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/types.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/_hashlib.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libcrypto.so.3"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/sys/crypto/fips_enabled"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/ssl/openssl.cnf"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/json"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/enum.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/_json.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/lzma.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/_lzma.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/liblzma.so.5"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/_compression.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/shutil.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/bz2.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/_bz2.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libbz2.so.1.0"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/subprocess.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/locale.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/signal.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/threading.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/_weakrefset.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/selectors.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/collections"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/collections/__pycache__/abc.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/tarfile.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/struct.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/copy.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/weakref.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/urllib"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/typing.cpython-312.pyc"
+    },
+    {
+      "bytes": 10602,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/job.json"
+    },
+    {
+      "bytes": 310,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/verifier/commitments.json"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/verifier-home/commitments.json"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/verifier-home/fv-class"
+    },
+    {
+      "bytes": null,
+      "path": "/src/proved/fast/x86_64-v3.flags"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/cpuinfo"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/gzip.cpython-312.pyc"
+    },
+    {
+      "bytes": 11038720,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/verifier/public.tar"
+    },
+    {
+      "bytes": 161,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/ids.json"
+    },
+    {
+      "bytes": 320,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/guard.index.seal"
+    },
+    {
+      "bytes": 320,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/ranges.index.seal"
+    },
+    {
+      "bytes": 32,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/safeguard.id"
+    },
+    {
+      "bytes": 36,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/safeguard.names"
+    },
+    {
+      "bytes": 638498,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/safeguard.proof"
+    },
+    {
+      "bytes": 4416,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/to1K.index.seal"
+    },
+    {
+      "bytes": 5952,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/to2K.index.seal"
+    },
+    {
+      "bytes": 4928,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/to4K.index.seal"
+    },
+    {
+      "bytes": 5184,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/to8K.index.seal"
+    },
+    {
+      "bytes": 32,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/weights.id"
+    },
+    {
+      "bytes": 36,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/weights.names"
+    },
+    {
+      "bytes": 4674490,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep/weights.proof"
+    },
+    {
+      "bytes": 271904,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/kit.txz"
+    },
+    {
+      "bytes": 1195005,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/record/779915e4e5b1e7e1409f4c4f5c60ed7476972b575a750d40d932c47a9ea61889"
+    },
+    {
+      "bytes": 869,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/record/constraints"
+    },
+    {
+      "bytes": 1403,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/record/model"
+    },
+    {
+      "bytes": 420,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/record/par"
+    },
+    {
+      "bytes": 367,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/record/record.json"
+    },
+    {
+      "bytes": 2101878,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/record/settings.json"
+    },
+    {
+      "bytes": 19,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/rooms"
+    },
+    {
+      "bytes": 2101878,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/settings.json"
+    },
+    {
+      "bytes": 0,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/shut"
+    },
+    {
+      "bytes": 31600640,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/verifier/text.tar"
+    },
+    {
+      "bytes": 3622230,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/text/bytes"
+    },
+    {
+      "bytes": 18371,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/text/chat.json"
+    },
+    {
+      "bytes": 27948578,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/text/tokenizer.json"
+    },
+    {
+      "bytes": 310,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/commitments.json"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/public/keep"
+    },
+    {
+      "bytes": 320,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/guard.index.seal"
+    },
+    {
+      "bytes": 320,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/ranges.index.seal"
+    },
+    {
+      "bytes": 32,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/safeguard.id"
+    },
+    {
+      "bytes": 36,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/safeguard.names"
+    },
+    {
+      "bytes": 638498,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/safeguard.proof"
+    },
+    {
+      "bytes": 4416,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/to1K.index.seal"
+    },
+    {
+      "bytes": 5952,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/to2K.index.seal"
+    },
+    {
+      "bytes": 4928,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/to4K.index.seal"
+    },
+    {
+      "bytes": 5184,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/to8K.index.seal"
+    },
+    {
+      "bytes": 32,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/weights.id"
+    },
+    {
+      "bytes": 36,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/weights.names"
+    },
+    {
+      "bytes": 4674490,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep/weights.proof"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/proof"
+    },
+    {
+      "bytes": 22981258,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/proof/proof"
+    },
+    {
+      "bytes": 22981258,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/proof"
+    },
+    {
+      "bytes": 7613,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/proof/receipts"
+    },
+    {
+      "bytes": 7613,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/receipts"
+    },
+    {
+      "bytes": 4,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/proof/room"
+    },
+    {
+      "bytes": 4,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/room"
+    },
+    {
+      "bytes": 5926,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/requests.jsonl"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/raw/verify-000-check.py.out"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/raw/verify-000-check.py.err"
+    },
+    {
+      "bytes": null,
+      "path": "/src/check.py"
+    },
+    {
+      "bytes": null,
+      "path": "/src"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/argparse.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/gettext.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/resource.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/tempfile.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/random.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/bisect.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/concurrent/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/concurrent"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/concurrent/futures/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/concurrent/futures"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/concurrent/futures/__pycache__/_base.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/logging/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/traceback.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/linecache.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/tokenize.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/token.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/textwrap.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/string.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/concurrent/futures/__pycache__/thread.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/queue.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/heapq.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/_queue.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/importlib/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/src/__pycache__/own.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/ctypes/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/lib-dynload/_ctypes.cpython-312-x86_64-linux-gnu.so"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libffi.so.8"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/ctypes"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/ctypes/__pycache__/_endian.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/self/coredump_filter"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/keys/verifier"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/text"
+    },
+    {
+      "bytes": null,
+      "path": "/src/plan/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/src/plan"
+    },
+    {
+      "bytes": null,
+      "path": "/src/plan/__pycache__/progress.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/src/__pycache__/record.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/src/plan/__pycache__/usual.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/dataclasses.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/inspect.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/ast.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/dis.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/usr/lib/python3.12/__pycache__/opcode.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/src/plan/__pycache__/matrices.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/src/plan/__pycache__/extra.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/src/functions"
+    },
+    {
+      "bytes": null,
+      "path": "/src/functions/far"
+    },
+    {
+      "bytes": null,
+      "path": "/src/functions/far/__pycache__/record.cpython-312.pyc"
+    },
+    {
+      "bytes": null,
+      "path": "/src/client/src/road/unkept.txt"
+    },
+    {
+      "bytes": null,
+      "path": "/etc/nsswitch.conf"
+    },
+    {
+      "bytes": null,
+      "path": "/etc/group"
+    },
+    {
+      "bytes": null,
+      "path": "/etc/passwd"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/tmp/ek84iig9"
+    },
+    {
+      "bytes": 0,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/tmp/proved-inference.10001/.scratch"
+    },
+    {
+      "bytes": null,
+      "path": "/dev"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/tmp/proved-inference.10001"
+    },
+    {
+      "bytes": null,
+      "path": "/dev/tty"
+    },
+    {
+      "bytes": null,
+      "path": "/dev/ptmx"
+    },
+    {
+      "bytes": null,
+      "path": "/dev/zero"
+    },
+    {
+      "bytes": null,
+      "path": "/dev/full"
+    },
+    {
+      "bytes": null,
+      "path": "/dev/null"
+    },
+    {
+      "bytes": null,
+      "path": "/dev/pts"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/keys/verifier/ranges.thin"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/.requests"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/keys/verifier/facts"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/keys/verifier/to1K.facts"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/keys/verifier/to2K.facts"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/keys/verifier/to4K.facts"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/keys/verifier/to8K.facts"
+    },
+    {
+      "bytes": null,
+      "path": "/src/run/lean.sums"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/2dbd7605aa0b999ceb1ce15605b053d73ddd2e91ff2c1495c16bd35638912af6"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/ddab06f18c876b518dfb8907008bdb105438fd3ecf44ea7ed56de9ee095ede22"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/made"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348/own.json"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc/own.json"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/2dbd7605aa0b999ceb1ce15605b053d73ddd2e91ff2c1495c16bd35638912af6/own.json"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/ddab06f18c876b518dfb8907008bdb105438fd3ecf44ea7ed56de9ee095ede22/own.json"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348/sums"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348/held.d6e103b6c0ee6ec43c75f6d17979f634cd7c548364db3eeeea79e625ef502d0c"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc/sums"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc/held.3725c1b736c88892319ae2c81459dfd5fc8b49c592b5ccb15d7dd0ae2fde5af6"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/2dbd7605aa0b999ceb1ce15605b053d73ddd2e91ff2c1495c16bd35638912af6/sums"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/ddab06f18c876b518dfb8907008bdb105438fd3ecf44ea7ed56de9ee095ede22/sums"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348/klv"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libpthread.so.0"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/libdl.so.2"
+    },
+    {
+      "bytes": null,
+      "path": "/lib/x86_64-linux-gnu/librt.so.1"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/sys/vm/overcommit_memory"
+    },
+    {
+      "bytes": null,
+      "path": "/dev/urandom"
+    },
+    {
+      "bytes": null,
+      "path": "/sys/devices/system/cpu/online"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348/.own"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc/.own"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/2dbd7605aa0b999ceb1ce15605b053d73ddd2e91ff2c1495c16bd35638912af6/.own"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/ddab06f18c876b518dfb8907008bdb105438fd3ecf44ea7ed56de9ee095ede22/.own"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/heads"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348/proved"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/0f140656b6a4d89c6892054db843b19293418c4f6e893eb72df0196d37187348/proved/plan"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc/proved"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc/proved/plan"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/2dbd7605aa0b999ceb1ce15605b053d73ddd2e91ff2c1495c16bd35638912af6/proved"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/2dbd7605aa0b999ceb1ce15605b053d73ddd2e91ff2c1495c16bd35638912af6/proved/plan"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/ddab06f18c876b518dfb8907008bdb105438fd3ecf44ea7ed56de9ee095ede22/proved"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/lean/ddab06f18c876b518dfb8907008bdb105438fd3ecf44ea7ed56de9ee095ede22/proved/plan"
+    },
+    {
+      "bytes": null,
+      "path": "/src/proved/out/fv"
+    },
+    {
+      "bytes": null,
+      "path": "/src/client/target/release/road"
+    },
+    {
+      "bytes": null,
+      "path": "/src/SUMS"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/work/verify/folder/keep"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/answers"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/to8K.index.seal"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/ranges.index.seal"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/to4K.index.seal"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/weights.id"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/guard.index.seal"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/to1K.index.seal"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/receipts"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/weights.names"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/safeguard.id"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/to2K.index.seal"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/safeguard.names"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/room"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/meminfo"
+    },
+    {
+      "bytes": null,
+      "path": "/sys/fs/cgroup/memory.max"
+    },
+    {
+      "bytes": null,
+      "path": "/sys/fs/cgroup/memory.stat"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/case"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/said"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/made/dd01e0c3f4e4c1f224ede864260536edb44a00ea080f90df6c42cbdafd4efa2a"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/made/f1ab8955ed0ae8a12dbd9d0fa6e37f1301e807829c362fc6e3848ebd82dd1b6b"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/weights.proof"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep/safeguard.proof"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/made/d119601bd946248886043abd2d66fbc358247682629a9a5a8cc86a673bc0f1c7"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/made/9647074309ddc22f44ce9af7ed7416919d0bbe763bddf429988b9bab3ed2b2e7"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/made/0592d51abba999bcc1d92d7f1a1d621c48a41af017511687812244aa0d3c3db6"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/proof"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/self/status"
+    },
+    {
+      "bytes": null,
+      "path": "/sys/fs/cgroup/cpu.max"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/27003/stat"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/kit/to2K.spec"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/lean-fa4d3761cc6b04b2b8b4a9f15e1c5e2e9b131e751a8200c6476e68ff507e1cfc/held.3725c1b736c88892319ae2c81459dfd5fc8b49c592b5ccb15d7dd0ae2fde5af6"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/made/f288d7c6bf30f4a9628023aad602d68731b7d35694a955cd0762cb358b786298"
+    },
+    {
+      "bytes": null,
+      "path": "/proc/27021/stat"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/made"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0"
+    },
+    {
+      "bytes": null,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verifier-home/0/home/.cache/proved-inference/work.jyrwfo20/given/own/batches/0/keep"
+    },
+    {
+      "bytes": 511,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/commands.jsonl"
+    },
+    {
+      "bytes": 405,
+      "path": "/tmp/iproofs/stored/dev-results/v1.0/flashprove/2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3/.reverify-staging/verify/req-54-traced/out.json"
+    }
+  ],
+  "proof_id": "req-54",
+  "run_id": "2026-12-20-flashprove-l1-maverick-p512-o512-b120-prover-h200x8-hosted-3",
+  "schema": "verify-trace/1",
+  "tool": "strace",
+  "trace": {
+    "bytes": 511024,
+    "digest": "sha256:af7d3cd694afe6b6c796f75f01b24c4cdb8938fa133ea0ecf62fe07d20ec26fa"
+  }
+}

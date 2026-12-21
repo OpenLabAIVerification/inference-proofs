@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Probe of a GPU host against `prover-h200` (bare metal, docker) or `prover-h200-hosted` (a
-container a provider starts), before the harness is installed (docs/runbooks/hf-jobs.md;
-STANDARD.md §4.6, §10.4).
+"""Probe of a GPU host against `prover-h200` (bare metal, docker), `prover-h200-hosted` or
+`prover-h200x8-hosted` (a container a provider starts), or a hosted serving or fidelity profile,
+before the harness is installed (docs/runbooks/hf-jobs.md; STANDARD.md §4.6, §10.4).
 
 Runs in a few seconds with the Python standard library only and prints one JSON object on
-stdout: the GPUs (nvidia-smi), their Confidential Computing mode, the CPU and its SHA
-extensions, the NUMA layout and the CPUs this process may use, the CPU quota and memory limit of
-its cgroup, memory, free disk per path, the kernel, cgroup and systemd, Docker Engine and its
-cgroup driver, the NVIDIA Container Toolkit, whether madvise(MADV_WIPEONFORK) succeeds, whether
-it runs as root, and whether ghcr.io, huggingface.co and the pinned adapter images answer.
+stdout: the GPUs (nvidia-smi) and their ECC mode, their Confidential Computing mode, the CPU
+and its AVX2 and PCLMULQDQ flags, the NUMA layout and the CPUs this process may use, the CPU
+quota and memory limit of its cgroup, memory and swap, free disk per path, the kernel, cgroup and
+systemd, Docker Engine and its cgroup driver, the NVIDIA Container Toolkit, whether it runs as
+root, and whether ghcr.io, huggingface.co and the pinned adapter images answer.
 
-`requirements` compares each value with the chosen profile in reference/v0.1.yaml (§4.6), scope
-`profile`, and with FlashProve's own machine needs (systems/flashprove/README.md), scope
-`flashprove`. In a container without a docker engine the
+`requirements` compares each value with the chosen profile in reference/ (§4.6), scope
+`profile`, and with the host checks FlashProve 2's start.py makes before its full-size route
+(start.py:108-137 at c0b90132: AVX2 and PCLMULQDQ, no swap, ECC on every GPU, MemTotal of 1.7
+TiB, and its CUDA 13.4), scope `flashprove`. In a container without a docker engine the
 docker, systemd, OS and disk-kind rows are `n/a`: under the hosted profile because the provider
 started the container, and under `prover-h200` because a container is not a bare-metal host
 (the row `bare_metal` then fails and says to pass `--profile prover-h200-hosted`). The GPU the
@@ -31,7 +32,6 @@ labels, and a final scrub drops the hostname and any IP or MAC pattern.
 
 import argparse
 import contextlib
-import ctypes
 import json
 import os
 import platform
@@ -50,9 +50,8 @@ from typing import Any
 
 PROBE_VERSION = 2
 GIB = 1024**3
-MADV_WIPEONFORK = 18  # linux/mman.h; FlashProve's cp_commit and cp_prove need it
 VERIFIER_CPUS = 8  # verifier-cpu, emulated on the prover host (§4.6)
-# The H200 profiles of reference/v0.1.yaml (test_host_probe.py holds them equal).
+# The H200 profiles of reference/ (test_host_probe.py holds them equal).
 PROFILES: dict[str, dict[str, Any]] = {
     "prover-h200": {
         "id": "prover-h200",
@@ -82,6 +81,22 @@ PROFILES: dict[str, dict[str, Any]] = {
         "logical_cpus_total_min": 23,
         "host_memory_gib_min": 200,
         "disk_free_gib_min": 500,
+        "disk_nvme": False,
+        "kernel_min": "5.19",
+        "driver": "unpinned",
+    },
+    # FlashProve 2's eight GPUs (reference/v1.0.yaml, v1.1.yaml): its publisher documents the
+    # rung's model on eight only (§4.6)
+    "prover-h200x8-hosted": {
+        "id": "prover-h200x8-hosted",
+        "hosted": True,
+        "gpu_model": "NVIDIA H200",
+        "gpu_memory_mib_min": 140000,
+        "gpu_count": 8,
+        "logical_cpus_on_gpu_numa_node": 15,
+        "logical_cpus_total_min": 180,
+        "host_memory_gib_min": 1741,
+        "disk_free_gib_min": 4000,
         "disk_nvme": False,
         "kernel_min": "5.19",
         "driver": "unpinned",
@@ -147,9 +162,45 @@ PROFILES: dict[str, dict[str, Any]] = {
     },
 }
 CUDA_DRIVER_MIN = "12.9"  # SASH's image is CUDA 12.9 (systems/sash/README.md)
-CUDA_DRIVER_MIN_FLASHPROVE = "13.2"  # FlashProve's image is CUDA 13.2 Update 2
-FLASHPROVE_COMMIT_B = 330 * 10**9  # run.sh does not start commit below 330 GB available
-# (external, reported, systems/flashprove/README.md §Machine needs)
+# FlashProve 2 (start.py at c0b90132, its `lacks`): "CUDA 13.4 with nvcc" (its image's toolkit;
+# start.py reads nvcc, not the driver), "MemTotal" read in kB over 2^30, so TiB, at least 1.7,
+# "a machine without swap" and "ECC on all GPUs"
+FLASHPROVE_MEMTOTAL_TIB = 1.7
+# The prover is built for sm_90a alone, its CUDA runtime linked in, with nvcc's cuBLASLt
+# (Makefile:38-41). CUDA's minor version compatibility runs it on a driver of the same major
+# release; instead of a driver version, the job starts nvcc's own runtime and cuBLASLt on each
+# card. It prints the runtime's and the driver's versions, then one error code a card.
+CUDA_RUNTIME_STARTS = """import ctypes, glob, os, shutil, sys
+nvcc = shutil.which("nvcc")
+if not nvcc:
+    sys.exit()
+lib = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(nvcc))), "lib64")
+rt = ctypes.CDLL(sorted(glob.glob(lib + "/libcudart.so*"))[0])
+lt = ctypes.CDLL(sorted(glob.glob(lib + "/libcublasLt.so*"))[0])
+r, d, n = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+rt.cudaRuntimeGetVersion(ctypes.byref(r)), rt.cudaDriverGetVersion(ctypes.byref(d))
+codes = [rt.cudaGetDeviceCount(ctypes.byref(n))]
+for i in range(n.value if codes[0] == 0 else 0):
+    p, h = ctypes.c_void_p(), ctypes.c_void_p()
+    codes.append(rt.cudaSetDevice(i) or rt.cudaMalloc(ctypes.byref(p), 1 << 20)
+                 or lt.cublasLtCreate(ctypes.byref(h)))
+print(r.value, d.value, *codes)"""
+# FlashProve 2's --pin, the words of every fit upstream's long setup writes (run/long/fit.py:37),
+# registers the weights' pages with cudaHostRegisterReadOnly (prover/pinners.cpp:71). That needs
+# CU_DEVICE_ATTRIBUTE_READ_ONLY_HOST_REGISTER_SUPPORTED (113) on every card: HF's H200 hosts
+# differ, and on one without it (2026-12-19, job 6b26492e) setup's first proof failed there,
+# "operation not supported". The driver API answers, one value per CUDA device, through a child
+# python so that the probe never loads libcuda itself.
+READ_ONLY_REGISTER = """import ctypes
+c = ctypes.CDLL("libcuda.so.1")
+n, v, d = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+assert c.cuInit(0) == 0 and c.cuDeviceGetCount(ctypes.byref(n)) == 0
+out = []
+for i in range(n.value):
+    assert c.cuDeviceGet(ctypes.byref(d), i) == 0
+    assert c.cuDeviceGetAttribute(ctypes.byref(v), 113, d) == 0
+    out.append(str(v.value))
+print(" ".join(out))"""
 URLS = {
     "ghcr.io": "https://ghcr.io/v2/",
     "huggingface.co": "https://huggingface.co/api/models?limit=1",
@@ -244,10 +295,23 @@ def gpus(root: Path, runner: Runner) -> dict[str, Any]:
             "numa_node": int(node) if node is not None and int(node) >= 0 else None,
             "compute_processes": None if apps is None else busy.count(bus.lower()),
         })  # fmt: skip
+    ecc = runner(["nvidia-smi", "--query-gpu=index,ecc.mode.current", "--format=csv,noheader"])
+    modes = dict(tuple(f.strip() for f in ln.split(",", 1)) for ln in (ecc or "").splitlines()
+                 if "," in ln)  # fmt: skip
+    for device in devices:
+        device["ecc_mode"] = modes.get(str(device["index"]))
     header = runner(["nvidia-smi"]) or ""
     cuda = re.search(r"CUDA Version:\s*([0-9.]+)", header)
+    ran = (runner(["python3", "-c", CUDA_RUNTIME_STARTS]) or "").split()
+    starts = None
+    if len(ran) >= 3 and all(x.lstrip("-").isdigit() for x in ran):
+        starts = {"runtime": int(ran[0]), "driver": int(ran[1]), "count_error": int(ran[2]),
+                  "errors": [int(x) for x in ran[3:]]}  # fmt: skip
+    said = (runner(["python3", "-c", READ_ONLY_REGISTER]) or "").split()
+    read_only = [int(x) for x in said] if said and all(x.isdigit() for x in said) else None
     return {"nvidia_smi": True, "count": len(devices), "devices": devices,
-            "cuda_driver_api": cuda.group(1) if cuda else None}  # fmt: skip
+            "cuda_driver_api": cuda.group(1) if cuda else None,
+            "read_only_host_register": read_only, "cuda_runtime_starts": starts}  # fmt: skip
 
 
 def confidential_computing(runner: Runner) -> dict[str, Any]:
@@ -277,7 +341,8 @@ def cpu(root: Path, allowed: list[int] | None) -> dict[str, Any]:
     return {
         "model": model.group(1).strip() if model else None,
         "arch": platform.machine(),
-        "sha_ni": bool(flags and "sha_ni" in flags.group(1).split()),
+        "avx2": bool(flags and "avx2" in flags.group(1).split()),
+        "pclmulqdq": bool(flags and "pclmulqdq" in flags.group(1).split()),
         "logical_cpus": len(online),
         "allowed_cpus": len(online if allowed is None else allowed),
         "sockets": len({c[0] for c in cores}) or None,
@@ -298,8 +363,10 @@ def numa(root: Path, allowed: list[int] | None) -> dict[str, Any]:
 
 def memory(root: Path) -> dict[str, Any]:
     kib = dict(re.findall(r"^(\w+):\s+(\d+) kB", read(root, "proc/meminfo") or "", re.M))
+    swaps = read(root, "proc/swaps")
     return {"total_bytes": int(kib.get("MemTotal", 0)) * 1024 or None,
-            "available_bytes": int(kib.get("MemAvailable", 0)) * 1024 or None}  # fmt: skip
+            "available_bytes": int(kib.get("MemAvailable", 0)) * 1024 or None,
+            "swap_devices": None if swaps is None else len(swaps.splitlines()[1:])}  # fmt: skip
 
 
 def cgroup(root: Path) -> dict[str, Any]:
@@ -404,28 +471,6 @@ def containers(runner: Runner) -> dict[str, Any]:
     }
 
 
-def madvise_wipeonfork() -> dict[str, Any]:
-    """madvise(MADV_WIPEONFORK) on one anonymous page, as FlashProve calls it at its start."""
-    if not sys.platform.startswith("linux"):
-        return {"ok": False, "errno": None, "reason": "not linux"}
-    libc = ctypes.CDLL(None, use_errno=True)
-    libc.mmap.restype = ctypes.c_void_p
-    libc.mmap.argtypes = (ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int,
-                          ctypes.c_int, ctypes.c_long)  # fmt: skip
-    libc.madvise.argtypes = (ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int)
-    libc.munmap.argtypes = (ctypes.c_void_p, ctypes.c_size_t)
-    size = 4096
-    addr = libc.mmap(None, size, 0x1 | 0x2, 0x02 | 0x20, -1, 0)  # RW, MAP_PRIVATE|ANONYMOUS
-    if addr in (None, ctypes.c_void_p(-1).value):
-        return {"ok": False, "errno": os.strerror(ctypes.get_errno()), "reason": "mmap failed"}
-    try:
-        rc = libc.madvise(addr, size, MADV_WIPEONFORK)
-        err = ctypes.get_errno()
-    finally:
-        libc.munmap(addr, size)
-    return {"ok": rc == 0, "errno": None if rc == 0 else os.strerror(err), "reason": None}
-
-
 def _status(opener: Opener, url: str) -> int | str:
     """The HTTP status (an error status still means the host answered), or the error class."""
     try:
@@ -489,8 +534,8 @@ def _gpu(report: dict[str, Any], p: dict[str, Any]) -> dict[str, Any] | None:
 
 def _bound_gpus(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, Any]]:
     """The GPUs a job of this profile binds: `_gpu`'s one, or for a profile of several GPUs the
-    first `gpu_count` H200 by index, as hf-job.sh binds them (§4.6), the first of them
-    the one whose NUMA node the runner checks."""
+    first `gpu_count` H200 by index, as hf-job.sh binds them (§4.6); the runner checks the
+    NUMA node of each."""
     if p["gpu_count"] == 1:
         one = _gpu(report, p)
         return [] if one is None else [one]
@@ -537,17 +582,25 @@ def requirements(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, An
         row("driver", p["driver"], driver, None if driver is None else driver == p["driver"])
     cuda = g.get("cuda_driver_api")
     row("cuda_driver_api", f">= {CUDA_DRIVER_MIN}", cuda, _at_least(cuda, CUDA_DRIVER_MIN))
-    row("cuda_driver_api_flashprove", f">= {CUDA_DRIVER_MIN_FLASHPROVE}", cuda,
-        _at_least(cuda, CUDA_DRIVER_MIN_FLASHPROVE), scope="flashprove")  # fmt: skip
+    starts = g.get("cuda_runtime_starts")
+    row("flashprove_cuda_runtime_starts",
+        "nvcc's CUDA runtime and cuBLASLt start on every GPU (start.py: CUDA 13.4 with nvcc)",
+        starts, None if not g.get("count") else bool(starts) and starts["count_error"] == 0
+        and len(starts["errors"]) >= g["count"] and not any(starts["errors"]),
+        scope="flashprove")  # fmt: skip
     cc = _section(report, "confidential_computing")
     row("cc_mode_off", "off", cc.get("status"),
         None if not cc.get("status") else cc["status"] == "off")  # fmt: skip
 
     c, box, n = _section(report, "cpu"), _section(report, "cgroup"), _section(report, "numa")
     n_prover = p["logical_cpus_on_gpu_numa_node"]
-    node = None if not bound or bound["numa_node"] is None else str(bound["numa_node"])
-    on_node = n.get("allowed_cpus_per_node", {}).get(node) if node is not None else None
-    if bound and bound["numa_node"] is None:  # iproofs run refuses it before any step
+    # §4.6: the fewest usable CPUs on the NUMA node of any bound GPU (provenance's
+    # fewest_on_gpu_nodes), so one short node of an eight-GPU host fails the row
+    per_node = n.get("allowed_cpus_per_node", {})
+    nodes = {str(d["numa_node"]) for d in every if d["numa_node"] is not None}
+    counts = [per_node[x] for x in sorted(nodes) if x in per_node]
+    on_node = min(counts) if counts and len(counts) == len(nodes) else None
+    if any(d["numa_node"] is None for d in every):  # iproofs run refuses it before any step
         row("cpus_on_gpu_numa_node", f">= {n_prover} usable; iproofs run refuses a GPU with no "
             "NUMA node (§4.6)", "no NUMA node", False)  # fmt: skip
     else:
@@ -562,7 +615,8 @@ def requirements(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, An
     quota = box.get("cpu_quota_cpus")
     row("cpu_quota", f"none, or >= {n_prover}", quota, quota is None or quota >= n_prover)
     row("x86_64", "x86_64", c.get("arch"), None if not c.get("arch") else c["arch"] == "x86_64")
-    row("sha_ni", True, c.get("sha_ni"), c.get("sha_ni"), scope="flashprove")
+    flags = None if not c else bool(c.get("avx2") and c.get("pclmulqdq"))
+    row("avx2_pclmulqdq", "AVX2 and PCLMULQDQ (start.py)", flags, flags, scope="flashprove")
 
     avail = _section(report, "memory").get("available_bytes")
     limit = box.get("memory_limit_bytes")
@@ -570,9 +624,26 @@ def requirements(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, An
     row("host_memory_gib", f">= {p['host_memory_gib_min']} available and allowed",
         None if usable_b is None else round(usable_b / GIB, 1),
         None if usable_b is None else usable_b >= p["host_memory_gib_min"] * GIB)  # fmt: skip
-    floor_ok = None if usable_b is None else usable_b >= FLASHPROVE_COMMIT_B
-    row("flashprove_commit_floor_gb", ">= 330 available (run.sh)",
-        None if usable_b is None else round(usable_b / 1e9, 1), floor_ok,
+    mem = _section(report, "memory")
+    total_b = mem.get("total_bytes")
+    row("flashprove_memtotal_tib", f">= {FLASHPROVE_MEMTOTAL_TIB} MemTotal (start.py)",
+        None if total_b is None else round(total_b / 2**40, 3),
+        None if total_b is None else total_b / 2**40 >= FLASHPROVE_MEMTOTAL_TIB,
+        scope="flashprove")  # fmt: skip
+    swaps = mem.get("swap_devices")
+    row("no_swap", "no swap device (start.py)", swaps, None if swaps is None else swaps == 0,
+        scope="flashprove")  # fmt: skip
+    ecc = [d.get("ecc_mode") for d in every]
+    ecc_ok = None if not ecc or None in ecc else all(m == "Enabled" for m in ecc)
+    row("gpu_ecc", "Enabled on every bound GPU (start.py)", ecc or None, ecc_ok,
+        scope="flashprove")  # fmt: skip
+    # every CUDA device, since CUDA's order need not be nvidia-smi's; a host with GPUs and no
+    # answer fails, as the prover would at its first proof
+    g = _section(report, "gpus")
+    pinnable = g.get("read_only_host_register")
+    row("flashprove_read_only_host_register",
+        "1 on every GPU (--pin: cudaHostRegisterReadOnly, prover/pinners.cpp:71)", pinnable,
+        None if not g.get("count") else bool(pinnable) and all(x == 1 for x in pinnable or []),
         scope="flashprove")  # fmt: skip
 
     work = _section(report, "disks").get("work", {})
@@ -618,9 +689,6 @@ def requirements(report: dict[str, Any], p: dict[str, Any]) -> list[dict[str, An
             None if driver_cg is None else driver_cg == p["cgroup_driver"])  # fmt: skip
         ctk, need_ctk = k.get("nvidia_container_toolkit"), p["nvidia_container_toolkit_min"]
         row("nvidia_container_toolkit", f">= {need_ctk}", ctk, _at_least(ctk, need_ctk))
-    m = _section(report, "madvise_wipeonfork")
-    row("madvise_wipeonfork", True, m.get("errno") or m.get("ok"), m.get("ok"),
-        scope="flashprove")  # fmt: skip
     net = _section(report, "network")
     for name in URLS:
         row(f"reach_{name}", "answers", net.get(name),
@@ -681,7 +749,6 @@ def probe(root: Path = Path("/"), runner: Runner = run, opener: Opener | None = 
         "disks": guarded(lambda: disks(root, paths)),
         "system": guarded(lambda: system(root)),
         "containers": guarded(lambda: containers(runner)),
-        "madvise_wipeonfork": guarded(madvise_wipeonfork),
         "network": guarded(lambda: network(opener, images(repo))) if opener else None,
     }
     report["requirements"] = guarded(lambda: requirements(report, p))

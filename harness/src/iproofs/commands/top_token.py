@@ -4,8 +4,11 @@
 through the container runners of `iproofs.adapter`: one `info` call, then one `prove` call
 with `"call": "top-token"` that converts the reference and gives its top token at every reply
 position of each request it is sent. The requests are the replies of the sets asked for, the
-rung's controls (§7.1), its rows (the claimed replies of each row's counted sessions, §7.2) and,
-when named, the reference's own replies, keyed by `iproofs.top_token.score_key`: a key stored
+rung's controls (§7.1), its rows (the accepted replies of each row's counted sessions, §5.1,
+§7.2; a prompt whose reply was not accepted is not sent) and,
+when named, the reference's own replies, keyed by `iproofs.top_token.score_key` (a row whose
+counted sessions proved their prompts after a start token, §3.2, is sent and keyed with it before
+the prompt): a key stored
 before is never sent again, and identical replies to one prompt are sent once (§7.4). It stores
 under `results/<release>/top-token/<rung>/` the lines the image finished (`scores-<name>.jsonl`),
 the logs, and its record (`run-<name>.json`, schema `top-token-run/1`), including on the job's
@@ -44,6 +47,7 @@ if TYPE_CHECKING:
     from iproofs.level import Level, Rung
     from iproofs.rate_check import RateCheck, Save
     from iproofs.schema import SchemaRegistry
+    from iproofs.top_token import Replies
 
 REQUESTS = "top-token-requests.jsonl"  # in the job's io directory, outside io/top-token
 SCORES_CAP = 256 << 20  # bytes of scores.jsonl read back from the image
@@ -152,26 +156,40 @@ def register(sub: "argparse._SubParsersAction[argparse.ArgumentParser]", command
 
 def reply_sets(
     root: Path, release: str, level: "Level", rung: "Rung"
-) -> tuple[dict[str, list[list[int]]], dict[str, str]]:
+) -> tuple[dict[str, list[list[int] | None]], dict[str, str], dict[str, int]]:
     """Every set of the rung in prompt order: `reference` (the reference's own replies, §7.1),
-    each control of the level file with stored replies, each row's claimed replies over its
-    counted sessions (§7.2); and each set without replies, with why."""
+    each control of the level file with stored replies, each row's accepted replies over its
+    counted sessions (§5.1, §7.2: None at a prompt whose reply was not accepted); each set
+    without replies, with why; and the start token each row
+    with one proved its prompts after (§3.2). Each reply holds the request's reply tokens, or,
+    in a row whose counted sessions declared end tokens, ended at one (§3.1)."""
     from iproofs.checks import row_sessions  # noqa: PLC0415
+    from iproofs.end_tokens import reply_problem, row_ends  # noqa: PLC0415
     from iproofs.fidelity import (  # noqa: PLC0415
         RUN_RECORD,
         control_sets,
         row_replies,
         session_replies,
     )
+    from iproofs.proved_prompt import row_start  # noqa: PLC0415
     from iproofs.top_token import NO_ROW  # noqa: PLC0415
 
     stored = control_sets(root, release, rung.id, rung.controls)
     if stored is None:
         raise IProofsError(ErrorKind.CONFIG, f"no {RUN_RECORD} under results/{release}/fidelity/"
                            f"{rung.id}: the rung's fidelity run (§7.1) is not stored")  # fmt: skip
-    found, causes = stored
+    controls, causes = stored
+    found: dict[str, list[list[int] | None]] = {k: list(v) for k, v in controls.items()}
+    starts: dict[str, int] = {}
+    ends: dict[str, frozenset[int]] = {}  # §3.1: a row whose replies may end early
     for system in sorted(rung.workloads):
         sessions = row_sessions(root, release, level, rung.id, system)
+        start = row_start(s.run.manifest for s in sessions.counted.values())
+        if start is not None:
+            starts[system] = start
+        declared = row_ends(s.run.manifest for s in sessions.counted.values())
+        if declared is not None:
+            ends[system] = declared
         by_slot = {slot: replies for slot, s in sessions.counted.items()
                    if (replies := session_replies(s.run.verified_run())) is not None}  # fmt: skip
         row = row_replies(by_slot, level.sessions.slots, rung.requests_per_session)
@@ -179,12 +197,14 @@ def reply_sets(
             causes[system] = NO_ROW
         else:
             found[system] = row
-    want = (level.sessions.slots * rung.requests_per_session, level.request.output_tokens)
+    count, tokens = level.sessions.slots * rung.requests_per_session, level.request.output_tokens
     for ident, replies in found.items():
-        if (len(replies), {len(r) for r in replies}) != (want[0], {want[1]}):
-            raise IProofsError(ErrorKind.INTEGRITY, f"{ident}: not {want[0]} replies of "
-                               f"{want[1]} tokens")  # fmt: skip
-    return found, causes
+        problems = [p for r in replies if r is not None
+                    and (p := reply_problem(r, tokens, ends.get(ident))) is not None]  # fmt: skip
+        if len(replies) != count or problems:
+            raise IProofsError(ErrorKind.INTEGRITY, f"{ident}: not {count} replies of {tokens} "
+                               f"tokens ({len(replies)}; {'; '.join(problems[:3])})")  # fmt: skip
+    return found, causes, starts
 
 
 def _chosen(found: Mapping[str, object], causes: Mapping[str, str], sets: str | None) -> list[str]:
@@ -204,22 +224,28 @@ def _chosen(found: Mapping[str, object], causes: Mapping[str, str], sets: str | 
 
 
 def _todo(
-    sets: Mapping[str, Sequence[Sequence[int]]],
-    keys: Mapping[str, Sequence[str]],
+    sets: Mapping[str, "Replies"],
+    keys: Mapping[str, Mapping[int, str]],
     stored: Mapping[str, object],
     prompts: Sequence[Sequence[int]],
     limit: int | None,
+    starts: Mapping[str, int] | None = None,
 ) -> list[dict[str, object]]:
     """The requests to send: each key not stored, once, in prompt order (the sets in the order
-    given within a prompt), cut to the first `limit`."""
+    given within a prompt), cut to the first `limit`; `keys` holds each set's key by prompt, a
+    prompt with no reply (§5.1) none. A set in `starts` is sent the prompt as it was proved,
+    after its start token (§3.2, §7.4)."""
+    from iproofs.proved_prompt import proved_prompt  # noqa: PLC0415
+
     todo: list[dict[str, object]] = []
     seen = set(stored)
     for i, prompt in enumerate(prompts):
         for ident, replies in sets.items():
-            key = keys[ident][i]
-            if key not in seen:
+            key, reply = keys[ident].get(i), replies[i]
+            if key is not None and reply is not None and key not in seen:
                 seen.add(key)
-                todo.append({"key": key, "prompt": list(prompt), "reply": list(replies[i])})
+                sent = proved_prompt(prompt, (starts or {}).get(ident))
+                todo.append({"key": key, "prompt": sent, "reply": list(reply)})
     return todo[:limit] if limit is not None else todo
 
 
@@ -369,8 +395,9 @@ def _next_name(folders: Sequence[Path], engine: str) -> str:
 
 def finished(io: Path, wanted: Mapping[str, object], positions: int) -> dict[str, tuple[int, ...]]:
     """The lines the image finished, by key. A last line with no end is a request cut by a
-    stop: it is not finished. Any other line that is not a score of a key this run asked for
-    stops the run: the image wrote what it was not asked."""
+    stop: it is not finished. Any other line that is not a score of a key this run asked for,
+    one top token per position of its reply (§3.1, §7.4), stops the run: the image wrote what it
+    was not asked."""
     from iproofs.adapter import read_untrusted  # noqa: PLC0415
     from iproofs.top_token import parse_line  # noqa: PLC0415
 
@@ -381,7 +408,10 @@ def finished(io: Path, wanted: Mapping[str, object], positions: int) -> dict[str
     found: dict[str, tuple[int, ...]] = {}
     for n, line in enumerate(text.split("\n")[:-1], start=1):
         key, top = parse_line(line, positions)
-        if key is None or top is None or key not in wanted or found.get(key, top) != top:
+        asked = wanted.get(key) if key is not None else None
+        reply = asked.get("reply") if isinstance(asked, Mapping) else None
+        if (key is None or top is None or not isinstance(reply, list)
+                or len(top) != len(reply) or found.get(key, top) != top):  # fmt: skip
             raise IProofsError(ErrorKind.INTEGRITY, f"/io/top-token/scores.jsonl line {n} is "
                                f"not a score of a key this run asked for")  # fmt: skip
         found[key] = top
@@ -461,8 +491,9 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915 (one record, built in
     if stored_run.get("prompts_digest") != prompts_digest:
         raise IProofsError(ErrorKind.INTEGRITY, "these prompts are not the ones the rung's "
                            "fidelity run answered")  # fmt: skip
-    found, causes = reply_sets(tree, args.release, level, rung)
+    found, causes, every_start = reply_sets(tree, args.release, level, rung)
     sets = {i: found[i] for i in _chosen(found, causes, args.sets)}
+    starts = {i: every_start[i] for i in sets if i in every_start}
     out = top_token_dir(args.results or tree / "results", args.release, rung.id)
     out.mkdir(parents=True, exist_ok=True)
     # the folder this run writes, and the tree's own, whose stored runs it continues
@@ -494,10 +525,11 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915 (one record, built in
         "mask_copy": dropped["copy_sha256"] if dropped is not None else None,
     }
     ident = identity_digest(identity)
-    keys = {i: [score_key(ident, prompts_digest, k, r) for k, r in enumerate(replies)]
+    keys = {i: {k: score_key(ident, prompts_digest, k, r, starts.get(i))
+                for k, r in enumerate(replies) if r is not None}
             for i, replies in sets.items()}  # fmt: skip
     scored = {k: v for f in folders for k, v in read_scores(f, positions).items()}
-    todo = _todo(sets, keys, scored, prompts, args.limit)
+    todo = _todo(sets, keys, scored, prompts, args.limit, starts)
     expected = _expected_gguf([r for f in folders for r in runs(f)], ident)
     commit_sha, dirty = git_state(root)
     record: dict[str, Any] = {
@@ -518,7 +550,8 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915 (one record, built in
         "gpus": list(args.gpus),
         "slots": args.slots,
         "limit": args.limit,
-        "sets": keys,
+        "sets": {i: list(k.values()) for i, k in keys.items()},
+        **({"starts": starts} if starts else {}),  # §3.2: only a rung with such a row
         "requested": len(todo),
         "stored": 0,
         "scores": None,
@@ -605,8 +638,8 @@ def report(args: argparse.Namespace) -> int:
                          str(stored[-1][1]["prompts_digest"])) if stored else None  # fmt: skip
     if scored is None:
         raise IProofsError(ErrorKind.CONFIG, f"no top-token run stored under {out}")
-    found, causes = reply_sets(root, args.release, level, rung)
-    block = rung_block(scored, found, causes, {c.id: c.kind for c in rung.controls})
+    found, causes, starts = reply_sets(root, args.release, level, rung)
+    block = rung_block(scored, found, causes, {c.id: c.kind for c in rung.controls}, starts)
     doc = {"rung": rung.id, "release": args.release, "prompts_digest": scored.prompts_digest,
            **block}  # fmt: skip
     print(json.dumps(doc, indent=2))

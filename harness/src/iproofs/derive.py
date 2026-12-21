@@ -368,37 +368,58 @@ FORMULAS = {
     "statistics.stdev (n - 1, null when n < 2), min, max, statistics.median",
     # Level 1 boards (§4): the figures of §4.2 by number
     "D-L1-FURTHER": "§4.2 #1: sum over counted sessions of (r_N - prove.start) * held units / "
-    "sum of their N (pooled); range over each session's own value",
+    "sum of their accepted replies (§5.1; pooled); range over each session's own value",
+    "D-L1-FURTHER-FIXED-ADAPTER": "§4.2 #1, §4.3: sum over counted sessions of ((r_N - "
+    "prove.start) - the adapter-reported fixed phases of the prover's start "
+    "(adapter_phases.prove.<fixed_phases>, source adapter)) * held units / sum of their "
+    "accepted replies (§5.1; pooled); a session's fixed part is taken only when its whole "
+    "prove phases sum to its harness-timed prove call within 1 % and every named phase is "
+    "reported, else 0; range over each session's own value",
     "D-L1-FURTHER-GENERATION": "§4.2 #2: sum over counted sessions of the generation phase's "
-    "held seconds (between the §4.3 marks) / sum of their N",
+    "held seconds (between the §4.3 marks) / sum of their accepted replies (§5.1)",
     "D-L1-FURTHER-GENERATION-ADAPTER": "§4.2 #2: sum over counted sessions of the "
     "adapter-reported generation phase (adapter_phases.prove.<generation_phase>, source "
-    "adapter) * held units / sum of their N; only when each session's reported prove phases "
-    "sum to its harness-timed prove call within 1 % (§4.3)",
-    "D-L1-FURTHER-PROVING": "§4.2 #3: D-L1-FURTHER - D-L1-FURTHER-GENERATION, pooled the same way",
-    "D-L1-FURTHER-PROVING-ADAPTER": "§4.2 #3: D-L1-FURTHER - D-L1-FURTHER-GENERATION-ADAPTER, "
-    "pooled the same way",
-    "D-L1-MULTIPLE": "§4.2 #4: D-L1-FURTHER / the baseline's held GPU-seconds per reply",
+    "adapter) * held units / sum of their accepted replies (§5.1); only when each session's "
+    "reported prove phases sum to its harness-timed prove call within 1 % (§4.3)",
+    "D-L1-FURTHER-PROVING": "§4.2 #3: c (D-L1-FURTHER or D-L1-FURTHER-FIXED-ADAPTER) - "
+    "D-L1-FURTHER-GENERATION, pooled the same way",
+    "D-L1-FURTHER-PROVING-ADAPTER": "§4.2 #3: c (D-L1-FURTHER or D-L1-FURTHER-FIXED-ADAPTER) - "
+    "D-L1-FURTHER-GENERATION-ADAPTER, pooled the same way",
+    "D-L1-MULTIPLE": "§4.2 #4: c (D-L1-FURTHER or D-L1-FURTHER-FIXED-ADAPTER) / the baseline's "
+    "held GPU-seconds per reply",
     "D-L1-PROVING-MULTIPLE": "§4.2 #5: D-L1-FURTHER-PROVING / the baseline's held GPU-seconds "
     "per reply",
     "D-L1-ONE-TIME-SECONDS": "§4.2 #7: mean over counted sessions of ((prove.start - "
     "commit.start) + the restore's seconds) * held units + the stored setup's held seconds",
+    "D-L1-ONE-TIME-SECONDS-FIXED-ADAPTER": "§4.2 #7, §4.3: D-L1-ONE-TIME-SECONDS + the mean "
+    "over counted sessions of the adapter-reported fixed phases of the prover's start "
+    "(adapter_phases.prove.<fixed_phases>, source adapter) * held units, each taken under the "
+    "rule of D-L1-FURTHER-FIXED-ADAPTER",
     "D-L1-ONE-TIME-MARK": "§4.2 #8: ceil((1 - one_time_share) / one_time_share * "
-    "D-L1-ONE-TIME-SECONDS / D-L1-FURTHER), the fewest replies at which the one-time work is "
+    "F (D-L1-ONE-TIME-SECONDS or its FIXED-ADAPTER form) / c (D-L1-FURTHER or "
+    "D-L1-FURTHER-FIXED-ADAPTER)), the fewest replies at which the one-time work is "
     "at most one_time_share of the total",
     "D-L1-BASELINE-RATE": "§4.5: r_c = timed replies / (timed span * gpus) at concurrency c",
     "D-L1-BASELINE": "§4.5: 1 / r_c at full load, the lowest c with r_c >= (1 - plateau) * max r",
-    "D-L1-FURTHER-TOKENS": "§4.2 #10: the request's output_tokens / D-L1-FURTHER; range "
+    "D-L1-FURTHER-TOKENS": "§4.2 #10: the request's output_tokens / c (D-L1-FURTHER or "
+    "D-L1-FURTHER-FIXED-ADAPTER); range "
     "output_tokens / the largest and / the smallest session value",
     "D-L1-SERVED-RATE": "§4.2 #11: the request's output_tokens / the serving baseline's "
     "held seconds per reply at full load (§4.5)",
-    "D-L1-CPU-PER-REPLY": "§4.2 #12: mean over counted sessions of prove_cpu_seconds / N",
+    "D-L1-ENDED-EARLY": "§3.1, §4.8: over the counted sessions' accepted replies (§5.1), those "
+    "whose claimed reply holds fewer than the request's output_tokens (it ended at a declared "
+    "end token, or the writer cut it); range over each session's own count",
+    "D-L1-TOKENS-PROVED": "§3.1, §4.8: over the counted sessions, the sum of the claimed reply "
+    "tokens of every accepted reply (§5.1); range over each session's own sum",
+    "D-L1-CPU-PER-REPLY": "§4.2 #12: mean over counted sessions of prove_cpu_seconds / its "
+    "accepted replies (§5.1)",
     "D-L1-CPUS-BUSY": "§4.2 #12: mean over counted sessions of prove_cpu_seconds / "
     "prove_call_seconds",
     "D-L1-HOST-MEMORY": "§4.2 #12: mean over counted sessions of prove_host_memory_peak_anon "
     "/ 2^30",
     "D-L1-VERIFY-PER-REPLY": "§4.2 #13: mean over counted sessions of the re-verify's summed "
-    "seconds / its proofs, from re-verifies on a separate host with no GPU",
+    "seconds over every proof that gave a verdict, accepted or not, / the requests they cover, "
+    "from re-verifies on a separate host with no GPU",
 }
 
 
@@ -459,27 +480,37 @@ def statistic(inputs: Sequence[Input], failed: Sequence[str], version: str) -> Q
 
 
 def tokens_per_proof(
-    kind: str, shape: Shape, declared: int | None, proof_id: str
+    kind: str,
+    shape: Shape,
+    declared: int | None,
+    proof_id: str,
+    start: int = 0,
+    output: int | None = None,
 ) -> tuple[int, int]:
     """(prompt, output) positions one proof binds (§6.1, INV-TOK-1).
 
     `kind` is `system.yaml` `proofs.tokens_covered`; `declared` is the adapter's per-proof
-    count from out.json, if it sent one. A count that disagrees with the harness count, or
-    that the shape cannot hold, is an `adapter` error at step `prove` (INV-ADAPTER-7).
+    count from out.json, if it sent one. `start`: the positions of a start token the system is
+    proved on before the level's ids (§3.2: 1 for FlashProve 2's `fastest`, whose proof holds
+    513 + 512 positions), counted with the prompt. `output`: the proof's claimed reply tokens
+    where the system declares end tokens (§3.1), so a reply that ended early binds its own; the
+    shape's output tokens otherwise. A count that disagrees with the harness count, or that the
+    shape cannot hold, is an `adapter` error at step `prove` (INV-ADAPTER-7).
     """
+    prompt_tokens = shape.prompt_tokens + start
     if kind == "window":
-        counted = (shape.prompt_tokens, 0)
+        counted = (prompt_tokens, 0)
     elif kind == "prompt_plus_output":
-        counted = (shape.prompt_tokens, shape.output_tokens)
+        counted = (prompt_tokens, shape.output_tokens if output is None else output)
     elif kind == "declared_per_proof":
-        limit = shape.prompt_tokens + shape.output_tokens
+        limit = prompt_tokens + shape.output_tokens
         if declared is None or not 1 <= declared <= limit:
             raise IProofsError(
                 ErrorKind.ADAPTER,
                 f"proof {proof_id}: declared tokens_covered {declared} outside 1..{limit}",
                 step="prove",
             )
-        prompt = min(declared, shape.prompt_tokens)
+        prompt = min(declared, prompt_tokens)
         return prompt, declared - prompt
     else:
         raise IProofsError(ErrorKind.CONFIG, f"unknown proofs.tokens_covered {kind!r}")
@@ -597,9 +628,11 @@ class Pooled:
 
 
 def pooled_per_reply(sessions: Sequence[tuple[float, int]]) -> Pooled:
-    """§4.2 #1: `sessions` holds (held seconds, replies) per counted session.
-    The figure sums the costs before dividing (a cost of the pool, never a mean of ratios); the
-    range and the median are over each session's own held seconds over its replies."""
+    """§4.2 #1: `sessions` holds (held seconds, accepted replies) per counted session (§5.1: a
+    reply the verifier did not accept is in no figure, its held time charged to the accepted
+    ones). The figure sums the costs before dividing (a cost of the pool, never a mean of
+    ratios); the range and the median are over each session's own held seconds over its
+    replies."""
     if not sessions or any(r < 1 or s < 0 for s, r in sessions):
         raise IProofsError(ErrorKind.INTERNAL, "§4.2 pools sessions of at least one reply and "
                            "no negative held time")  # fmt: skip
@@ -618,16 +651,41 @@ def held_seconds(prove_start_ns: int, times_ns: Sequence[int], units: int) -> fl
     return (max(times_ns) - prove_start_ns) / 1e9 * units
 
 
+def fixed_seconds(phases: Mapping[str, float], names: Sequence[str], units: int) -> float:
+    """§4.3: the fixed work of a prover's start in held seconds, the adapter-reported prove
+    `phases` that `system.yaml` names (`fixed_phases`) summed, on `units`. The caller takes it
+    only once the phases pass the 1 % rule (`phases_within`)."""
+    if not names or units < 1 or any(n not in phases or phases[n] < 0 for n in names):
+        raise IProofsError(ErrorKind.INTERNAL, "§4.3 sums reported fixed phases of a start, "
+                           "each at least 0 s, on at least one GPU")  # fmt: skip
+    return sum(phases[n] for n in names) * units
+
+
+def further_seconds(held: float, fixed: float) -> float:
+    """§4.2 #1: the held seconds of a session that count toward its replies, `held` (from the
+    start of `prove` to the last release) less the fixed work of the prover's start, which
+    moves to the one-time work (§4.3). Not yet divided by the session's replies."""
+    if not 0 <= fixed <= held:
+        raise IProofsError(ErrorKind.INTERNAL, "§4.3 moves at most the held seconds of a "
+                           "session and never a negative time")  # fmt: skip
+    return held - fixed
+
+
 def one_time_seconds(
-    commit_start_ns: int, prove_start_ns: int, units: int, restore_seconds: float = 0.0
+    commit_start_ns: int,
+    prove_start_ns: int,
+    units: int,
+    restore_seconds: float = 0.0,
+    fixed: float = 0.0,
 ) -> float:
     """§4.2 #7: the session's own part of the one-time work in held seconds: from the start of
     `commit` to the start of `prove` (the commit call and the harness taking its files), plus the
-    restore of a stored setup, on `units`. A stored setup's own held seconds are added by the
-    caller."""
-    if prove_start_ns < commit_start_ns or restore_seconds < 0:
+    restore of a stored setup, on `units`, plus `fixed`, the fixed work of the prover's start
+    moved out of `prove` (§4.3), already in held seconds. A stored setup's own held seconds are
+    added by the caller."""
+    if prove_start_ns < commit_start_ns or restore_seconds < 0 or fixed < 0:
         raise IProofsError(ErrorKind.INTERNAL, "§4.2: prove started before commit")
-    return ((prove_start_ns - commit_start_ns) / 1e9 + restore_seconds) * units
+    return ((prove_start_ns - commit_start_ns) / 1e9 + restore_seconds) * units + fixed
 
 
 def one_time_mark(one_time: float, reply: float, share: float) -> int:
@@ -673,3 +731,25 @@ def served_rate(tokens: int, seconds_per_reply: float) -> float:
         raise IProofsError(ErrorKind.INTERNAL, "§4.2 needs a positive held time per reply and "
                            "a request with reply tokens")  # fmt: skip
     return tokens / seconds_per_reply
+
+
+@dataclass(frozen=True)
+class EndedEarly:
+    """§3.1, §4.8 for a row whose system declares end tokens: over its counted sessions, the
+    replies that ended early (shorter than the request) and the reply tokens proved, with each
+    session's own (ended early, tokens proved) for the range and n."""
+
+    replies: int
+    tokens: int
+    sessions: tuple[tuple[int, int], ...]
+
+
+def ended_early(sessions: Sequence[Sequence[int]], tokens: int) -> EndedEarly:
+    """§3.1, §4.8: `sessions` holds each counted session's reply lengths, `tokens` the
+    request's reply tokens. A reply under `tokens` ended early; the tokens proved are the sum
+    of the lengths."""
+    if not sessions or tokens < 1 or any(not 1 <= n <= tokens for s in sessions for n in s):
+        raise IProofsError(ErrorKind.INTERNAL, f"§3.1 counts sessions of replies of 1 to "
+                           f"{tokens} tokens")  # fmt: skip
+    own = tuple((sum(n < tokens for n in s), sum(s)) for s in sessions)
+    return EndedEarly(sum(e for e, _ in own), sum(t for _, t in own), own)

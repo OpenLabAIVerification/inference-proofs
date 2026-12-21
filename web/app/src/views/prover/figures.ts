@@ -75,6 +75,7 @@ const VUNIT: Readonly<Record<string, readonly [string, number]>> = {
   'request/gpu_s': ['replies/GPU-s', 1],
   'cpu_s/request': ['CPU-s/reply', 1],
   count: ['replies', 1],
+  token: ['tokens', 1],
   '%': ['%', 1],
   MiB: ['GB', 1.048576 / 1000],
   GiB: ['GiB', 1],
@@ -94,7 +95,7 @@ export const vunit = (unit: string | null | undefined): readonly [string, number
 export function vfig(f: VFigIn | null | undefined): VFig | null {
   if (!f || f.value == null) return null;
   const m = vunit(f.unit);
-  const p = (v: number): string => (f.unit === 'count' ? count(v) : sig(v * m[1]));
+  const p = (v: number): string => (f.unit === 'count' || f.unit === 'token' ? count(v) : sig(v * m[1]));
   const lo = f.stats?.min;
   const hi = f.stats?.max;
   const ends = lo != null && hi != null ? [p(lo), p(hi)] : null;
