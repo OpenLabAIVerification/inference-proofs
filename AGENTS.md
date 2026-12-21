@@ -55,4 +55,4 @@ A preference, not a gate: plain, dense, active voice, short sentences. Define a 
 | `web/` | the site: `app/` the application (prerendered, served at `/` by Vercel from `vercel.json`), `app/data/` its data written by `iproofs site data` (committed), `content/` the authored words |
 | `whatis/` | standalone explainer page (`index.html`), served at `whatis.inferenceproofs.ai` by Vercel from `whatis/vercel.json` |
 | `preview/` | development records for the release after v1.0 and `preview/build.py`, which builds their board in a copy of the tree and writes the site's data from it; not results |
-| `paper/` | the v1.0 methodology paper (its RFC citations resolve in git history) |
+| `paper/` | the methodology paper: `build.py` writes its figures from the site's data, then its `.tex` and `.pdf` from its `.md` |
