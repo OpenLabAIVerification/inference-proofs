@@ -21,6 +21,13 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+# A test's commits name their own author and date: a CI runner has no git identity.
+GIT_AUTHOR = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+              "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+              "GIT_AUTHOR_DATE": "2026-12-18T00:00:00Z",
+              "GIT_COMMITTER_DATE": "2026-12-18T00:00:00Z"}  # fmt: skip
+
+
 def checkout(tmp_path: Path, files: dict[str, str] | None = None) -> tuple[Path, str]:
     """A one-commit repository laid out as the job clones it: <work>/inference-proofs."""
     repo = tmp_path / "work" / "inference-proofs"
@@ -29,10 +36,7 @@ def checkout(tmp_path: Path, files: dict[str, str] | None = None) -> tuple[Path,
     for rel, text in (files or {}).items():
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_text(text)
-    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
-           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
-           "GIT_AUTHOR_DATE": "2026-12-18T00:00:00Z",
-           "GIT_COMMITTER_DATE": "2026-12-18T00:00:00Z"}  # fmt: skip
+    env = {**os.environ, **GIT_AUTHOR}
     for argv in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "x"]):
         subprocess.run(["git", "-C", str(repo), *argv], check=True, env=env)
     head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True,
@@ -1184,7 +1188,7 @@ def w_prime_in(
         (repo / later).parent.mkdir(parents=True, exist_ok=True)
         (repo / later).write_text("a later commit's\n")
         for argv in (["add", later], ["commit", "-q", "-m", "later"]):
-            subprocess.run(["git", "-C", str(repo), *argv], check=True, env=env)
+            subprocess.run(["git", "-C", str(repo), *argv], check=True, env={**env, **GIT_AUTHOR})
         mine = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True,
                               capture_output=True, text=True).stdout.strip()  # fmt: skip
         extra = {"IPROOFS_HANDOFF_COMMIT": head, **extra}
