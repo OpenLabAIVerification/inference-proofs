@@ -1,6 +1,6 @@
 /* What a model's card prints on each side: how much serving one reply takes, the provers run on it, its copies. */
 import type { Rung, System } from '../../data/ip';
-import { fmt, params, plural, times } from '../../lib/format';
+import { cardFmt, params, plural } from '../../lib/format';
 import { em } from '../../lib/measure';
 import { fill, leadSize, nilSize, SHEET } from './fit';
 import { backName, type FittedName, frontName } from './prover';
@@ -70,18 +70,18 @@ export function modelFront(r: Rung): ModelFrontView {
     const cause = causeOf(sv.seconds, sv.cause);
     lead = { at: 'nil', label, words: NIL, size: nilSize(NIL, 15), cause, fit: fill(`${label}: ${cause}`, SHEET) };
   } else {
-    const [numeral, unit] = splitUnit(fmt.gpus(g));
+    const [numeral, unit] = splitUnit(cardFmt.gpus(g));
     const fit = leadSize(numeral, 28, 0.2 + em(unit) * 0.44);
     lead = { at: 'figure', label: 'Serving one reply', numeral, unit, size: fit, after: '', fit: 0 };
   }
   const row = (s: System): ListRow => {
     const x = val(s.proving_x);
-    return { id: s.id, name: s.name, value: x == null ? NIL : times(x), nil: x == null };
+    return { id: s.id, name: s.name, value: x == null ? NIL : cardFmt.x(x), nil: x == null };
   };
   /* the provers under their standing's word (Passed, Incomplete, Not passed...), in the order they are shown */
   const words = [...new Set(shown.map((s) => s.standing))];
   const groups: ListGroup[] = words.map((word) => ({ word, rows: shown.filter((s) => s.standing === word).map(row) }));
-  const cp = copiesFront(r, hand).map((c) => ({ id: c.id, name: c.name, value: fmt.pct(c.percent), nil: false }));
+  const cp = copiesFront(r, hand).map((c) => ({ id: c.id, name: c.name, value: cardFmt.pct(c.percent), nil: false }));
   return {
     kind: `Model, ${r.publisher || ''}`,
     name: frontName(shortModel(r.model)),
@@ -115,7 +115,7 @@ export function modelBack(r: Rung): ModelBackView {
     const fit = cause ? fill(cause, SHEET) : 0;
     lead = { at: 'nil', label: 'Serving throughput', words: NIL, size: nilSize(NIL, 9.2), cause, fit };
   } else {
-    const numeral = fmt.rate(tps);
+    const numeral = cardFmt.rate(tps);
     const on = sv.gpus ? `, on ${sv.gpus} × ${sv.gpu_model}` : '';
     const after = `tokens per GPU-second${on}`;
     const size = leadSize(numeral, 17, 0);
@@ -135,7 +135,7 @@ export function modelBack(r: Rung): ModelBackView {
     line: `${params(r.parameters_total)} parameters, ${r.publisher || ''}`,
     lead,
     rows,
-    copies: front ? [] : copies(r).map((c) => ({ k: c.name, value: figure(c.percent, fmt.pct) })),
+    copies: front ? [] : copies(r).map((c) => ({ k: c.name, value: figure(c.percent, cardFmt.pct) })),
     model: r.model,
   };
 }

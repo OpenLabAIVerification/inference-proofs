@@ -8,7 +8,7 @@ import { go } from '../../app/nav';
 import { Card, type CardHandle, type Side as CardSide } from '../../card';
 import { shortModel } from '../../card/model';
 import { A } from '../../frame/link';
-import { ProverCard } from '../../frame/ProverCard';
+import { CriteriaCard, ProverCard } from '../../frame/ProverCard';
 import { type Option, usePicker } from './Picker';
 import { Chev } from './parts';
 import { type Forms, type Place, shownCard, unkeyHidden } from './sideMoves';
@@ -51,8 +51,8 @@ export function Slot({
   if (!s) return <Choose B={B} k={k} o={o} to={to} />;
   return (
     <div className="provers-slot" data-slot={k}>
-      {/* the card in hand: a click turns it; in the small form, a small card that opens its page */}
-      <ProverCard
+      {/* the card in hand: a click turns it, one on a criterion opens it; in the small form, a small card that opens its page */}
+      <CriteriaCard
         system={s}
         size="hand"
         side={side}

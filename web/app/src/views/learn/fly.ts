@@ -58,10 +58,20 @@ export function flightOnto(below: HTMLElement | null, dst: Element): Flight | nu
   return f && num ? { src: num, box: f, dst, wait: dst, rect: false } : null;
 }
 
-/* the thing of this step leaves its sentence and lands on its place on the card, at that place's size: it runs along
-   its own baseline first, then rises. `landed` is called as it is all but there (the copy and its place then change
+const typeSize = (e: Element): number => Number.parseFloat(getComputedStyle(e).fontSize);
+
+/* the thing of this step leaves its sentence and lands on its place on the card (dst, the box of `on`), at that place's
+   size: it runs along its own baseline first, then rises. A numeral lands digit on digit at the size of the type there:
+   the card rounds it, so its two texts differ in width. `landed` is called as it is all but there (the copy and its place then change
    over). False: no flight (the part is printed in place) */
-export function fly(p: Places, fl: Flight, dst: Box, ghosts: Set<HTMLElement>, landed: () => void): boolean {
+export function fly(
+  p: Places,
+  fl: Flight,
+  dst: Box,
+  on: Element,
+  ghosts: Set<HTMLElement>,
+  landed: () => void,
+): boolean {
   const r = p.root;
   if (reduced() || frame().still || !fl.src.isConnected || !r) return false;
   const box = fl.box;
@@ -116,12 +126,14 @@ export function fly(p: Places, fl: Flight, dst: Box, ghosts: Set<HTMLElement>, l
   ghosts.add(gh);
   const kx = dst.width / A0.width;
   const ky = dst.height / A0.height;
-  const k = fl.rect ? null : Math.min(kx, ky);
+  const numeral = !fl.rect && /^\d/.test(on.textContent ?? '');
+  const scale = numeral ? typeSize(on) / typeSize(fl.src) : Math.min(kx, ky);
+  const k = fl.rect ? null : scale;
   const sx = k ?? kx;
   const sy = k ?? ky;
   const ox = A0.left - a.left;
   const oy = A0.top - a.top;
-  const dx = dst.left + (dst.width - sx * A0.width) / 2 - a.left - sx * ox;
+  const dx = dst.left + (numeral ? 0 : (dst.width - sx * A0.width) / 2) - a.left - sx * ox;
   const dy = dst.top + (dst.height - sy * A0.height) / 2 - a.top - sy * oy;
   /* the copy is not seen while it lies on the figure it copies: it shows once its path has taken it clear of it (or
      half way up); white as it leaves, the card's black as it lands (g1 gives way to g2 as it rises) */

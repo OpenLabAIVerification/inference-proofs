@@ -231,7 +231,7 @@
 .learn
   .ipc
   .is-unprinted
-  :is(.ipc-lead, .ipc-v, .ipc-chip, .ipc-det, .ipc-cell, .ipc-per, .ipc-rank, .ipc-lab, .ipc-fl, .ipc-cn),
+  :is(.ipc-lead, .ipc-v, .ipc-chip, .ipc-det, .ipc-cell, .ipc-per, .ipc-lacks, .ipc-lab, .ipc-fl, .ipc-cn),
 .learn .ipc .ipc-cr.is-unprinted > .ipc-d:not(.ipc-cn),
 .learn .ipc .ipc-per.is-unprinted,
 .learn .ipc [data-part="position"].is-unprinted {

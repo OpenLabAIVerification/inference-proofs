@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TITLES } from '../../../e2e/titles';
-import { parse as parseAddr } from '../../app/addr';
+import { criterion, parse as parseAddr } from '../../app/addr';
 import { board } from '../../app/board';
 import { type DataName, parse } from '../../data/load';
 import { addresses, canon, critSlug, finder, ITEMS, itemOk, meta, type ProverParams, params } from './def';
@@ -54,6 +54,19 @@ describe('an address written another way', () => {
     ['an unknown prover is left as typed', '/p/nobody/cost', null],
   ];
   for (const [why, from, to] of cases) it(why, () => expect(canonOf(from)).toBe(to));
+});
+
+describe('a criterion’s row on a card', () => {
+  it('leads to that criterion on the page, an address the site writes', () => {
+    const written = addresses(b);
+    for (const s of b.systems)
+      for (const c of s.criteria) {
+        const a = criterion(s.id, c.name);
+        expect(written).toContain(a);
+        expect(canonOf(a)).toBe(a);
+      }
+    expect(criterion('flashprove', 'Formally verified')).toBe('/p/flashprove/criteria/formally-verified');
+  });
 });
 
 describe('the items a section has', () => {

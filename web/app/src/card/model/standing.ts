@@ -1,17 +1,10 @@
 /* A prover's standing in words: what is missing counted from the record's checks, in the fullest form each width of
-   card holds, and its place among the provers that passed on its model. */
+   card holds, and the required figure an incomplete one lacks. */
 import type { Check } from '../../data/ip';
-import { nth } from '../../lib/format';
 import { line, SMALL, SMALL_PX, TABLE_MIN } from './fit';
-import { checkName, isOpen, rungOf } from './read';
-import type { Sys, World } from './types';
+import { checkName, isOpen } from './read';
+import type { Sys } from './types';
 
-/* A place among the ranked provers on this model: "2nd of 3" printed, "2nd of 3 ranked" heard. With one ranked there is
-   no place to print. A prover that passed and lacks a required figure is incomplete and has no place (STANDARD.md §4.1,
-   §9): it names the first figure it lacks. */
-export type Rank =
-  | { at: 'placed'; n: number; of: number; word: string; long: string; short: string }
-  | { at: 'incomplete'; figure: string; reason: string };
 export type Standing = {
   word: string;
   passed: boolean;
@@ -33,7 +26,9 @@ export type Standing = {
   /* "not run yet" when the open checks are ours to run, else "not decided" */
   open: string;
   ours: boolean;
-  rank: Rank | null;
+  /* a prover that passed and lacks a required figure is incomplete and not ranked (STANDARD.md §4.1, §9): the first
+     figure it lacks */
+  lacks: { figure: string; reason: string } | null;
 };
 
 const openOf = (c: Check): string => (c.cause === 'not run' ? 'not run yet' : 'not decided');
@@ -91,15 +86,9 @@ function forms(s: Sys, held: Check[], failed: Check[], und: Check[], ours: boole
   return all.filter((f): f is string => !!f);
 }
 
-function rankOf(w: World, s: Sys): Rank | null {
-  if (!s.passed) return null;
+function lacksOf(s: Sys): Standing['lacks'] {
   const miss = s.incomplete[0];
-  if (s.position == null) return miss ? { at: 'incomplete', figure: miss.name, reason: miss.reason } : null;
-  const r = rungOf(w, s);
-  const ranked = r ? r.systems.filter((x) => x.position != null).length : 0;
-  if (ranked <= 1) return null;
-  const tail = `of ${ranked}`;
-  return { at: 'placed', n: s.position, of: ranked, word: nth(s.position), long: tail, short: tail };
+  return s.passed && s.position == null && miss ? { figure: miss.name, reason: miss.reason } : null;
 }
 
 /* the room at the end of the publisher's line, in hundredths of the card: half the print */
@@ -110,7 +99,7 @@ const chip = (t: string): number => line(t, 800, 0.05) + 0.8;
 /* The standing in words, with what is missing counted from the record's checks. A check not decided says whose move it
    is when the record does: "not run" is ours, and is said "not run yet", with "our" where the line has room for the
    noun ("4 of our 6 checks not run yet"). */
-export function standing(w: World, s: Sys): Standing {
+export function standing(s: Sys): Standing {
   const held = s.checks.filter((c) => c.state === 'held');
   const failed = s.checks.filter((c) => c.state === 'failed');
   const und = s.checks.filter(isOpen);
@@ -136,7 +125,7 @@ export function standing(w: World, s: Sys): Standing {
     cause,
     open: ours ? 'not run yet' : 'not decided',
     ours,
-    rank: rankOf(w, s),
+    lacks: lacksOf(s),
   };
 }
 

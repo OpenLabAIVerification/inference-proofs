@@ -1,11 +1,12 @@
 /* The front of a prover's card: its name, who publishes it and its standing, the model it ran, the cost of proving one
    reply against serving it (STANDARD.md §4.2 #5), three figures, the five criteria with their grades, the imprint.
    Shown, not told (web/DEPTH.md): a passed card prints no chip, its filled field says it. The model names the cost band.
-   The layout is the same whatever the card holds: the publisher's line ends with the place, with what is missing on a
-   card not passed, or with nothing. */
+   The layout is the same whatever the card holds: the publisher's line ends with what is missing, on a card not passed
+   or one that lacks a required figure, or with nothing. No card prints a place: a model's cards run from first to
+   last (web/DEPTH.md). */
 
 import { criterion, type Sys } from '../model';
-import type { Place, ProverFrontView, Publisher } from '../model/prover';
+import type { Lacks, ProverFrontView, Publisher } from '../model/prover';
 import { proverFront } from '../model/prover';
 import type { Standing } from '../model/standing';
 import { Field } from './Field';
@@ -14,12 +15,12 @@ import { Foot } from './Foot';
 import { Name } from './Name';
 import { Part, type Print } from './Part';
 
-function Rank({ p, place }: { p: Print; place: Place }) {
+/* a passed prover that lacks a required figure: the figure, where a place would stand */
+function Lacking({ p, lacks }: { p: Print; lacks: Lacks }) {
   return (
-    <Part p={p} name="position" className="ipc-rank ipc-d" k="rank">
-      {place.word ? <b>{place.word}</b> : null}
-      <span className="ipc-full">{place.long}</span>
-      <span className="ipc-brief">{place.short}</span>
+    <Part p={p} name="position" className="ipc-lacks ipc-d" k="lacks">
+      <span className="ipc-full">{lacks.long}</span>
+      <span className="ipc-brief">{lacks.short}</span>
     </Part>
   );
 }
@@ -81,7 +82,7 @@ export function ProverFront({ p, s }: { p: Print; s: Sys }) {
           <Part p={p} name="standing" className="ipc-stc" k="st">
             {st.passed ? null : <Missing st={st} />}
           </Part>
-          {f.place ? <Rank p={p} place={f.place} /> : null}
+          {f.lacks ? <Lacking p={p} lacks={f.lacks} /> : null}
         </span>
       </span>
       <Field p={p} part="proving" k="lead" back={false} passed={st.passed} sentence={f.proving} model={f.on} />

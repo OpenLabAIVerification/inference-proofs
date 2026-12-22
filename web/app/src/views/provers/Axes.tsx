@@ -48,7 +48,7 @@ export function Axes() {
     return {
       f,
       sizes: firstSizes(
-        B.rungs.map((r, i) => column(B, w, r, i, f, sc)),
+        B.rungs.map((r, i) => column(B, r, i, f, sc)),
         !!sc.mX,
       ),
       laid: false,
@@ -56,7 +56,7 @@ export function Axes() {
     };
   });
   const { f } = lay;
-  const cols = B.rungs.map((r, i) => column(B, w, r, i, f, sc));
+  const cols = B.rungs.map((r, i) => column(B, r, i, f, sc));
   /* the guide of the mark pointed at, on two measures: the plot it stands on, on the axes it was drawn for */
   const [pointed, setGuide] = useState<{ at: AxesParams; rung: string; g: Guide } | null>(null);
   const guide = pointed?.at === p ? pointed : null;

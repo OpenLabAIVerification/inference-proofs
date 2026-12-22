@@ -8,11 +8,13 @@
    differently by them: the strip the pointer draws out, the card that takes the focus, the moves. */
 import { getRouteApi } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { learn } from '../../app/addr';
 import { useKeys } from '../../app/keys';
 import { useLayout } from '../../app/layout';
 import { back, go, prev, up, url } from '../../app/nav';
 import { frame } from '../../app/store';
 import { Card, type CardHandle } from '../../card';
+import { A } from '../../frame/link';
 import { vars } from '../../lib/vars';
 import { homeHref, ORDERS, type Order } from './def';
 import { ModelHand } from './Hand';
@@ -101,7 +103,14 @@ export function Home() {
           </h1>
         )}
         under={<p className="prose provers-lede">{view.learn.lead || SITE.lede}</p>}
-        after={many ? <Orders order={p.order} open={p.open} /> : null}
+        after={
+          <>
+            {many ? <Orders order={p.order} open={p.open} /> : null}
+            <A className="lnk" href={learn('criteria')}>
+              How we score
+            </A>
+          </>
+        }
       />
       <div className={`provers-table ${vars(handSizes(B.rungs))}`.trim()} ref={table}>
         {hands.map(({ r, h }) => (

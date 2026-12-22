@@ -158,23 +158,6 @@ body {
   letter-spacing: 0;
   white-space: nowrap;
 }
-/* a place among the provers that passed on this model: the place in a black box, then of how many */
-.shr-rank {
-  display: flex;
-  align-items: center;
-  gap: 0.36em;
-}
-.shr-rank b {
-  display: grid;
-  place-items: center;
-  min-width: 1.36em;
-  height: 1.36em;
-  padding: 0.06em 0.22em 0;
-  background: var(--ink);
-  color: var(--stock);
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
 
 /* ---- the body: the band of the model's ink, and the list beside it ---- */
 .shr-bd {

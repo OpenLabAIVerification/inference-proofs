@@ -1,6 +1,6 @@
 /* What a prover's card prints on each side, read from the record: the words, the figures and the sizes they are set
    at. The faces (card/faces) lay it out. */
-import { fmt } from '../../lib/format';
+import { cardFmt } from '../../lib/format';
 import { em } from '../../lib/measure';
 import { formatted, type Sentence, sentence } from './figure';
 import { line, type NameFit, nameSize, SMALL } from './fit';
@@ -14,15 +14,13 @@ export type FittedName = { text: string; fit: NameFit };
 export const frontName = (text: string): FittedName => ({ text, fit: nameSize(text, 13.4, 88.8, 6.2) });
 export const backName = (text: string): FittedName => ({ text, fit: nameSize(text, 9.2, 88.8, 4.3) });
 
-/* a place among the ranked provers: the place in a black box, then of how many; an incomplete prover names the figure
-   it lacks (STANDARD.md §4.1) */
-export type Place = { word: string | null; long: string; short: string };
-function place(st: Standing): Place | null {
-  if (!st.rank) return null;
-  const lacks = st.rank.at === 'incomplete' ? `${st.rank.figure} missing` : '';
-  return st.rank.at === 'placed'
-    ? { word: st.rank.word, long: st.rank.long, short: st.rank.short }
-    : { word: null, long: line(lacks, 800, 0.035) * SMALL.hand <= END ? lacks : 'not ranked', short: 'not ranked' };
+/* a prover that passed and lacks a required figure names it at the end of the publisher's line (STANDARD.md §4.1). A
+   ranked one prints no place there: the cards of a model run from first to last */
+export type Lacks = { long: string; short: string };
+function lacksOf(st: Standing): Lacks | null {
+  if (!st.lacks) return null;
+  const words = `${st.lacks.figure} missing`;
+  return { long: line(words, 800, 0.035) * SMALL.hand <= END ? words : 'not ranked', short: 'not ranked' };
 }
 /* Who publishes it, under its name: an organisation's mark (a file the site serves, drawn in the card's ink) with its
    name heard, or one person's GitHub account beside GitHub's mark */
@@ -42,25 +40,25 @@ export type ProverFrontView = {
   publisher: Publisher | null;
   standing: Standing;
   on: string;
-  place: Place | null;
+  lacks: Lacks | null;
   proving: Sentence;
   figs: FigRow;
   criteria: CriterionRow[];
   commit: string;
 };
 export function proverFront(w: World, s: Sys, size: Size): ProverFrontView {
-  const st = standing(w, s);
+  const st = standing(s);
   const texts = [
-    formatted(s.proof_bytes, fmt.mb),
-    formatted(s.verify_s, fmt.s),
-    formatted(s.fidelity.percent, fmt.pct),
+    formatted(s.proof_bytes, cardFmt.mb),
+    formatted(s.verify_s, cardFmt.s),
+    formatted(s.fidelity.percent, cardFmt.pct),
   ] as const;
   return {
     name: frontName(s.name),
     publisher: publisher(w, s),
     standing: st,
     on: ranOn(w, s),
-    place: place(st),
+    lacks: lacksOf(st),
     /* the lead (STANDARD.md §4.2 #5): the proving part alone against serving, in held GPU-seconds over held GPU-seconds */
     proving: sentence({
       before: 'Proving',
@@ -104,12 +102,12 @@ export type ProverBackView = {
 };
 export function proverBack(w: World, s: Sys, size: Size): ProverBackView {
   const rp = s.replies_per_proof;
-  const texts = [rp == null ? null : String(rp), formatted(s.once.seconds, fmt.gpus)] as const;
+  const texts = [rp == null ? null : String(rp), formatted(s.once.seconds, cardFmt.gpus)] as const;
   const words = checkWords(s);
   const pin = pinLine(w, s);
   return {
     name: backName(s.name),
-    standing: standing(w, s),
+    standing: standing(s),
     on: ranOn(w, s),
     /* generating and proving one reply against serving it (§4.2 #4), the figure the order rule ranks by (§9) */
     total: sentence({

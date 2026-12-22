@@ -1,6 +1,6 @@
 /* Side by side: the rows of the ledger, one row a quantity, one unit a quantity, and what each cell shows. */
 import type { Board, BoardSystem } from '../../app/board';
-import { standing, type World } from '../../card';
+import { standing } from '../../card';
 import { val } from '../../card/model';
 import type { Criterion, Rung } from '../../data/ip';
 import { fmt } from '../../lib/format';
@@ -54,7 +54,7 @@ const num =
 type Spec = { k: string; part: string; name: string; get: Get; ends?: true; sep?: true; bar?: true; under?: Under };
 
 /* the rows: one row a quantity, one unit a quantity */
-export function ledgerRows(w: World, ip: Board['ip'], a: BoardSystem | null, b: BoardSystem | null): Row[] {
+export function ledgerRows(ip: Board['ip'], a: BoardSystem | null, b: BoardSystem | null): Row[] {
   const one = !!a && !!b && a.rungRef === b.rungRef;
   const any = a ?? b;
   const specs: Spec[] = [];
@@ -84,7 +84,7 @@ export function ledgerRows(w: World, ip: Board['ip'], a: BoardSystem | null, b: 
       name: `${any ? any.checks.length : Object.keys(ip.check_names).length} checks`,
       get: (s) => ({ kind: 'standing', s }),
       under: miss.length
-        ? { kind: 'miss', list: miss.map((s) => ({ id: s.id, name: s.name, text: missing(s, standing(w, s)) })) }
+        ? { kind: 'miss', list: miss.map((s) => ({ id: s.id, name: s.name, text: missing(s, standing(s)) })) }
         : { kind: 'none' },
     },
     {

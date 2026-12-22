@@ -445,7 +445,9 @@ A record made before this standard has no log of keyed calls: it is keyed on its
 
 - Every number carries unit, timing scope, grade (`measured`, `derived` or `asserted`) and source, and is null only with a reason. A system page shows scope and `n` with it. The ladder, Compare and share cards print a figure with its unit alone, its labels in its title.
 - One unit per quantity on every row and page; cost in held GPU-seconds.
-- Ranges and `n`, never a single best run. A failed run is recorded with its exit code and last lines. Nothing is rounded to another value; a measured zero prints as 0.
+- Ranges and `n`, never a single best run. A failed run is recorded with its exit code and last lines. A measured zero prints as 0.
+- An integer part is never rounded away. On a page, decimals fill a figure to four significant digits (`3.941×`, `24,145×`). A summary that leads to the page keeps a decimal only where it is worth at least 1 % of the figure, so at most two significant digits once there are decimals: a prover's or a model's card, the baseline serving figure over the cards, a share picture (`3.9×`, `23 MB`, `0.19 GPU-s`; `24,145×` stays whole). Top-token agreement keeps one decimal everywhere, since rows differ by tenths of a point. What a card rounds stands as the page prints it in its hover title and on the page it opens. Orders, positions, ratios and grades are computed from the stored values, never from a rounded one.
+- A card or a share picture prints no position: the order of the cards shows it, and the prover's page states it. One that passed and lacks a required figure says which (§4.1).
 - Every derived number is computed by `iproofs.derive` from stored records and recomputed by CI.
 - Stored records are never edited or removed; a correction is a new record. Large files live outside git by digest.
 - Pins in full: commit hashes, image digests, toolchain versions, weights sha256.

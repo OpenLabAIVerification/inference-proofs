@@ -29,13 +29,13 @@ function RankLine({ rank }: { rank: Rank }) {
   if (!rank) return null;
   if (rank.kind === 'place')
     return (
-      <p className={cx('prover-rank', lit('position') && 'is-lit')} data-part="position">
+      <p className="prover-rank">
         <b>{rank.position}</b>
         <span className="d">{T(rank.of)}</span>
       </p>
     );
   return (
-    <p className="prover-rank is-none">
+    <p className={cx('prover-rank is-none', lit('position') && 'is-lit')} data-part="position">
       <span className="d">{T(rank.words)}</span>
     </p>
   );

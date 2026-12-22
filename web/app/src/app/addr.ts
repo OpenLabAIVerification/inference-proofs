@@ -32,6 +32,8 @@ export function href(
 }
 
 export const prover = (id: string, section?: string | null): string => href(['p', id, section]);
+/* a criterion's row opened on a prover's page */
+export const criterion = (id: string, name: string): string => href(['p', id, 'criteria', slug(name)]);
 export const model = (id: string): string => href(['m', id]);
 export const side = (a?: string | null, b?: string | null): string => href(['side', a, b]);
 export const notRun = (reason?: string | null): string => href(['not-run', reason ? slug(reason) : null]);

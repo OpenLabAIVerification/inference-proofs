@@ -16,6 +16,8 @@ export type FiveRow = { id: string; name: string; to: string; grade: string; ink
    the four (Not stated, Not decided) */
 export type Track = { at: number; grade: string; ink: string; reading: boolean };
 export const SCALE: readonly string[] = ['Not met', 'Partly met', 'Mostly met', 'Met'];
+/* every grade a criterion can take, the highest first, then the ones off the scale */
+export const GRADES: readonly string[] = [...SCALE].reverse().concat('Not stated', 'Failed', 'Not decided');
 /* another model of the ladder and its serving cost */
 export type Other = { id: string; name: string; serve: Shown };
 
@@ -34,10 +36,16 @@ export type Line =
   | { k: 'pair'; q8: string; q4: string }
   | { k: 'others'; models: readonly Other[] };
 
-/* the rule of a step: when a check passes and fails, or why a criterion has its grade */
+/* the rule of a step: when a check passes and fails, or what each grade of a criterion needs, with the prover's own
+   marked and why it has it */
 export type Rule =
   | { k: 'check'; label: string; passes: Rich; fails: Rich }
-  | { k: 'grade'; label: string; grade: Rich | null; reason: { name: string; r: Rich } | null };
+  | {
+      k: 'grade';
+      label: string;
+      grades: readonly { name: string; r: Rich; on: boolean }[];
+      reason: { name: string; r: Rich } | null;
+    };
 
 export type Deep = { label: string; to: string };
 

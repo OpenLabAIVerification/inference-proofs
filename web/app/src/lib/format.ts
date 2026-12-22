@@ -1,16 +1,18 @@
-/* How the site prints a number: the one module every screen formats a figure with, the card's included: four
-   significant figures, one unit a quantity (GPU-s, MB, s, %), cost in held GPU-seconds, a rate of
-   10,000 or more as an integer, a measured zero as "0". Nothing here rounds a figure the board holds to another value than the site prints. */
+/* How the site prints a number: the one module every screen formats a figure with. One unit a quantity (GPU-s, MB, s,
+   %), cost in held GPU-seconds, a measured zero as "0". An integer part is never rounded; decimals fill a page's
+   figure to four significant figures (fmt), a card's to two (cardFmt, STANDARD.md §12). A figure is rounded where it
+   is printed: an order or a position reads the stored value. */
 
-/* x with n significant figures, en-US grouping; '' for a missing value */
+/* x with the decimals that n significant figures leave it, its integer part whole, en-US grouping: 3.941, 24,145;
+   '' for a missing value */
 export function sig(x: number | null | undefined, n = 4): string {
-  return x == null
-    ? ''
-    : Number(x).toLocaleString('en-US', { minimumSignificantDigits: n, maximumSignificantDigits: n });
+  if (x == null) return '';
+  const digits =
+    Math.abs(x) >= 10 ** n
+      ? { maximumFractionDigits: 0 }
+      : { minimumSignificantDigits: n, maximumSignificantDigits: n };
+  return Number(x).toLocaleString('en-US', digits);
 }
-
-/* a multiple: '40.85×' */
-export const times = (x: number | null | undefined): string => (x == null ? '' : `${sig(x)}×`);
 
 /* bytes in the nearest unit of 1000, three figures: '18.8 MB' */
 export function bytes(b: number | null | undefined): string {
@@ -40,31 +42,33 @@ export const trim = (t: string): string => (t.includes('.') ? t.replace(/0+$/, '
 /* a count of parameters: '400B', '8.03B', '124M' */
 export const params = (p: number): string => (p >= 1e9 ? `${trim(sig(p / 1e9, 3))}B` : `${trim(sig(p / 1e6, 3))}M`);
 
-/* the units a card prints (Card.fmt), for every view */
-export const fmt = Object.freeze({
+/* each quantity in its unit, its decimals to n significant figures */
+const units = (n: number) => ({
+  /* a multiple's numeral, its sign set apart */
+  num: (x: number): string => sig(x, n),
   /* proof size, bytes in MB */
-  mb: (b: number): string => `${sig(b / 1e6)} MB`,
+  mb: (b: number): string => `${sig(b / 1e6, n)} MB`,
   /* time to check, seconds */
-  s: (s: number): string => `${sig(s)} s`,
+  s: (s: number): string => `${sig(s, n)} s`,
   /* cost: held GPU-seconds, a reply's and the one-time work's (§4.6) */
-  gpus: (s: number): string => `${s === 0 ? '0' : sig(s)} GPU-s`,
-  /* the share of same tokens, one decimal */
+  gpus: (s: number): string => `${s === 0 ? '0' : sig(s, n)} GPU-s`,
+  /* the share of same tokens, one decimal: 98.9 % and 99.9 % stay distinct */
   pct: (p: number): string => `${Number(p).toFixed(1)} %`,
-  /* tokens per GPU-second: an integer from 10,000 */
-  rate: (x: number): string => (x >= 1e4 ? Math.round(x).toLocaleString('en-US') : sig(x)),
+  /* tokens per GPU-second */
+  rate: (x: number): string => sig(x, n),
   /* a multiple */
-  x: (x: number): string => times(x),
+  x: (x: number): string => `${sig(x, n)}×`,
 });
+
+/* a page's figures */
+export const fmt = Object.freeze(units(4));
+
+/* a card's figures: a decimal stays where it is worth a hundredth of the figure or more ('3.9×', '0.19 GPU-s'), and
+   goes where it is not ('24,145×', '23 MB') */
+export const cardFmt = Object.freeze(units(2));
 
 /* the share of same tokens as a figure */
 export const pct = fmt.pct;
-
-/* 'flashprove' -> '1st'; the place of n in words of order */
-export function nth(n: number): string {
-  const e = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return n + (e[(v - 20) % 10] ?? e[v] ?? 'th');
-}
 
 /* '3 replies', '1 reply', '2 checks' */
 export function plural(n: number, w: string): string {
