@@ -3,7 +3,7 @@
    from the markup, so the first frame has it where the address says). A tab followed is the page's own move. The way
    back to Provers leads the row, as the chapters of Rules are led by theirs: it is in sight wherever the page is. */
 import { createContext, type MouseEvent, type Ref, useContext, useRef, useState } from 'react';
-import { prover as proverAddr } from '../../app/addr';
+import { deepDive, prover as proverAddr } from '../../app/addr';
 import { A } from '../../frame/link';
 import { Crumb } from '../../frame/pieces';
 import { SECTIONS, type Section } from './def';
@@ -46,6 +46,9 @@ export function Rail({ id, name, ref }: { id: string; name: string; ref?: Ref<HT
           ))}
           <i className="prover-tabs-on" aria-hidden="true" ref={line} />
         </nav>
+        <A className="d prover-rail-dd" href={deepDive(id)}>
+          Deep dive
+        </A>
       </div>
     </div>
   );

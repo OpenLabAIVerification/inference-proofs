@@ -59,12 +59,9 @@ function filesOf(x: Check, evidence: readonly string[]): File[] {
     const dir = runDir(f.file);
     const at = dir ? runName(dir) : null;
     const what = /controls\.json/.test(f.file) ? '1 control' : evName(f.file);
-    return {
-      key: f.file,
-      path: f.n > 1 ? f.file : f.path,
-      label: `${checkName(x)}: ${at ? `${at}, ` : ''}${evName(f.file)}`,
-      text: `${at ? `${at}: ` : ''}${f.n > 1 ? plural(f.n, 'control') : what}`,
-    };
+    const text = `${at ? `${at}: ` : ''}${f.n > 1 ? plural(f.n, 'control') : what}`;
+    /* the name heard starts with the words seen */
+    return { key: f.file, path: f.n > 1 ? f.file : f.path, label: `${text}, ${checkName(x)}`, text };
   });
 }
 

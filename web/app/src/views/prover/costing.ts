@@ -1,64 +1,110 @@
-/* Cost, the words and figures around its drawings: what the section covers, one-time work and one more proved reply in
-   held GPU-seconds (STANDARD.md §4.2 #1 to #8, §4.6), the notes under the parts of a reply, time to check, proof size,
-   and the lines one fold down: from which reply the one-time work is a set share of the total, and the
-   device use during prove (#12). */
+/* Cost, the words and figures around its drawings: the two ways to use the prover, each beside serving in held
+   GPU-seconds (STANDARD.md §4.2 #1 to #6, §4.6), and the lines under Details: the setups a session reuses, the files the
+   verifier is given once (#14), from which reply the one-time work is a set share of the total (#8), and the device use
+   during prove (#12). */
 
 import { val } from '../../card/model';
 import type { Figure } from '../../data/ip';
 import { type Ctx, figureOf } from './ctx';
 import { count, type Kind, num, plain, plural, span, vfig } from './figures';
-import { fill } from './grading';
 
 /* a setup run every session loads, with its held GPU-seconds */
 export type Setup = { key: string; record: string; seconds: string };
 
-export type CostView = {
-  /* what the section covers, between its two words of the glossary (the second only with a row) */
-  covers: string;
-  ours: boolean;
-  setups: { words: string; list: Setup[] } | null;
-  /* under served: why serving has no figure, else the page's note */
-  servedSub: string;
-  routes: string | null;
-  partsNote: string | null;
-  verifyNote: string | null;
-  sizeNote: string | null;
-  /* §4.2 #14: the verifier inputs given once, outside proof size, each with its size */
-  inputsNote: string | null;
-  summary: string;
+/* one way to use the prover: what it does, its cost beside serving, and its bar to scale (shares of the width: the
+   dearer of the two fills it). A tick stands on proving at each time serving fits in it, while they can be told apart */
+export type Way = {
+  part: 'proving' | 'total';
+  lead: boolean;
+  name: string;
+  does: string;
+  multiple: Figure | null;
+  x: string | null;
+  seconds: Figure | null;
+  scale: { served: number; proving: number; writing: number; ticks: number[] } | null;
+  note: string | null;
 };
-export function costView(c: Ctx): CostView {
-  const { s, row, d, gpu } = c;
-  const r = s.rungRef;
-  const dc = d?.cost;
-  const n = s.sessions.length;
-  const bound = s.machine.gpus_bound?.[0];
-  const tile = (k: string): string | null => dc?.tiles.find((x) => x.k === k)?.note || null;
-  const setups = s.once.setups;
-  const sp = row?.split;
+export type CostView = {
+  model: string;
+  ways: Way[];
+  batch: { n: string; unit: string };
+  /* over how many sessions, replies and GPUs the figures are means */
+  taken: string;
+};
+const TICKS_UP_TO = 60;
+/* a share of the width under which serving is less than a pixel or so: the page says it instead */
+const THIN = 0.002;
+const thin = (sc: Way['scale']): string =>
+  sc && sc.served < THIN ? 'The serving bar is too thin to draw at this scale.' : '';
+function scaleOf(served: number | null, proving: number | null, writing: number): Way['scale'] {
+  if (served == null || proving == null) return null;
+  const whole = Math.max(served, proving + writing);
+  const n = writing ? 0 : proving / served;
   return {
-    covers: `${n ? ` · ${plural(n, 'session')}` : ''}${bound ? ` · ${bound} × ${gpu}` : ''}${row ? ' · ' : ''}`,
-    ours: !!row,
-    setups: setups.length
-      ? {
-          words: `including ${setups.length === 1 ? '1 reused setup run' : `${count(setups.length)} reused setup runs`} `,
-          list: setups.map((u) => ({ key: u.id, record: u.record, seconds: num(u.seconds, 'gpus') })),
-        }
-      : null,
-    servedSub: val(r.serving.seconds) == null ? r.serving.cause || '' : dc?.served_note || '',
-    routes: dc?.routes
-      ? 'Generating and proving inside this system costs the total multiple; serving elsewhere and proving afterwards costs only the proving share (not benchmarked here).'
-      : null,
-    partsNote:
-      dc && sp && sp.source === 'adapter' && sp.tolerance != null
-        ? fill(dc.parts_note, { tolerance: plain(sp.tolerance * 100) })
-        : null,
-    verifyNote: tile('Verify time'),
-    sizeNote: tile('Proof size'),
-    inputsNote: inputsWords(row?.verifier_inputs ?? []),
-    summary: dc?.summary || 'Held time, hardware and serving',
+    served: served / whole,
+    proving: proving / whole,
+    writing: writing / whole,
+    ticks:
+      n > 1 && n <= TICKS_UP_TO ? Array.from({ length: Math.ceil(n) - 1 }, (_, i) => ((i + 1) * served) / whole) : [],
   };
 }
+const xOf = (o: Figure | null): string | null => {
+  const v = val(o);
+  return v == null ? null : num(v, 'x');
+};
+export const modelName = (c: Ctx): string => c.s.rungRef.model.split(' ').slice(0, 3).join(' ');
+export function costView(c: Ctx): CostView {
+  const { s, row, gpu } = c;
+  const served = val(s.rungRef.serving.seconds);
+  const proving = val(s.proving_s);
+  const writing = val(s.generation_s);
+  const total = val(s.total_s);
+  const n = s.sessions.length;
+  const bound = s.machine.gpus_bound?.[0];
+  const batch = s.replies_per_proof ?? 1;
+  const r = row?.replies;
+  const alone = scaleOf(served, proving, 0);
+  const both = total == null || writing == null ? null : scaleOf(served, proving, writing);
+  const replies = r ? `, ${count(r.accepted)} of ${count(r.asked)} replies accepted` : '';
+  return {
+    model: modelName(c),
+    ways: [
+      {
+        part: 'proving',
+        lead: true,
+        name: 'Prove a reply from another engine',
+        does: 'Prove',
+        multiple: s.proving_x,
+        x: xOf(s.proving_x),
+        seconds: s.proving_s,
+        scale: alone,
+        note: thin(alone) || null,
+      },
+      {
+        part: 'total',
+        lead: false,
+        name: `Or have ${s.name} generate the reply too`,
+        does: 'Generate and prove',
+        multiple: s.total_x,
+        x: xOf(s.total_x),
+        seconds: s.total_s,
+        scale: both,
+        note:
+          writing == null || proving == null
+            ? null
+            : `Hatched: ${num(writing, 'gpus')} GPU-s to generate the reply. Solid: ${num(proving, 'gpus')} GPU-s to prove it. ${thin(both)}`.trim(),
+      },
+    ],
+    batch: { n: count(batch), unit: batch === 1 ? 'reply' : 'replies' },
+    taken: `Averages over ${plural(n, 'session')}${bound ? ` on ${bound} × ${gpu}` : ''}${replies}. `,
+  };
+}
+
+/* one fold down: the setups every session loads, and the files the verifier is given once */
+export function setupsOf(c: Ctx): Setup[] {
+  return c.s.once.setups.map((u) => ({ key: u.id, record: u.record, seconds: num(u.seconds, 'gpus') }));
+}
+export const givenOnce = (c: Ctx): string | null => inputsWords(c.row?.verifier_inputs ?? []);
 
 /* §4.2 #14: the verifier inputs given once per model or commitment, each in MB as proof size is, its range over the
    sessions where they differ */
@@ -69,7 +115,7 @@ function inputsWords(list: readonly { name: string; bytes: readonly number[] }[]
     const hi = num(Math.max(...b), 'mb');
     return lo === hi ? `${lo} MB` : `${lo} to ${hi} MB`;
   };
-  return `Given to the verifier once, outside it: ${list.map((x) => `${x.name} ${size(x.bytes)}`).join(', ')}.`;
+  return list.map((x) => `${x.name} ${size(x.bytes)}`).join(', ');
 }
 
 /* one fold down, beside the record it rests on: from which reply the one-time work is at most the level's share of the

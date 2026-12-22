@@ -10,6 +10,7 @@ export const VIEWS = {
   'provers-not-run': lazyRouteComponent(() => import('./provers/NotRun'), 'NotRunView'),
   'provers-model': lazyRouteComponent(() => import('./provers/ModelView'), 'Model'),
   prover: lazyRouteComponent(() => import('./prover/View'), 'View'),
+  'prover-deep': lazyRouteComponent(() => import('./prover/Deep'), 'DeepView'),
   learn: lazyRouteComponent(() => import('./learn/View'), 'View'),
   rules: lazyRouteComponent(() => import('./rules/View'), 'View'),
   autoresearch: lazyRouteComponent(() => import('./rules/View'), 'Autoresearch'),

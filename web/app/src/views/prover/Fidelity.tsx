@@ -7,12 +7,10 @@ import { Mark } from '../../frame/pieces';
 import { cx } from '../../lib/cx';
 import { type FidPlot, type FidRow, fidelityView } from './agreement';
 import { F, Svg, T, Term } from './bits';
-import { CopiesFold } from './CopiesFold';
+import { CopyTable } from './CopyTable';
 import type { Ctx } from './ctx';
-import { Fold } from './Fold';
 import { Axis, Grid, MarkSq } from './Plot';
-import { Sec, useLit } from './Sec';
-import { SecHead } from './SecHead';
+import { useLit } from './Sec';
 import type { Tick } from './scale';
 
 /* this prover's row with no share: not measured (and why, when no share is stored for this model) */
@@ -90,8 +88,7 @@ export function Fidelity({ c }: { c: Ctx }) {
   const v = fidelityView(c);
   const { check, kl } = v.cells;
   return (
-    <Sec k="fidelity">
-      <SecHead id={s.id} k="fidelity" name="Fidelity" />
+    <>
       <div className="prover-block prover-fids">
         <p className="prover-cap">
           <span className="label">
@@ -152,11 +149,7 @@ export function Fidelity({ c }: { c: Ctx }) {
           </Four>
         ) : null}
       </div>
-      {row && vr ? (
-        <Fold at="fidelity/copies" summary={T(v.summary)}>
-          <CopiesFold c={c} />
-        </Fold>
-      ) : null}
-    </Sec>
+      {row && vr ? <CopyTable c={c} /> : null}
+    </>
   );
 }

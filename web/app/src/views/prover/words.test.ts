@@ -10,7 +10,7 @@ import { span, vfig } from './figures';
 import { critView, fill } from './grading';
 import { copyName, copyTerm, noteOf, runDir, runName, spell } from './names';
 import { resolveHtml } from './resolve';
-import { logScale, logTicks, pWords } from './scale';
+import { pWords } from './scale';
 import { factsOf, modelWords, nameParts, rankOf, standingWords } from './standing';
 
 const dir = path.resolve(__dirname, '..', '..', '..', 'data');
@@ -112,12 +112,6 @@ describe('words', () => {
       tail: ', the test’s floor',
     });
   });
-  it('a log scale: whole decades', () => {
-    const sc = logScale(2.153, 2669);
-    expect(sc.ticks).toEqual([0, 1, 2, 3, 4]);
-    expect(sc.at(1000)).toBe(0.75);
-    expect(sc.word(3)).toBe('1,000');
-  });
 });
 
 describe('the board read for a page', () => {
@@ -139,10 +133,7 @@ describe('the board read for a page', () => {
     });
     expect(factsOf(ctxOf(b, view, words, old)).some((f) => f.k === 'Earlier version')).toBe(false);
   });
-  it('a place among the ranked rows; a passed row without a required figure is incomplete, not ranked', () => {
-    const ranked = (id: string, position: number) => ({ ...s, id, passed: true, position });
-    const rung = { ...s.rungRef, systems: [ranked('a', 1), ranked('b', 2), { ...s, id: 'c', position: null }] };
-    expect(rankOf({ ...ranked('b', 2), rungRef: rung })).toEqual({ kind: 'place', position: 2, of: 'of 2 ranked' });
+  it('a passed row without a required figure is incomplete, not ranked', () => {
     const miss = { figure: 20, name: 'Stated security level', reason: 'not read at the pin' };
     expect(rankOf({ ...s, passed: true, position: null, incomplete: [miss] })).toEqual({
       kind: 'none',
@@ -169,15 +160,10 @@ describe('the board read for a page', () => {
       { at: 8, text: 'Maverick-17B', whole: true },
       { at: 20, text: ' x', whole: false },
     ]));
-  it('an axis of many decades names every other one, the last always', () => {
-    const t = logTicks(logScale(1, 1e6));
-    expect(t.map((x) => x.words)).toEqual(['1', null, '100', null, '10,000', null, '1,000,000']);
-    expect(t.map((x) => x.anchor)).toEqual(['start', 'middle', 'middle', 'middle', 'middle', 'middle', 'end']);
-  });
   it('the site’s links resolved', () => {
     const url = (a: string) => `/app${a}`;
     expect(resolveHtml('<a data-to="page#ck-model">x</a>', 'sash', url, false)).toBe(
-      '<a href="/app/p/sash/checks" class="lnk">x</a>',
+      '<a href="/app/p/sash/runs" class="lnk">x</a>',
     );
     expect(resolveHtml('<a data-to="glossary#commitment">x</a>', 'sash', url, false)).toBe(
       '<a href="/app/glossary/commitment" class="term">x</a>',

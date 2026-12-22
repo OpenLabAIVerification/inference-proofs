@@ -46,7 +46,7 @@ const SHOTS: Shot[] = [
   { name: 'prover', address: '/p/flashprove', whole: true, hide: '.prover-rail' },
   { name: 'prover-back', address: '/p/flashprove?back=1', hide: '.prover-rail' },
   { name: 'prover-section', address: '/p/sash/cost', hide: '.prover-rail' },
-  { name: 'prover-fold-open', address: '/p/flashprove/statement/claim-card', hide: '.prover-rail' },
+  { name: 'prover-deep', address: '/p/flashprove/deep-dive/statement', hide: '.prover-rail' },
   { name: 'prover-criterion-open', address: '/p/flashprove/criteria/integrity', hide: '.prover-rail' },
   { name: 'learn-hub', address: '/learn', whole: true },
   { name: 'learn-step', address: '/learn/proving?prover=flashprove', whole: true },

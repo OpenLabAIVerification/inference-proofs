@@ -19,7 +19,7 @@ const SCREENS: [string, string][] = [
   ['not run, a card drawn', '/not-run/licence?s=ezkl'],
   ['model', '/m/llama-4-maverick'],
   ['prover', '/p/flashprove'],
-  ['prover, a section', '/p/sash/checks'],
+  ['prover, a section', '/p/sash/runs'],
   ['learn hub', '/learn'],
   ['learn step', '/learn/proving?prover=flashprove'],
   ['learn, the last step', '/learn/card?prover=sash'],

@@ -13,7 +13,6 @@ import {
   railMove,
   read,
   toggleCrit,
-  toggleFold,
   turn,
   written,
 } from './state';
@@ -30,10 +29,9 @@ const BACK = { pop: true, still: true };
 
 describe('an address the router hands over', () => {
   it('drawn first: what it names is open and still, and the page lands on it', () => {
-    const st = initial(at({ section: 'statement', item: 'claim-card' }), 0);
-    expect(st.folds).toEqual({ 'statement/claim-card': { open: true, still: true } });
-    expect(st.landing).toEqual({ kind: 'first', to: { section: 'statement', item: 'claim-card' } });
-    expect(initial(at({ section: 'criteria', item: 'integrity-why' }), 0).crit).toEqual({
+    const st = initial(at({ section: 'criteria', item: 'integrity' }), 0);
+    expect(st.landing).toEqual({ kind: 'first', to: { section: 'criteria', item: 'integrity' } });
+    expect(st.crit).toEqual({
       slug: 'integrity',
       play: false,
     });
@@ -46,26 +44,25 @@ describe('an address the router hands over', () => {
     let st = initial(at(), 0);
     st = read(st, 'cost');
     st = written(st, addrOf(st.params));
-    st = read(st, 'fidelity');
+    st = read(st, 'runs');
     st = written(st, addrOf(st.params));
     /* the first handed back: the page stands where the reader is, nothing travels */
     const a = arrive(st, at({ section: 'cost' }), LINK);
-    expect(a.params.section).toBe('fidelity');
-    expect(a.wrote).toEqual(['/p/sash/fidelity']);
-    const b = arrive(a, at({ section: 'fidelity' }), LINK);
+    expect(a.params.section).toBe('runs');
+    expect(a.wrote).toEqual(['/p/sash/runs']);
+    const b = arrive(a, at({ section: 'runs' }), LINK);
     expect(b.wrote).toEqual([]);
     expect(b.landing.kind).toBe('write');
   });
   it('a link inside the page: the page travels to what it names, smoothly; the card keeps its side', () => {
     const st = turn(initial(at(), 0));
-    const next = arrive(st, at({ section: 'criteria', item: 'integrity-evidence' }), LINK);
+    const next = arrive(st, at({ section: 'criteria', item: 'integrity' }), LINK);
     expect(next.back).toBe(true);
     expect(next.params.back).toBe(true);
     expect(next.crit).toEqual({ slug: 'integrity', play: true });
-    expect(next.folds['criteria/integrity-evidence']).toEqual({ open: true, still: true });
     expect(next.landing).toEqual({
       kind: 'move',
-      to: { section: 'criteria', item: 'integrity-evidence' },
+      to: { section: 'criteria', item: 'integrity' },
       smooth: true,
       write: true,
     });
@@ -83,9 +80,9 @@ describe('an address the router hands over', () => {
     });
   });
   it('another prover: the page is drawn afresh from its address', () => {
-    const st = toggleFold(initial(at(), 0), 'cost/hardware', true, 'cost', 'hardware');
+    const st = toggleCrit(initial(at(), 0), 'integrity', true, false);
     const next = arrive(st, at({ id: 'flashprove', section: 'cost' }), LINK);
-    expect(next.folds).toEqual({});
+    expect(next.crit).toBeNull();
     expect(next.landing).toEqual({ kind: 'prover', to: { section: 'cost', item: null } });
   });
   it('a link to the address shown brings its place back in sight', () => {
@@ -101,20 +98,6 @@ describe('an address the router hands over', () => {
 });
 
 describe('the reader’s gestures', () => {
-  it('a fold opened then closed: the address names it, then its section alone', () => {
-    const open = toggleFold(
-      initial(at({ section: 'statement' }), 0),
-      'statement/claim-card',
-      true,
-      'statement',
-      'claim-card',
-    );
-    expect(addrOf(open.params)).toBe('/p/sash/statement/claim-card');
-    expect(toggleFold(open, 'statement/claim-card', true, 'statement', 'claim-card')).toBe(open);
-    const shut = toggleFold(open, 'statement/claim-card', false, 'statement', 'claim-card');
-    expect(addrOf(shut.params)).toBe('/p/sash/statement');
-    expect(shut.folds['statement/claim-card']).toEqual({ open: false, still: false });
-  });
   it('a criterion opened plays, unless the screen is put back; the card’s side stays in the address', () => {
     const st = turn(initial(at(), 0));
     const open = toggleCrit(st, 'integrity', true, false);
@@ -124,19 +107,19 @@ describe('the reader’s gestures', () => {
     expect(addrOf(toggleCrit(open, 'integrity', false, false).params)).toBe('/p/sash/criteria?back=1');
   });
   it('the address follows the section read, but not to the top while it names an item', () => {
-    expect(follows(at({ section: 'cost' }), 'fidelity')).toBe(true);
+    expect(follows(at({ section: 'cost' }), 'runs')).toBe(true);
     expect(follows(at({ section: 'cost' }), 'cost')).toBe(false);
-    expect(follows(at({ section: 'statement', item: 'claim-card' }), null)).toBe(false);
-    expect(follows(at({ section: 'statement' }), null)).toBe(true);
+    expect(follows(at({ section: 'criteria', item: 'integrity' }), null)).toBe(false);
+    expect(follows(at({ section: 'runs' }), null)).toBe(true);
   });
 });
 
 describe('the rail', () => {
   const params = at({ section: 'cost' });
   it('says the address before the page lands, where it travels while it does, the section read after', () => {
-    expect(railAt({ kind: 'address' }, 'fidelity', params)).toBe('cost');
-    expect(railAt({ kind: 'travel', to: 'sessions', glide: true }, 'fidelity', params)).toBe('sessions');
-    expect(railAt({ kind: 'reading', glide: true, follow: false }, 'fidelity', params)).toBe('fidelity');
+    expect(railAt({ kind: 'address' }, 'criteria', params)).toBe('cost');
+    expect(railAt({ kind: 'travel', to: 'runs', glide: true }, 'criteria', params)).toBe('runs');
+    expect(railAt({ kind: 'reading', glide: true, follow: false }, 'criteria', params)).toBe('criteria');
     expect(railAt({ kind: 'reading', glide: true, follow: false }, undefined, params)).toBe('cost');
   });
   it('its line glides only for a move of the reader', () => {

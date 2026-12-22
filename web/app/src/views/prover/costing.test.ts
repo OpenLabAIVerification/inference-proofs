@@ -6,9 +6,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { board } from '../../app/board';
 import { type DataName, parse } from '../../data/load';
-import { endedView, onceMark } from './costing';
+import { costView, endedView, onceMark } from './costing';
 import { ctxOf } from './ctx';
-import { completeness } from './grading';
 import { conditions } from './records';
 
 const dir = path.resolve(__dirname, '..', '..', '..', 'data');
@@ -107,8 +106,26 @@ describe('the replies accepted', () => {
     const c = ctxOf(b, at(replies([120, 120, 118], [60, 61])) as typeof view, words, fp);
     const line = conditions(c).accepted;
     for (const n of ['358 of 360', '120, 120, 118', '60 and 61', 'exit 2']) expect(line).toContain(n);
-    expect(completeness(c)).toContain('358 of 360');
+    expect(costView(c).taken).toContain('358 of 360');
   });
   it('prints no line where every reply was accepted', () =>
     expect(conditions(ctxOf(b, at(replies([120, 120, 120], [])) as typeof view, words, fp)).accepted).toBe(''));
+});
+
+describe('the two ways to use a prover, to scale', () => {
+  it('serving, proving and writing are shares of the dearer bar, with a tick at each serving that fits', () => {
+    /* FlashProve 2: 0.1918 GPU-s to serve, 0.7560 to prove, 13.83 to write; 0.7560 / 0.1918 = 3.94, so three ticks */
+    const [alone, both] = costView(ctxOf(b, view, words, sys('flashprove'))).ways;
+    expect(alone?.x).toBe('3.941');
+    expect(alone?.scale?.proving).toBe(1);
+    expect(alone?.scale?.served).toBeCloseTo(0.1918 / 0.756, 3);
+    expect(alone?.scale?.ticks).toHaveLength(3);
+    expect(both?.x).toBe('76.01');
+    expect((both?.scale?.proving ?? 0) + (both?.scale?.writing ?? 0)).toBeCloseTo(1, 9);
+    expect(both?.scale?.served).toBeCloseTo(0.1918 / 14.582, 4);
+  });
+  it('a figure the record lacks draws no bar', () => {
+    const none = { ...sys('flashprove'), proving_s: null };
+    for (const w of costView(ctxOf(b, view, words, none)).ways) expect(w.scale).toBeNull();
+  });
 });
