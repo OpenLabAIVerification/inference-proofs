@@ -1,4 +1,4 @@
-/* A prover's page: the card held beside a data sheet of six sections. The page's state is state.ts's (the address it
+/* A prover's page: the card held beside a sheet of three sections. The page's state is state.ts's (the address it
    stands for, what is open, the side of the card, its landing); where the reader is comes from dom.ts (the section
    read, the rail stuck, the sections seen); a part of the card under the pointer is lit on the page, and pointing at
    the page marks nothing on the card.
@@ -31,9 +31,8 @@ import { useTimeout } from '../../lib/time';
 import { vars } from '../../lib/vars';
 import { F, ViewData } from './bits';
 import { type Ctx, stepTo } from './ctx';
-import { isSection, type ProverParams, type Section } from './def';
+import type { ProverParams, Section } from './def';
 import { atTop, focusHeading, landing, useHeight, useLines, useReading, useSeen, useStuck, whenFacesIn } from './dom';
-import { FoldsData } from './Fold';
 import { Held } from './Held';
 import { partOn } from './pointing';
 import { RailData } from './Rail';
@@ -56,7 +55,6 @@ import {
   read,
   type Target,
   toggleCrit,
-  toggleFold,
   turn,
   written,
 } from './state';
@@ -188,10 +186,6 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
     const still = frame().still;
     setSt((x) => toggleCrit(x, slug, open, still));
   }, []);
-  const onFold = useCallback((k: string, open: boolean) => {
-    const [section, item] = k.split('/');
-    if (isSection(section) && item) setSt((x) => toggleFold(x, k, open, section, item));
-  }, []);
   const onTurn = useCallback(() => setSt(turn), []);
   const onTab = (e: MouseEvent, k: Section): void => {
     if (e.metaKey || e.ctrlKey) return;
@@ -245,7 +239,6 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
   );
 
   /* ---------- the page ---------- */
-  const folds = useMemo(() => ({ state: st.folds, toggle: onFold }), [st.folds, onFold]);
   const lit = useMemo(() => ({ hover, flash }), [hover, flash]);
   /* the sheet is drawn again only when what it holds changes: a mark or a part lit reach their pieces by context */
   const sheetEl = useMemo(
@@ -278,13 +271,11 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
             />
           </aside>
           <div className={cx('prover-sheet', seen.whole && 'is-whole')} ref={sheet}>
-            <FoldsData value={folds}>
-              <SeenData value={seen.seen}>
-                <LitData value={lit}>
-                  <RailData value={{ at, move: railMove(railSt), onTab }}>{sheetEl}</RailData>
-                </LitData>
-              </SeenData>
-            </FoldsData>
+            <SeenData value={seen.seen}>
+              <LitData value={lit}>
+                <RailData value={{ at, move: railMove(railSt), onTab }}>{sheetEl}</RailData>
+              </LitData>
+            </SeenData>
           </div>
         </div>
       </div>

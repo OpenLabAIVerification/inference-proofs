@@ -18,7 +18,7 @@ import type { Source } from '../data/load';
 import { Frame } from '../frame/Frame';
 import * as proversDef from '../views/provers/def';
 import { preload } from '../views/registry';
-import { canonical } from './addr';
+import { canonical, proverMoved } from './addr';
 import { board } from './board';
 import { defs } from './defs';
 import { type Meta, NOTHING_HERE } from './views';
@@ -153,9 +153,25 @@ const prover = createRoute({
   loaderDeps: ({ search }) => ({ search }),
   loader: async ({ context, params, deps: { search }, location }) => {
     const [d, words, proverDef] = await Promise.all([shared(context), context.source.get('prover'), defs.prover()]);
+    const moved = d.board.system(params.id ?? '') ? proverMoved(params.section, params.item) : null;
+    if (moved) written(shown(location), `/p/${params.id}/${moved}`);
     const p = proverDef.params(d.board, params, search);
     written(shown(location), proverDef.canon(d.board, p));
     return { meta: proverDef.meta(d.board, p), p, words };
+  },
+});
+
+/* its deep dive: everything its page rests on, on a page of its own */
+const deepDive = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/p/$id/deep-dive/{-$part}',
+  staticData: { view: 'prover-deep' },
+  beforeLoad: () => preload('prover-deep'),
+  loader: async ({ context, params, location }) => {
+    const [d, words, proverDef] = await Promise.all([shared(context), context.source.get('prover'), defs.prover()]);
+    const p = proverDef.deepParams(d.board, params);
+    written(shown(location), proverDef.deepCanon(d.board, p));
+    return { meta: proverDef.deepMeta(d.board, p), p, words };
   },
 });
 
@@ -248,6 +264,7 @@ export const routeTree = rootRoute.addChildren([
   notRun,
   model,
   prover,
+  deepDive,
   learn,
   about,
   glossary,

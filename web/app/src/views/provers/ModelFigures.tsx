@@ -107,7 +107,7 @@ function SameTokens({ fid }: { fid: NonNullable<Figures['fid']> }) {
         {fid.rows.map((x) => (
           <li key={x.key} className={x.s ? 'is-prover' : ''}>
             {x.s ? (
-              <A className="provers-fn" href={`/p/${x.s.id}/fidelity`} title={x.name} aria-label={x.name}>
+              <A className="provers-fn" href={`/p/${x.s.id}/criteria/fidelity`} title={x.name} aria-label={x.name}>
                 {x.name}
               </A>
             ) : (

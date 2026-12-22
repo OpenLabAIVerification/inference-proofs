@@ -7,12 +7,9 @@ import type { Section } from './def';
 
 /* where each section's link leads: its step of Learn */
 const LEARN: Readonly<Record<Section, string>> = {
-  criteria: 'criteria',
-  statement: 'statement',
-  checks: 'run-check',
   cost: 'proving',
-  fidelity: 'fidelity',
-  sessions: 'one-time-work',
+  criteria: 'criteria',
+  runs: 'run-check',
 };
 
 export function SecHead({

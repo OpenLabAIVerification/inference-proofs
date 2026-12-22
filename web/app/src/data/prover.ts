@@ -91,17 +91,49 @@ export const viewGlyph = {
   facts: opt(
     z.object({
       expression: opt(str),
-      upper: opt(z.object({ value: num })),
-      green: opt(z.object({ value: num })),
+      upper: opt(z.object({ value: num, shown: opt(z.boolean()) })),
+      green: opt(z.object({ value: num, shown: opt(z.boolean()) })),
       /* Fidelity (STANDARD.md §8.4): the row's and each control's mean top-token agreement, in percent, over n replies */
       mean: opt(num),
       n: opt(num),
       controls: opt(z.record(z.string(), z.object({ mean: num }))),
+      /* Integrity (§8.2): the stated bound, what it covers and how it is known */
+      terms: opt(z.array(num)),
+      basis: opt(z.enum(['proved', 'conjectured', 'not_said'])),
+      adversary: opt(z.enum(['any_prover', 'weaker', 'not_said'])),
+      program: opt(z.enum(['proved', 'stated', 'not_stated'])),
+      batch: opt(z.enum(['each_member', 'together', 'not_said'])),
+      batch_size: opt(num),
+      one_reply: opt(z.boolean()),
+      conditions_shown: opt(z.boolean()),
+      /* Confidentiality (§8.3): whether the publisher says the weights stay hidden, how it is known, what is visible */
+      stated: opt(z.union([z.boolean(), z.literal('not_stated')])),
+      verifier_gets_weights: opt(z.union([z.boolean(), z.literal('not_said')])),
+      proof: opt(z.enum(['none', 'protocol', 'configuration_run'])),
+      programs: opt(z.enum(['stated', 'expected', 'not_stated'])),
+      listed: opt(z.boolean()),
+      fitted: opt(z.array(str)),
+      visible_count: opt(num),
+      at_least: opt(z.boolean()),
+      /* Trust assumptions (§8.6) */
+      rests_on: opt(str),
+      publicly_checkable: opt(z.union([z.boolean(), z.literal('not_said')])),
+      clause: opt(str),
+    }),
+  ),
+  /* Formally verified (§8.5): how far the machine-checked proof reaches, and our build of it */
+  formal: opt(
+    z.object({
+      reach: str,
+      conclusion: opt(str),
+      tool: opt(str),
+      input_code_unverified: opt(z.boolean()),
+      build: opt(z.object({ status: opt(str) })),
     }),
   ),
   quotes: opt(z.array(z.unknown())),
   forms: opt(z.array(z.unknown())),
-  visible: opt(z.array(z.unknown())),
+  visible: opt(z.array(z.object({ tag: str }))),
   visible_at_least: opt(z.boolean()),
   read_facts: opt(z.array(z.unknown())),
   sources: opt(z.array(z.unknown())),

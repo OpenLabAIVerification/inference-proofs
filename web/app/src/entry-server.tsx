@@ -86,9 +86,11 @@ export async function render(
       : '';
   const at = router.state.location.pathname + router.state.location.searchStr;
   if (at !== address) throw new Error(`${address} is written ${at} by the app`);
-  /* a prover's page, at every address of it, names the prover's own share picture */
+  /* a prover's page and its deep dive, at every address of them, name the prover's own share picture */
   const params: Record<string, unknown> = leaf?.params ?? {};
-  const own = leaf?.staticData.view === 'prover' ? (await pictures(data)).get(String(params['id'])) : undefined;
+  const view = leaf?.staticData.view;
+  const own =
+    view === 'prover' || view === 'prover-deep' ? (await pictures(data)).get(String(params['id'])) : undefined;
   const share = own ? { file: own.file, alt: own.alt, stamp: own.stamp } : null;
   return { html, title: `${title ? `${title}, ` : ''}Inference Proofs`, description, share };
 }

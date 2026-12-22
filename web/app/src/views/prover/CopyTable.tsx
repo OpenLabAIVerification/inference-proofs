@@ -130,7 +130,7 @@ function MeTr({ x, six }: { x: MeRow; six: boolean }) {
   );
 }
 
-export function CopiesFold({ c }: { c: Ctx }) {
+export function CopyTable({ c }: { c: Ctx }) {
   const v = copiesView(c);
   if (!v) return null;
   return (
