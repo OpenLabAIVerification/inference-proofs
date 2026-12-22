@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from fixtures.board import PIN, fact, properties2
-from iproofs.glyph import Coverage, Petal, q_cross, statement_petals, unforgeable
+from fixtures.board import PIN, build, fact, properties2
+from iproofs.glyph import Coverage, Petal, machine_checked, q_cross, statement_petals, unforgeable
 
 ROOT = Path(__file__).resolve().parents[3]
 HELD = dict.fromkeys(("run", "model", "prompt", "reply", "no_weight_file", "fidelity"), "held")
@@ -50,7 +50,7 @@ def test_q_cross(expression: str, after: str | None, found: list[int] | None) ->
 
 def test_uf9_to_met_follows_the_failing_conditions() -> None:
     """§8.2: one item per failing condition, program first, in the reason's order, then Met's
-    own: every term at most 2^-128 and the words in place of each reading. The Why line's items
+    own: 128 bits and the words in place of each reading. The Why line's items
     are the cover conditions, its floor 80 on a proved bound and 100 otherwise."""
     read = fact("any_prover", commit=PIN) | {"note": "read"}
     p = uf(Coverage("request", 24), batch="together", conditions_shown=False,
@@ -70,6 +70,30 @@ def test_uf9_to_met_follows_the_failing_conditions() -> None:
     assert conjectured["why"]["floor"] == 100  # type: ignore[index]
     assert conjectured["why"]["unit_item"] == 2  # type: ignore[index]
     assert needs(conjectured["to_met"])[0] == [("basis", "publisher"), ("unit", "publisher")]
+
+
+@pytest.mark.parametrize(
+    ("terms", "q_powers", "step"),
+    [
+        ([128, 119], [1, 0], "green"),  # q/2^128 has 128 bits, and the fixed term has over 100
+        ([128, 119], None, "amber_upper"),  # stated without q: no term is fixed
+        ([119], [0], "amber_upper"),
+        ([124, 101], [1, 0], "amber_upper"),  # the term in q is under 128
+        ([128, 99], [1, 0], "amber_lower"),  # the fixed term is under 100
+        ([128, 256], [1, 2], "green"),  # q^2/2^256 has 256 / 2 = 128 bits
+        ([128, 247], [1, 2], "amber_upper"),  # 247 / 2 = 123
+        ([128, 190], [1, 2], "amber_lower"),  # 190 / 2 = 95
+    ],
+)
+def test_bits_of_a_bound(terms: list[int], q_powers: list[int] | None, step: str) -> None:
+    """§8.2: a term's bits by its power of q, a fixed term held to 100 and the rest to 128."""
+    given: dict[str, object] = {"terms": terms}
+    if q_powers is not None:
+        given["q_powers"] = q_powers
+    p = unforgeable(properties2(bound=given), HELD, PIN, ONE)
+    assert p.step == step
+    assert p.facts is not None
+    assert p.facts["strong"] is (step == "green")
 
 
 def test_under_100_is_its_own_item_outside_the_why_range() -> None:
@@ -92,6 +116,18 @@ def test_a_reading_capped_at_mostly_met_needs_only_the_words() -> None:
     assert p.step == "amber_upper"
     assert needs(p.tree()["to_met"]) == [[("rests_sentence", "publisher")]]
     assert p.tree()["trust"]["clause"] == "reading"  # type: ignore[index]
+
+
+def test_a_noted_formal_fact_adds_only_the_words() -> None:
+    """§8.5: a verifier proof with one gap, its reach on our reading, lists the gap once, then the
+    publisher's words and our rebuild."""
+    reach = fact("verifier_run", commit=PIN) | {"note": "read"}
+    props = properties2(formal={"reach": reach, "input_code_unverified": True})
+    p = machine_checked(props, HELD, PIN, build())
+    assert p.step == "amber_upper"
+    assert needs(p.tree()["to_met"]) == [
+        [("input_code", "publisher"), ("reading", "publisher"), ("rebuild", "us")]
+    ]
 
 
 def test_a_check_failed_petal_lists_its_repair() -> None:

@@ -39,11 +39,9 @@ const cell = (key: string, label: string, has: boolean, no: string, yes = 'Yes')
 });
 
 /* ---------------- Integrity (§8.2) ---------------- */
-const MET_EXPONENT = 128;
 function integrity(f: Facts): Stand {
   const terms = f.terms ?? [];
-  const least = terms.length ? Math.min(...terms) : null;
-  const silent = least == null;
+  const silent = terms.length === 0;
   /* a condition the publisher is silent on reads so; one its words rule out reads missing */
   const no = (said: boolean): string => (silent || !said ? 'Not stated' : 'No');
   const each = !silent && !!f.one_reply && (f.batch_size === 1 || f.batch === 'each_member');
@@ -74,7 +72,7 @@ function integrity(f: Facts): Stand {
         ),
         cell('each', 'for each individual reply', each, no(f.batch === 'together' || f.one_reply === false)),
         cell('conditions', 'shown to hold on our files', !silent && f.conditions_shown === true, 'Not shown'),
-        cell('exponent', 'strong enough for Met', !silent && least >= MET_EXPONENT, silent ? 'Not stated' : 'No'),
+        cell('exponent', 'strong enough for Met', !silent && f.strong === true, silent ? 'Not stated' : 'No'),
       ],
     },
   };

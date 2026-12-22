@@ -47,9 +47,9 @@ figures:
 # by its cause; a rule that is a list prints as one
 criteria:
   unforgeable:
-    lead: "Could a provider get a reply accepted that the committed model did not actually compute? Integrity grades the soundness bound stated by the publisher and whether it covers the exact setup we run. It protects the customer. Met requires a proved error bound of at most 2^-128 (128 bits) covering what we run."
+    lead: "Could a provider get a reply accepted that the committed model did not actually compute? Integrity grades the soundness bound stated by the publisher and whether it covers the exact setup we run. It protects the customer. Met requires a proved bound of 128 bits covering what we run: at most q × 2^-128 after q hashes by the attacker, plus at most 2^-100 for any part that does not grow with q."
     steps:
-      - ["green", "A proved soundness bound covering what we run, with every exponent at least 128."]
+      - ["green", "A proved soundness bound of 128 bits or more covering what we run. A part that does not grow with the attacker's hashes needs 100 bits."]
       - ["amber_upper", "A proved bound covering what we run with every exponent at least 100, or a Met-level bound that depends on our reading."]
       - ["amber_lower", "Any other stated bound above Not met: conjectured, not shown to cover what we run, or a proved bound with an exponent between 80 and 99."]
       - ["red stated", "The bound holds only against a weaker adversary, has an exponent below 80, or is unproved with an exponent below 100."]
@@ -57,7 +57,7 @@ criteria:
       - ["red check_failed", "Our Model, Prompt, or Reply check failed."]
       - ["none", "We have not yet read the publisher's documentation at the commit we run."]
   weights_hidden:
-    lead: "Does checking a proof leak the model's weights? Confidentiality grades what the publisher states and proves about weight hiding. It protects the provider. Met requires zero knowledge proved for the exact setup we run."
+    lead: "Does checking a proof leak the model's weights? Confidentiality grades what the publisher states and proves about weight hiding. It protects the provider. Met requires three things: zero knowledge proved for the configuration and batch size we run, a statement that the actual programs implement it, and a published list of visible values with nothing that depends on the weights."
     steps:
       - ["green", "A zero-knowledge theorem proved for the exact configuration and batch size we run, stated for the actual programs we run, paired with a published list of visible values containing nothing that depends on the weights."]
       - ["amber_upper", "A zero-knowledge theorem is proved, but at least one requirement for Met is missing."]

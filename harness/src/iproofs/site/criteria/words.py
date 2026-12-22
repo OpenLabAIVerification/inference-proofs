@@ -160,14 +160,18 @@ FROM_WORD = "from"
 # threshold)
 # Fidelity on a rung with no fidelity record: the threshold is not set yet
 NEEDS_NO_BAR = (
-    "an average shown above a threshold that our fidelity run on this rung sets (not run yet)"
+    "the original model's next token picked more often than a threshold that our fidelity run on "
+    "this model sets (not run yet)"
 )
 NEEDS_TINY = {
-    "unforgeable": "a proved bound of 2^-128 for {run}",
-    "weights_hidden": "a zero-knowledge theorem for the exact setup we run",
-    "faithful_model": "an average shown above {green} % top-token agreement",
-    "machine_checked": "a rebuilt formal proof covering {run}",
-    "no_trusted_party": "an explicit publisher statement: cryptography only, no setup secret",
+    "unforgeable": "a proved bound of 128 bits for the verifier we run",
+    "weights_hidden": "a proof that the weights stay hidden in the setup we run, a statement "
+    "that the programs we run hide them, and no visible hint of them",
+    "faithful_model": "the original model's next token picked more than {green} % of the time",
+    "machine_checked": "a machine-checked proof of the verifier we run and of the code that "
+    "reads its files, rebuilt by us",
+    "no_trusted_party": "a publisher statement that checking rests on cryptography alone, with "
+    "nobody to trust",
 }
 
 
@@ -177,25 +181,26 @@ GAP = {
     "none": "Nothing missing.",
     "decide": "To decide: {need}.",
     "repair": "To repair: {need}.",
-    "program_proved": "The bound is proved for {stated}, not for {run}.",
-    "program_stated": "The bound is stated for {stated}, not for {run}.",
-    "program_none": "The stated bound does not name a verifier.",
-    "zk_batch": "The theorem covers one request per proof, not our {n}-reply batches.",
-    "zk_run": "The theorem does not cover the exact setup we run.",
-    "above": "Our test has not shown an average above {value} % top-token agreement, as {to} "
-    "requires.",
-    "reach_stated": "The formal proof stops at {stated} and does not cover {run}.",
-    "reach_none": "No formal proof covers {run}, the verifier we run.",
-    "rests_sentence": "No single publisher sentence says checking rests on cryptography alone.",
-    "no_setup_secret": "The setup produced a secret in an open ceremony.",
+    "program_proved": "The bound is proved for {stated}, not for the one we run.",
+    "program_stated": "The bound is stated for {stated}, not for the one we run.",
+    "program_none": "The publisher does not say which verifier the bound is for.",
+    "zk_batch": "The weights are proved to stay hidden with one request per proof, not with our "
+    "{n}-reply batches.",
+    "zk_run": "The weights are proved to stay hidden by the method, not in the setup we run.",
+    "above": "We have not shown that the proved model picks the original's next token more than "
+    "{value} % of the time, as {to} requires.",
+    "reach_stated": "The proof assistant checked {stated}, not the one we run.",
+    "reach_none": "No proof assistant has checked the verifier we run.",
+    "rests_sentence": "No single sentence from the publisher says that checking rests on "
+    "cryptography alone.",
+    "no_setup_secret": "The setup made a secret, in a public ceremony.",
     "hide_statement": "We read {docs} and found no claim about hiding the weights.",
-    "zk_theorem": "The publisher does not prove a zero-knowledge theorem.",
-    "named_theorem": "We found no machine-checked theorem named in the {docs} we read.",
-    "basis_conjectured": "The bound rests on an unproven conjecture rather than a theorem.",
+    "zk_theorem": "The publisher does not prove that the weights stay hidden.",
+    "named_theorem": "We found no machine-checked proof named in the {docs} we read.",
+    "basis_conjectured": "The bound rests on a conjecture, not on a proof.",
     "basis": "The documentation we read does not say whether the bound is proved.",
-    "exponent": "At least one term in the bound is weaker than 2^-{floor}.",
-    "reading": "Met requires explicit publisher wording {topics}, whereas today we rely "
-    "on our reading.",
+    "exponent": "The bound is under {floor} bits.",
+    "reading": "Met needs the publisher's own words {topics}, and today we rely on our reading.",
 }
 
 
@@ -205,9 +210,12 @@ GAP_ANY = "Missing: {need}."
 # what full marks need, per petal, in one line, one click down under "Why this grade" ({green}:
 # Fidelity's Met threshold)
 NEEDS_SHORT = {
-    "unforgeable": "a proved bound of at most 2^-128 on a fake reply passing the verifier we run",
-    "weights_hidden": "a theorem proving that proofs of the exact setup we run reveal nothing "
-    "about the weights",
+    "unforgeable": "a proved bound of 128 bits on a fake reply passing the verifier we run: at "
+    "most q \u00d7 2^-128 after q hashes by the attacker, plus at most 2^-100 for any part that "
+    "does not grow with q",
+    "weights_hidden": "a zero-knowledge theorem for the configuration and batch size we run, a "
+    "publisher statement that the compiled programs keep the weights secret, and a published list "
+    "of visible values with nothing that depends on the weights",
     "faithful_model": "an average shown above {green} % top-token agreement in a one-at-a-time "
     "fidelity run",
     "machine_checked": "a machine-checked theorem, rebuilt by us, proving that the verifier we "
@@ -243,7 +251,7 @@ READING_TOPIC = {
     "program": ("the bound", "covers the verifier we run"),
     "basis": ("the bound", "is mathematically proved"),
     "stated": ("a proof", "hides the weights"),
-    "proof": ("the theorem", "covers the setup we run"),
+    "proof": ("the theorem", "covers the configuration we run"),
     "programs": ("its compiled programs", "keep the weights secret"),
     "visible_listed": ("its list of visible values", "is complete"),
     "verifier_gets_weights": ("the verifier", "never receives the weights"),

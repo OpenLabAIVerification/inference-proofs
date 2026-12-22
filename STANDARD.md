@@ -286,11 +286,15 @@ Where the system's own documented code gives top-256 log-probabilities at each p
 
 ### 8.2 Integrity: the stated bound on a false reply being accepted
 
-Facts: `stated`, verbatim `expression`, `terms` (every exponent `t` of `2^-t`), `basis` (proved, conjectured, not said), `unit`, `adversary` (any prover, weaker, not said), `parameters` (the row's, other, not said), `batch` (each member, together, not said), `program` (the verifier binary run is proved, stated, or not stated to implement the bounded verifier), `conditions_shown`. The bound read is the one for the verifier the row runs.
+Facts: `stated`, verbatim `expression`, `terms` (every exponent `t` of `2^-t`), `q_powers` (the power of `q`, the attacker's hash queries, in each term: 0, 1 or 2), `basis` (proved, conjectured, not said), `unit`, `adversary` (any prover, weaker, not said), `parameters` (the row's, other, not said), `batch` (each member, together, not said), `program` (the verifier binary run is proved, stated, or not stated to implement the bounded verifier), `conditions_shown`. The bound read is the one for the verifier the row runs.
 
 The bound **covers the run** when the adversary is any prover, the parameters are the row's, the conditions are shown on the row's files, it covers one reply (unit reply, or proof with one request per proof) and the row's batch (batch 1, or each member), and `program` is proved or stated.
 
-First match: Not met if no bound, adversary weaker, any term under 80, or conjectured or not said with a term under 100. Met: proved, covers the run, every term ≥ 128. Mostly met: proved, covers the run, every term ≥ 100. Otherwise Partly met, naming each failing condition. Cut points 128 and 100 follow the Ethereum Foundation's zkEVM milestones; 80 lies below NIST SP 800-57's floor of 112.
+The **bits** of a term: `q·2^-t` has `t`, `q²·2^-t` has `t/2` rounded down, a term without `q` has `t`. Exponents are read as the publisher writes them; a constant in front of a term is not counted. Why: `λ` bits of security means that `q` queries succeed with probability at most about `q·2^-λ`, the average-case level of Chiesa and Yogev, *Building Cryptographic Proofs from Hash Functions* ([snargsbook.org](https://snargsbook.org)), chapter "Setting parameters", and the usual target. Under it a 256-bit hash has 128 bits.
+
+A term without `q`, in a bound that also has a term with `q`, is **fixed**: more hashing does not raise it. The book's level starts at `q = 1` and counts it; we give it a limit of its own, 100 bits, at which a billion replies leave `2^-70`. A bound written without `q` does not say how it grows, so none of its terms is fixed.
+
+First match: Not met if no bound, adversary weaker, any term under 80 bits, or conjectured or not said with a term under 100. Met: proved, covers the run, every term ≥ 128 bits, a fixed term ≥ 100. Mostly met: proved, covers the run, every term ≥ 100. Otherwise Partly met, naming each failing condition. Cut points 128 and 100 follow the Ethereum Foundation's zkEVM milestones; 80 lies below NIST SP 800-57's floor of 112.
 
 ### 8.3 Confidentiality: what the proof shows of the weights
 

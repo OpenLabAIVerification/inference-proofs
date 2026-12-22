@@ -513,6 +513,19 @@ def _terms(b: Mapping[str, object]) -> list[int]:
     return [int(t) for t in raw] if isinstance(raw, list) else []
 
 
+def bound_bits(b: Mapping[str, object]) -> tuple[int, int] | None:
+    """§8.2: the least bits of any term, and the least of the terms that Met holds to 128: all but
+    the fixed ones (no q, in a bound that has a term with q). None without terms."""
+    terms = _terms(b)
+    if not terms:
+        return None
+    raw = b.get("q_powers")
+    powers = [int(p) for p in raw] if isinstance(raw, list) else [0] * len(terms)
+    bits = [t // 2 if p == 2 else t for t, p in zip(terms, powers, strict=True)]
+    grows = [n for n, p in zip(bits, powers, strict=True) if p]
+    return min(bits), min(grows or bits)
+
+
 def _uf_passing(b: Mapping[str, object], coverage: Coverage) -> list[str]:
     """The facts §8.2 reads whose value meets Met's condition and
     carries a note: Met needs the publisher's words in place of each reading (§4.4)."""
@@ -567,12 +580,14 @@ def _bound_facts(
     props: Mapping[str, object],
 ) -> dict[str, object]:
     """Integrity's facts as the page words them; they set nothing."""
+    bits = bound_bits(b)
     out: dict[str, object] = {k: _v(b.get(k)) for k in (
         "expression", "basis", "unit", "batch", "adversary", "parameters", "conditions_shown",
         "program", "after")}  # fmt: skip
     out.update(
         terms=_terms(b),
         q_cross=q_cross(b),
+        strong=bits is not None and bits[0] >= 100 and bits[1] >= 128,
         batch_size=coverage.batch_size,
         one_reply=coverage.one_reply,
         run=run,
@@ -601,8 +616,9 @@ def _covers(v: _Facts, coverage: Coverage) -> bool:
 
 # what a silent bound needs for Partly met, by the publisher (§8.2)
 UF_STATED_NEEDS = tuple((n, PUBLISHER) for n in (
-    "a stated bound with its exponents", "against any prover", "every exponent 80 or more",
-    "proved, or every exponent 100 or more"))  # fmt: skip
+    "a stated bound", "one that holds against any dishonest prover",
+    "80 bits or more in every part",
+    "a proof of it, or 100 bits or more in every part"))  # fmt: skip
 
 
 def unforgeable(  # noqa: PLR0911 (one return per line of the table)
@@ -641,18 +657,18 @@ def unforgeable(  # noqa: PLR0911 (one return per line of the table)
                      read_facts=_read_facts(b, _ordered(_UF_MET, v.keys, passing),
                                             v.keys))  # fmt: skip
 
-    def met_items(least: int) -> list[dict[str, object]]:
-        """Met's own conditions above Mostly met: every term at most 2^-128, the publisher's
-        words in place of each reading."""
+    def met_items() -> list[dict[str, object]]:
+        """Met's own conditions above Mostly met: 128 bits (a fixed term has its own limit, which
+        Mostly met holds), the publisher's words in place of each reading."""
         out = []
-        if least < 128:
+        if held < 128:
             out.append(_item("exponent", PUBLISHER, floor=128, terms=terms,
                              q=facts["q_cross"] is not None))  # fmt: skip
         if passing:
             out.append(_item("reading", PUBLISHER, facts=passing))
         return out
 
-    least = min(terms)
+    least, held = bound_bits(b) or (0, 0)  # `terms` is not empty here
     # Not met to Partly met: every §8.2 line the bound meets, read from the facts
     # without marking them read (§4.4: the step's reading is the decision's)
     raw_basis = _v(b.get("basis"))
@@ -671,16 +687,18 @@ def unforgeable(  # noqa: PLR0911 (one return per line of the table)
         said = "conjectured, not proved" if basis == "conjectured" else "not said to be proved"
         return decided(RED, STATED, f"{said}, and exponent {least}, under 100", to=not_met)
     covers = basis == "proved" and _covers(v, coverage)
-    if covers and least >= 128:  # §8.2
-        return decided(GREEN, None, "covers each reply as the row runs it, every exponent 128 or "
-                       "more", to=None, to_met=_groups((GREEN, met_items(least))))  # fmt: skip
+    if covers and least >= 100 and held >= 128:  # §8.2
+        said = ("every exponent 128 or more" if min(terms) >= 128
+                else "128 bits or more, a fixed term 100 or more")  # fmt: skip
+        return decided(GREEN, None, f"covers each reply as the row runs it, {said}", to=None,
+                       to_met=_groups((GREEN, met_items())))  # fmt: skip
     if covers and least >= 100:  # §8.2
-        needs: list[Need] = [("every exponent 128 or more", PUBLISHER)]
+        needs: list[Need] = [("128 bits or more", PUBLISHER)]
         if v.noted:
             needs.append((READING_NEED, PUBLISHER))
-        return decided(AMBER_UPPER, None, "covers each reply as the row runs it, with exponent "
-                       f"{least}, under 128", to=_next(GREEN, *needs),
-                       to_met=_groups((GREEN, met_items(least))))  # fmt: skip
+        return decided(AMBER_UPPER, None, "covers each reply as the row runs it, with "
+                       f"{held} bits, under 128", to=_next(GREEN, *needs),
+                       to_met=_groups((GREEN, met_items())))  # fmt: skip
     # §8.2: the deciding fact first, every failing condition, program first,
     # then the stated bound
     failing = _failing(b, coverage, run, stated_for)
@@ -696,7 +714,7 @@ def unforgeable(  # noqa: PLR0911 (one return per line of the table)
            "least": least, "q": facts["q_cross"] is not None, "unit": str(_v(b.get("unit"))),
            "unit_item": unit_at}  # fmt: skip
     upward = _next(AMBER_UPPER, *(n for _, n, _ in failing))
-    to_met = _groups((AMBER_UPPER, [it for _, _, it in failing]), (GREEN, met_items(least)))
+    to_met = _groups((AMBER_UPPER, [it for _, _, it in failing]), (GREEN, met_items()))
     return replace(decided(AMBER_LOWER, None, to=upward, to_met=to_met), reason=reason, why=why)
 
 
@@ -989,7 +1007,7 @@ def machine_checked(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of 
     elif step == AMBER_UPPER:
         code = "the verifier code this row runs"
         code = f"{run}, {code}" if run else code
-        needs = gaps or [(f"a theorem covering {code}, from the bytes it reads to its verdict, "
+        needs = [*gaps] or [(f"a theorem covering {code}, from the bytes it reads to its verdict, "
                           "with its trusted base listed and no input-reading code outside the "
                           "proof", PUBLISHER)]  # fmt: skip
         if v.noted:
@@ -1105,7 +1123,7 @@ def weights_hidden(  # noqa: PLR0911, PLR0912, PLR0915 (one return per line of t
 
     zk_theorem = [_item("zk_theorem", PUBLISHER)]
 
-    hidden_need: Need = ("a statement that they stay hidden", PUBLISHER)
+    hidden_need: Need = ("a statement that the weights stay hidden", PUBLISHER)
     if v("verifier_gets_weights") is True:  # §8.3
         return decided(RED, STATED, "the verifier receives the weights",
                        ("a verifier that is not given the weights", PUBLISHER),
@@ -1506,6 +1524,28 @@ def _all_quotes(tree: object) -> list[Quote]:
 
 
 # §8.2: the exponent t of each 2^-t, 2^(-t) and /2^t in a stated bound
+_Q_POWER = re.compile(r"\bq\s*(?:(\^|\*\*)\s*2\b|(\u00b2))?", re.IGNORECASE)
+
+
+def _q_power_problems(expr: str, terms: Sequence[int], raw: object) -> list[str]:
+    """§8.2: the powers of q the file gives each term, against the expression's own terms."""
+    written = []
+    for part in expr.split("+"):
+        exponent, q = _EXPONENT.search(part), _Q_POWER.search(part)
+        if exponent:
+            t = int(next(g for g in exponent.groups() if g))
+            written.append((t, 0 if q is None else 2 if q[1] or q[2] else 1))
+    if not isinstance(raw, list):
+        return ["the expression has a term in q, and q_powers is missing"] * any(
+            p for _, p in written
+        )
+    if len(raw) != len(terms):
+        return [f"q_powers {raw} does not give one power for each of terms {list(terms)}"]
+    given = list(zip(terms, raw, strict=True))
+    return [f"the term of exponent {t} has q to the power {p}, and q_powers says otherwise"
+            for t, p in written if (t, p) not in given]  # fmt: skip
+
+
 _EXPONENT = re.compile(
     r"2\s*(?:\^|\*\*)\s*[{(]?\s*[-\u2212]\s*(\d+)"
     r"|/\s*2\s*(?:\^|\*\*)\s*[{(]?\s*(\d+)"
@@ -1545,6 +1585,7 @@ def properties_problems(  # noqa: PLR0912, PLR0915 (one branch per offline rule 
         whole = sorted({int(x) for x in re.findall(r"\d+", expr)})
         if not exps and terms and whole != sorted(set(terms)):  # no 2^-t form: both ways too
             problems.append(f"numbers {whole} in the expression differ from terms {terms}")
+        problems += _q_power_problems(expr, terms, bound.get("q_powers"))
     formal = _m(_m(petals.get("machine_checked")).get("formal"))
     url = formal.get("theorem_url")
     if url is not None and not str(url).startswith(prefix):
