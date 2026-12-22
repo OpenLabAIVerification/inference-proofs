@@ -6,7 +6,7 @@ A prover of language-model inference produces, with a reply, a proof that a comm
 
 <!-- board:headline -->
 
-On the v1.0 board, with data through 2026-12-20, 4 provers run on 3 models. Proving one reply costs, as a multiple of serving it: 3.941 times for FlashProve on Llama 4 Maverick, 24,145 times for SASH on Llama 3.1 8B, 4,593 times for zkvm-inference on GPT-2, and 66,063 times for DeepProve on GPT-2. Figures on different models are not compared.
+On the v1.0 board, with data through 2026-12-20, 4 provers run on 3 models. Proving one reply costs, as a multiple of serving it: 3.941 times for FlashProve 2 on Llama 4 Maverick, 24,145 times for SASH on Llama 3.1 8B, 4,593 times for zkvm-inference on GPT-2, and 66,063 times for DeepProve on GPT-2. Figures on different models are not compared.
 
 <!-- /board -->
 
@@ -96,7 +96,7 @@ It protects the customer. It grades what the verifier's verdict rests on besides
 
 | Prover | Integrity | Confidentiality | Fidelity | Formally verified | Trust assumptions |
 | ------------------ | -------------- | ----------------- | -------------- | ------------------ | ------------------- |
-| FlashProve | Partly met | Mostly met | Mostly met | Mostly met | Mostly met |
+| FlashProve 2 | Partly met | Mostly met | Mostly met | Mostly met | Mostly met |
 | SASH | Partly met | Not stated | Partly met | Not stated | Mostly met |
 | zkvm-inference | Partly met | Not met | Met | Not stated | Met |
 | DeepProve | Not stated | Not stated | Met | Not stated | Mostly met |
@@ -197,7 +197,7 @@ A multiple is given with its lowest and highest session, over three sessions. Po
 
 | Prover | Model | Position on the model | Proving vs serving | Generating and proving vs serving |
 | ---------------- | ---------------- | ----------- | ---------------------------- | ----------------------------- |
-| FlashProve | Llama 4 Maverick | 1 | 3.941 (3.908 to 3.981) × | 76.01 (75.12 to 76.72) × |
+| FlashProve 2 | Llama 4 Maverick | 1 | 3.941 (3.908 to 3.981) × | 76.01 (75.12 to 76.72) × |
 | SASH | Llama 3.1 8B | 1 | 24,145 (24,114 to 24,190) × | 26,414 (26,393 to 26,453) × |
 | zkvm-inference | GPT-2 | 1 | 4,593 (4,409 to 4,739) × | 4,835 (4,618 to 5,001) × |
 | DeepProve | GPT-2 | 2 | 66,063 (65,001 to 66,691) × | 72,077 (70,866 to 72,757) × |
@@ -210,7 +210,7 @@ The same in held GPU-seconds a reply, and in all for the one-time work. The serv
 
 | Prover | Serving a reply | Generating a reply | Proving a reply | One-time work | Replies until one-time work is 5 % |
 | --------------- | ----------- | -------------------- | -------------------- | --------------------- | ------------- |
-| FlashProve | 0.1918 | 13.83 (13.66 to 13.96) | 0.7560 (0.7496 to 0.7637) | 27,496 (27,161 to 28,159) | 35,827 |
+| FlashProve 2 | 0.1918 | 13.83 (13.66 to 13.96) | 0.7560 (0.7496 to 0.7637) | 27,496 (27,161 to 28,159) | 35,827 |
 | SASH | 0.04311 | 97.84 (97.53 to 98.41) | 1,041 (1,040 to 1,043) | 4,951 (4,951 to 4,951) | 83 |
 | zkvm-inference | 0.01381 | 3.343 (2.877 to 3.613) | 63.41 (60.87 to 65.43) | 44.33 (42.27 to 45.67) | 13 |
 | DeepProve | 0.01381 | 83.03 (80.98 to 84.36) | 912.0 (897.4 to 920.7) | 396.0 (395.5 to 396.9) | 8 |
@@ -223,7 +223,7 @@ What the person who checks a reply bears, how many replies one proof covers, and
 
 | Prover | Proof size a reply, MB | Verify time a reply, s | Replies per proof | Held to prove |
 | ----------------- | ---------------------------- | ---------------------------- | ------------- | -------------- |
-| FlashProve | 22.99 (22.99 to 23.00) | 4.906 (4.838 to 4.982) | 120 | 8 × H200 |
+| FlashProve 2 | 22.99 (22.99 to 23.00) | 4.906 (4.838 to 4.982) | 120 | 8 × H200 |
 | SASH | 3,909 (3,902 to 3,912) | 1,370 (1,291 to 1,474) | 1 | 1 × H200 |
 | zkvm-inference | 1.277 (1.277 to 1.277) | 0.2149 (0.2097 to 0.2187) | 1 | 1 × H200 |
 | DeepProve | 13.48 (13.48 to 13.48) | 6.192 (6.061 to 6.429) | 1 | 1 × H200 |
@@ -240,7 +240,7 @@ The token match with its 95 % interval, the number of replies scored, then the s
 
 | Prover | Token match, % | Replies | Original run again | 8-bit copy | 4-bit copy | Pass bar |
 | ---------------- | ------------------------ | ---------- | -------------- | ------------ | ------------ | ------------ |
-| FlashProve | 96.8 (96.7 to 97.0) | 358 | 99.0 | 96.1 | 85.0 | 69.9 |
+| FlashProve 2 | 96.8 (96.7 to 97.0) | 358 | 99.0 | 96.1 | 85.0 | 69.9 |
 | SASH | 89.6 (87.4 to 91.7) | 15 | 100.0 | 98.2 | 87.1 | 74.2 |
 | zkvm-inference | 98.9 (97.6 to 99.5) | 15 | 99.9 | 87.0 | 73.6 | 66.6 |
 | DeepProve | 99.9 (99.6 to 100.0) | 15 | 99.9 | 87.0 | 73.6 | 66.6 |
@@ -253,7 +253,7 @@ The table pools the tokens of all replies. The grades below average reply by rep
 
 <!-- board:reasons -->
 
-**FlashProve** on Llama 4 Maverick:
+**FlashProve 2** on Llama 4 Maverick:
 
 - Integrity, Partly met: not shown to cover this row: its conditions not shown to hold for the row's files; stated bound: at most q/2^128 + 2^-119 per reply, stated for the Lean verifier.
 - Confidentiality, Mostly met: zero knowledge (statistical, random-oracle model) proved for the protocol only; only expected of the programs the row runs; 1 listed value depends on the weights.
@@ -363,7 +363,7 @@ Each with the first condition it misses (§1.4). The link on a name opens the so
 
 | Prover | Model | Upstream commit |
 | ------------------------------ | ------------------------------ | ---------------------------------------- |
-| FlashProve | Llama 4 Maverick | [`c0b901329435`](https://github.com/anthropics/FlashProve/tree/c0b901329435f3060a9b98720529ef1d5575ae69) |
+| FlashProve 2 | Llama 4 Maverick | [`c0b901329435`](https://github.com/anthropics/FlashProve/tree/c0b901329435f3060a9b98720529ef1d5575ae69) |
 | SASH | Llama 3.1 8B | [`4f4166729743`](https://github.com/sg-ai-safety-hub/zk-inference-prover/tree/4f41667297430a598165c4a8604258fe37d952ae) |
 | zkvm-inference | GPT-2 | [`cc176ff8f9d0`](https://github.com/darshankabariya/zkvm-inference/tree/cc176ff8f9d024508f1849c0fd0a8cddcad2a100) |
 | DeepProve | GPT-2 | [`f79de4324971`](https://github.com/Lagrange-Labs/deep-prove/tree/f79de4324971855517f98f1bad96be33ed87d058) |
