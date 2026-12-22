@@ -156,7 +156,7 @@ The harness times each call from outside with its own clock. A prover that write
 
 **Verify time and proof size** are what the person who checks a reply bears. Verification is timed on a machine with 16 CPUs and no GPU. Both are given per reply: when one proof covers several replies, its size is divided among them.
 
-**Rank.** Provers on the same model are ordered by proving vs serving. One is placed above another only if its multiple is at least 10 % lower and its highest session is below the other's lowest; otherwise they share a position (§9). Order is computed from the stored figures, never from the rounded ones that cards print (§12).
+**Rank.** Provers on the same model are ordered by proving vs serving. One is placed above another only if its multiple is at least 10 % lower and its highest session is below the other's lowest; otherwise they share a position (§9). Order is computed from the stored figures, never from printed ones (§12).
 
 ## 5. The six checks
 

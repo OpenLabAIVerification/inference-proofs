@@ -1,7 +1,7 @@
 /* How the site prints a number: the one module every screen formats a figure with. One unit a quantity (GPU-s, MB, s,
    %), cost in held GPU-seconds, a measured zero as "0". A page prints four significant figures (fmt), a rate of
-   10,000 or more as an integer; a card, a summary that leads to them, prints two (cardFmt, STANDARD.md §12). A
-   figure is rounded where it is printed: an order or a position reads the stored value. */
+   10,000 or more as an integer; a card, a summary that leads to them, prints two, save its
+   multiples (cardFmt, STANDARD.md §12). A figure is rounded where it is printed: an order or a position reads the stored value. */
 
 /* x with n significant figures, en-US grouping; '' for a missing value */
 export function sig(x: number | null | undefined, n = 4): string {
@@ -62,9 +62,9 @@ export const fmt = Object.freeze({
   rate: (x: number): string => (x >= 1e4 ? Math.round(x).toLocaleString('en-US') : sig(x)),
 });
 
-/* a card's figures: two significant figures, so the length of a number shows its size and a separator followed by three
-   digits always means thousands ('3.9×', '4,600×'); under 1 the digits follow the point ('0.19 GPU-s') */
-export const cardFmt = Object.freeze(units(2));
+/* a card's figures: two significant figures ('23 MB', '0.19 GPU-s'); a multiple, what a card is read for and ranked by,
+   keeps a page's four ('3.941×', '4,593×') */
+export const cardFmt = Object.freeze({ ...units(2), num: fmt.num, x: fmt.x });
 
 /* the share of same tokens as a figure */
 export const pct = fmt.pct;

@@ -16,7 +16,7 @@ import { Face } from './faces/Face';
 import type { Print } from './faces/Part';
 import { PileFront } from './faces/PileFront';
 import { SmallPrint } from './faces/Small';
-import { cardName, type Item, ink, label, rungOf, type Side, small, smallTitle, title, type World } from './model';
+import { cardName, type Item, ink, label, rungOf, type Side, small, title, type World } from './model';
 import { useAnswer, useMotion } from './motion/hooks';
 import { partEl, useRecordChange } from './motion/print';
 import type { Flags } from './motion/registry';
@@ -130,7 +130,7 @@ const labelOf = (w: World, sheet: Sheet): string => {
 const titleOf = (sheet: Sheet): string | undefined => {
   switch (sheet.form) {
     case 'small':
-      return smallTitle(sheet.item);
+      return undefined;
     case 'pile':
       return undefined;
     case 'sided':

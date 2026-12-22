@@ -28,6 +28,6 @@ export {
 export { modelBack, modelFront } from './rung';
 export { small } from './small';
 export { checkWords, type Standing, standing } from './standing';
-export { smallTitle, title } from './title';
+export { title } from './title';
 export * from './types';
 export { world } from './world';
