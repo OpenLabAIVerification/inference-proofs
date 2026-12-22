@@ -1610,6 +1610,7 @@ class Runner:
 
     def _record_for(self, spec: JobSpec) -> dict[str, object]:
         """§4.6 from the environment's allowlisted probes."""
+        shm_bytes = self.containers.shm_bytes if isinstance(self.containers, DockerRunner) else None
         return machine_record(
             self.env.host(),
             results=Path(spec.results_root),
@@ -1619,6 +1620,7 @@ class Runner:
             provider=self.provider,
             redact=self.redact,
             gpu_indices=bound_gpus(self.env),
+            shm_bytes=shm_bytes,
         )
 
     def _machine_drift(self, job: Job, log: JsonlLogger) -> None:
@@ -3678,6 +3680,7 @@ def _part_host(
     proves would be another configuration's."""
     env = runner.env
     verifier_only = isinstance(env, VerifierEnvironment)
+    shm_bytes = runner.containers.shm_bytes if isinstance(runner.containers, DockerRunner) else None
     record = machine_record(
         env.host(),
         results=job.staging,
@@ -3688,6 +3691,7 @@ def _part_host(
         verifier_host="separate" if verifier_only else "same_as_prover",
         redact=runner.redact,
         gpu_indices=bound_gpus(env),
+        shm_bytes=shm_bytes,
     )
     assert job.reference is not None
     lines: list[str] = []

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from iproofs.adapter import InProcessRunner
+from iproofs.adapter import DockerRunner, InProcessRunner
 from iproofs.log.redact import Redactor
 from iproofs.provenance import Host, machine_drift, machine_record, sysfs_bus_id
 from iproofs.runner import CpuOnlyEnvironment, JobSpec, Runner
@@ -163,3 +163,53 @@ def test_runner_records_and_checks_drift(tmp_path: Path, kernels: list[str]) -> 
 def test_sysfs_bus_id(nvml_bus: str, sysfs: str) -> None:
     """The GPU's NUMA node is read from sysfs, which names devices with a 4-digit domain."""
     assert sysfs_bus_id(nvml_bus) == sysfs
+
+
+def test_machine_record_explicit_shm_bytes_overrides_host() -> None:
+    """Docker runs record their configured --shm-size, not the host's /dev/shm."""
+    host_with_shm = Host(
+        FIXTURE,
+        run=lambda argv: COMMANDS.get(" ".join(argv)),
+        nvml=nvml,
+        dev_of=lambda _: (259, 0),
+        shm=lambda _: 64 * 1024**2,
+    )
+    from_host = record(host_with_shm)
+    assert from_host["container"]["shm_bytes"] == 64 * 1024**2  # type: ignore[index]
+
+    explicit = record(host_with_shm, shm_bytes=8 * 1024**3)
+    assert explicit["container"]["shm_bytes"] == 8 * 1024**3  # type: ignore[index]
+    manifest = json.loads((ROOT / "schema/manifest/examples/valid/fake-success.json").read_text())
+    assert REGISTRY.errors("manifest/1", {**manifest, "machine": explicit}) == []
+
+    cpu_only = record(host_with_shm, gpu_index=None, shm_bytes=8 * 1024**3)
+    assert cpu_only["container"]["shm_bytes"] == 8 * 1024**3  # type: ignore[index]
+    assert REGISTRY.errors("manifest/1", {**manifest, "machine": cpu_only}) == []
+
+
+def test_docker_runner_records_shm_bytes(tmp_path: Path) -> None:
+    """Runner._record_for and _part_host record DockerRunner.shm_bytes in container.shm_bytes."""
+    from types import SimpleNamespace  # noqa: PLC0415
+
+    from iproofs.model import load_reference  # noqa: PLC0415
+    from iproofs.runner import _part_host  # noqa: PLC0415
+
+    containers = DockerRunner(REGISTRY, shm_size="16g")
+    runner = Runner(
+        containers,
+        root=ROOT,
+        registry=REGISTRY,
+        env=FixtureHost(["6.8.0-45-generic"]),
+        image="local/x@sha256:" + "0" * 64,
+        provider="example-cloud",
+    )
+    spec = JobSpec("fake", "fake-tiny-ci", 1, "ci-cpu", 1, False, str(tmp_path), "ci")
+    rec = runner._record_for(spec)
+    assert rec["container"]["shm_bytes"] == 16 * 1024**3  # type: ignore[index]
+    manifest = json.loads((ROOT / "schema/manifest/examples/valid/fake-success.json").read_text())
+    assert REGISTRY.errors("manifest/1", {**manifest, "machine": rec}) == []
+
+    ref = load_reference("ci", ROOT, REGISTRY)
+    job = SimpleNamespace(staging=tmp_path, spec=spec, reference=ref)
+    part = _part_host(runner, job, rec, prover_side=True)  # type: ignore[arg-type]
+    assert part["machine"]["container"]["shm_bytes"] == 16 * 1024**3  # type: ignore[index]
