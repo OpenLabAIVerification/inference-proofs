@@ -1,6 +1,6 @@
 /* How the site prints a number: the one module every screen formats a figure with. One unit a quantity (GPU-s, MB, s,
    %), cost in held GPU-seconds, a measured zero as "0". An integer part is never rounded; decimals fill a page's
-   figure to four significant figures (fmt), a card's to two (cardFmt, STANDARD.md §12). A figure is rounded where it
+   figure to four significant figures (fmt), a card's to one place (cardFmt, STANDARD.md §12). A figure is rounded where it
    is printed: an order or a position reads the stored value. */
 
 /* x with the decimals that n significant figures leave it, its integer part whole, en-US grouping: 3.941, 24,145;
@@ -42,30 +42,37 @@ export const trim = (t: string): string => (t.includes('.') ? t.replace(/0+$/, '
 /* a count of parameters: '400B', '8.03B', '124M' */
 export const params = (p: number): string => (p >= 1e9 ? `${trim(sig(p / 1e9, 3))}B` : `${trim(sig(p / 1e6, 3))}M`);
 
-/* each quantity in its unit, its decimals to n significant figures */
-const units = (n: number) => ({
+/* a card's figure: one decimal, whole from 1,000 up, two significant figures under 1: 3.9, 40.9, 24,145, 0.19 */
+function glance(x: number): string {
+  const a = Math.abs(x);
+  if (a < 1) return sig(x, 2);
+  const places = a >= 999.95 ? 0 : 1;
+  return x.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
+}
+
+/* each quantity in its unit, its number written by `f` */
+const units = (f: (x: number) => string) => ({
   /* a multiple's numeral, its sign set apart */
-  num: (x: number): string => sig(x, n),
+  num: (x: number): string => f(x),
   /* proof size, bytes in MB */
-  mb: (b: number): string => `${sig(b / 1e6, n)} MB`,
+  mb: (b: number): string => `${f(b / 1e6)} MB`,
   /* time to check, seconds */
-  s: (s: number): string => `${sig(s, n)} s`,
+  s: (s: number): string => `${f(s)} s`,
   /* cost: held GPU-seconds, a reply's and the one-time work's (§4.6) */
-  gpus: (s: number): string => `${s === 0 ? '0' : sig(s, n)} GPU-s`,
+  gpus: (s: number): string => `${s === 0 ? '0' : f(s)} GPU-s`,
   /* the share of same tokens, one decimal: 98.9 % and 99.9 % stay distinct */
   pct: (p: number): string => `${Number(p).toFixed(1)} %`,
   /* tokens per GPU-second */
-  rate: (x: number): string => sig(x, n),
+  rate: (x: number): string => f(x),
   /* a multiple */
-  x: (x: number): string => `${sig(x, n)}×`,
+  x: (x: number): string => `${f(x)}×`,
 });
 
 /* a page's figures */
-export const fmt = Object.freeze(units(4));
+export const fmt = Object.freeze(units((x) => sig(x)));
 
-/* a card's figures: a decimal stays where it is worth a hundredth of the figure or more ('3.9×', '0.19 GPU-s'), and
-   goes where it is not ('24,145×', '23 MB') */
-export const cardFmt = Object.freeze(units(2));
+/* a card's figures: '3.9×', '40.9×', '24,145×', '23.0 MB', '0.19 GPU-s' */
+export const cardFmt = Object.freeze(units(glance));
 
 /* the share of same tokens as a figure */
 export const pct = fmt.pct;
