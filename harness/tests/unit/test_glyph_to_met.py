@@ -87,8 +87,10 @@ def test_uf9_to_met_follows_the_failing_conditions() -> None:
 )
 def test_bits_of_a_bound(terms: list[int], q_powers: list[int] | None, step: str) -> None:
     """§8.2: a term's bits by its power of q, a fixed term held to 100 and the rest to 128."""
-    given = {} if q_powers is None else {"q_powers": q_powers}
-    p = uf(terms=terms, **given)
+    given: dict[str, object] = {"terms": terms}
+    if q_powers is not None:
+        given["q_powers"] = q_powers
+    p = unforgeable(properties2(bound=given), HELD, PIN, ONE)
     assert p.step == step
     assert p.facts is not None
     assert p.facts["strong"] is (step == "green")
