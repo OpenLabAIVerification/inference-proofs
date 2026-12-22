@@ -270,17 +270,17 @@ def _release_digest(
     root: Path, registry: "SchemaRegistry", rung: "Rung", record: Mapping[str, Any]
 ) -> str:
     """The digest of the reference files: the serving record's, or the listing digest of the
-    files given (each file's sha256, recorded at fetch)."""
+    release's own files among those given (each file's sha256, recorded at fetch)."""
     from iproofs.model import ServingModel, load  # noqa: PLC0415
-    from iproofs.provenance import listing_digest  # noqa: PLC0415
     from iproofs.serving import SERVING_DIR  # noqa: PLC0415
+    from iproofs.top_token import release_digest  # noqa: PLC0415
 
     if "serving" in record:
         doc = load(root / SERVING_DIR / f"{record['serving']}.yaml", registry)
         assert isinstance(doc, ServingModel)
         return doc.model.digest
     files: Mapping[str, str] = record["files"]
-    return listing_digest({k: v.removeprefix("sha256:") for k, v in files.items()})
+    return release_digest(files)
 
 
 def _expected_gguf(runs: Sequence[tuple[str, Mapping[str, Any]]], ident: str) -> str | None:

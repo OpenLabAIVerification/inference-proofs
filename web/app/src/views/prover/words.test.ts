@@ -11,7 +11,7 @@ import { critView, fill } from './grading';
 import { copyName, copyTerm, noteOf, runDir, runName, spell } from './names';
 import { resolveHtml } from './resolve';
 import { logScale, logTicks, pWords } from './scale';
-import { modelWords, nameParts, rankOf, standingWords } from './standing';
+import { factsOf, modelWords, nameParts, rankOf, standingWords } from './standing';
 
 const dir = path.resolve(__dirname, '..', '..', '..', 'data');
 const read = <K extends DataName>(name: K) => parse(name, readFileSync(path.join(dir, `${name}.json`), 'utf8'));
@@ -125,8 +125,19 @@ describe('the board read for a page', () => {
   const sash = b.system('sash');
   if (!s || !sash) throw new Error('the board holds both provers');
   it('one prover on its model: no place printed, and the arrows stay', () => {
+    expect(rankOf(sash)).toBeNull();
+    expect(stepTo(b, sash, 1).id).toBe('sash');
+  });
+  it('an earlier version holds no place, whatever else it holds, and leads to the current one', () => {
+    const old = b.system('flashprove-1');
+    if (!old) throw new Error('the board holds an earlier version');
+    expect(old.position).toBeNull();
+    expect(rankOf(old)).toMatchObject({ kind: 'earlier', newer: { id: 'flashprove' } });
     expect(rankOf(s)).toBeNull();
-    expect(stepTo(b, s, 1).id).toBe('flashprove');
+    expect(factsOf(ctxOf(b, view, words, s)).find((f) => f.k === 'Earlier version')).toMatchObject({
+      versions: [{ id: 'flashprove-1' }],
+    });
+    expect(factsOf(ctxOf(b, view, words, old)).some((f) => f.k === 'Earlier version')).toBe(false);
   });
   it('a place among the ranked rows; a passed row without a required figure is incomplete, not ranked', () => {
     const ranked = (id: string, position: number) => ({ ...s, id, passed: true, position });

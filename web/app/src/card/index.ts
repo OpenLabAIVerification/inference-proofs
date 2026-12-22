@@ -20,4 +20,5 @@ export {
   type World,
   world,
 } from './model';
+export { replacedBy } from './model/prover';
 export type { CardOptions, CardProps, FullCardOptions } from './props';

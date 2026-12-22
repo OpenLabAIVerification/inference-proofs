@@ -26,7 +26,8 @@ DASHES = r"\-\-"  # two hyphens that stay two
 TIMES = "\N{MULTIPLICATION SIGN}"
 IP = json.loads((ROOT / "web/app/data/ip.json").read_text())
 FACTS = json.loads((ROOT / "web/content/facts.json").read_text())["rows"]
-ROWS = [(r, s) for r in IP["rungs"] for s in r["systems"]]
+# each prover once, at its current version (STANDARD.md §9)
+ROWS = [(r, s) for r in IP["rungs"] for s in r["systems"] if s["newer"] is None]
 SHORT = {"llama-4-maverick": "Llama 4 Maverick", "llama-3.1-8b": "Llama 3.1 8B", "gpt-2": "GPT-2"}
 
 

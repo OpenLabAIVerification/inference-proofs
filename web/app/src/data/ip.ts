@@ -62,7 +62,10 @@ const Session = z.object({
 export const Missing = z.object({ figure: z.number(), name: z.string(), reason: z.string() });
 export type Missing = z.infer<typeof Missing>;
 
-export const System = z.object({
+export /* another version of a prover: its id is its page's */
+const Version = z.object({ id: z.string(), name: z.string() });
+
+const System = z.object({
   id: z.string(),
   name: z.string(),
   rung: z.string(),
@@ -73,6 +76,10 @@ export const System = z.object({
   position: z.nullable(z.number()),
   standing: z.string(),
   incomplete: z.array(Missing),
+  /* §9: the current version of this prover, on an earlier version kept on the board (it holds no position), else null;
+     and the earlier versions kept beside this one */
+  newer: z.nullable(Version),
+  older: z.array(Version),
   checks: z.array(Check),
   checks_not_held: z.array(z.string()),
   criteria: z.array(Criterion),

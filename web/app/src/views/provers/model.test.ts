@@ -45,15 +45,15 @@ describe('a hand on the table', () => {
     const s0 = r0?.systems[0];
     if (!r0 || !s0) throw new Error('no prover');
     const size = (v: number) => ({ v, unit: 'bytes', n: 3, min: v, max: v });
-    /* 23.4 and 22.6 MB both print 23 MB */
+    /* 23.04 and 22.96 MB both print 23.0 MB */
     const systems = [
-      { ...s0, id: 'larger', position: 1, proof_bytes: size(23.4e6) },
-      { ...s0, id: 'smaller', position: 2, proof_bytes: size(22.6e6) },
+      { ...s0, id: 'larger', position: 1, proof_bytes: size(23.04e6) },
+      { ...s0, id: 'smaller', position: 2, proof_bytes: size(22.96e6) },
     ];
     const r = { ...r0, systems };
     const h = (order: 'board' | 'size') => handOf(board({ ...ip, rungs: [r] }), r, order, false).cards;
     expect(h('size').map((c) => c.s.id)).toEqual(['smaller', 'larger']);
-    expect(h('size').map((c) => c.lead)).toEqual(['23 MB', '23 MB']);
+    expect(h('size').map((c) => c.lead)).toEqual(['23.0 MB', '23.0 MB']);
     expect(h('board').map((c) => c.s.id)).toEqual(['larger', 'smaller']);
   });
   it('a filed hand: the pointer draws out the strip under it, in its column', () => {
@@ -73,7 +73,7 @@ describe('a hand on the table', () => {
 });
 
 describe('the ledger', () => {
-  const [a, b] = B.systems;
+  const [a, b] = [B.system('flashprove'), B.system('sash')];
   it('two provers on two models: the models and their serving first, no bars', () => {
     if (!a || !b) throw new Error('two provers');
     const rows = ledgerRows(ip, a, b);

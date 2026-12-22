@@ -133,6 +133,10 @@
     "deterministic_proofs": {
       "type": "boolean"
     },
+    "earlier_version_of": {
+      "$comment": "STANDARD.md §9: this directory is an earlier version of the prover the named system holds the current version of; its stored records are filed under that name and told apart by their pin, and its row takes no position",
+      "$ref": "../quantity/1.schema.json#/$defs/systemId"
+    },
     "end_tokens": {
       "$comment": "STANDARD.md §3.1: the model's end tokens at which the system's documented reply writer ends a reply, where no documented call continues past them; the system is proved on the replies it writes, each 1 to the request's reply tokens, a shorter one ending at one of these ids and none holding one before its last (INV-REQ-2). Absent: ignore_eos and exactly the request's reply tokens",
       "additionalProperties": false,

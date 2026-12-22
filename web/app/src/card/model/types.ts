@@ -38,6 +38,7 @@ export type PartName =
   | 'criteria'
   | `criterion:${string}`
   | 'imprint'
+  | 'version'
   | 'total'
   | 'one-time'
   | 'checks'

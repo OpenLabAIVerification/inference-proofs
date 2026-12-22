@@ -15,6 +15,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from iproofs import versions
 from iproofs.controls import LEVEL_SUITE, seeded_index, system_failure
 from iproofs.end_tokens import recorded_ends, reply_problem, row_ends
 from iproofs.errors import ErrorKind, IProofsError
@@ -25,6 +26,7 @@ from iproofs.proved_prompt import row_start
 from iproofs.runview import REVERIFY_DIR, RunView, ineligible
 from iproofs.schema import SchemaRegistry
 from iproofs.serialize import load_yaml
+from iproofs.versions import session_identity
 
 HELD, FAILED, UNDECIDED = "held", "failed", "undecided"
 SYSTEM_LIMIT, NOT_RUN, NOT_RESOLVED, NOT_REPRODUCED = (
@@ -293,9 +295,7 @@ def _system_yaml(root: Path, system: str) -> dict[str, object]:
 
 def row_identity(root: Path, system: str) -> str | None:
     """The prover identity the row is at, as `system.yaml` names it (§5.1, §11.1)."""
-    found = _system_yaml(root, system).get("identity")
-    session = found.get("session") if isinstance(found, dict) else None
-    return session if isinstance(session, str) else None
+    return session_identity(root, system)
 
 
 def w_prime(root: Path, system: str) -> str | None:
@@ -314,21 +314,26 @@ def row_sessions(root: Path, release: str, level: object, rung: str, system: str
     A run ineligible for the release is kept apart with its reasons; a session at another prover
     identity than `system.yaml` names, or of another workload the system ran on the rung before
     the level file named this one, is archived (§5.1). Neither is ever counted or an
-    attempt."""
+    attempt. A session at the identity of another version of the prover (`iproofs.versions`) is
+    that version's row's, and is not listed here."""
     workload = rung_workload(level, rung, system)
     n = int_of(rung_of(level, rung), "requests_per_session", 0)
     slots = int_of(field_of(level, "sessions"), "slots", 3)
-    identity = row_identity(root, system)
+    identity, filed = row_identity(root, system), versions.current(root, system)
+    others = {session_identity(root, s) for s in versions.versions(root, system) if s != system}
     found: list[Session] = []
     archived: list[Session] = []
     kept_out: list[tuple[Session, tuple[str, ...]]] = []
     for path in release_run_dirs(root, release):
         run = RunView.read(path)
         current = run.get("manifest", "workload", "id") == workload
-        if (run.run.get("system") != system
+        if (run.run.get("system") != filed
                 or not (current or run.get("manifest", "session", "rung") == rung)
                 or constants_match(root, level, rung, run.get("manifest", "level"),
                                    SESSION_CONSTANTS)):  # fmt: skip
+            continue
+        ran_at = of_run(run.manifest)
+        if ran_at != identity and ran_at in others:
             continue
         slot = run.get("manifest", "session", "slot")
         # a slot is one of the level's, 1 to `sessions.slots`; a bool is no slot
@@ -343,7 +348,7 @@ def row_sessions(root: Path, release: str, level: object, rung: str, system: str
         if slot is None:
             cause = cause or f"the manifest names no session slot from 1 to {slots}"
         session = Session(run, rel(root, path), slot, started_at(run), cause is None, cause)
-        (found if current and of_run(run.manifest) == identity else archived).append(session)
+        (found if current and ran_at == identity else archived).append(session)
     for group in (found, archived):
         group.sort(key=lambda s: (s.started, s.run_id))
     kept_out.sort(key=lambda x: (x[0].started, x[0].run_id))
@@ -429,7 +434,7 @@ def _other_row(root: Path, release: str, system: str, run_id: object, workload: 
     rung): its refusal record is that row's, not this one's."""
     if not isinstance(workload, str) or not isinstance(run_id, str) or "/" in run_id:
         return False
-    path = root / "results" / release / system / run_id / "manifest.json"
+    path = root / "results" / release / versions.current(root, system) / run_id / "manifest.json"
     if not path.is_file():
         return False
     manifest = json.loads(path.read_text())
@@ -448,7 +453,7 @@ def refusals(
     record at the row's commit naming another run is refused, so it cannot stand for a run it
     does not describe."""
     out: dict[int, str] = {}
-    folder = root / "results" / release / system / "refusals"
+    folder = root / "results" / release / versions.current(root, system) / "refusals"
     commits = active_commits(sessions)
     for path in sorted(folder.glob("slot-*.json")) if folder.is_dir() else []:
         where = rel(root, path)
@@ -657,7 +662,8 @@ def _reproduction(root: Path, release: str, system: str, check: str, row: RowPin
     """§6.5: the record `results/<release>/<system>/reproductions/<check>.json` when it is a JSON
     object that names this row's rung (`rung`) and upstream commit (`upstream.commit`) and says
     upstream's own command accepted the changed input (`accepted: true`); else None."""
-    path = root / "results" / release / system / "reproductions" / f"{check}.json"
+    folder = root / "results" / release / versions.current(root, system)
+    path = folder / "reproductions" / f"{check}.json"
     if not path.is_file():
         return None
     try:

@@ -3,7 +3,7 @@
 import type { Figure } from '../../data/ip';
 import { assertNever } from '../../lib/assert';
 import { cardFmt, params } from '../../lib/format';
-import { publisher } from './prover';
+import { publisher, replacedBy } from './prover';
 import { causeOf, NIL, noBase, ranOn, rungOf, shortModel, val } from './read';
 import { standing } from './standing';
 import type { Item, Side, Sys, World } from './types';
@@ -32,7 +32,7 @@ function prover(w: World, d: Sys, side: Side): string {
   const by = pub?.kind === 'person' ? `${pub.handle} on GitHub` : pub?.name;
   /* an incomplete row's sentence names every figure it lacks (STANDARD.md §4.1), the card face only the first */
   const lacks = st.lacks ? `, not ranked: ${d.incomplete.map((m) => m.name).join(', ')} missing` : '';
-  return `${d.name} on ${ranOn(w, d)}. ${st.word}, ${st.detail}${lacks}. ${cost}.${by ? ` Published by ${by}.` : ''}`;
+  return `${d.name} on ${ranOn(w, d)}. ${st.word}, ${st.detail}${lacks}. ${cost}.${by ? ` Published by ${by}.` : ''}${d.newer ? ` ${replacedBy(d.newer)}.` : ''}`;
 }
 
 /* what a card is called, at every size: the name it prints */

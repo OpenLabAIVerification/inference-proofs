@@ -188,7 +188,7 @@ describe('standing', () => {
     const second = { ...ranked(fp.id, 2), rungRef: { ...r, systems: [ranked('a', 1), ranked(fp.id, 2)] } };
     expect(proverFront(W, second, 'table').lacks).toBeNull();
     expect(label(W, { kind: 'prover', data: second }, 'front')).toBe(
-      'FlashProve on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 3.9× plain serving. Published by Anthropic.',
+      'FlashProve 2 on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 3.9× plain serving. Published by Anthropic.',
     );
     const lacking = (figure: number, name: string): Sys => ({
       ...fp,
@@ -208,6 +208,28 @@ describe('standing', () => {
   });
 });
 
+describe('an earlier version', () => {
+  const old = sys('flashprove-1');
+  it('prints the version that replaced it, on its front alone, and passes as any prover does', () => {
+    expect(proverFront(W, old, 'table').newer).toContain('FlashProve 2');
+    expect(proverFront(W, fp, 'table').newer).toBeNull();
+    expect(partSide(W, { kind: 'prover', data: old }, 'version', 'back')).toBe('front');
+    expect(partSide(W, { kind: 'prover', data: fp }, 'version', 'front')).toBeNull();
+    expect(standing(old)).toMatchObject({ passed: true, lacks: null });
+  });
+  it('a check it failed and the version that replaced it are both printed', () => {
+    const failed = { ...old, passed: false, checks: old.checks.map((c) => ({ ...c, state: 'failed' as const })) };
+    const front = proverFront(W, failed, 'table');
+    expect([front.standing.failed, front.newer]).toEqual([6, proverFront(W, old, 'table').newer]);
+  });
+  it('comes last in its model’s hand', () => {
+    const r = ip.rungs.find((x) => x.id === old.rung);
+    if (!r) throw new Error('no model');
+    const hand = modelFront({ ...r, systems: [...r.systems].reverse() }).groups.flatMap((g) => g.rows.map((x) => x.id));
+    expect(hand).toEqual(['flashprove', 'flashprove-1']);
+  });
+});
+
 describe('the figures a card rounds, in full in its hover title', () => {
   it('a prover, front and back, and small; a figure printed whole has no line', () => {
     const it = { kind: 'prover', data: fp } as const;
@@ -222,7 +244,7 @@ describe('the figures a card rounds, in full in its hover title', () => {
     const r = ip.rungs.find((x) => x.id === 'llama-4-maverick');
     if (!r) throw new Error('no model');
     expect(title({ kind: 'model', data: r }, 'front')).toBe(
-      'Serving one reply: 0.1918 GPU-s\nFlashProve, proving vs serving: 3.941×',
+      'Serving one reply: 0.1918 GPU-s\nFlashProve 2, proving vs serving: 3.941×\nFlashProve 1, proving vs serving: 40.85×',
     );
     expect(title({ kind: 'model', data: r }, 'back')).toBeUndefined();
     expect(title({ kind: 'prover', data: { ...fp, proof_bytes: null } }, 'front')).not.toContain('Proof size');

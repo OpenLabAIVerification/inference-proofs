@@ -664,6 +664,7 @@ class System(Document):
     fixed_phases: tuple[str, ...] | None = None  # the prove phases of the prover's start (§4.3)
     start_token: StartToken | None = None  # the documented start token of its prompts (§3.2)
     end_tokens: EndTokens | None = None  # the end tokens its reply writer ends a reply at (§3.1)
+    earlier_version_of: str | None = None  # the system of the prover's current version (§9)
 
     @property
     def base_ref(self) -> str | None:

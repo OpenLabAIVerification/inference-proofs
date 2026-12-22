@@ -74,16 +74,23 @@ describe('fmt, the units a page prints', () => {
 });
 
 describe('cardFmt, the decimals a card keeps', () => {
-  it('a decimal worth a hundredth of the figure stays, the others go', () => {
-    expect([3.9409495803513552, 76.01186571703661].map(cardFmt.x)).toEqual(['3.9×', '76×']);
-    expect([22993346.791666668, 1276795].map(cardFmt.mb)).toEqual(['23 MB', '1.3 MB']);
+  it('one decimal under 1,000, none from there up, two significant digits under 1', () => {
+    expect([3.9409495803513552, 40.85304350879595, 148.26].map(cardFmt.x)).toEqual(['3.9×', '40.9×', '148.3×']);
+    expect([22993346.791666668, 1276795].map(cardFmt.mb)).toEqual(['23.0 MB', '1.3 MB']);
     expect([4.905537594841666, 0.2148976748].map(cardFmt.s)).toEqual(['4.9 s', '0.21 s']);
     expect([0.19183702853385418, 0.013805526826822916, 0].map(cardFmt.gpus)).toEqual([
       '0.19 GPU-s',
       '0.014 GPU-s',
       '0 GPU-s',
     ]);
-    expect([9.96, 99.6, 0.0996].map(cardFmt.num)).toEqual(['10', '100', '0.10']);
+    expect([0.0996, 0.996, 9.96, 99.96, 999.94, 999.96].map(cardFmt.num)).toEqual([
+      '0.10',
+      '1.0',
+      '10.0',
+      '100.0',
+      '999.9',
+      '1,000',
+    ]);
   });
   it('an integer part is whole, on a card as on a page', () => {
     const multiples = [4592.951090365997, 24144.642171197916, 66062.92760278194];

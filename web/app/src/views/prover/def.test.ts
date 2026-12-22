@@ -106,9 +106,9 @@ describe('the frame’s other knowledge', () => {
     const f = finder(b);
     expect(f).toHaveLength(b.systems.length * 6);
     expect(f[0]).toEqual({
-      label: 'FlashProve: Criteria',
+      label: 'FlashProve 2: Criteria',
       kind: 'prover page',
-      keys: 'FlashProve,Criteria',
+      keys: 'FlashProve 2,Criteria',
       href: '/p/flashprove/criteria',
     });
     expect(f.every((e) => !('sub' in e))).toBe(true);
@@ -119,10 +119,10 @@ describe('the frame’s other knowledge', () => {
     /* the old app had these two provers: a later prover's addresses have the same shape */
     const old = list.filter((a) => /^\/p\/(flashprove|sash)(\/|$)/.test(a));
     for (const a of old) expect(TITLES[a], a).toBeDefined();
-    const titled = Object.keys(TITLES).filter((a) => /^\/p\/(flashprove|sash)/.test(a) && !a.includes('?'));
+    const titled = Object.keys(TITLES).filter((a) => /^\/p\/(flashprove|sash)(\/|$|\?)/.test(a) && !a.includes('?'));
     expect(new Set(old)).toEqual(new Set(titled));
     const shape = (who: string) =>
-      new Set(list.filter((a) => a.startsWith(`/p/${who}`)).map((a) => a.slice(`/p/${who}`.length)));
+      new Set(list.filter((a) => `${a}/`.startsWith(`/p/${who}/`)).map((a) => a.slice(`/p/${who}`.length)));
     for (const s of b.systems) expect(shape(s.id), s.id).toEqual(shape('sash'));
   });
 });

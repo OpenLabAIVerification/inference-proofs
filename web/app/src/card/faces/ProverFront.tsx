@@ -2,7 +2,8 @@
    reply against serving it (STANDARD.md §4.2 #5), three figures, the five criteria with their grades, the imprint.
    Shown, not told (web/DEPTH.md): a passed card prints no chip, its filled field says it. The model names the cost band.
    The layout is the same whatever the card holds: the publisher's line ends with what is missing, on a card not passed
-   or one that lacks a required figure, or with nothing. No card prints a place: a model's cards run from first to
+   or one that lacks a required figure, or with nothing; the imprint ends with the version that
+   replaced this one, or with nothing. No card prints a place: a model's cards run from first to
    last (web/DEPTH.md). */
 
 import { criterion, type Sys } from '../model';
@@ -88,7 +89,17 @@ export function ProverFront({ p, s }: { p: Print; s: Sys }) {
       <Field p={p} part="proving" k="lead" back={false} passed={st.passed} sentence={f.proving} model={f.on} />
       <Figs p={p} row={f.figs} two={false} />
       <Criteria p={p} list={f.criteria} />
-      <Foot p={p} right="" date />
+      <Foot
+        p={p}
+        right={
+          f.newer ? (
+            <Part p={p} name="version" className="ipc-newer ipc-d">
+              {f.newer}
+            </Part>
+          ) : null
+        }
+        date={!f.newer}
+      />
     </>
   );
 }

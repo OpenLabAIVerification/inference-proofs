@@ -2,7 +2,7 @@
    incomplete row lacks beside the position, the card's own figure (the total multiple) restated with what the card does
    not print, the proving multiple one size down, then the facts. */
 import type { Ref } from 'react';
-import { href, model as modelAddr } from '../../app/addr';
+import { href, model as modelAddr, prover as proverAddr } from '../../app/addr';
 import { A } from '../../frame/link';
 import { Standing } from '../../frame/pieces';
 import { assertNever } from '../../lib/assert';
@@ -27,6 +27,13 @@ function Name({ parts }: { parts: NamePart[] }) {
 function RankLine({ rank }: { rank: Rank }) {
   const lit = useLit();
   if (!rank) return null;
+  if (rank.kind === 'earlier')
+    return (
+      <p className={cx('prover-rank is-none is-earlier', lit('version') && 'is-lit')} data-part="version">
+        <span className="d">Earlier version</span>
+        <A className="lnk" href={proverAddr(rank.newer.id)}>{`See ${rank.newer.name}`}</A>
+      </p>
+    );
   if (rank.kind === 'place')
     return (
       <p className="prover-rank">
@@ -81,6 +88,12 @@ function FactValue({ f }: { f: Fact }) {
           <span className="prover-sub">{T(f.words)}</span>
         </>
       );
+    case 'Earlier version':
+      return f.versions.map((v) => (
+        <A key={v.id} className="lnk prover-older" href={proverAddr(v.id)}>
+          {v.name}
+        </A>
+      ));
     case 'Version':
       return (
         <>

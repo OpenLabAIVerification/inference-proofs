@@ -73,9 +73,9 @@ describe('a card drawn on the server', () => {
     if (!fp) throw new Error('no prover');
     const html = draw({ kind: 'prover', data: fp, size: 'table' });
     const hit = html.match(/<button type="button" class="ipc-hit" aria-label="([^"]*)" aria-describedby="([^"]+)"/);
-    expect(hit?.[1]).toBe('FlashProve');
+    expect(hit?.[1]).toBe('FlashProve 2');
     expect(html).toContain(
-      `id="${hit?.[2]}">FlashProve on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 3.9× plain serving. Published by Anthropic.</span>`,
+      `id="${hit?.[2]}">FlashProve 2 on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 3.9× plain serving. Published by Anthropic.</span>`,
     );
     /* the print is seen, not read: the sentence says it */
     expect(html).toMatch(/^<span class="ipc [^>]*><span class="ipc-tilt" aria-hidden="true">/);

@@ -17,7 +17,9 @@ from iproofs.top_token import (
     loop_positions,
     percent_interval,
     read_scores,
+    release_digest,
     reply_agreement,
+    rung_scores,
     runs,
     score,
     score_key,
@@ -177,3 +179,36 @@ def test_a_row_is_scored_over_its_accepted_replies() -> None:
     assert [s.fresh_matches for s in found.scores] == [3, 0]
     assert (found.record()["n"], found.record()["percent"]) == (2, 300 / 8)
     assert set_figure("row", [None, None], tops, ident, PROMPTS).cause is not None
+
+
+def _run(folder: Path, name: str, day: int, files: dict[str, str], release: str,
+         replies: list[list[int]]) -> None:  # fmt: skip
+    """A stored run whose reference lists `files` and whose identity names `release`, with every
+    reply's top tokens its own (100 % agreement)."""
+    ident = {**IDENTITY, "release": release}
+    digest = identity_digest(ident)
+    (folder / f"run-{name}.json").write_text(json.dumps({
+        "started": f"2026-12-{day:02d}T10:00:00Z", "prompts_digest": PROMPTS, "identity": ident,
+        "identity_digest": digest, "reference": {"files": files}}))  # fmt: skip
+    (folder / f"scores-{name}.jsonl").write_text("".join(
+        json.dumps({"key": score_key(digest, PROMPTS, i, r), "top": r}) + "\n"
+        for i, r in enumerate(replies)))  # fmt: skip
+
+
+def test_two_downloads_of_one_release_are_one_reference(tmp_path: Path) -> None:
+    """§7.4: runs whose release files are equal are one reference, whatever the downloader wrote
+    beside them, so a set scored by the older one keeps its figure; a run on other weights is
+    another reference, and a set takes no score from it."""
+    weights = {"model.safetensors": "sha256:" + "1" * 64}
+    first = {**weights, ".cache/huggingface/m.metadata": "sha256:" + "2" * 64}
+    second = {**weights, ".cache/huggingface/m.metadata": "sha256:" + "3" * 64}
+    assert release_digest(first) == release_digest(second) == release_digest(weights)
+    other = {"model.safetensors": "sha256:" + "4" * 64}
+    _run(tmp_path, "a", 8, other, "sha256:" + "a" * 64, [[5, 6, 7]])
+    _run(tmp_path, "b", 9, first, "sha256:" + "b" * 64, [[1, 2, 3]])
+    _run(tmp_path, "c", 10, second, "sha256:" + "c" * 64, [[7, 8, 9]])
+    scored = rung_scores(tmp_path, 512, PROMPTS)
+    assert scored is not None
+    assert scored.figure("new", [[7, 8, 9]]).record()["percent"] == 100
+    assert scored.figure("old", [[1, 2, 3]]).record()["percent"] == 100
+    assert scored.figure("elsewhere", [[5, 6, 7]]).cause is not None

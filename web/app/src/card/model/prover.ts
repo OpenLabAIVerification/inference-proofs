@@ -34,6 +34,8 @@ export function publisher(w: World, s: Sys): Publisher | null {
     ? { kind: 'person', name: p.name, handle: p.handle }
     : { kind: 'organisation', name: p.name, mark: p.mark ?? null };
 }
+/* what an earlier version says of itself, on its card and to a screen reader */
+export const replacedBy = (v: { name: string }): string => `Replaced by ${v.name}`;
 type CriterionRow = { id: string; name: string; grade: string; ink: string };
 export type ProverFrontView = {
   name: FittedName;
@@ -44,6 +46,8 @@ export type ProverFrontView = {
   proving: Sentence;
   figs: FigRow;
   criteria: CriterionRow[];
+  /* on an earlier version, the words that lead to the current one, at the end of the imprint (STANDARD.md §9) */
+  newer: string | null;
   commit: string;
 };
 export function proverFront(w: World, s: Sys, size: Size): ProverFrontView {
@@ -81,6 +85,7 @@ export function proverFront(w: World, s: Sys, size: Size): ProverFrontView {
     ),
     /* a grade resting on our reading says so on the system page, with its quotes (STANDARD.md §8.1) */
     criteria: s.criteria.map((c) => ({ id: c.id, name: c.name, grade: c.grade, ink: gradeInk(c) })),
+    newer: s.newer ? replacedBy(s.newer) : null,
     commit: s.commit.slice(0, 7),
   };
 }

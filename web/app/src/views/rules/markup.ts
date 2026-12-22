@@ -82,12 +82,25 @@ type Pat =
   | { t: 'card'; re: RegExp; n: string; key: string; href: string }
   | { t: 'term'; re: RegExp; n: string; key: string; term: string };
 
+/* the words the names of a prover's versions start with: 'FlashProve' of 'FlashProve 2' and 'FlashProve 1' */
+function sharedName(names: readonly string[]): string {
+  const [first = [], ...rest] = names.map((n) => n.split(' '));
+  const end = first.findIndex((w, i) => rest.some((r) => r[i] !== w));
+  return first.slice(0, end < 0 ? first.length : end).join(' ');
+}
+
 export function markup(B: Board, ref: Reference): Markup {
   const IP = B.ip;
   const T = ref.terms;
 
   const named: Named[] = [];
-  for (const s of B.systems) named.push({ n: s.name, kind: 'prover', id: s.id, href: href(['p', s.id]) });
+  for (const s of B.systems) {
+    const at = { kind: 'prover', id: s.id, href: href(['p', s.id]) } as const;
+    named.push({ n: s.name, ...at });
+    /* a prover named without its version is its current one */
+    const bare = s.older.length ? sharedName([s.name, ...s.older.map((v) => v.name)]) : '';
+    if (bare && bare !== s.name) named.push({ n: bare, ...at });
+  }
   for (const r of B.rungs) {
     named.push({ n: r.model, kind: 'model', id: r.id, href: href(['m', r.id]) });
     if (shortModel(r.model) !== r.model)

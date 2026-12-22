@@ -14,7 +14,9 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from iproofs import versions
 from iproofs.model import card_path
+from iproofs.proof_build import commit_of
 from iproofs.runview import REVERIFY_FILE, reverify_dirs
 from iproofs.schema import parse_tree
 from iproofs.site import inputs
@@ -89,7 +91,8 @@ def _manifests(root: Path, release: str, row: dict[str, Any]) -> list[tuple[Path
     """The counted sessions' run directories and manifests, those stored in this tree."""
     out = []
     for s in row["sessions"]:
-        d = root / "results" / release / row["system"] / str(s["run_id"])
+        filed = versions.current(root, row["system"])
+        d = root / "results" / release / filed / str(s["run_id"])
         if (d / "manifest.json").is_file():
             out.append((d, _json(d / "manifest.json")))
     return out
@@ -285,12 +288,12 @@ OTHER_VERIFIER = "machine_checked"
 
 
 def kept_trials(root: Path, release: str | None, row: dict[str, Any]) -> list[dict[str, Any]]:
-    """The row's verifier trials, each with its place, the verifier's name (the properties
-    file's `verifiers`), its record and its counts (`iproofs.trials.summary`, over the row's
-    counted sessions)."""
+    """The verifier trials made at the row's upstream commit, each with its place, the
+    verifier's name (the properties file's `verifiers`), its record and its counts
+    (`iproofs.trials.summary`, over the row's counted sessions)."""
     if not release:
         return []
-    folder = root / "results" / release / row["system"] / "_trials"
+    folder = root / "results" / release / versions.current(root, row["system"]) / "_trials"
     props = root / "systems" / row["system"] / "properties.yaml"
     named = (inputs.read_yaml(props) if props.is_file() else {}).get("verifiers") or {}
     run = (named.get("run") or {}).get("value")
@@ -299,6 +302,8 @@ def kept_trials(root: Path, release: str | None, row: dict[str, Any]) -> list[di
     out = []
     for path in sorted(folder.glob("*/trial.json")):
         doc: dict[str, Any] = parse_tree(path)
+        if commit_of(doc) != row["commit"]:
+            continue  # another version's verifier
         kinds = {str(c["change"]["kind"]) for c in doc["calls"] if c["change"] is not None}
         if run and str(run) in str(doc["program"]["name"]):
             places = {TRIAL_PLACE[k] for k in kinds if k in TRIAL_PLACE}

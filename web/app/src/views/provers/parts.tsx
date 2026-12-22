@@ -83,7 +83,8 @@ export function Top({
   const { board: B } = rootApi.useLoaderData();
   const last = useFrame((s) => s.axes);
   const axes = at.k === 'axes' ? at.address : (last ?? axesCanon({ x: 'size', y: 'total' }));
-  const [s0, s1] = B.systems;
+  /* two provers, never two versions of one */
+  const [s0, s1] = B.systems.filter((s) => !s.newer);
   const sideTo = s0 && s1 ? sideHref(s0.id, s1.id, false) : '/side';
   /* Compare's two views switch here; the ladder is Provers alone */
   const compare = at.k === 'axes' || at.k === 'side';

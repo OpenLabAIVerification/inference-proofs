@@ -772,6 +772,17 @@
   margin: -0.2em 0;
 }
 
+/* the version that replaced this one: the one part of the imprint that leads somewhere */
+/* taller than the mono beside it, it takes no more room: every card's rows stand at the same heights */
+.ipc-foot .ipc-lab:has(> .ipc-newer) {
+  margin: -0.8em 0;
+}
+.ipc-foot .ipc-newer {
+  display: block;
+  padding-bottom: 0.22em;
+  border-bottom: max(1.5px, calc(var(--u) * 0.36)) solid;
+}
+
 /* ---- prover, back: the same sheet, the other figure ---- */
 .ipc-bh {
   padding: calc(var(--u) * 5.2) var(--px) calc(var(--u) * 2.9);

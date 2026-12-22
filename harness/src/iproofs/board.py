@@ -16,7 +16,7 @@ from math import fsum
 from pathlib import Path
 from typing import Any
 
-from iproofs import __version__, capture, formats
+from iproofs import __version__, capture, formats, versions
 from iproofs.checks import (
     CHECKS,
     HELD,
@@ -70,13 +70,12 @@ from iproofs.glyph import (
     Coverage,
     faithful_model,
     glyph,
-    load_proof_build,
     load_properties,
     statement_petals,
 )
 from iproofs.level import constant_digests, constants_match, level_digest, level_file
 from iproofs.model import card_path
-from iproofs.proof_build import record_path
+from iproofs.proof_build import load_proof_build
 from iproofs.proved_prompt import row_start
 from iproofs.provenance import file_digest
 from iproofs.quantity import TIME_UNITS, Grade, NullReason, Scope, SourceKind, Unit
@@ -107,11 +106,13 @@ class RowSummary:
     complete: bool
     multiple: float | None = None
     sessions: tuple[float, ...] = ()
+    earlier: bool = False  # §9: an earlier version of a prover on the board
 
     @property
     def ranked(self) -> bool:
-        """§4.1, §9: a row that passed the six checks with every figure of §4.2."""
-        return (self.passed and self.complete and self.multiple is not None
+        """§4.1, §9: a row of a prover's current version that passed the six checks with every
+        figure of §4.2."""
+        return (not self.earlier and self.passed and self.complete and self.multiple is not None
                 and bool(self.sessions))  # fmt: skip
 
 
@@ -133,10 +134,10 @@ def positions(rows: Sequence[RowSummary], margin: float) -> dict[str, int]:
 
 def order(rows: Sequence[RowSummary], margin: float) -> list[tuple[RowSummary, int | None]]:
     """§9: ranked rows by position (equal positions alphabetical), then every other row
-    alphabetical. Pairs (row, position or None)."""
+    alphabetical, the earlier versions of a prover last. Pairs (row, position or None)."""
     at = positions(rows, margin)
     ranked = sorted((r for r in rows if r.ranked), key=lambda r: (at[r.system], r.system))
-    rest = sorted((r for r in rows if not r.ranked), key=lambda r: r.system)
+    rest = sorted((r for r in rows if not r.ranked), key=lambda r: (r.earlier, r.system))
     return [(r, at.get(r.system)) for r in (*ranked, *rest)]
 
 
@@ -688,11 +689,13 @@ def _top_token_block(
     return {"path": rel(root, folder), **block}
 
 
-def _stored_kl(root: Path, release: str, rung: str, system: str) -> dict[str, object] | None:
+def _stored_kl(root: Path, release: str, rung: str, system: str,
+               commit: object) -> dict[str, object] | None:  # fmt: skip
     """§4.8, §7.5: the row's KL as the system's own code gave it on the reference reply, stored
     before §7.4 was adopted (`results/<release>/teacher-forced/<rung>/teacher-forced[-k].json`,
     the highest k in force), its value recomputed from the stored per-prompt values it names;
-    None where none is stored. No job makes a new one."""
+    None where none is stored at the row's upstream commit, which the pass's run names. No job
+    makes a new one."""
     folder = root / "results" / release / "teacher-forced" / rung
     numbered = {int(p.stem.rpartition("-")[2]): p for p in folder.glob("teacher-forced-*.json")
                 if p.stem.rpartition("-")[2].isdigit()}  # fmt: skip
@@ -700,12 +703,16 @@ def _stored_kl(root: Path, release: str, rung: str, system: str) -> dict[str, ob
     if not path.is_file():
         return None
     doc = json.loads(path.read_text())
-    kl = ((doc.get("rows") or {}).get(system) or {}).get("kl")
+    filed = versions.current(root, system)
+    row = (doc.get("rows") or {}).get(filed) or {}
+    kl = row.get("kl")
     if not isinstance(kl, Mapping):
         return None
+    if _key(root / str(row.get("run")), "engine", "commit") != commit:
+        return None  # made at another version's pin
     named = (doc.get("kl") or {}).get("values")
     values = json.loads((root / str(named)).read_text()) if named else {}
-    per_prompt = (((values.get("engines") or {}).get(system)) or {}).get("per_prompt") or []
+    per_prompt = (((values.get("engines") or {}).get(filed)) or {}).get("per_prompt") or []
     found = [float(v) for v in per_prompt if v is not None]
     if not found or kl["value"] != fsum(found) / len(found) or kl["n"] != len(found):
         raise IProofsError(ErrorKind.INTEGRITY, f"{rel(root, path)}: the KL of {system} is not "
@@ -915,6 +922,7 @@ class _Row:
     petals: list[dict[str, object]]
     card: Mapping[str, Any] | None
     fidelity: RowResult
+    earlier: bool = False  # an earlier version of a prover on the board (§9)
 
 
 def _metric(f: SessionFigures, name: str) -> float | None:
@@ -1217,6 +1225,7 @@ def _row_tree(  # noqa: PLR0913 (the row's context, all keyword-only)
                                             sum(f.replies for f in row.figures))  # fmt: skip
     tree: dict[str, object] = {
         "system": row.system,
+        "earlier_version_of": versions.current(root, row.system) if row.earlier else None,
         "workload": row.workload,
         "configuration": row.configuration,
         "commit": row.commit,
@@ -1314,7 +1323,8 @@ def _summary(row: _Row, tree: Mapping[str, object]) -> RowSummary:
     return RowSummary(row.system, row.passed, not tree.get("incomplete"),
                       float(value) if isinstance(value, int | float) else None,
                       tuple(float(v) for v in own if isinstance(v, int | float))
-                      if own and all(isinstance(v, int | float) for v in own) else ())  # fmt: skip
+                      if own and all(isinstance(v, int | float) for v in own) else (),
+                      row.earlier)  # fmt: skip
 
 
 # ---------------------------------------------------------------- the board
@@ -1344,10 +1354,9 @@ def _rows(root: Path, release: str, level: object, rung: object, n: int,
         configuration = None if configuration is None else str(configuration)
         coverage = Coverage(_granularity(root, system), _batch_size(root, workload))
         props = load_properties(root, system)
-        build = load_proof_build(root, release, system)
+        build_at, build = load_proof_build(root, release, system)
         petals = statement_petals(
-            props, {k: v.state for k, v in states.items()}, commit, coverage, build,
-            record_path(release, system) if build is not None else None,
+            props, {k: v.state for k, v in states.items()}, commit, coverage, build, build_at,
         )  # fmt: skip
         fid = states["fidelity"]
         scored = row_fidelity(
@@ -1372,7 +1381,8 @@ def _rows(root: Path, release: str, level: object, rung: object, n: int,
                          fixed_names, bool(line), figures,
                          {name: states[name].tree() for name in CHECKS},
                          all(states[name].state == HELD for name in CHECKS), glyph(petals),
-                         _card(root, system, configuration), scored))  # fmt: skip
+                         _card(root, system, configuration), scored,
+                         versions.is_earlier(root, system)))  # fmt: skip
     return rows
 
 
@@ -1412,7 +1422,7 @@ def build_board(root: Path, release: str, level: object, *, standard: str) -> di
             {r.system: _proved_replies(r.sessions, level, n) for r in rows},
             _row_starts(rows),
         )
-        kls = {r.system: _stored_kl(root, release, rung_id, r.system) for r in rows}
+        kls = {r.system: _stored_kl(root, release, rung_id, r.system, r.commit) for r in rows}
 
         def tree(row: _Row, j: int, position: int | None) -> dict[str, object]:
             return _row_tree(row, index=f"{base}/rows/{j}", position=position,  # noqa: B023

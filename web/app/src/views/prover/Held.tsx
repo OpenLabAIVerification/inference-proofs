@@ -1,9 +1,9 @@
 /* The card held beside the data sheet, with its two buttons: turn it over, see it side by side. The card is the landing
    place of a card's flight from the table (data-key="card:<id>", in place from the page's first drawing);
    pointing at a part of it that is on the page lays a foil over it and lights that part's rows there (onPart), a click
-   on it leads there (onClick). Pointing at the page marks nothing on the card. */
+   on it leads there (onClick), and a click on an earlier version's last line leads to the current one. Pointing at the page marks nothing on the card. */
 import type { MouseEvent, Ref } from 'react';
-import { side as sideAddr } from '../../app/addr';
+import { prover, side as sideAddr } from '../../app/addr';
 import type { BoardSystem } from '../../app/board';
 import { A } from '../../frame/link';
 import { ProverCard } from '../../frame/ProverCard';
@@ -41,6 +41,7 @@ export function Held({
         mark={mark}
         onPart={onPart}
         onClick={onCard}
+        partHref={(part) => (part === 'version' && s.newer ? prover(s.newer.id) : null)}
         data-autofocus=""
       />
       <div className="prover-acts" ref={acts}>

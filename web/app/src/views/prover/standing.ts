@@ -28,9 +28,14 @@ export function modelWords(r: Pick<Rung, 'publisher' | 'parameters_total' | 'par
 }
 
 /* a position counts among the ranked provers (§9); a prover that passed and lacks a required figure is incomplete and
-   has none (§4.1) */
-export type Rank = { kind: 'place'; position: number; of: string } | { kind: 'none'; words: string } | null;
+   has none (§4.1), nor has an earlier version, which leads to the current one */
+export type Rank =
+  | { kind: 'earlier'; newer: { id: string; name: string } }
+  | { kind: 'place'; position: number; of: string }
+  | { kind: 'none'; words: string }
+  | null;
 export function rankOf(s: BoardSystem): Rank {
+  if (s.newer) return { kind: 'earlier', newer: s.newer };
   const placed = s.rungRef.systems.filter((x) => x.position != null).length;
   if (s.position != null) return placed < 2 ? null : { kind: 'place', position: s.position, of: `of ${placed} ranked` };
   if (s.passed && s.incomplete.length) return { kind: 'none', words: 'Incomplete, not ranked' };
@@ -108,6 +113,7 @@ export type Fact =
   | { k: 'Source'; part: 'imprint'; source: { href: string; text: string; at: string } | null }
   | { k: 'Paper'; href: string }
   | { k: 'Scope'; words: string }
+  | { k: 'Earlier version'; versions: { id: string; name: string }[] }
   | { k: 'Version'; part: 'pin'; pin: Pin; upstream: string };
 export function factsOf(c: Ctx): Fact[] {
   const { s, ip, sys } = c;
@@ -133,6 +139,7 @@ export function factsOf(c: Ctx): Fact[] {
     k: 'Scope',
     words: `${n ? `${plural(n, 'session')} · ` : ''}${ip.request.prompt_tokens} prompt tokens, ${ip.request.output_tokens} reply tokens, ${ip.request.decoding}`,
   });
+  if (s.older.length) facts.push({ k: 'Earlier version', versions: s.older });
   if (pin)
     facts.push({
       k: 'Version',
