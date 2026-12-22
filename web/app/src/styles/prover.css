@@ -453,6 +453,16 @@
   max-width: 36ch;
   text-align: right;
 }
+/* an earlier version, and the way to the current one, where a position would stand */
+.prover-rank.is-earlier {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.prover-older {
+  display: block;
+  width: fit-content;
+}
 .prover-standing {
   grid-area: 2 / 1 / 3 / -1;
   display: flex;

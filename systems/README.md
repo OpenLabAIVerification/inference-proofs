@@ -22,7 +22,7 @@ Merging an adapter does not create a row on the ladder. The rules are in [STANDA
   - In `levels/L1.yaml`: the system's workload under its rung's `workloads`, and a `systems.<name>` block with its `model_change` (the weight change W′ the Model check uses, [§6.2](../STANDARD.md#62-controls-model-prompt-reply)) and any `limits`.
   - The workload in `workloads/`, with the system in its `systems` list. `uv run iproofs level check` flags a rung workload whose prompts, shape or decoding differ from the level, or whose `systems` list omits the system.
 - **Sessions and checks.** A row has 3 counted sessions, one per slot, at one prover identity ([§5.1](../STANDARD.md#51-sessions), [§11.1](../STANDARD.md#111-prover-identity)). The six checks are computed from stored records only ([§6](../STANDARD.md#6-the-six-checks)).
-- **Ranking.** A row that passes the six checks and carries every figure of [§4.2](../STANDARD.md#42-table-of-required-figures) is ranked inside its rung by its total multiple ([§9](../STANDARD.md#9-ranking)). A row with a figure missing is listed as incomplete, with the figure and the reason.
+- **Ranking.** A row that passes the six checks and carries every figure of [§4.2](../STANDARD.md#42-table-of-required-figures) is ranked inside its rung by its proving multiple ([§9](../STANDARD.md#9-ranking)). A row with a figure missing is listed as incomplete, with the figure and the reason.
 - **Before a run.** A system not run is listed below the ladder with one reason, chosen by the order of [§1.4](../STANDARD.md#14-which-systems-are-run).
 
 ## 3. Directory layout
@@ -73,6 +73,7 @@ Validated by [`schema/system/1.schema.json`](../schema/system/1.schema.json). Th
 - `base`, `identity`, `w_prime`: the prover base image, the row's prover identity (printed by `iproofs identity RUN_DIR`), and the digest W′ must reach ([§11.1](../STANDARD.md#111-prover-identity), [§6.2](../STANDARD.md#62-controls-model-prompt-reply)).
 - `generation_phase`: the prove phase that writes the reply, where generation happens inside `prove` ([§4.3](../STANDARD.md#43-generation-and-proving)).
 - `fixed_phases`: the prove phases that are the fixed work of the prover's start, done once whatever the number of replies ([§4.3](../STANDARD.md#43-generation-and-proving)).
+- `earlier_version_of`: on an earlier version kept on the board, the system that holds the current one ([section 10](#10-a-new-version-of-a-prover)).
 - `proofs.granularity`, `proofs.tokens_covered`: what each proof directory holds and how its tokens are counted.
 - `forbidden_flags`: flag prefixes that weaken the system's statement. No job passes one: the harness sends no flag, and a measured run whose command log holds one fails (AGENTS.md rule 4).
 - `p1_refusals`: upstream's documented stops that count as a refused P1 trial ([§6.2](../STANDARD.md#62-controls-model-prompt-reply)).
@@ -116,6 +117,17 @@ Every adapter has CPU-only tests in `systems/<name>/tests/` that exercise the en
 ```
 
 The claim card reflects what upstream documentation states at the pinned commit and records "not stated" wherever it is silent (AGENTS.md rule 9). For run instructions, follow [`docs/runbooks/level-1.md`](../docs/runbooks/level-1.md) and add only what is specific to the adapter (its machine needs, setup time, and resource requirements).
+
+## 10. A new version of a prover
+
+`systems/<name>` always holds the current version, so its address on the site never changes. To keep the version it replaces on the board ([§9](../STANDARD.md#9-ranking)), in the pull request that moves the pin:
+
+1. `systems/<name>-<version>/`: the old `system.yaml` with its new `name` and `earlier_version_of: "<name>"`, the old `claim.yaml` and `properties.yaml` with their new `system`, and a short README that names the commit holding the adapter. Keep `upstream`, `identity` and `w_prime` as they were: they select its stored records, which stay where they are, under `<name>`.
+2. `levels/L1.yaml`: `<name>-<version>` under its rung's `workloads`, with the workload its sessions ran, and under `systems`. Add it to that workload's `systems`.
+3. `web/content/facts.json`: a row for it, and each version's name (`FlashProve 1`, `FlashProve 2`).
+4. `uv run python preview/build.py OUT`, then the site's share pictures (`npm run cards:og` from `web/`).
+
+The board, the cards, the pages and the links between versions follow from `earlier_version_of`. No code names a prover. `iproofs validate` checks that the field names the current version, in the same repository at another commit.
 
 ## Walkthrough: `systems/fake`
 

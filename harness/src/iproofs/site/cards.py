@@ -74,6 +74,8 @@ def system(row: Mapping[str, Any], rung: Mapping[str, Any], view: Mapping[str, A
         "id": row["system"], "name": about["name"], "rung": rung["id"], "repo": about.get("repo"),
         "commit": row["commit"], "configuration": row["configuration"],
         "passed": row["passed"], "position": row["position"], "standing": standing(row),
+        # §9: the prover's other versions on the rung, a card's links to them
+        "newer": row["newer"], "older": row["older"],
         # §4.1: each required figure the row lacks, by its number in §4.2, with why
         "incomplete": row["incomplete"],
         "checks": [{"id": c["id"], "name": n.check[c["id"]], "state": c["state"],

@@ -302,7 +302,7 @@ Several rules exist because a run went wrong without them.
 The first edition, of November 2026, printed 1,317× for FlashProve on Llama 4 Maverick. The board now prints a far smaller multiple. The two are not the same quantity, and the drop is not a measure of the prover's progress alone:
 
 - **The definition.** 1,317× covered a whole session: committing to the model, writing the replies and proving them. The headline is now proving alone, for one more reply. Writing the reply and the one-time work are printed beside it.
-- **The prover.** The board runs FlashProve 2 (0.20.0) in place of version 0.16.0.
+- **The prover.** The board ranks FlashProve 2 (0.20.0) in place of version 0.16.0, which stays on it as FlashProve 1, an earlier version with no position.
 - **The conditions.** 120 replies a proof in place of 24, on eight H200s in place of one.
 
 Also changed: one text, STANDARD.md, replaces the eighteen RFCs that the first edition cites; two provers of GPT-2 joined; the token match replaced matching first tokens, in the check and in the criterion; and rank follows proving vs serving. The first edition and the RFCs stay in the [repository's history](https://github.com/OpenLabAIVerification/inference-proofs/commits/main/paper), and the records of the runs it describes are kept.

@@ -12,6 +12,7 @@ from functools import lru_cache, partial
 from itertools import batched
 from pathlib import Path
 
+from iproofs import versions
 from iproofs.end_tokens import end_tokens_problems
 from iproofs.errors import ErrorKind, IProofsError
 from iproofs.glyph import PROPERTIES_SCHEMA, properties_problems
@@ -381,6 +382,16 @@ def g2_start_token(root: Path, files: list[str], *, registry: SchemaRegistry) ->
     return found
 
 
+def g2_versions(root: Path, files: list[str]) -> list[Finding]:
+    """VERSION (STANDARD.md §9): `earlier_version_of` names the prover's current version."""
+    return [
+        Finding("G2", rel, "VERSION", m, ErrorKind.CONFIG, "/earlier_version_of")
+        for rel in files
+        if re.fullmatch(r"systems/[^/]+/system\.yaml", rel)
+        for m in versions.problems(root, rel.split("/")[1])
+    ]
+
+
 # Stored records (§12): a file present at the base is never modified, renamed or deleted; any
 # new file is accepted. preview/'s own top-level files (build.py) are code, not records.
 RECORDS = ("results/", "releases/", "preview/")
@@ -554,7 +565,7 @@ def validate_tree(
         found += g2_append_only(root, base_ref)
     found += gate(partial(g4_derived, registry=registry)) + gate(g5_labels)
     found += gate(g2_properties) + gate(partial(g2_plan, registry=registry)) + gate(g2_published)
-    found += gate(partial(g2_start_token, registry=registry))
+    found += gate(partial(g2_start_token, registry=registry)) + gate(g2_versions)
     found += gate(g6_policy) + gate(g7_pins)
     found += g9_secrets(root, files, wanted, memo)
     found += gate(partial(precision.check, registry=registry))

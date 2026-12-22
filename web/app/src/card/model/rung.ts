@@ -7,8 +7,10 @@ import { backName, type FittedName, frontName } from './prover';
 import { COPIES, type Copy, causeOf, copies, NIL, shortModel, splitUnit, val } from './read';
 
 /* a model's hand, by standing, as many as the sheet holds: a heading a standing takes a line, the rest is counted.
-   Ranked provers first by position, then the passed ones that are incomplete, then the rest (STANDARD.md §9). */
+   Ranked provers first by position, then the passed ones that are incomplete, then the rest, then the earlier
+   versions (STANDARD.md §9). */
 function tier(s: System): number {
+  if (s.newer) return 3;
   if (s.position != null) return 0;
   return s.passed ? 1 : 2;
 }

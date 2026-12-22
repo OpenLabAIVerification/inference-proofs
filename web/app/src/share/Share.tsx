@@ -1,5 +1,6 @@
 /* The share picture of a prover's page (og:image): the prover's card cut wide, a ticket of 1200 by 630 on the night
-   ground. The head holds the name, who publishes it and the standing. The band's label names the model and its
+   ground. The head holds the name, who publishes it, the standing and, on an
+   earlier version, the one that replaced it. The band's label names the model and its
    figure gives the cost of proving one reply. The three figures and five criteria stand beside the band, with the
    site's mark and the release under the ticket. It follows the front of the card (card/model proverFront) and
    web/DEPTH.md, depth 0.
@@ -101,7 +102,8 @@ export function Share({ w, s, art = null }: { w: World; s: Sys; art?: Art | null
   const chip = (line(st.detail, 800, 0.05) + 0.8) * T.small;
   const lacks = f.lacks ? small(f.lacks.long) : 0;
   const end = st.passed ? lacks : chip;
-  const standing = pubWide(f.publisher, art) + (end ? 22 + end : 0);
+  const newer = f.newer ? 22 + small(f.newer) : 0;
+  const standing = pubWide(f.publisher, art) + (end ? 22 + end : 0) + newer;
   const nameRoom = T.wide - 2 * T.pad - standing - T.gap;
   const ns = Math.min(T.name, nameRoom / em(f.name.text.toUpperCase()));
 
@@ -152,6 +154,7 @@ export function Share({ w, s, art = null }: { w: World; s: Sys; art?: Art | null
             {f.publisher ? <Pub pub={f.publisher} art={art} /> : null}
             {st.passed ? null : <span className="shr-chip is-hollow">{st.detail}</span>}
             {f.lacks ? <span className="shr-d">{f.lacks.long}</span> : null}
+            {f.newer ? <span className="shr-d">{f.newer}</span> : null}
           </span>
         </div>
         <div className="shr-bd">

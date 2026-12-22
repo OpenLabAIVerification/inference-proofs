@@ -28,6 +28,7 @@ import re
 from collections.abc import Mapping
 from pathlib import Path
 
+from iproofs import versions
 from iproofs.errors import ErrorKind, IProofsError
 
 LAST_LINES = 20
@@ -150,6 +151,30 @@ def publisher_command(argv: list[str]) -> list[str]:
 def record_path(release: str, system: str) -> str:
     """Where a system's proof-build record is stored, relative to the repository (§8.5)."""
     return f"results/{release}/proof-build/{system}/proof-build.json"
+
+
+def load_proof_build(
+    root: Path, release: str, system: str
+) -> tuple[str | None, dict[str, object] | None]:
+    """The proof-build record of `system` (`proof-build/1`) and its path; (None, None) when none
+    is stored. An earlier version of a prover (`iproofs.versions`) reads its own folder, else the
+    record filed under the prover's name when that one was made at this version's commit."""
+    filed = versions.current(root, system)
+    for name in dict.fromkeys((system, filed)):
+        rel = record_path(release, name)
+        if not (root / rel).is_file():
+            continue
+        found = json.loads((root / rel).read_text())
+        if isinstance(found, dict) and (name == system or commit_of(found) == versions.pin(
+            root, system)):  # fmt: skip
+            return rel, found
+    return None, None
+
+
+def commit_of(record: Mapping[str, object]) -> object:
+    """The upstream commit a stored record names (`upstream.commit`), None when it names none."""
+    upstream = record.get("upstream")
+    return upstream.get("commit") if isinstance(upstream, Mapping) else None
 
 
 # The job's own user (proof-build.sh), printed as "~/"; spelled in two parts so SEC-10 passes here.

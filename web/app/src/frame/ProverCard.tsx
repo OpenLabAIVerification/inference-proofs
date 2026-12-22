@@ -3,14 +3,15 @@
    card is not a click (the pointer came up more than 6 px from where it went down); with Cmd, Ctrl, Shift or the
    middle button the page opens in another tab, as a link would. open={false} leaves the click to the caller.
 
-   CriteriaCard is the full card whose criteria lead to their explanation: a click on a criterion's row opens that
+   CriteriaCard is the full card whose criteria lead to their explanation, and whose last line, on an earlier version,
+   leads to the current one: a click on a criterion's row opens that
    criterion on the prover's page, and a link a criterion says the same to the keys and to a screen reader. The row
    pointed at, or whose link holds the keys, lies under the card's foil. A click elsewhere does what the card does. */
 import { type MouseEvent, useRef, useState } from 'react';
 import { criterion, key, prover } from '../app/addr';
 import type { BoardSystem } from '../app/board';
 import { go, url } from '../app/nav';
-import { Card, type CardOptions, criterionPart, type FullCardOptions, partClicked } from '../card';
+import { Card, type CardOptions, criterionPart, type FullCardOptions, partClicked, replacedBy } from '../card';
 import { A } from './link';
 
 const tab = (address: string): void => {
@@ -71,9 +72,16 @@ export function ProverCard({ system, open = true, partHref, onClick, onPointerDo
 }
 
 export function CriteriaCard({ system, mark = null, onPart, ...rest }: FullCardOptions & Own) {
-  /* the criterion pointed at, or whose link holds the keys */
+  /* the part pointed at, or whose link holds the keys */
   const [at, setAt] = useState<string | null>(null);
-  const hrefs = new Map<string, string>(system.criteria.map((c) => [criterionPart(c), criterion(system.id, c.name)]));
+  /* the parts of the front that lead somewhere of their own, in the order of the print */
+  const links: { part: string; to: string; said: string }[] = system.criteria.map((c) => ({
+    part: criterionPart(c),
+    to: criterion(system.id, c.name),
+    said: `${c.name}: ${c.grade}`,
+  }));
+  if (system.newer) links.push({ part: 'version', to: prover(system.newer.id), said: replacedBy(system.newer) });
+  const hrefs = new Map(links.map((l) => [l.part, l.to]));
   return (
     <ProverCard
       {...rest}
@@ -85,23 +93,23 @@ export function CriteriaCard({ system, mark = null, onPart, ...rest }: FullCardO
       }}
       partHref={(part) => hrefs.get(part) ?? null}
     >
-      {/* the criteria are printed on the front */}
+      {/* these parts are printed on the front */}
       {rest.side === 'back'
         ? null
-        : system.criteria.map((c) => (
+        : links.map((l) => (
             <A
-              key={c.id}
+              key={l.part}
               className="ipc-go"
-              href={criterion(system.id, c.name)}
-              aria-label={`${c.name}: ${c.grade}`}
-              onFocus={() => setAt(criterionPart(c))}
+              href={l.to}
+              aria-label={l.said}
+              onFocus={() => setAt(l.part)}
               onBlur={() => setAt(null)}
               onClick={(e) => {
                 /* the link's own click: the card under it does not hear it. With a key held it opens as any link */
                 e.stopPropagation();
                 if (newTab(e)) return;
                 e.preventDefault();
-                go(criterion(system.id, c.name), { from: e.currentTarget.closest<HTMLElement>('.ipc') });
+                go(l.to, { from: e.currentTarget.closest<HTMLElement>('.ipc') });
               }}
             />
           ))}

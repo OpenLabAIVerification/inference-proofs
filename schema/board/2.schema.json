@@ -197,6 +197,13 @@
           ],
           "type": "object"
         },
+        "earlier_version_of": {
+          "$comment": "STANDARD.md §9: the system of the prover's current version when this row is an earlier one, which takes no position; null for a current version, absent on a board made before the rule",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "fidelity": {
           "anyOf": [
             {

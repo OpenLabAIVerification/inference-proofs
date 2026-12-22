@@ -67,6 +67,37 @@ test.describe('on the home', () => {
   });
 });
 
+test.describe('an earlier version', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  test('its last line opens the current one, on the home by pointer and by the keys, and on its own page', async ({
+    page,
+    errors,
+  }) => {
+    await visit(page, '/');
+    await clickPart(page, row('flashprove-1', 'version'));
+    await expect.poll(() => at(page)).toBe('/p/flashprove');
+    await page.goBack();
+    await expect.poll(() => at(page)).toBe('/');
+    await settled(page);
+    await page
+      .locator(`${card('flashprove-1')} > .ipc-go`)
+      .last()
+      .focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => at(page)).toBe('/p/flashprove');
+    await visit(page, '/p/flashprove-1');
+    await clickPart(page, '.prover-held .ipc-front [data-part="version"]');
+    await expect.poll(() => at(page)).toBe('/p/flashprove');
+    expect(errors).toEqual([]);
+  });
+  test('the rest of its card opens its own page', async ({ page, errors }) => {
+    await visit(page, '/');
+    await clickPart(page, row('flashprove-1', 'proving'));
+    await expect.poll(() => at(page)).toBe('/p/flashprove-1');
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('a tap on a row opens its criterion', async ({ page, errors }) => {

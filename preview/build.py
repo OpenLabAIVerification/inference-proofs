@@ -40,14 +40,15 @@ build), read by nothing here.
    reverify*/reverify.json; nothing else in a record changes). The setup record goes to
    results/v1.0/sash/_setups/<setup id>/setup.json, byte for byte, so the digest the sessions
    recorded still matches. The runs of `preview/ref-serve`, `preview/zkvm-inference` and
-   `preview/deepprove` at the upstream commit their system pins today go in by
+   `preview/deepprove` at the upstream commit a version of their system pins (§9) go in by
    `iproofs results import`, in the order of their paths, and the setup record each loaded beside
    them the same way. Each rung directory of
    `preview/fidelity` is copied to results/v1.0/fidelity/; the board scores the sessions now in
    the copy against it when it is built (§7.2, §7.3). Each rung directory of
    `preview/top-token` goes to results/v1.0/top-token/, where the board and
-   `iproofs top-token report` read it (§7.4). Each `preview/proof-build/<system>/proof-build.json`
-   goes to results/v1.0/proof-build/<system>/, in the place of the release's own (§8.5).
+   `iproofs top-token report` read it (§7.4). Each `preview/proof-build/<system>/proof-build.json`,
+   like the release's own, goes to results/v1.0/proof-build/<version>/, the version of the prover
+   pinned at the record's commit (§8.5, §9).
 3. Builds the board (`iproofs release board v1.0 --standard COMMIT`, the checkout's last commit of
    STANDARD.md, written to OUT/tree/releases/v1.0/board.json), prints each row's figures of §4.2
    as the board stores them and the figures an incomplete row lacks, and writes the site's data
@@ -68,9 +69,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
+from iproofs.proof_build import commit_of
+from iproofs.versions import pin, versions
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
 SKIP = (".git", ".venv", "node_modules", "__pycache__", ".mypy_cache", ".pytest_cache",
         ".ruff_cache", ".hypothesis")  # fmt: skip
 SASH = "results/v1.0/sash"
@@ -134,29 +137,30 @@ def place_sessions(tree: Path) -> list[str]:
 
 
 def copy_proof_builds(tree: Path) -> list[str]:
-    """Each preview/proof-build/<system>/proof-build.json into the copy's
-    results/v1.0/proof-build/<system>/, byte for byte; returns the systems."""
-    systems = []
-    for src in sorted((HERE / "proof-build").glob("*/proof-build.json")):
-        dst = tree / "results" / "v1.0" / "proof-build" / src.parent.name / src.name
+    """The proof-build records, the release's own and preview/proof-build's, each in the copy's
+    results/v1.0/proof-build/<system>/, byte for byte, where <system> is the version of the prover
+    (§9) pinned at the commit the record names; one at no version's pin keeps the prover's name.
+    Of two at one pin, preview's replaces the release's. Returns the systems."""
+    folder = tree / "results" / "v1.0" / "proof-build"
+    placed = {}
+    for src in (*sorted(folder.glob("*/proof-build.json")),
+                *sorted((HERE / "proof-build").glob("*/proof-build.json"))):  # fmt: skip
+        prover, raw = src.parent.name, src.read_bytes()
+        at = commit_of(json.loads(raw))
+        placed[next((s for s in versions(REPO, prover) if pin(REPO, s) == at), prover)] = raw
+    for system, raw in placed.items():
+        dst = folder / system / "proof-build.json"
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
-        systems.append(src.parent.name)
-    return systems
+        dst.write_bytes(raw)
+    return sorted(placed)
 
 
 IMPORTED = ("ref-serve", "zkvm-inference", "deepprove", "flashprove")
 
 
-def pin(system: str) -> object:
-    """The upstream commit systems/<system>/system.yaml pins, None for a system without one."""
-    upstream = yaml.safe_load((HERE.parent / "systems" / system / "system.yaml").read_text())
-    return (upstream.get("upstream") or {}).get("commit")
-
-
 def import_runs(tree: Path, iproofs: Any) -> list[str]:
     """Each run directory under preview/ref-serve, preview/zkvm-inference and preview/deepprove
-    whose manifest names the upstream commit the system pins today, into the copy's
+    whose manifest names the upstream commit a version of the system pins (§9), into the copy's
     results/v1.0 under the next free run id (`iproofs results import`, in the order of their
     paths: slot-1 to slot-3 take -1 to -3). A run at an earlier pin stays archived where it is
     and counts nowhere (STANDARD.md §11.3). The setup record each imported run loaded (a
@@ -168,9 +172,10 @@ def import_runs(tree: Path, iproofs: Any) -> list[str]:
         here = HERE / system
         setups = {json.loads(p.read_text())["setup_id"]: p for p in here.rglob("setup/setup.json")}
         loaded: set[str] = set()
+        pins = {pin(REPO, s) for s in versions(REPO, system)}
         for src in sorted(p.parent for p in here.rglob("run.json")):
             manifest = json.loads((src / "manifest.json").read_text())
-            if (manifest["system"].get("upstream") or {}).get("commit") != pin(system):
+            if (manifest["system"].get("upstream") or {}).get("commit") not in pins:
                 continue
             iproofs("results", "import", str(src), "--results", str(tree / "results"))
             done.append(f"{system}/{src.relative_to(here)}")

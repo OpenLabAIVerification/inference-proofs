@@ -39,7 +39,7 @@ Why: `systems/fake` (a keyed hash over the loaded weights) passes all six checks
 
 ## 2. Terms
 
-- **System.** A proving tool at a public commit, wrapped by an adapter in `systems/<name>/`.
+- **System.** A proving tool at a public commit, wrapped by an adapter in `systems/<name>/`. Two versions of one prover are two systems (§9).
 - **Rung.** One open-weights model, with its serving baseline, its fidelity reference and the workloads run on it.
 - **Row.** One system on one rung.
 - **Request.** 512 prompt tokens, then a 512-token greedy reply. End-of-sequence tokens do not stop generation (`ignore_eos`). Every reply token is checked by the verifier. A system whose verifier requires a documented start token is proved on that token followed by the 512 ids (§3.2). A system whose documented reply writer ends a reply at one of the model's end tokens, with no documented call that continues past it, is proved on the replies it writes: at most 512 tokens, with no declared end token before the last (§3.1).
@@ -264,7 +264,7 @@ Per reply, the count of leading tokens equal to the reference reply (0 to the re
 - A position `p` (counting from 0) is a loop position when the 4 reply tokens ending at `p` (`p−3` to `p`) already occurred, as a 4-gram, ending at an earlier position of the same reply. The first 3 positions are always fresh, and so is every later position that is not a loop position. Why: once a reply loops, the reference predicts the loop's next token almost always, so a damaged copy that loops would score above an honest one.
 - Figure: Σ matches at fresh positions ÷ Σ fresh positions × 100 %, pooled over the row's accepted replies, with a 95 % bootstrap interval: 10,000 resamples of the `n` replies with replacement by `random.Random(seed).choices`, seed the first 8 big-endian bytes of `sha256("fidelity-interval" ‖ 0x00 ‖ utf8(id))`; the interval is the 251st to the 9,750th sorted resample figure.
 - Details (§4.8), one step down: the loop share (loop positions ÷ all positions) and the agreement over all positions.
-- Each honest and damaged control is scored the same way on its own replies; their figures print one step down beside the row's as the rung's scale, and the damaged controls' set the bar of the Fidelity check (§7.3). A score keys on prompt, reply ids and the reference identity (engine, commit, build image digest, dtype, the release files' digest, the mask-copy digest); identical replies reuse it. One identity per rung.
+- Each honest and damaged control is scored the same way on its own replies; their figures print one step down beside the row's as the rung's scale, and the damaged controls' set the bar of the Fidelity check (§7.3). A score keys on prompt, reply ids and the reference identity (engine, commit, build image digest, dtype, the digest of the release's own files, never of what a downloader keeps beside them, the mask-copy digest); identical replies reuse it. One identity per rung; one run scores a whole set of replies.
 - The figure prints once all of the row's accepted replies are scored at the rung's identity; else it is missing with the reason.
 - Label: "the original model's choice at each fresh proved token". Every scored token is proved; the reference's choice is unproved code we run.
 - Why: matched leading tokens stop at the first difference, so one early tie hides 500 later tokens. This figure reads past it, and it needs nothing from the system beyond its proved replies, so every row has it.
@@ -320,7 +320,8 @@ Not stated: Not met. A single-party setup, a hardware key or a trusted key: Not 
 - Rows that pass the six checks and are complete (§4.1) are ranked inside their rung by the proving multiple (§4.2 #5). Nothing is ranked across rungs. Why the proving multiple: it is the cost proving adds once the reply exists, measured the same way for every system, whichever copy writes the tokens; the total multiple (#4) prints beside it and orders nothing.
 - A ranks above B when A's pooled proving multiple is at most 0.9 × B's and A's highest session proving multiple is below B's lowest. Why the margin: a position never rests on noise.
 - Position = 1 + the number of rows above it; ties are allowed.
-- Order on a rung: ranked rows, then rows that have not passed or are incomplete (alphabetical, with their checks and figures and no position).
+- Order on a rung: ranked rows, then rows that have not passed or are incomplete (alphabetical, with their checks and figures and no position), then earlier versions.
+- A prover takes one position, its current version's. An earlier version can stay on the board: `systems/<name>-<version>/` holds its pin, identity, claim card and properties file, and its `system.yaml` names the current one (`earlier_version_of`). Its checks, criteria and figures are computed from its stored records like any row's; its card and its page say that it is an earlier version and link to the current one. Its records keep the name they were made under (§12), and count for the version whose pin they name. Why: a reader sees what a new version changed, and no prover holds two places.
 - The stated security level (§4.2 #19, or "not stated") and the five criteria print beside every row. They never move a position.
 
 ## 10. Before any paid run

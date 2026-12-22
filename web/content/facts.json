@@ -155,7 +155,7 @@
         "name": "Apache-2.0",
         "url": "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/LICENSE"
       },
-      "name": "FlashProve",
+      "name": "FlashProve 2",
       "publisher": {
         "kind": "organisation",
         "mark": "publishers/anthropic.svg",
@@ -165,6 +165,31 @@
       "reason": "not yet run",
       "status": {
         "quote": "Released as research: it isn't maintained, and takes no contributions",
+        "state": "unmaintained"
+      },
+      "technique": "hash-based IOP (Merkle trees, Fiat-Shamir) over linear-code commitments; may use sumcheck and lookups inside"
+    },
+    "flashprove-1": {
+      "generation": {
+        "quote": "greedy decoding, one sequence at a time, one GPU",
+        "url": "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/integrations/vllm/integer_model/README.md#L18-L19",
+        "words": "the publisher's integer model, one reply at a time"
+      },
+      "licence": {
+        "name": "Apache-2.0",
+        "url": "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/LICENSE"
+      },
+      "name": "FlashProve 1",
+      "paper": "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/paper/paper.pdf",
+      "publisher": {
+        "kind": "organisation",
+        "mark": "publishers/anthropic.svg",
+        "mark_source": "https://www.anthropic.com/",
+        "name": "Anthropic"
+      },
+      "reason": "not yet run",
+      "status": {
+        "quote": "A research artifact: not maintained, not accepting contributions.",
         "state": "unmaintained"
       },
       "technique": "hash-based IOP (Merkle trees, Fiat-Shamir) over linear-code commitments; may use sumcheck and lookups inside"

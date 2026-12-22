@@ -261,6 +261,8 @@ def _ended_early(raw: Any, at: str, board: str) -> dict[str, Any]:
 def _row(raw: dict[str, Any], at: str, board: str, rung: dict[str, Any]) -> dict[str, Any]:
     return {
         "system": raw["system"],
+        # §9: the system of the prover's current version, on the row of an earlier one
+        "earlier_version_of": raw.get("earlier_version_of"),
         "rung": rung["id"],
         "workload": raw["workload"],
         "configuration": raw["configuration"],
@@ -404,6 +406,22 @@ def _pages(rungs: list[dict[str, Any]]) -> None:
             row["page"] = sid if count[sid] == 1 else f"{sid}-{rung['id']}"
 
 
+def _versions(rungs: list[dict[str, Any]], systems: dict[str, dict[str, Any]]) -> None:
+    """Each row's other versions on its rung, as links (§9): `newer`, the current version, on an
+    earlier one's row; `older`, the earlier ones in the board's order, on the current one's."""
+    for rung in rungs:
+        rows = {row["system"]: row for row in rung["rows"]}
+
+        def link(sid: str) -> dict[str, str]:
+            return {"id": sid, "name": str(systems[sid]["name"]),
+                    "page": str(rows[sid]["page"])}  # noqa: B023  # fmt: skip
+
+        for sid, row in rows.items():
+            head = row["earlier_version_of"]
+            row["newer"] = link(head) if head in rows else None
+            row["older"] = [link(s) for s, r in rows.items() if r["earlier_version_of"] == sid]
+
+
 def not_run(facts: Any, ran: set[str]) -> list[dict[str, Any]]:
     """§1.4, §12: every system of the facts file with a reason and no row on the board, A to Z,
     each with the source of its reason."""
@@ -454,6 +472,7 @@ def site_view(root: Path, board: Path) -> dict[str, Any]:
     _pages(rungs)
     ran = {row["system"] for r in rungs for row in r["rows"]}
     systems = {sid: _system(sid, facts, root) for sid in sorted(ran)}
+    _versions(rungs, systems)
     request = doc["request"]
     # what each row's page prints from the records beside the board (§12)
     models = {k: {"precision_words": dict(v.precision_words or {})}

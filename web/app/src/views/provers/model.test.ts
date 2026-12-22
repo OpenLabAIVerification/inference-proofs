@@ -73,7 +73,7 @@ describe('a hand on the table', () => {
 });
 
 describe('the ledger', () => {
-  const [a, b] = B.systems;
+  const [a, b] = [B.system('flashprove'), B.system('sash')];
   it('two provers on two models: the models and their serving first, no bars', () => {
     if (!a || !b) throw new Error('two provers');
     const rows = ledgerRows(ip, a, b);

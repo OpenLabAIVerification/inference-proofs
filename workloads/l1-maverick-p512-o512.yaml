@@ -47,4 +47,4 @@ prompts:
 shape: {prompt_tokens: 512, output_tokens: 512, batch_size: 24, batches_per_session: 5, context_window: 1024}
 decoding: {rule: "greedy"}
 phase: "both"
-systems: ["flashprove", "ref-serve"]
+systems: ["flashprove", "flashprove-1", "ref-serve"]
