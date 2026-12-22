@@ -588,6 +588,8 @@ def _bound_facts(
         terms=_terms(b),
         q_cross=q_cross(b),
         strong=bits is not None and bits[0] >= 100 and bits[1] >= 128,
+        # one number for the bound: a fixed term that keeps to its own limit is left out
+        bits=None if bits is None else bits[1] if bits[0] >= 100 else bits[0],
         batch_size=coverage.batch_size,
         one_reply=coverage.one_reply,
         run=run,

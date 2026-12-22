@@ -22,6 +22,7 @@ from typing import Any
 from . import state as S
 from .shared import bits_words, link, name_of, proved_words, rung_of
 from .words import (
+    BUT,
     CAME_FROM,
     EVIDENCE,
     FORMAT_WORD,
@@ -433,7 +434,7 @@ def item_short(it: Any) -> Any:  # noqa: PLR0911 (one phrase per item key)
     if need == "reach_run":
         return "a machine-checked proof of the verifier we run"
     if need == "conditions":
-        return "evidence that the bound holds for our files"
+        return "evidence that the bound's assumptions hold for our setup"
     if need == "exponent":
         return f"a bound of {it['floor']} bits or more"
     if need == "above":
@@ -750,56 +751,75 @@ def needs_tiny(p: Any) -> str:
     return NEEDS_TINY[p["id"]].format(green=green)
 
 
-def has_tiny(p: Any, row: Any, petals: Any, charted: Any = False) -> Any:  # noqa: PLR0911, PLR0912 (one phrase per rule path)
-    """What the system has, in a few words: the figure or the fact, the gap left to the row's
-    sentence; Fidelity's figure alone where its chart (`charted`) prints the copies'. Every path
-    the short words do not cover reads as `has_short`."""
+def but(p: Any) -> str:
+    """The first gap with what Met needs, as the end of what the system has: ", but ..."; empty at
+    Met, and where the figure shows the gap itself."""
+    groups = p["to_met"]
+    if not groups:
+        return ""
+    it = groups[0]["items"][0]
+    need, n = it["need"], it.get("n")
+    if need == "program" and not it.get("stated"):
+        need = "program_none"
+    if need == "zk_run" and it.get("unit") == "request" and n and n > 1:
+        need = "zk_batch"
+    return f", {BUT[need].format(n=n)}" if need in BUT else ""
+
+
+def has_tiny(p: Any, row: Any, petals: Any) -> Any:  # noqa: PLR0911, PLR0912 (one phrase per rule path)
+    """What the system has, in the words of what Met needs, down to the first gap between the two;
+    the bound as published is the deep dive's. Every path the short words do not cover reads as
+    `has_short`."""
     f, pid, step, cause = facts_of(p), p["id"], p["step"], p["cause"]
-    if cause == "not_stated":
-        if pid == "weights_hidden" and f.get("verifier_gets_weights") is False:
-            return "the publisher says the verifier does not receive the weights"
-        return "nothing stated"
-    if cause in ("not_read", "check_failed", "stated", "proof_build_not_run"):
+    if cause in ("not_read", "check_failed", "proof_build_not_run"):
         return has_short(p, row, petals)
-    if pid == "unforgeable" and f.get("terms"):
-        per = per_words(f, short=True)
-        if f.get("basis") == "conjectured":
-            return f"about {min(f['terms'])} bits {per_words(f)}, conjectured"
-        said = "proved" if f.get("basis") == "proved" else "not said to be proved"
-        after = " after q hashes by the attacker" if f.get("q_cross") else ""
-        return f"{f['expression']} {per}{after}, {said}"
-    if (
-        pid == "weights_hidden"
-        and step == "amber_upper"
-        and f.get("verifier_gets_weights") is not True
-    ):
-        if f.get("proof") == "configuration_run":
-            return "a proof that the setup we run hides the weights"
-        return "a proof that the method hides the weights"
+    if pid == "unforgeable":
+        if f.get("bits") is None:
+            return "no bound stated"
+        bits = f"{f['bits']} bits" + (f" {per_words(f)}" if f.get("unit") == "part" else "")
+        if f.get("basis") == "proved":
+            return f"{bits}, proved{but(p)}"
+        return bits + (
+            ", but conjectured, not proved"
+            if f.get("basis") == "conjectured"
+            else ", but not said to be proved"
+        )
+    if pid == "weights_hidden":
+        if cause == "not_stated" and f.get("verifier_gets_weights") is False:
+            return "weights said to be kept from the verifier, but not said to stay hidden"
+        if cause == "not_stated":
+            return "nothing stated"
+        if cause == "stated":
+            return has_short(p, row, petals)
+        if step == "amber_lower":
+            return "weights said to stay hidden, but not proved to"
+        where = "in our setup" if f.get("proof") == "configuration_run" else "by the method"
+        return f"weights proved to stay hidden {where}{but(p)}"
+    if cause == "stated":
+        return has_short(p, row, petals)
     if pid == "faithful_model" and f:
-        if charted:
-            return f"{sig(f['mean'])} % of the time, as an average over replies"
-        fig = fidelity_figures(p)
-        return (f"{fig['own']} % top-token agreement (8-bit copy {fig['q8']} %, 4-bit copy "
-                f"{fig['q4']} %)")  # fmt: skip
+        close = step != "green" and f["mean"] > (f.get("green") or {}).get("value", f["mean"])
+        return f"{sig(f['mean'])} % of the time, on average over replies" + (
+            ", but too close to that to be sure" if close else ""
+        )
     if pid == "machine_checked":
         formal = p.get("formal") or {}
         tool = str(formal.get("tool") or "").split(" ")[0]
-        reach = formal.get("reach")
-        if tool and reach == "verifier_run":
-            return f"a proof of the verifier we run, checked in {tool} and rebuilt by us"
-        if tool and reach == "protocol_and_statement":
-            return f"a proof of the method, checked in {tool} and rebuilt by us"
-        if tool:
-            return f"a proof of part of the method, checked in {tool} and rebuilt by us"
-    if pid == "no_trusted_party":
-        if step == "green":
-            return "cryptography alone, in the publisher's words"
-        if f.get("clause") == "reading":
-            return "cryptography alone, with nobody to trust, on our reading"
+        if cause == "not_stated" or not tool:
+            return "no machine-checked proof stated"
+        what = {"verifier_run": "the verifier we run", "protocol_and_statement": "the method"}.get(
+            str(formal.get("reach")), "part of the method"
+        )
+        return f"a proof of {what}, checked in {tool} and rebuilt by us{but(p)}"
+    if pid == "no_trusted_party" and cause != "not_stated":
+        if step == "green" or f.get("clause") == "reading":
+            return "nobody to trust, only cryptography" + (
+                ", in the publisher's words" if step == "green" else but(p)
+            )
         if f.get("clause") == "ceremony":
-            return "a setup that made a secret, in a public ceremony"
-    return has_short(p, row, petals)
+            return "one honest participant to trust, in a public setup ceremony"
+        return has_short(p, row, petals)
+    return "nothing stated"
 
 
 def gap_sentence(p: Any, row: Any, petals: Any) -> Any:  # noqa: PLR0911, PLR0912 (one sentence per item kind)
@@ -923,7 +943,8 @@ def has_unforgeable(p: Any, row: Any, petals: Any) -> list[str]:  # noqa: PLR091
                 " Here q is the number of hash queries a cheating prover makes while "
                 "searching for a forgery. The other "
                 f"{'term is' if k == 1 else 'terms are'} fixed, while the first grows with q, "
-                f"reaching 2^-100 at 2^{q[0]} queries and 2^-80 at 2^{q[1]} queries."
+                f"reaching 2^-100 at 2^{q[0]} queries and 2^-80 at 2^{q[1]} queries. Our rule "
+                f"reads this as {f['bits']} bits of security."
             )
         batch = next((i for i, it in enumerate(items_of(p), 1) if it["need"] == "batch"), None)
         if f.get("unit") == "proof" and f.get("one_reply") and batch:
@@ -1681,7 +1702,7 @@ def terms_html(p: Any, row: Any, petals: Any) -> str:  # noqa: PLR0912, PLR0915 
             + "."
         )
         out.append(f"Parameters: {yes_no(f.get('parameters'))}{r('parameters')}.")
-        out.append(f"Conditions shown for our files: {yes_no(f.get('conditions_shown'))}.")
+        out.append(f"Assumptions shown to hold for our setup: {yes_no(f.get('conditions_shown'))}.")
     elif pid == "weights_hidden" and f:
         formal = petals["machine_checked"].get("formal") or {}
         bound = ((formal.get("scope_bounds") or {}).get("zero_knowledge") or {}).get("text")
@@ -1819,25 +1840,6 @@ def step_items(p: Any, row: Any) -> list[list[str]]:
     if lead:
         cols.insert(0, lead)
     return [[cap(item_short(item)) for item in col] for col in cols]
-
-
-def has_fidelity_chart(p: Any) -> bool:
-    """The short Has line accompanies a chart when the row and the compared means are percents."""
-    f = facts_of(p)
-    if p["id"] != "faithful_model" or not isinstance(f.get("mean"), int | float) or not f.get("n"):
-        return False
-    values = [f["mean"]]
-    controls = {(f.get("bar") or {}).get("control")}
-    for key in ("upper", "green"):
-        t = f.get(key) or {}
-        controls.update(t.get("controls") or ())
-        if isinstance(t.get("display"), int | float):
-            values.append(t.get("value", t["display"]))
-    for cid in controls:
-        mean = ((f.get("controls") or {}).get(cid) or {}).get("mean")
-        if isinstance(mean, int | float):
-            values.append(mean)
-    return len(values) > 1 and all(0 <= v <= 100 for v in values)
 
 
 POWER = re.compile(r"(?<=[0-9q])\^(-?)(\d+)")  # 2^-128, 2^24 as the data writes them

@@ -71,7 +71,7 @@ function integrity(f: Facts): Stand {
           'Not stated',
         ),
         cell('each', 'for each individual reply', each, no(f.batch === 'together' || f.one_reply === false)),
-        cell('conditions', 'shown to hold on our files', !silent && f.conditions_shown === true, 'Not shown'),
+        cell('conditions', 'shown to apply to our setup', !silent && f.conditions_shown === true, 'Not shown'),
         cell('exponent', 'strong enough for Met', !silent && f.strong === true, silent ? 'Not stated' : 'No'),
       ],
     },

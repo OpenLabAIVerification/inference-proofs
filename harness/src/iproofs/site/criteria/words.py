@@ -164,14 +164,41 @@ NEEDS_NO_BAR = (
     "this model sets (not run yet)"
 )
 NEEDS_TINY = {
-    "unforgeable": "a proved bound of 128 bits for the verifier we run",
-    "weights_hidden": "a proof that the weights stay hidden in the setup we run, a statement "
-    "that the programs we run hide them, and no visible hint of them",
+    "unforgeable": "128 bits of security, proved, and shown to apply to our setup",
+    "weights_hidden": "weights proved to stay hidden in our setup, said to stay hidden in the "
+    "programs we run, and not hinted at by anything visible",
     "faithful_model": "the original model's next token picked more than {green} % of the time",
     "machine_checked": "a machine-checked proof of the verifier we run and of the code that "
     "reads its files, rebuilt by us",
-    "no_trusted_party": "a publisher statement that checking rests on cryptography alone, with "
-    "nobody to trust",
+    "no_trusted_party": "nobody to trust, only cryptography, in the publisher's words",
+}
+
+
+# what the system has ends on its first gap with what Met needs, by the item's `need`; an item left
+# out shows in the figure itself
+BUT = {
+    "program": "but for another verifier than the one we run",
+    "program_none": "but not said for which verifier",
+    "unit": "but not for a whole reply",
+    "granularity": "but not shown for each reply",
+    "batch": "but not for each reply on its own",
+    "batch_size": "but not shown for each reply",
+    "adversary": "but not said to hold against any dishonest prover",
+    "parameters": "but not said for the settings we run",
+    "conditions": "but not shown to apply to our setup",
+    "reading": "but on our reading, not all in the publisher's words",
+    "zk_run": "but not in our setup",
+    "zk_batch": "but not with our {n}-reply batches",
+    "programs": "but not said of the programs we run",
+    "visible_list": "but with no list of what stays visible",
+    "fitted": "but with a visible hint of them",
+    "reach_run": "but not of the verifier we run",
+    "whole_method": "but not of the whole method",
+    "conclusion": "but not about the model's computation",
+    "axioms": "but with more than the proof assistant's standard axioms",
+    "trusted_base": "but with no full list of what it relies on",
+    "input_code": "but not of the code that reads its files",
+    "rests_sentence": "but on our reading, not in the publisher's words",
 }
 
 
@@ -184,6 +211,7 @@ GAP = {
     "program_proved": "The bound is proved for {stated}, not for the one we run.",
     "program_stated": "The bound is stated for {stated}, not for the one we run.",
     "program_none": "The publisher does not say which verifier the bound is for.",
+    "conditions": "The bound is not shown to apply to our setup.",
     "zk_batch": "The weights are proved to stay hidden with one request per proof, not with our "
     "{n}-reply batches.",
     "zk_run": "The weights are proved to stay hidden by the method, not in the setup we run.",
@@ -247,7 +275,7 @@ READING_TOPIC = {
     "parameters": ("the bound", "applies to the settings we run"),
     "unit": ("the bound", "covers a whole reply"),
     "batch": ("the bound", "covers each reply checked individually"),
-    "conditions_shown": ("its preconditions", "hold for our files"),
+    "conditions_shown": ("its assumptions", "hold for our setup"),
     "program": ("the bound", "covers the verifier we run"),
     "basis": ("the bound", "is mathematically proved"),
     "stated": ("a proof", "hides the weights"),

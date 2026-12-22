@@ -73,19 +73,21 @@ def test_uf9_to_met_follows_the_failing_conditions() -> None:
 
 
 @pytest.mark.parametrize(
-    ("terms", "q_powers", "step"),
+    ("terms", "q_powers", "step", "bits"),
     [
-        ([128, 119], [1, 0], "green"),  # q/2^128 has 128 bits, and the fixed term has over 100
-        ([128, 119], None, "amber_upper"),  # stated without q: no term is fixed
-        ([119], [0], "amber_upper"),
-        ([124, 101], [1, 0], "amber_upper"),  # the term in q is under 128
-        ([128, 99], [1, 0], "amber_lower"),  # the fixed term is under 100
-        ([128, 256], [1, 2], "green"),  # q^2/2^256 has 256 / 2 = 128 bits
-        ([128, 247], [1, 2], "amber_upper"),  # 247 / 2 = 123
-        ([128, 190], [1, 2], "amber_lower"),  # 190 / 2 = 95
+        ([128, 119], [1, 0], "green", 128),  # q/2^128 has 128 bits, and the fixed term has over 100
+        ([128, 119], None, "amber_upper", 119),  # stated without q: no term is fixed
+        ([119], [0], "amber_upper", 119),
+        ([124, 101], [1, 0], "amber_upper", 124),  # the term in q is under 128
+        ([128, 99], [1, 0], "amber_lower", 99),  # the fixed term is under 100
+        ([128, 256], [1, 2], "green", 128),  # q^2/2^256 has 256 / 2 = 128 bits
+        ([128, 247], [1, 2], "amber_upper", 123),  # 247 / 2 = 123
+        ([128, 190], [1, 2], "amber_lower", 95),  # 190 / 2 = 95
     ],
 )
-def test_bits_of_a_bound(terms: list[int], q_powers: list[int] | None, step: str) -> None:
+def test_bits_of_a_bound(
+    terms: list[int], q_powers: list[int] | None, step: str, bits: int
+) -> None:
     """§8.2: a term's bits by its power of q, a fixed term held to 100 and the rest to 128."""
     given: dict[str, object] = {"terms": terms}
     if q_powers is not None:
@@ -94,6 +96,7 @@ def test_bits_of_a_bound(terms: list[int], q_powers: list[int] | None, step: str
     assert p.step == step
     assert p.facts is not None
     assert p.facts["strong"] is (step == "green")
+    assert p.facts["bits"] == bits
 
 
 def test_under_100_is_its_own_item_outside_the_why_range() -> None:
