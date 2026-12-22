@@ -6,7 +6,7 @@ A prover of language-model inference produces, with a reply, a proof that a comm
 
 <!-- board:headline -->
 
-On the v1.0 board, with data through 2026-12-20, 4 provers run on 3 models. Proving one reply costs, as a multiple of serving it: 3.941 times for FlashProve on Llama 4 Maverick, 24,140 times for SASH on Llama 3.1 8B, 4,593 times for zkvm-inference on GPT-2, and 66,060 times for DeepProve on GPT-2. Figures on different models are not compared.
+On the v1.0 board, with data through 2026-12-20, 4 provers run on 3 models. Proving one reply costs, as a multiple of serving it: 3.941 times for FlashProve on Llama 4 Maverick, 24,145 times for SASH on Llama 3.1 8B, 4,593 times for zkvm-inference on GPT-2, and 66,063 times for DeepProve on GPT-2. Figures on different models are not compared.
 
 <!-- /board -->
 
@@ -198,9 +198,9 @@ A multiple is given with its lowest and highest session, over three sessions. Po
 | Prover | Model | Position on the model | Proving vs serving | Generating and proving vs serving |
 | ---------------- | ---------------- | ----------- | ---------------------------- | ----------------------------- |
 | FlashProve | Llama 4 Maverick | 1 | 3.941 (3.908 to 3.981) × | 76.01 (75.12 to 76.72) × |
-| SASH | Llama 3.1 8B | 1 | 24,140 (24,110 to 24,190) × | 26,410 (26,390 to 26,450) × |
+| SASH | Llama 3.1 8B | 1 | 24,145 (24,114 to 24,190) × | 26,414 (26,393 to 26,453) × |
 | zkvm-inference | GPT-2 | 1 | 4,593 (4,409 to 4,739) × | 4,835 (4,618 to 5,001) × |
-| DeepProve | GPT-2 | 2 | 66,060 (65,000 to 66,690) × | 72,080 (70,870 to 72,760) × |
+| DeepProve | GPT-2 | 2 | 66,063 (65,001 to 66,691) × | 72,077 (70,866 to 72,757) × |
 
 <!-- /board -->
 
@@ -210,7 +210,7 @@ The same in held GPU-seconds a reply, and in all for the one-time work. The serv
 
 | Prover | Serving a reply | Generating a reply | Proving a reply | One-time work | Replies until one-time work is 5 % |
 | --------------- | ----------- | -------------------- | -------------------- | --------------------- | ------------- |
-| FlashProve | 0.1918 | 13.83 (13.66 to 13.96) | 0.7560 (0.7496 to 0.7637) | 27,500 (27,160 to 28,160) | 35,827 |
+| FlashProve | 0.1918 | 13.83 (13.66 to 13.96) | 0.7560 (0.7496 to 0.7637) | 27,496 (27,161 to 28,159) | 35,827 |
 | SASH | 0.04311 | 97.84 (97.53 to 98.41) | 1,041 (1,040 to 1,043) | 4,951 (4,951 to 4,951) | 83 |
 | zkvm-inference | 0.01381 | 3.343 (2.877 to 3.613) | 63.41 (60.87 to 65.43) | 44.33 (42.27 to 45.67) | 13 |
 | DeepProve | 0.01381 | 83.03 (80.98 to 84.36) | 912.0 (897.4 to 920.7) | 396.0 (395.5 to 396.9) | 8 |

@@ -75,7 +75,7 @@ describe('a card drawn on the server', () => {
     const hit = html.match(/<button type="button" class="ipc-hit" aria-label="([^"]*)" aria-describedby="([^"]+)"/);
     expect(hit?.[1]).toBe('FlashProve');
     expect(html).toContain(
-      `id="${hit?.[2]}">FlashProve on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 3.941× plain serving. Published by Anthropic.</span>`,
+      `id="${hit?.[2]}">FlashProve on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 3.9× plain serving. Published by Anthropic.</span>`,
     );
     /* the print is seen, not read: the sentence says it */
     expect(html).toMatch(/^<span class="ipc [^>]*><span class="ipc-tilt" aria-hidden="true">/);

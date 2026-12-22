@@ -3,10 +3,10 @@ import { bytes, cardFmt, dur, fmt, nb, params, pct, plural, sig, splitFig, trim,
 
 /* every case is the site's printed form of a figure, computed by hand */
 describe('sig', () => {
-  it('prints four significant figures with grouping', () => {
+  it('fills the decimals to four significant figures, the integer part whole, with grouping', () => {
     expect(sig(40.85304350879595)).toBe('40.85');
     expect(sig(1239.6565338906444)).toBe('1,240');
-    expect(sig(24015.31734474674)).toBe('24,020');
+    expect(sig(24015.31734474674)).toBe('24,015');
     expect(sig(0.19183702853385418)).toBe('0.1918');
     expect(sig(5)).toBe('5.000');
     expect(sig(0)).toBe('0.000');
@@ -73,32 +73,28 @@ describe('fmt, the units a page prints', () => {
   it('x', () => expect(fmt.x(1239.6565338906444)).toBe('1,240×'));
 });
 
-describe('cardFmt, the figures a card rounds', () => {
-  it('two significant figures', () => {
-    expect([22993346.791666668, 1276795, 3908618263.5333333].map(cardFmt.mb)).toEqual(['23 MB', '1.3 MB', '3,900 MB']);
-    expect([4.905537594841666, 0.2148976748, 1369.6465010613333].map(cardFmt.s)).toEqual([
-      '4.9 s',
-      '0.21 s',
-      '1,400 s',
-    ]);
-    expect([0.19183702853385418, 27495.856371023834, 0].map(cardFmt.gpus)).toEqual([
+describe('cardFmt, the decimals a card keeps', () => {
+  it('a decimal worth a hundredth of the figure stays, the others go', () => {
+    expect([3.9409495803513552, 76.01186571703661].map(cardFmt.x)).toEqual(['3.9×', '76×']);
+    expect([22993346.791666668, 1276795].map(cardFmt.mb)).toEqual(['23 MB', '1.3 MB']);
+    expect([4.905537594841666, 0.2148976748].map(cardFmt.s)).toEqual(['4.9 s', '0.21 s']);
+    expect([0.19183702853385418, 0.013805526826822916, 0].map(cardFmt.gpus)).toEqual([
       '0.19 GPU-s',
-      '27,000 GPU-s',
+      '0.014 GPU-s',
       '0 GPU-s',
     ]);
-    expect([2668.932082158714, 37086.59629020671].map(cardFmt.rate)).toEqual(['2,700', '37,000']);
+    expect([9.96, 99.6, 0.0996].map(cardFmt.num)).toEqual(['10', '100', '0.10']);
   });
-  it('a multiple keeps four', () => {
-    expect([3.9409495803513552, 4592.951090365997, 24144.642171197916, 66062.92760278194].map(cardFmt.x)).toEqual([
-      '3.941×',
-      '4,593×',
-      '24,140×',
-      '66,060×',
-    ]);
-    expect(cardFmt.num(3.9409495803513552)).toBe('3.941');
-  });
-  it('a figure that rounds up a digit', () => {
-    expect([9.96, 99.6, 0.0996].map(cardFmt.s)).toEqual(['10 s', '100 s', '0.10 s']);
+  it('an integer part is whole, on a card as on a page', () => {
+    const multiples = [4592.951090365997, 24144.642171197916, 66062.92760278194];
+    for (const f of [cardFmt, fmt]) {
+      expect(multiples.map(f.x)).toEqual(['4,593×', '24,145×', '66,063×']);
+      expect(f.mb(3908618263.5333333)).toBe('3,909 MB');
+      expect(f.gpus(27495.856371023834)).toBe('27,496 GPU-s');
+      expect(f.rate(37086.59629020671)).toBe('37,087');
+    }
+    for (let x = 1; x < 1e7; x *= 1.013)
+      expect(Math.abs(Number(cardFmt.num(x).replaceAll(',', '')) - x)).toBeLessThanOrEqual(0.5);
   });
   it('the token match keeps its decimal', () => {
     expect([98.92682926829268, 99.89949748743719].map(cardFmt.pct)).toEqual(['98.9 %', '99.9 %']);

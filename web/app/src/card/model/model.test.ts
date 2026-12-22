@@ -29,6 +29,7 @@ import {
   reading,
   type Sys,
   smallName,
+  smallTitle,
   standing,
   title,
   withAsks,
@@ -187,7 +188,7 @@ describe('standing', () => {
     const second = { ...ranked(fp.id, 2), rungRef: { ...r, systems: [ranked('a', 1), ranked(fp.id, 2)] } };
     expect(proverFront(W, second, 'table').lacks).toBeNull();
     expect(label(W, { kind: 'prover', data: second }, 'front')).toBe(
-      'FlashProve on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 3.941× plain serving. Published by Anthropic.',
+      'FlashProve on Llama 4 Maverick. Passed, 6 of 6 checks passed. Proving one reply costs 3.9× plain serving. Published by Anthropic.',
     );
     const lacking = (figure: number, name: string): Sys => ({
       ...fp,
@@ -208,17 +209,22 @@ describe('standing', () => {
 });
 
 describe('the figures a card rounds, in full in its hover title', () => {
-  it('a prover, front and back; its multiple is printed in full', () => {
+  it('a prover, front and back, and small; a figure printed whole has no line', () => {
     const it = { kind: 'prover', data: fp } as const;
-    expect(title(it, 'front')).toBe('Proof size: 22.99 MB\nVerify time: 17.83 s');
-    expect(title(it, 'back')).toBe('One-time work: 27,500 GPU-s');
-    expect(proverFront(W, fp, 'table').proving).toMatchObject({ numeral: '3.941' });
+    expect(title(it, 'front')).toBe('Proving vs serving: 3.941×\nProof size: 22.99 MB\nVerify time: 17.83 s');
+    expect(title(it, 'back')).toBe('Generating and proving vs serving: 76.01×');
+    expect(smallTitle(it)).toBe('Proving vs serving: 3.941×');
+    const big = { ...fp, proving_x: { v: 24144.64, unit: 'ratio', n: 3, min: 24113.8, max: 24190.2 } };
+    expect(smallTitle({ kind: 'prover', data: big })).toBeUndefined();
+    expect(proverFront(W, fp, 'table').proving).toMatchObject({ numeral: '3.9' });
   });
   it('a model; a figure missing has no line', () => {
     const r = ip.rungs.find((x) => x.id === 'llama-4-maverick');
     if (!r) throw new Error('no model');
-    expect(title({ kind: 'model', data: r }, 'front')).toBe('Serving one reply: 0.1918 GPU-s');
-    expect(title({ kind: 'model', data: r }, 'back')).toBe('Serving throughput, tokens per GPU-second: 2,669');
+    expect(title({ kind: 'model', data: r }, 'front')).toBe(
+      'Serving one reply: 0.1918 GPU-s\nFlashProve, proving vs serving: 3.941×',
+    );
+    expect(title({ kind: 'model', data: r }, 'back')).toBeUndefined();
     expect(title({ kind: 'prover', data: { ...fp, proof_bytes: null } }, 'front')).not.toContain('Proof size');
   });
 });

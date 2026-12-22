@@ -1,13 +1,17 @@
 /* How the site prints a number: the one module every screen formats a figure with. One unit a quantity (GPU-s, MB, s,
-   %), cost in held GPU-seconds, a measured zero as "0". A page prints four significant figures (fmt), a rate of
-   10,000 or more as an integer; a card, a summary that leads to them, prints two, save its
-   multiples (cardFmt, STANDARD.md §12). A figure is rounded where it is printed: an order or a position reads the stored value. */
+   %), cost in held GPU-seconds, a measured zero as "0". An integer part is never rounded; decimals fill a page's
+   figure to four significant figures (fmt), a card's to two (cardFmt, STANDARD.md §12). A figure is rounded where it
+   is printed: an order or a position reads the stored value. */
 
-/* x with n significant figures, en-US grouping; '' for a missing value */
+/* x with the decimals that n significant figures leave it, its integer part whole, en-US grouping: 3.941, 24,145;
+   '' for a missing value */
 export function sig(x: number | null | undefined, n = 4): string {
-  return x == null
-    ? ''
-    : Number(x).toLocaleString('en-US', { minimumSignificantDigits: n, maximumSignificantDigits: n });
+  if (x == null) return '';
+  const digits =
+    Math.abs(x) >= 10 ** n
+      ? { maximumFractionDigits: 0 }
+      : { minimumSignificantDigits: n, maximumSignificantDigits: n };
+  return Number(x).toLocaleString('en-US', digits);
 }
 
 /* bytes in the nearest unit of 1000, three figures: '18.8 MB' */
@@ -38,7 +42,7 @@ export const trim = (t: string): string => (t.includes('.') ? t.replace(/0+$/, '
 /* a count of parameters: '400B', '8.03B', '124M' */
 export const params = (p: number): string => (p >= 1e9 ? `${trim(sig(p / 1e9, 3))}B` : `${trim(sig(p / 1e6, 3))}M`);
 
-/* each quantity in its unit, at n significant figures */
+/* each quantity in its unit, its decimals to n significant figures */
 const units = (n: number) => ({
   /* a multiple's numeral, its sign set apart */
   num: (x: number): string => sig(x, n),
@@ -56,15 +60,12 @@ const units = (n: number) => ({
   x: (x: number): string => `${sig(x, n)}×`,
 });
 
-/* a page's figures: four significant figures, a rate an integer from 10,000 */
-export const fmt = Object.freeze({
-  ...units(4),
-  rate: (x: number): string => (x >= 1e4 ? Math.round(x).toLocaleString('en-US') : sig(x)),
-});
+/* a page's figures */
+export const fmt = Object.freeze(units(4));
 
-/* a card's figures: two significant figures ('23 MB', '0.19 GPU-s'); a multiple, what a card is read for and ranked by,
-   keeps a page's four ('3.941×', '4,593×') */
-export const cardFmt = Object.freeze({ ...units(2), num: fmt.num, x: fmt.x });
+/* a card's figures: a decimal stays where it is worth a hundredth of the figure or more ('3.9×', '0.19 GPU-s'), and
+   goes where it is not ('24,145×', '23 MB') */
+export const cardFmt = Object.freeze(units(2));
 
 /* the share of same tokens as a figure */
 export const pct = fmt.pct;

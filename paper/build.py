@@ -5,8 +5,8 @@
     python3 paper/build.py --figures  # the figures in the .md alone, no TeX
 
 Every figure of the board stands in the .md between `<!-- board:NAME -->` and `<!-- /board -->`,
-written here from web/app/data/ip.json and web/content/facts.json: none is typed. Pages print four
-significant digits (STANDARD.md §12).
+written here from web/app/data/ip.json and web/content/facts.json: none is typed. They print as a
+page's do: decimals to four significant digits, the integer part whole (STANDARD.md §12).
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ SHORT = {"llama-4-maverick": "Llama 4 Maverick", "llama-3.1-8b": "Llama 3.1 8B",
 def sig(v: float, n: int = 4) -> str:
     if v == 0:
         return "0"
-    places = n - 1 - floor(log10(abs(v)))
+    places = max(n - 1 - floor(log10(abs(v))), 0)
     r = round(v, places)
     if r and floor(log10(abs(r))) > floor(log10(abs(v))):
         places -= 1
