@@ -134,15 +134,6 @@ def sig(x: float, n: int) -> str:
     return f"{round(x, places):,.{max(places, 0)}f}"
 
 
-def sup(expression: str) -> str:
-    """A bound as the page builder prints it: 2^-101 as 2<sup>\u2212101</sup>."""
-    return re.sub(
-        r"\^(-?)(\d+)",
-        lambda m: f"<sup>{'\u2212' if m[1] else ''}{m[2]}</sup>",
-        html.escape(expression, quote=False),
-    )
-
-
 def slots(text: str, g: Mapping[str, Any], batch: int | None) -> str:
     """A sentence with the figures of its record `g` (a criterion of the view) replaced by slots."""
     facts = g.get("facts") or {}
@@ -156,8 +147,6 @@ def slots(text: str, g: Mapping[str, Any], batch: int | None) -> str:
     if exponent:
         text = text.replace(f"2<sup>\u2212{exponent['floor']}</sup>", "2<sup>\u2212{floor}</sup>")
         text = text.replace(f"{exponent['floor']} bits", "{floor} bits")
-    if facts.get("expression"):
-        text = text.replace(sup(facts["expression"]), "{bound}")
     if exponent and len(exponent.get("terms") or ()) == 1:
         text = text.replace(f"2<sup>\u2212{exponent['terms'][0]}</sup>", "2<sup>\u2212{term}</sup>")
         text = text.replace(f"{exponent['terms'][0]} bits", "{term} bits")
@@ -196,7 +185,7 @@ def _criterion(
     labels = (
         (PROTECTS_HEAD, PETAL_PROTECTS[g["id"]]),
         (NEEDS_HEAD, petal.needs_tiny(g)),
-        (HAS_HEAD, petal.has_tiny(g, row, petals, petal.has_fidelity_chart(g))),
+        (HAS_HEAD, petal.has_tiny(g, row, petals)),
     )
     return {
         "id": g["id"],
