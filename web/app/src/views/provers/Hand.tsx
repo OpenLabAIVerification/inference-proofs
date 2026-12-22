@@ -6,9 +6,9 @@ import { go } from '../../app/nav';
 import { Card, type CardHandle, ink, useCardWorld } from '../../card';
 import { val } from '../../card/model';
 import type { Rung } from '../../data/ip';
-import { ProverCard } from '../../frame/ProverCard';
+import { CriteriaCard } from '../../frame/ProverCard';
 import { Fig } from '../../frame/pieces';
-import { fmt, params } from '../../lib/format';
+import { cardFmt, fmt, params } from '../../lib/format';
 import { vars } from '../../lib/vars';
 import { homeHref, type Order } from './def';
 import { pointIn, type Table } from './measure';
@@ -74,7 +74,10 @@ export function ModelHand({
               <br />
               serving
             </dt>
-            <dd>{g == null ? <NilFig word="not measured" /> : <Fig text={fmt.gpus(g)} />}</dd>
+            {/* rounded as on the cards under it, its four digits in its title */}
+            <dd title={g == null ? undefined : fmt.gpus(g)}>
+              {g == null ? <NilFig word="not measured" /> : <Fig text={cardFmt.gpus(g)} />}
+            </dd>
           </div>
         </dl>
       </header>
@@ -89,7 +92,7 @@ export function ModelHand({
         onPointerLeave={() => setRaised(null)}
       >
         {h.cards.map((c) => (
-          <ProverCard
+          <CriteriaCard
             key={c.s.id}
             system={c.s}
             size="table"

@@ -48,19 +48,6 @@ export function FigOf({ o, kind, cls }: { o: Figure | null | undefined; kind: Ki
     );
   return <F n={num(v, kind)} u={UNIT[kind].u} cls={cls} />;
 }
-/* a GPU time restated as the card states it: "= 40.85× serving it". The multiple is the board's. */
-export function Eq({ o }: { o: Figure | null | undefined }) {
-  const v = val(o);
-  if (v == null) return null;
-  return (
-    <p className="prover-eq">
-      {'= '}
-      <F n={num(v, 'x')} u="×" />
-      <span>vs. serving</span>
-    </p>
-  );
-}
-
 /* ---------------- links ---------------- */
 /* a link that leaves the site; a link named like others on the page (source, record, manifest) says which one it is */
 export function Out({

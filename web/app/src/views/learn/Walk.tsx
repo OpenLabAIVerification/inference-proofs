@@ -86,7 +86,7 @@ export function Walk() {
 
   /* the last step: one row a thing printed on the card's side up; the row pointed at, on this screen */
   const item = { kind: 'prover' as const, data: sys };
-  const rows = sc.k === 'final' ? sources(T, d.words, w, c, mv.side, parts(w, item, 'hand')[mv.side]) : [];
+  const rows = sc.k === 'final' ? sources(T, d.words, c, mv.side, parts(w, item, 'hand')[mv.side]) : [];
   const [pointedAt, setPointedAt] = useState<{ at: string; part: string } | null>(null);
   const pointed = pointedAt?.at === key ? pointedAt.part : null;
   function point(part: string | null, fromCard = false): void {

@@ -1,42 +1,25 @@
-import { State } from '../../frame/pieces';
+import { Cell, checkInk, checkWord } from '../../frame/pieces';
 import { NoRecord, ReadFrom, Rec, T } from './bits';
 import { Earlier } from './Conditions';
 import { type CheckFold, type CheckRow, checksView } from './checkList';
 import type { Ctx } from './ctx';
-import { Fold } from './Fold';
 import { captured } from './records';
-import { Sec, useLit } from './Sec';
-import { SecHead } from './SecHead';
+import { useLit } from './Sec';
 
-function Row({ x, causes, records }: { x: CheckRow; causes: boolean; records: boolean }) {
+function Row({ x }: { x: CheckRow }) {
   const lit = useLit();
   const part = `check:${x.c.id}`;
   return (
-    <tr data-part={part} className={lit(part) ? 'is-lit' : undefined}>
-      <th scope="row">
-        <span className="h3">{T(x.name)}</span>
-      </th>
-      <td className="prover-ck-s">
-        <State c={x.c} />
-      </td>
-      {causes ? (
-        <td className="prover-ck-c">
-          {x.cause ? <span>{T(x.cause.words)}</span> : null}
-          {x.note ? <span className="prover-sub">{T(x.note)}</span> : null}
-        </td>
-      ) : null}
-      {records ? (
-        <td className="prover-ck-r" data-l="Record">
-          {x.evidence ? (
-            <Rec path={x.evidence.path} label={x.evidence.label}>
-              {x.evidence.name}
-            </Rec>
-          ) : (
-            <span className="muted">none</span>
-          )}
-        </td>
-      ) : null}
-    </tr>
+    <li data-part={part} className={lit(part) ? 'is-lit' : undefined}>
+      <Cell ink={checkInk(x.c)} />
+      <span>{T(x.name)}</span>
+      {x.c.state === 'held' ? (
+        <span className="sr">passed</span>
+      ) : (
+        <b>{`${checkWord(x.c)}${x.cause ? `: ${x.cause.words}` : ''}`}</b>
+      )}
+      {x.note ? <span className="prover-sub">{T(x.note)}</span> : null}
+    </li>
   );
 }
 
@@ -78,40 +61,34 @@ function Item({ x }: { x: CheckFold }) {
   );
 }
 
-export function Checks({ c }: { c: Ctx }) {
-  const { s } = c;
+/* the six checks on one line, each with its state; a cause where one has not passed */
+export function CheckLine({ c }: { c: Ctx }) {
   const v = checksView(c);
   return (
-    <Sec k="checks" part="checks">
-      <SecHead id={s.id} k="checks" name="Checks" />
-      <table className="prover-table prover-ck" aria-label="Verification checks">
-        <thead>
-          <tr>
-            <th className="label">Check</th>
-            <th className="label">State</th>
-            {v.causes ? <th className="label">Cause</th> : null}
-            {v.fold ? <th className="label">Record</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {v.rows.map((x) => (
-            <Row key={x.c.id} x={x} causes={v.causes} records={!!v.fold} />
-          ))}
-        </tbody>
-      </table>
-      {v.fold ? (
-        <Fold at="checks/records" summary={T(v.fold.summary)}>
-          <dl className="prover-said">
-            {v.fold.items.map((x) => (
-              <Item key={x.id} x={x} />
-            ))}
-            <Earlier list={captured(c, [17])} />
-          </dl>
-          <ReadFrom path={v.fold.record} />
-        </Fold>
-      ) : (
-        <NoRecord what="record or trial" />
-      )}
-    </Sec>
+    <ul className="prover-cks" aria-label="Our checks">
+      <li className="label" aria-hidden="true">
+        Our checks
+      </li>
+      {v.rows.map((x) => (
+        <Row key={x.c.id} x={x} />
+      ))}
+    </ul>
+  );
+}
+
+/* their records and trials, one fold down */
+export function CheckRecords({ c }: { c: Ctx }) {
+  const v = checksView(c);
+  if (!v.fold) return <NoRecord what="record or trial" />;
+  return (
+    <>
+      <dl className="prover-said">
+        {v.fold.items.map((x) => (
+          <Item key={x.id} x={x} />
+        ))}
+        <Earlier list={captured(c, [17])} />
+      </dl>
+      <ReadFrom path={v.fold.record} />
+    </>
   );
 }

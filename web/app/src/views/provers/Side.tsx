@@ -97,7 +97,7 @@ export function Side() {
 
   /* ---------- the ledger: the rows take the keys from the first one again with other provers ---------- */
   const none = !sa && !sb;
-  const rows = ledgerRows(w, B.ip, sa, sb);
+  const rows = ledgerRows(B.ip, sa, sb);
   const [roving, setRoving] = useState<{ k: string; a: string | null; b: string | null } | null>(null);
   const tabbed = rows.filter((r) => r.kind === 'values').map((r) => r.k);
   const kept = roving && roving.a === p.a && roving.b === p.b && tabbed.includes(roving.k) ? roving.k : null;

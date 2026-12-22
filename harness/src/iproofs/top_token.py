@@ -32,6 +32,10 @@ tops under `results/<release>/top-token/<rung>/`; this module reads them.
 - `scores-<name>.jsonl` holds one line per scored key, `{"key", "top"}`; `run-<name>.json`
   (schema `top-token-run/1`) the run that wrote it. A key stored twice with other tops stops
   the reader.
+- The release files are the release's own, never what a downloader keeps beside them
+  (`release_files`: `.cache/`, whose files hold the time of the download). A run made before that
+  rule digested both, so two downloads of one release gave it two identities: `same_reference`
+  compares runs on the release's own files, and a set reads the newest run that scored it whole.
 - `rung_scores` reads a rung's stored scores at the identity of its newest run on the rung's
   prompts (one identity per rung); `rung_block` is what the board prints of a rung (§4.2 #16):
   each row's figure, and each control's and the reference's own as the rung's scale. The
@@ -48,6 +52,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from iproofs.errors import ErrorKind, IProofsError
+from iproofs.provenance import listing_digest
 from iproofs.serialize import dumps
 
 DIR = "top-token"
@@ -70,6 +75,26 @@ def top_token_dir(results: Path, release: str, rung: str) -> Path:
 def identity_digest(identity: Mapping[str, object]) -> str:
     """§7.4: the digest of a reference identity, over its canonical JSON."""
     return "sha256:" + hashlib.sha256(dumps(identity)).hexdigest()
+
+
+def release_files(files: Mapping[str, str]) -> dict[str, str]:
+    """§7.4: the release's own files among those listed in its folder: not the ones the
+    downloader writes there (`.cache/`), which change with each download."""
+    return {name: digest for name, digest in files.items() if not name.startswith(".cache/")}
+
+
+def release_digest(files: Mapping[str, str]) -> str:
+    """§7.4: the digest of a release's own files, from each one's sha256."""
+    return listing_digest({k: v.removeprefix("sha256:") for k, v in release_files(files).items()})
+
+
+def same_reference(run: Mapping[str, object]) -> dict[str, object]:
+    """The identity a run scored at with its release named by the release's own files, where the
+    run lists them: equal for two runs of one reference (§7.4)."""
+    identity, reference = run.get("identity"), run.get("reference")
+    found = dict(identity) if isinstance(identity, Mapping) else {}
+    files = reference.get("files") if isinstance(reference, Mapping) else None
+    return {**found, "release": release_digest(files)} if isinstance(files, Mapping) else found
 
 
 def score_key(
@@ -265,12 +290,16 @@ class RungScores:
     prompts_digest: str
     positions: int
     scores: Mapping[str, Sequence[int]]
+    # the digests other runs of the same reference keyed their scores on, newest first
+    also: tuple[str, ...] = ()
 
     def figure(self, ident: str, replies: Replies, start: int | None = None) -> SetFigure:
         """§7.4 for one set of replies in prompt order, at the rung's identity; `start` the
-        start token its prompts were proved after (§3.2)."""
-        return set_figure(ident, replies, self.scores, self.identity_digest, self.prompts_digest,
-                          start)  # fmt: skip
+        start token its prompts were proved after (§3.2). One run scores a whole set: the newest
+        of the rung's reference that did."""
+        found = [set_figure(ident, replies, self.scores, digest, self.prompts_digest, start)
+                 for digest in (self.identity_digest, *self.also)]  # fmt: skip
+        return next((f for f in found if f.cause is None), found[0])
 
 
 def rung_scores(folder: Path, positions: int, prompts_digest: str) -> RungScores | None:
@@ -288,7 +317,10 @@ def rung_scores(folder: Path, positions: int, prompts_digest: str) -> RungScores
         prompts_digest,
         positions,
         read_scores(folder, positions),
-    )
+        tuple(dict.fromkeys(str(r["identity_digest"]) for _, r in reversed(stored[:-1])
+                            if r["identity_digest"] != newest["identity_digest"]
+                            and same_reference(r) == same_reference(newest))),
+    )  # fmt: skip
 
 
 def rung_block(

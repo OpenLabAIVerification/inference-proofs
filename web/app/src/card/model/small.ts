@@ -1,6 +1,7 @@
 /* The same sheet cut down, for a list and the chart: what a small card (mini, plate) prints. Sizes in px. */
 import { assertNever } from '../../lib/assert';
-import { params, sig, times } from '../../lib/format';
+import { cardFmt, params } from '../../lib/format';
+import { formatted } from './figure';
 import { miniNeed, type SmallName, smallName } from './fit';
 import { cardName } from './label';
 import { val } from './read';
@@ -19,12 +20,12 @@ function body(w: World, it: Item): { label: string; text: string; body: SmallBod
   switch (it.kind) {
     case 'prover': {
       const d = it.data;
-      const st = standing(w, d);
+      const st = standing(d);
       /* the headline: proving one reply against serving it (STANDARD.md §4.2 #5) */
       const px = val(d.proving_x);
-      const figure = px == null ? null : sig(px);
+      const figure = formatted(px, cardFmt.num);
       const wide = figure == null ? w.miniWide : Math.max(w.miniWide, miniNeed(figure));
-      const cost = px == null ? '' : `, proving costs ${times(px)} plain serving`;
+      const cost = px == null ? '' : `, proving costs ${cardFmt.x(px)} plain serving`;
       return {
         label: `${d.name}, ${st.word}${cost}`,
         text: cardName(it),

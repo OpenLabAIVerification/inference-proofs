@@ -5,7 +5,7 @@ import { parse } from '../../app/addr';
 import type { Board, BoardSystem } from '../../app/board';
 import { val } from '../../card/model';
 import type { NotRun, Rung, System } from '../../data/ip';
-import { fmt } from '../../lib/format';
+import { cardFmt } from '../../lib/format';
 import { HOME_H1, type Order } from './def';
 
 /* the family of screens an address left belongs to: the home (''), the axes, side by side, the systems not run, a
@@ -62,9 +62,9 @@ type OrderDef = {
   fmt: (v: number) => string;
 };
 export const ORDER: Record<Order, OrderDef> = {
-  board: { name: 'Rank', by: null, lead: (s) => val(s.proving_x), fmt: fmt.x },
-  size: { name: 'Proof size', by: (s) => val(s.proof_bytes), lead: null, fmt: fmt.mb },
-  verify: { name: 'Verify time', by: (s) => val(s.verify_s), lead: null, fmt: fmt.s },
+  board: { name: 'Rank', by: null, lead: (s) => val(s.proving_x), fmt: cardFmt.x },
+  size: { name: 'Proof size', by: (s) => val(s.proof_bytes), lead: null, fmt: cardFmt.mb },
+  verify: { name: 'Verify time', by: (s) => val(s.verify_s), lead: null, fmt: cardFmt.s },
 };
 /* the figure a filed card shows on its strip: the one its hand is ordered by (the position is read from the board, its
    figure is the lead) */

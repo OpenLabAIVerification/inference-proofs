@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from fixtures.board import (
+    PIN,
     PINS,
     PROFILE,
     RELEASE,
@@ -104,6 +105,17 @@ def test_ranked_rows_then_the_rest_alphabetical() -> None:
     assert [(r.system, p, r.ranked) for r, p in ordered] == [
         ("ranked", 1, True), ("a-failed", None, False), ("b-incomplete", None, False),
         ("x-failed", None, False),
+    ]  # fmt: skip
+
+
+def test_an_earlier_version_takes_no_position() -> None:
+    """§9: a prover holds one position, its current version's: an earlier one moves no other row
+    down, whatever its multiple, and comes last."""
+    rows = [RowSummary("prover-1", True, True, 2.0, (2.0,), earlier=True),
+            row("prover", 1.0, (1.0,)), row("other", 9.0, (9.0,)),
+            row("z-failed", None, passed=False)]  # fmt: skip
+    assert [(r.system, p) for r, p in order(rows, MARGIN)] == [
+        ("prover", 1), ("other", 2), ("z-failed", None), ("prover-1", None)
     ]  # fmt: skip
 
 
@@ -376,9 +388,10 @@ def test_the_verifier_inputs_are_listed_with_their_bytes(
     assert all(len(f["bytes"]) == 3 for f in files)
 
 
-def stored_kl(tree: Tree, value: float) -> None:
+def stored_kl(tree: Tree, value: float, commit: str = PIN) -> None:
     """A teacher-forced record of the old definition (§7.5) whose row KL is `value`, over
-    per-prompt values 0.1, 0.2 and 0.6 (a mean of 0.3) and an empty prompt."""
+    per-prompt values 0.1, 0.2 and 0.6 (a mean of 0.3) and an empty prompt, its pass run at the
+    upstream `commit`."""
     folder = tree.root / "results" / RELEASE / "teacher-forced" / RUNG
     folder.mkdir(parents=True)
     ref = f"results/{RELEASE}/teacher-forced/{RUNG}/kl.json"
@@ -387,8 +400,10 @@ def stored_kl(tree: Tree, value: float) -> None:
     kl = {"value": value, "unit": "nat/token", "n": 3, "positions": 1536,
           "reference_rest_mass": 0.01, "note": "computed by the system's own code",
           "source": {"kind": "adapter", "ref": f"{ref}#/engines/{SYSTEM}"}}  # fmt: skip
+    run = f"results/{RELEASE}/teacher-forced/{RUNG}/run-{SYSTEM}.json"
+    (tree.root / run).write_text(json.dumps({"engine": {"commit": commit}}))
     (folder / "teacher-forced.json").write_text(json.dumps(
-        {"kl": {"values": ref}, "rows": {SYSTEM: {"kl": kl}}}))  # fmt: skip
+        {"kl": {"values": ref}, "rows": {SYSTEM: {"kl": kl, "run": run}}}))  # fmt: skip
 
 
 def test_the_kl_detail_is_the_mean_of_its_stored_values(
@@ -404,6 +419,43 @@ def test_the_kl_detail_is_the_mean_of_its_stored_values(
     stored_kl(tree, 0.31)
     with pytest.raises(IProofsError, match="not the mean"):
         board(tree)
+
+
+def test_two_versions_of_a_prover_split_its_stored_records(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """§9: both versions' sessions are filed under the prover's name; each row counts those at its
+    own identity and lists none of the other's, so 5 GPU-seconds of replies at the old pin and 20
+    at the new one never mix, and a detail made at the old pin prints on the old row alone."""
+    complete(tree, monkeypatch)
+    old, commit = "sha256:" + "0d" * 32, "b" * 40
+    name = f"{SYSTEM}-1"
+    tree.add_system(RUNG, name, WORKLOAD)
+    current = yaml.safe_load((tree.root / f"systems/{SYSTEM}/system.yaml").read_text())
+    folder = tree.root / "systems" / name
+    folder.mkdir()
+    (folder / "system.yaml").write_text(yaml.safe_dump(
+        {**current, "identity": {"session": old}, "earlier_version_of": SYSTEM}))  # fmt: skip
+
+    def at_old_pin(manifest: dict[str, Any]) -> None:
+        manifest["system"]["upstream"]["commit"] = commit
+
+    for slot in (1, 2, 3):
+        session(tree, slot, slot + 3, identity=old, generation=(40.0, 90.0), day=20,
+                groups=((95, 5),), manifest_edit=at_old_pin)  # fmt: skip
+    stored_kl(tree, math.fsum([0.1, 0.2, 0.6]) / 3, commit)
+    b = board(tree)
+    new, earlier = row_of(b), row_of(b, name)
+    assert (new["position"], earlier["position"]) == (1, None)
+    assert (new["earlier_version_of"], earlier["earlier_version_of"]) == (None, SYSTEM)
+    for r in (new, earlier):
+        assert (len(r["sessions"]), r["archived_sessions"]) == (3, [])
+    assert not {s["run_id"] for s in new["sessions"]} & {s["run_id"] for s in earlier["sessions"]}
+    # held 40 to 140 s, less 50 s of generation, over 5 replies: 10; 40 to 95 s: 1
+    assert value(new["proving_seconds_per_reply"]) == pytest.approx(10)
+    assert value(earlier["proving_seconds_per_reply"]) == pytest.approx(1, abs=0.01)
+    assert (new["details"]["kl"], earlier["commit"]) == (None, commit)
+    assert earlier["details"]["kl"]["n"] == 3
 
 
 def test_verify_time_comes_only_from_a_hosted_cpu_reverify(

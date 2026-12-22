@@ -97,7 +97,7 @@ function Records({ c }: { c: Ctx }) {
   );
 }
 
-export function CostFold({ c }: { c: Ctx }) {
+export function CostRecords({ c }: { c: Ctx }) {
   return (
     <>
       {c.row && c.vr ? <Conditions c={c} /> : <Bare c={c} />}

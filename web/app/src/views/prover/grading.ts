@@ -5,8 +5,7 @@ import { slug as slugOf } from '../../app/addr';
 import type { BoardSystem } from '../../app/board';
 import type { CriterionWords } from '../../data/prover';
 import type { Ctx, VGlyph } from './ctx';
-import { count, short, sig } from './figures';
-import { copyName } from './names';
+import { short, sig } from './figures';
 import { esc } from './resolve';
 
 /* the three steps of the track, from the lowest */
@@ -177,38 +176,4 @@ export function critView(c: Ctx, crit: BoardSystem['criteria'][number], ci: numb
     x,
     from: c.row?.record ? `${c.row.record}/glyph/${ci}` : null,
   };
-}
-
-/* the drawing under Fidelity's criterion: each reply's top-token agreement at fresh positions, mean over the replies,
-   the prover among the copies and the two thresholds, highest first (STANDARD.md §8.4) */
-export type Bar = { key: string; kind: 'copy' | 'need' | 'me'; v: number; label: string; bar: boolean };
-export function agreementBars(c: Ctx, g: VGlyph): { caption: string; max: number; bars: Bar[] } | null {
-  const { s, vr } = c;
-  const fid = vr?.fidelity;
-  const f = g.facts ?? {};
-  if (!fid?.controls || f.mean == null) return null;
-  const bar = fid.bar?.control;
-  const bars: Bar[] = fid.controls.flatMap((x) => {
-    const v = f.controls?.[x.id]?.mean;
-    return v != null && (x.kind === 'honest' || x.id === bar)
-      ? [{ key: x.id, kind: 'copy' as const, v, label: copyName(x.id).replace(/^t/, 'T'), bar: x.id === bar }]
-      : [];
-  });
-  if (f.green) bars.push({ key: 'green', kind: 'need', v: f.green.value, label: 'Met needs', bar: false });
-  if (f.upper) bars.push({ key: 'upper', kind: 'need', v: f.upper.value, label: 'Mostly met needs', bar: false });
-  bars.push({ key: 'me', kind: 'me', v: f.mean, label: s.name, bar: false });
-  bars.sort((a, b) => b.v - a.v);
-  return {
-    caption: `top-token agreement at fresh positions, mean over replies${f.n ? `, n = ${count(f.n)} prompts` : ''}`,
-    max: 100,
-    bars,
-  };
-}
-
-/* the foot: the replies accepted, of those asked, when the row holds them */
-export function completeness(c: Ctx): string | null {
-  const { row } = c;
-  if (!row || row.honest_accepted == null) return null;
-  const asked = row.replies?.asked ?? null;
-  return `: ${count(row.honest_accepted)}${asked ? ` of ${count(asked)}` : ''} replies accepted, our `;
 }

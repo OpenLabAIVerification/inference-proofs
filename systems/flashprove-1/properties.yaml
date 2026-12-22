@@ -1,0 +1,271 @@
+# Statement facts of FlashProve's glyph (STANDARD.md §8.1), copied from the documentation at the pin for the
+# configuration the row runs (cp_verify at exact match, claim.yaml). No state is typed: iproofs.glyph computes
+# each petal. Read by the integrator on 2026-11-13; not reviewed by FlashProve's maintainers. Values with a
+# `note` are the reader's reading, not words of the publisher (STANDARD.md §8.1).
+schema: "properties/2"
+system: "flashprove-1"
+configuration: "exact-match-cp-verify"
+upstream: {repo: "anthropics/FlashProve", commit: "9e2bdd8ff5bf9c62f18263d7dac189b0400b260c"}
+read: "2026-11-13"
+# STANDARD.md §1.4 reason 2, read 2026-11-15: one sentence says what an accept means, the committed model's top choice
+# at each checked position; the second says which positions a request checks (the adapter sends the reply's).
+level_statement:
+  sources_read: ["guide/how-it-works.md"]
+  accept_is_model_reply:
+    value: true
+    quotes:
+      - text: "Under exact match, a `YES` [is meant to show](../docs/limits.md#what-a-yes-covers) that each checked token is the committed integer model's top choice at its position"
+        url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/how-it-works.md#L57-L58"
+      - text: "For a prompt of P tokens and a reply of R, r = P − 1 and e = P + R − 1."
+        url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/how-it-works.md#L49"
+# The verifier the row runs and the one the bound and the theorem are stated for, as the publisher
+# names them (read 2026-11-15): Unforgeable and Machine-checked name both in their reasons.
+verifiers:
+  run:
+    value: "cp_verify"
+    described: "the publisher's C++ verifier"
+    quotes: [{text: "Anyone can check the proof on an ordinary CPU in seconds with `cp_verify`, without the weights.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/README.md#L15-L16"}]
+  stated:
+    value: "the Lean verifier"
+    described: "a verifier the publisher wrote in Lean and proves things about"
+    quotes:
+      - {text: "The Lean verifier accepts a proof of a false claim with probability at most about q/2^124 + 2^-101 after q hash queries (about 124 bits per query; not \"128 bits\")", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L46-L47"}
+      - {text: "Neither figure, 124 bits per query or 128 bits per round, is claimed for the C++ programs.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L70"}
+# the publisher's name for its soundness notion, printed on the Stated security line (figure
+# 19, §4.2); it sets no state
+notion:
+  quotes:
+    - {text: "`Sound` is index-binding knowledge soundness, in its witness-free case, as defined in `lean/ZKCP/Defs.lean` (`HasIndexBinding`; the terms: [TERMS.md](TERMS.md)), for a claim (a prompt with an output that is said to be the model's)", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L352-L354"}
+    - {text: "This is binding for the language, not knowledge soundness: the theorem does not show that the prover knows the weights or ran the model.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/LIMITS.md#L1155-L1157"}
+# The number format of the copy the row proves (STANDARD.md §4.2 #20), read 2026-11-16 in the
+# document that defines Model, the function FlashProve proves; printed beside every Fidelity figure, it sets no state
+number_format:
+  weights:
+    value: "integer"
+    quotes: [{text: "Model is Llama 4 Maverick's text transformer in integer arithmetic: integer weights, fixed-point activations with fitted power-of-two scales, and lookup tables for the non-linear functions", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/model.md#L8-L9"}]
+  activations:
+    value: "fixed_point"
+    quotes: [{text: "Model is Llama 4 Maverick's text transformer in integer arithmetic: integer weights, fixed-point activations with fitted power-of-two scales, and lookup tables for the non-linear functions", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/model.md#L8-L9"}]
+petals:
+  unforgeable:
+    sources_read: ["README.md", "guide/what-is-proved.md", "lean/THEOREM.md", "guide/known-limits.md"]
+    bound:
+      stated:
+        value: true
+        quotes:
+          - text: "The Lean verifier accepts a proof of a false claim with probability at most about q/2^124 + 2^-101 after q hash queries (about 124 bits per query; not \"128 bits\")"
+            url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L46-L47"
+      expression:
+        value: "q/2^124 + 2^-101"
+        quotes:
+          - text: "The Lean verifier accepts a proof of a false claim with probability at most about q/2^124 + 2^-101 after q hash queries (about 124 bits per query; not \"128 bits\")"
+            url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L46-L47"
+      terms: [124, 101]
+      # what the bound counts (its q), read 2026-11-17; printed with the first term's crossings, it sets no step
+      after:
+        value: "q hash queries"
+        quotes: [{text: "The Lean verifier accepts a proof of a false claim with probability at most about q/2^124 + 2^-101 after q hash queries (about 124 bits per query; not \"128 bits\")", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L46-L47"}]
+      basis:
+        value: "proved"
+        quotes: [{text: "Lean's kernel has checked the proof.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L51"}]
+      unit:
+        value: "proof"
+        quotes:
+          - {text: "The bound is for one commitment, one prompt, one output, one proof and one call of `verify`.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L150-L151"}
+          - {text: "**One proof.** N proofs handed in at once under one commitment, or N members of a batch, cost N times that error, taken at the whole list's hash queries; for proofs checked one after another, or members checked in separate sessions, no bound is stated.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L66-L68"}
+      batch:
+        value: "together"
+        quotes:
+          - {text: "**One proof.** N proofs handed in at once under one commitment, or N members of a batch, cost N times that error, taken at the whole list's hash queries; for proofs checked one after another, or members checked in separate sessions, no bound is stated.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L66-L68"}
+          - {text: "for separate sessions no theorem states it.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L373"}
+      adversary:
+        value: "any_prover"
+        quotes:
+          - {text: "against a committer and a prover who may both cheat", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L142"}
+          - {text: "so nothing is claimed against a quantum adversary", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L394-L395"}
+        note: "Covers classical adversaries only (THEOREM.md L394-L395); the precondition that public files are fixed before hashing is tracked under the conditions clause."
+        plain: "The publisher states the bound \"against a committer and a prover who may both cheat\" (the committer publishes the weight commitment, and the prover generates proofs). Our rule requires a bound against any arbitrary cheating prover running its own hardware without trusted hardware or an honest third party, so we read this as satisfying the adversary requirement. The publisher notes that nothing is claimed against a quantum computer, which Level 1 does not evaluate."
+      parameters:
+        value: "row"
+        quotes:
+          - {text: "**One proof format and model size:** full size, not the small examples", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L62"}
+          - {text: "Neither figure, 124 bits per query or 128 bits per round, is claimed for the C++ programs.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L70"}
+        note: "This row runs the full-size format under exact match. Whether our specific setup files satisfy the theorem's preconditions is tracked under conditions_shown, and the gap between the Lean verifier and cp_verify is tracked under the program clause."
+        plain: "The publisher states this bound for \"full size, not the small examples\", which matches the full-size configuration we run."
+      conditions_shown:
+        value: false
+        plain: "The theorem requires \"public files that are fixed before the hash function is sampled (a provider that tunes them to the real hash function is outside the statement)\". In other words, the proof treats the hash function as chosen at random after the public files are locked in, so it does not cover files tuned to the actual hash function. No record shows when our files were fixed, and the publisher notes the reader has to take this on trust. The publisher also warns that on files outside its stored examples, the theorem could hold vacuously simply because the verifier rejects every proof (a verifier that rejects everything never accepts a forgery, which tells you nothing about real replies)."
+        quotes:
+          - {text: "At all other files in scope nothing is known, so there the theorem may hold only because `verify` rejects everything.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L314-L315"}
+          - {text: "The proofs from the runs on real weights were checked by `cp_verify` alone; none has been put to the Lean verifier", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L227-L228"}
+          - {text: "public files that are fixed before the hash function is sampled (a provider that tunes them to the real hash function is outside the statement)", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L149-L150"}
+          - {text: "No file shows that they were fixed before the provider could tune them to the hash function: that you grant.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L288-L289"}
+      program:
+        value: "not_stated"
+        quotes:
+          - {text: "Neither figure, 124 bits per query or 128 bits per round, is claimed for the C++ programs.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L70"}
+          - {text: "The C++ verifier and the CUDA prover are written to follow the same protocol and are tested against it, not themselves proved.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L7-L8"}
+          - {text: "The C++ programs' printed \"bits\" are their own accounting, not a theorem", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/known-limits.md#L65-L66"}
+  machine_checked:
+    sources_read: ["README.md", "guide/what-is-proved.md", "guide/weight-hiding.md", "lean/THEOREM.md"]
+    formal:
+      reach:
+        value: "protocol_and_statement"
+        quotes:
+          - {text: "**Soundness** is proved, in Lean, for the verifier written in Lean", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L3"}
+          - {text: "At each position it is the greedy next token after the prompt and the output's own earlier tokens, as an integer program computes it, not the floating-point model.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L231-L233"}
+          - {text: "That this interactive oracle proof is the protocol of the C++ programs is not proved", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L267-L268"}
+          - {text: "Scale files in scope can switch off any of the model's blocks, up to all of them (worked out by hand, not proved).", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L229-L231"}
+          - {text: "No theorem describes the five constant look-up tables in the Lean text (cosine, sine, the exponential, SiLU and the sigmoid).", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L242-L243"}
+          - {text: "the kernel checks proofs, not what a definition means", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L83"}
+        note: "The theorem covers the Lean protocol and defines the model as an integer program (THEOREM.md L231-233). The C++ verifier we actually execute is tested rather than formally proved (what-is-proved.md L7-8), so the proof stops short of the binary we run. The lookup tables and block-disabling behaviour of arbitrary scale files are also unproved (THEOREM.md L229-L231, L242-L243)."
+        plain: "The formal theorem covers both the cryptographic protocol and the model's computation."
+      tool:
+        value: "Lean 4, kernel 4.29.1"
+        quotes:
+          - {text: "The protocol's soundness is proved in Lean 4.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/README.md#L26"}
+          - {text: "the pinned version, 4.29.1, is older than fixes of publicly known soundness bugs in it", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L382-L383"}
+      toolchain:
+        value: {name: "leanprover/lean4", version: "v4.29.1"}
+        quotes: [{text: "leanprover/lean4:v4.29.1", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/lean-toolchain#L1"}]
+      conclusion:
+        value: "model"
+        quotes:
+          - {text: "At each position it is the greedy next token after the prompt and the output's own earlier tokens, as an integer program computes it, not the floating-point model.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L231-L233"}
+          - {text: "\"The model\" means the extracted weights, which no theorem says are the ones `cp_commit` put in", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L227-L228"}
+          - {text: "the system in the statement of the soundness theorem on `verify` has a constant committer (a committer that returns one constant whatever the weights, and so commits to nothing; the committer of the six lines is another: the one that `compile` makes (`lean/Johnson/Face/Compiler.lean`), which encodes the weights and hashes the key) where its honest committer goes, so of that system itself none of it can be stated with any content", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L700-L704"}
+        note: "Read 2026-11-15: the theorem's conclusion concerns the publisher's Lean reference definition of the integer model evaluated on the weights extracted from the commitment. No theorem connects those extracted weights to the weights passed into cp_commit (THEOREM.md L227-L228), and outside the stored examples the theorem could hold vacuously if verify rejects everything (L314-L315, tracked under Integrity's conditions clause). Furthermore, the soundness theorem on verify is stated for a system with a constant placeholder committer (L700-L704). Even so, a conclusion about a reference model definition satisfies our rule for grades above Partly met."
+        plain: "The theorem's conclusion concerns the publisher's formal integer model (a Lean definition of the forward pass) evaluated on weights extracted from the commitment. No theorem ties those extracted weights to the weights committed by cp_commit (see the first limit below), though Level 1 rules accept a reference model definition here without requiring that extra link."
+      theorem: "VerifierAndGoals.AtTheName.sound_of_verify_at"
+      theorem_url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/Johnson/Goal/Skeleton/SoundOfVerifyAt.lean#L69"
+      trusted_base:
+        value: ["Lean's kernel", "propext", "Classical.choice", "Quot.sound"]
+        quotes: [{text: "**Lean's kernel and three standard axioms:** `propext`, `Classical.choice`, `Quot.sound`.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L381"}]
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      input_code_unverified:
+        value: true
+        quotes: [{text: "Five of the files that this function takes come from a parser outside Lean, of which nothing is proved", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L64-L65"}]
+      # the limits the publisher states that no rule reads, each a plain summary and the publisher's words (read
+      # 2026-11-17); printed under Formally verified, they set no step
+      limits:
+        - plain: "The theorem refers to weights extracted from the commitment, with no proof that they match the weights passed into cp_commit."
+          quotes: [{text: "\"The model\" means the extracted weights, which no theorem says are the ones `cp_commit` put in", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L227-L228"}]
+        - plain: "The soundness theorem on verify is stated for a placeholder committer that returns the same constant for any weights and therefore commits to nothing. The six main theorems use the compiled committer instead, which actually encodes the weights and hashes the key; the publisher notes that nothing meaningful can be stated about the placeholder system itself."
+          quotes: [{text: "the system in the statement of the soundness theorem on `verify` has a constant committer (a committer that returns one constant whatever the weights, and so commits to nothing; the committer of the six lines is another: the one that `compile` makes (`lean/Johnson/Face/Compiler.lean`), which encodes the weights and hashes the key) where its honest committer goes, so of that system itself none of it can be stated with any content", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L700-L704"}]
+        - plain: "Valid scale files allowed by the theorem can zero out any or all of the model's blocks (worked out manually, not formally proved)."
+          quotes: [{text: "Scale files in scope can switch off any of the model's blocks, up to all of them (worked out by hand, not proved).", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L229-L231"}]
+        - plain: "None of the five constant lookup tables in the Lean model (cosine, sine, exponential, SiLU, sigmoid) are verified by any theorem."
+          quotes: [{text: "No theorem describes the five constant look-up tables in the Lean text (cosine, sine, the exponential, SiLU and the sigmoid).", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L242-L243"}]
+        - plain: "The pinned Lean version (4.29.1) predates fixes for publicly known soundness bugs in Lean."
+          quotes: [{text: "the pinned version, 4.29.1, is older than fixes of publicly known soundness bugs in it", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L382-L383"}]
+        - plain: "Lean verifies proof derivations, not whether formal definitions match human intent."
+          quotes: [{text: "the kernel checks proofs, not what a definition means", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L83"}]
+      scope_card:
+        soundness:
+          protocol: {value: "machine_checked", quotes: [{text: "**Soundness** is proved, in Lean, for the verifier written in Lean", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L3"}]}
+          verifier_run: {value: "tested", quotes: [{text: "The C++ verifier and the CUDA prover are written to follow the same protocol and are tested against it, not themselves proved.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L7-L8"}]}
+          prover_run: {value: "not_stated", quotes: []}   # soundness is the verifier's: printed "does not apply" (amended 2026-11-15)
+          bound:
+            value: "q/2^124 + 2^-101"
+            quotes: [{text: "a cheating committer and prover with q hash queries between them get the verifier to accept output tokens that are not the model's, at the weights that one extractor reads from the commitment and the committer's hash queries, with probability at most about q/2^124 + 2^-101.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L7-L10"}]
+        zero_knowledge:
+          protocol: {value: "machine_checked", quotes: [{text: "Zero knowledge, Lean's form of weight hiding, is proved in Lean for the protocol", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L3"}]}
+          verifier_run: {value: "not_stated", quotes: []}   # zero knowledge is the prover's: printed "does not apply" (amended 2026-11-15)
+          bound:
+            value: "at or below 2^-154 within 2^64 hash queries and 688,127 replies"
+            quotes: [{text: "there is a bound that stays at or below 2^-154 within 2^64 hash queries and 688,127 replies, and zero knowledge holds within this bound on the requests that can be served and whose output tokens are the model's", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L20-L22"}]
+          prover_run: {value: "tested", quotes: [{text: "| The C++ and CUDA programs | nothing: not proved; tested |", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L21"}]}
+        completeness:
+          protocol: {value: "machine_checked", quotes: [{text: "In one line: proved in Lean for the protocol, on served requests, at the exact-match policy", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L149"}]}
+          verifier_run: {value: "tested", quotes: [{text: "In the code both are tested, not verified", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L24"}]}
+          prover_run: {value: "tested", quotes: [{text: "In the code both are tested, not verified", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L24"}]}
+          bound:
+            value: "rejected with probability at most 2^-40"
+            quotes: [{text: "at every request that can be served (`CanServe`) and whose output tokens are the model's, the honest proof is rejected with probability at most 2^-40.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L15-L17"}]
+  weights_hidden:
+    sources_read: ["README.md", "guide/weight-hiding.md", "docs/what-is-not-hidden.md"]
+    hiding:
+      stated:
+        value: true
+        quotes: [{text: "Zero knowledge, Lean's form of weight hiding, is proved in Lean for the protocol, at [full size](terms.md) and at the exact-match policy, with fresh random masks.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L3"}]
+      verifier_gets_weights:
+        value: false
+        quotes: [{text: "Anyone can check the proof on an ordinary CPU in seconds with `cp_verify`, without the weights.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/README.md#L15-L16"}]
+      proof:
+        value: "protocol"
+        quotes: [{text: "batches, which are what the programs serve, are not covered", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L5"}]
+      programs:
+        value: "not_stated"
+        quotes:
+          - {text: "we expect, rather than know, that the programs hide the weights at the default setting, in honest runs, if the provider keeps its duties (this does not reach any real model's weights, or the parameter file and scales fitted to them", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L3"}
+          - {text: "Anything else is outside it, and so is any real model, the example's too, because it needs a parameter file fitted to it", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L37"}
+        note: "The publisher expects the C++ and CUDA programs to hide the weights, but explicitly excludes any real model's weights and the parameter/scale files fitted to them; this row runs a real model."
+        plain: "For the C++ and CUDA programs we run, the publisher states only an expectation rather than a formal guarantee, and explicitly notes that this expectation does not cover real model weights or the calibration files fitted to them. Because we run a real model, we record no weight-hiding claim for the compiled programs."
+      visible_listed:
+        value: true
+        quotes: [{text: "At least eleven things are visible", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L5"}]
+      visible_at_least:
+        value: true
+        quotes: [{text: "At least eleven things are visible", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L5"}]
+      # the form of the proved zero knowledge (read 2026-11-15): printed, sets no step
+      zk_kind:
+        value: "statistical"
+        quotes: [{text: "What Lean proves is statistical, with the hash as a random oracle and for truly random masks", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L25"}]
+      zk_model:
+        value: "random_oracle"
+        quotes: [{text: "For the compiled (non-interactive) prover and the Lean verifier that is proved sound, in the random-oracle model, it holds against any verifier within 2^64 hash queries and 688,127 replies", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L3"}]
+      zk_unit:
+        value: "request"
+        quotes: [{text: "They are for one commitment and one request to a proof", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L5"}]
+      forms:
+        - {item: "For the interactive protocol (IOP) it is honest-verifier zero knowledge.", quotes: [{text: "For the interactive protocol (IOP) it is honest-verifier zero knowledge.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L3"}]}
+        - {item: "For the compiled (non-interactive) prover and the Lean verifier that is proved sound, in the random-oracle model, it holds against any verifier within 2^64 hash queries and 688,127 replies", quotes: [{text: "For the compiled (non-interactive) prover and the Lean verifier that is proved sound, in the random-oracle model, it holds against any verifier within 2^64 hash queries and 688,127 replies", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L3"}]}
+        - {item: "up to a statistical distance below 2^-154", quotes: [{text: "all that such a verifier sees can be simulated from the public files, the requests and one bit per request (served or refused: a request is refused if it is ill-formed, if the model has no result on it, or if its result is other tokens), up to a statistical distance below 2^-154", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L3"}]}
+        - {item: "They are for one commitment and one request to a proof", quotes: [{text: "They are for one commitment and one request to a proof", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L5"}]}
+        - {item: "batches, which are what the programs serve, are not covered", quotes: [{text: "batches, which are what the programs serve, are not covered", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L5"}]}
+        - {item: "with the programs' seed (ChaCha20) hiding can be computational at best", quotes: [{text: "What Lean proves is statistical, with the hash as a random oracle and for truly random masks; with the programs' seed (ChaCha20) hiding can be computational at best.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L25"}]}
+        - {item: "The honest prover in these theorems is a Lean definition, not the CUDA prover.", quotes: [{text: "The honest prover in these theorems is a Lean definition, not the CUDA prover.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/weight-hiding.md#L3"}]}
+      visible:   # item = the heading without markup; quotes = the heading verbatim (+ the sentence that ties it to the weights)
+        - {item: "Each reply.", tag: "statement_io", quotes: [{text: "**Each reply.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L53"}]}
+        - {item: "Whether a request was served or failed.", tag: "statement_io", quotes: [{text: "**Whether a request was served or failed.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L58"}]}
+        - {item: "Time.", tag: "side_channel", quotes: [{text: "**Time.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L64"}]}
+        - {item: "The architecture and every size.", tag: "shape", quotes: [{text: "**The architecture and every size.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L72"}]}
+        - {item: "Settings fitted to the weights.", tag: "fitted_to_weights", quotes: [{text: "**Settings fitted to the weights.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L74"}, {text: "Two sets of public values are computed from the weights and a calibration set.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L74"}]}
+        - {item: "That cp_commit's checks passed.", tag: "fitted_to_weights", quotes: [{text: "**That `cp_commit`'s checks passed.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L80"}, {text: "So it says that every weight outside the embedding lies in its declared range", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L80"}]}
+        - {item: "That a batch failed or the service stopped.", tag: "side_channel", quotes: [{text: "**That a batch failed or the service stopped.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L84"}]}
+        - {item: "How much a provider has served, and when.", tag: "side_channel", quotes: [{text: "**How much a provider has served, and when.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L92"}]}
+        - {item: "Who shared a batch, and how many.", tag: "side_channel", quotes: [{text: "**Who shared a batch, and how many.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L97"}]}
+        - {item: "Lengths, places in the batch and nonces.", tag: "side_channel", quotes: [{text: "**Lengths, places in the batch and nonces.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L99"}]}
+        - {item: "Masked sums of the weights, public for good.", tag: "fitted_to_weights", quotes: [{text: "**Masked sums of the weights, public for good.**", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L102"}, {text: "`cp_commit` publishes, for each row of each weight table, a sum of the row's weights with public factors.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/docs/what-is-not-hidden.md#L102"}]}
+  no_trusted_party:
+    sources_read: ["README.md", "guide/what-is-proved.md", "lean/THEOREM.md"]
+    trust:
+      rests_on:
+        value: "transparent"
+        quotes:
+          - {text: "Six theorems are proved in Lean of one committer, prover and verifier, `compile (flashProve setup)`, at every public setup `setup` (`PublicSetup`: three public files, what the reader returns at them, and `FilesInUse`).", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L3-L5"}
+          - {text: "`Sound` says that there is one extractor such that, whatever the committer and the prover, `verify` accepts a false claim with probability at most the bound at q = a + b.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L276-L277"}
+          - {text: "public files that are fixed before the hash function is sampled (a provider that tunes them to the real hash function is outside the statement)", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L149-L150"}
+          - {text: "the soundness theorem on `verify` has no hypothesis beyond those in its statement, so nothing more is assumed by that road.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L413-L414"}
+          - {text: "**The random-oracle model** for the hash, with a second, fixed hash function, built on BLAKE2b's compression function, assumed independent of it, against classical adversaries.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L57-L58"}
+          - {text: "the random oracle and the second hash function belong to the statement, not to the proof's axioms.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/lean/THEOREM.md#L159-L160"}
+        note: "The publisher proves soundness for every public setup of three public files against any committer and prover, assuming the random-oracle model. Because no single sentence states explicitly that no setup produced a secret, we read the petal as transparent and cap it at Mostly met (§4.4, amended 2026-11-15)."
+        plain: "The publisher proves its theorems for any public setup (three named public files) against any committer and prover. The proofs assume the random-oracle model (treating the hash function as ideal randomness) along with a second fixed BLAKE2b-based hash function treated as separate from the first, against classical adversaries only. These are cryptographic idealizations of hash functions rather than proved properties. Because none of them involves a trusted party or setup secret, we count them as cryptographic assumptions only. The precondition that the public files are fixed before hashing is tracked under Integrity."
+      publicly_checkable:
+        value: true
+        quotes: [{text: "Anyone can check the proof on an ordinary CPU in seconds with `cp_verify`, without the weights.", url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/README.md#L15-L16"}]
+# STANDARD.md §4.4: the system page's Statement block, each row the fields of the
+# claim card that say it (kept here: an edit to claim.yaml would change the digest the v1.0 runs
+# record, STANDARD.md §11.2). `cp_verify` checks a token file the adapter writes from the claimed reply, which
+# the harness takes from its own record; the Lean verifier is not run or timed by any session.
+verifier_inputs:
+  program: "cp_verify"
+  untimed: ["Lean verifier"]
+  reply: "record"
+  commit_record: ["assumptions.0", "binding.statement"]
+  request: ["residual.2"]
+  proof: ["residual.5"]
+  decoding: ["coverage.policy.detail"]
+  unchecked: ["assumptions.1"]
+  architecture: ["zero_knowledge.not_hidden"]
+  architecture_visible: "the architecture and every size"

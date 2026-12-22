@@ -16,6 +16,7 @@ export type ViewName =
   | 'provers-not-run'
   | 'provers-model'
   | 'prover'
+  | 'prover-deep'
   | 'learn'
   | 'rules'
   | 'autoresearch'

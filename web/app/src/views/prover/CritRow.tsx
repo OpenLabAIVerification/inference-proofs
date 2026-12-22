@@ -1,37 +1,20 @@
-/* One criterion (grading.ts critView): the question on three columns, the grade on two, the sentence and its track on
-   five, the control on two. Open, it shows what each step still needs, the record's words, and two folds: its
-   evidence and why this grade. An opening the reader asked for arrives; one the page made (an address, Back) is still. */
+/* One criterion: its question and its grade on four columns, then where the prover stands on it on eight (stand.ts: a
+   drawing). Open, it shows what each grade still needs (grading.ts critView) and who acts; the publisher's words and the
+   reason of the grade are the deep dive's. An opening the reader asked for arrives; one the page made (an address, Back) is still. */
 import { useLayoutEffect, useRef } from 'react';
-import { href } from '../../app/addr';
+import { deepDive } from '../../app/addr';
 import { reveal } from '../../app/motion';
 import { ask } from '../../card';
 import { Html } from '../../frame/Html';
 import { A } from '../../frame/link';
 import { Grade, gradeInk } from '../../frame/pieces';
 import { cx } from '../../lib/cx';
-import { AgreementBars } from './AgreementBars';
-import { html, ReadFrom, T, X } from './bits';
+import { html, T } from './bits';
 import type { Ctx } from './ctx';
-import { Fold } from './Fold';
 import type { CritView, Step } from './grading';
 import { useLit } from './Sec';
-
-function Track({ v }: { v: CritView }) {
-  return (
-    <div className={cx('prover-track', gradeInk(v.c))} role="img" aria-label={v.track}>
-      {v.steps.map((st) => (
-        <span key={st.key} className={cx('prover-tk', st.reached && 'is-has')}>
-          <span className="label">{st.label}</span>
-          <span className="prover-tk-b">
-            {st.items.map((it) => (
-              <i key={it.n} />
-            ))}
-          </span>
-        </span>
-      ))}
-    </div>
-  );
-}
+import { Stand } from './StandFig';
+import { standOf } from './stand';
 
 function StepList({ st, id }: { st: Step; id: string }) {
   return (
@@ -62,8 +45,7 @@ function StepList({ st, id }: { st: Step; id: string }) {
 
 function Body({ c, v }: { c: Ctx; v: CritView }) {
   const { s } = c;
-  const { x, g } = v;
-  if (!g) return null;
+  if (!v.g) return null;
   return (
     <>
       {v.kv.length ? (
@@ -87,28 +69,6 @@ function Body({ c, v }: { c: Ctx; v: CritView }) {
           {T(` ${v.oneWho}`)}
         </p>
       ) : null}
-      {x?.extra ? <X h={x.extra} id={s.id} /> : null}
-      {v.c.id === 'faithful_model' ? <AgreementBars c={c} g={g} /> : null}
-      {x?.evidence ? (
-        <Fold
-          at={`criteria/${v.slug}-evidence`}
-          summary={
-            <>
-              {T(x.evidence_label || 'Evidence')}
-              {v.counts ? <span className="prover-sub">{T(v.counts)}</span> : null}
-            </>
-          }
-        >
-          <X h={x.evidence} id={s.id} />
-          <ReadFrom path={v.from} />
-        </Fold>
-      ) : null}
-      {x?.why ? (
-        <Fold at={`criteria/${v.slug}-why`} summary="Why this grade">
-          <X h={x.why} id={s.id} />
-          <ReadFrom path={v.from} />
-        </Fold>
-      ) : null}
     </>
   );
 }
@@ -128,13 +88,13 @@ export function CritRow({
   onToggle: (slug: string, open: boolean) => void;
 }) {
   const { s } = c;
-  const { c: cr, g, x, slug } = v;
+  const { c: cr, g, slug } = v;
   const lit = useLit();
   const body = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (open && arrive) reveal(body.current?.children, { stagger: 30, y: 8 });
   }, [open, arrive]);
-  const counts = T(v.counts);
+  const stand = standOf(c, g);
   return (
     <div
       className={cx('prover-cr', open && 'is-open', lit(`criterion:${cr.id}`) && 'is-lit')}
@@ -144,38 +104,31 @@ export function CritRow({
       <div className="prover-cr-q">
         <p className="label">{cr.name}</p>
         <h3 className="h3">{T(ask(cr))}</h3>
-      </div>
-      <div className="prover-cr-g">
         <Grade c={cr} mod="is-l" />
         {g?.reading ? <span className="prover-sub">our reading</span> : null}
       </div>
-      <div className="prover-cr-m">
-        {v.sentence ? <Html as="p" className="prover-cr-s" html={html(v.sentence, s.id)} /> : null}
-        {g ? <Track v={v} /> : null}
-      </div>
-      {v.counts ? (
-        <p className="prover-sub prover-counts" hidden={open}>
-          {x?.evidence ? (
-            <A className="lnk" href={href(['p', s.id, 'criteria', `${slug}-evidence`])}>
-              {counts}
+      <div className={cx('prover-cr-m', gradeInk(cr))}>
+        {stand ? <Stand v={stand} name={s.name} /> : null}
+        {!stand && v.sentence ? <Html as="p" className="prover-cr-s" html={html(v.sentence, s.id)} /> : null}
+        {g ? (
+          <p className="prover-cr-a">
+            <button
+              className="prover-cr-t"
+              type="button"
+              aria-expanded={open}
+              aria-controls={`prover-crb-${slug}`}
+              aria-label={`What each grade needs: ${cr.name}`}
+              onClick={() => onToggle(slug, !open)}
+            >
+              <i />
+              <span>What each grade needs</span>
+            </button>
+            <A className="lnk" href={deepDive(s.id, slug)} aria-label={`Quotes and reasons: ${cr.name}`}>
+              Quotes and reasons
             </A>
-          ) : (
-            counts
-          )}
-        </p>
-      ) : null}
-      {g ? (
-        <button
-          className="prover-cr-t"
-          type="button"
-          aria-expanded={open}
-          aria-controls={`prover-crb-${slug}`}
-          onClick={() => onToggle(slug, !open)}
-        >
-          <span>{v.missing ? `${v.missing} missing for Met` : 'Details'}</span>
-          <i />
-        </button>
-      ) : null}
+          </p>
+        ) : null}
+      </div>
       {g ? (
         <div className="prover-crb" id={`prover-crb-${slug}`} hidden={!open} ref={body}>
           <Body c={c} v={v} />

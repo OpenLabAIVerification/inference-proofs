@@ -133,6 +133,13 @@
   text-transform: uppercase;
   color: var(--color-muted);
 }
+.learn-whyb p + .learn-rule {
+  margin-top: var(--spacing-s3);
+}
+/* the grade the prover shown has */
+.learn-rule .is-on dt {
+  color: var(--color-white);
+}
 .learn-rule dd {
   font: 400 var(--text-m-l) / var(--leading-l) var(--font-mono);
   font-stretch: 87.5%;

@@ -485,6 +485,101 @@
       "destination": "/og/icon-32.png",
       "permanent": false,
       "source": "/favicon.ico"
+    },
+    {
+      "destination": "/p/:id/deep-dive/statement",
+      "permanent": true,
+      "source": "/p/:id/statement"
+    },
+    {
+      "destination": "/p/:id/deep-dive/statement",
+      "permanent": true,
+      "source": "/p/:id/statement/:item"
+    },
+    {
+      "destination": "/p/:id/runs",
+      "permanent": true,
+      "source": "/p/:id/checks"
+    },
+    {
+      "destination": "/p/:id/deep-dive/checks",
+      "permanent": true,
+      "source": "/p/:id/checks/:item"
+    },
+    {
+      "destination": "/p/:id/criteria/fidelity",
+      "permanent": true,
+      "source": "/p/:id/fidelity"
+    },
+    {
+      "destination": "/p/:id/deep-dive/fidelity",
+      "permanent": true,
+      "source": "/p/:id/fidelity/:item"
+    },
+    {
+      "destination": "/p/:id/runs",
+      "permanent": true,
+      "source": "/p/:id/sessions"
+    },
+    {
+      "destination": "/p/:id/deep-dive/cost",
+      "permanent": true,
+      "source": "/p/:id/cost/hardware"
+    },
+    {
+      "destination": "/p/:id/deep-dive/security",
+      "permanent": true,
+      "source": "/p/:id/criteria/scope"
+    },
+    {
+      "destination": "/p/:id/deep-dive/integrity",
+      "permanent": true,
+      "source": "/p/:id/criteria/integrity-evidence"
+    },
+    {
+      "destination": "/p/:id/deep-dive/integrity",
+      "permanent": true,
+      "source": "/p/:id/criteria/integrity-why"
+    },
+    {
+      "destination": "/p/:id/deep-dive/confidentiality",
+      "permanent": true,
+      "source": "/p/:id/criteria/confidentiality-evidence"
+    },
+    {
+      "destination": "/p/:id/deep-dive/confidentiality",
+      "permanent": true,
+      "source": "/p/:id/criteria/confidentiality-why"
+    },
+    {
+      "destination": "/p/:id/deep-dive/fidelity",
+      "permanent": true,
+      "source": "/p/:id/criteria/fidelity-evidence"
+    },
+    {
+      "destination": "/p/:id/deep-dive/fidelity",
+      "permanent": true,
+      "source": "/p/:id/criteria/fidelity-why"
+    },
+    {
+      "destination": "/p/:id/deep-dive/formally-verified",
+      "permanent": true,
+      "source": "/p/:id/criteria/formally-verified-evidence"
+    },
+    {
+      "destination": "/p/:id/deep-dive/formally-verified",
+      "permanent": true,
+      "source": "/p/:id/criteria/formally-verified-why"
+    },
+    {
+      "destination": "/p/:id/deep-dive/trust-assumptions",
+      "permanent": true,
+      "source": "/p/:id/criteria/trust-assumptions-evidence"
+    },
+    {
+      "destination": "/p/:id/deep-dive/trust-assumptions",
+      "permanent": true,
+      "source": "/p/:id/criteria/trust-assumptions-why"
     }
   ]
 }

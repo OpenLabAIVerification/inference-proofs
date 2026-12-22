@@ -442,7 +442,7 @@ def item_short(it: Any, p: Any, row: Any) -> Any:  # noqa: PLR0911 (one phrase p
     if need == "exponent":
         return f"every part of the limit at most 2^-{it['floor']}"
     if need == "above":
-        return f"an average shown above {tenth(it['value'])} tokens"
+        return f"an average shown above {tenth(it['value'])} % top-token agreement"
     if need == "fitted":
         return f"no visible item that depends on the weights ({it['k']:,} today)"
     return SHORT.get(need, need)

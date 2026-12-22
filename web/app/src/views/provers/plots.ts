@@ -3,7 +3,7 @@
    mark's name). One column a model; a prover is a mark at its value, with its small card; provers that stand on each
    other are one mark that says how many it is. Positions are in px from a plot's top left corner, to 0.1 px. */
 import type { Board, BoardSystem } from '../../app/board';
-import { standing, type World } from '../../card';
+import { standing } from '../../card';
 import { shortModel } from '../../card/model';
 import type { Rung } from '../../data/ip';
 import type { Measure, YMeasure } from './def';
@@ -190,7 +190,7 @@ function groupsOf(on: On[], crowd: boolean): On[][] {
   return lists;
 }
 
-export function column(b: Board, w: World, r: Rung, i: number, f: Frame, sc: Scales): Column {
+export function column(b: Board, r: Rung, i: number, f: Frame, sc: Scales): Column {
   const { sy, sx, mY, mX } = sc;
   const W = f.W[i] ?? f.W[0] ?? 0;
   const lineX = lineXOf(f, W);
@@ -227,7 +227,7 @@ export function column(b: Board, w: World, r: Rung, i: number, f: Frame, sc: Sca
         px: m.px,
         py: m.py,
         v: m.y,
-        label: `${s.name} on ${model}, ${standing(w, s).word}. ${mY.name}: ${text}${mX ? `. ${mX.name}: ${xt}` : ''}`,
+        label: `${s.name} on ${model}, ${standing(s).word}. ${mY.name}: ${text}${mX ? `. ${mX.name}: ${xt}` : ''}`,
         text: [text],
         passed: s.passed ? 'all' : 'none',
         guide: { px: m.px, py: m.py, xt, yt: text },

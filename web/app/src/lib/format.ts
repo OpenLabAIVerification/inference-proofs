@@ -1,16 +1,18 @@
-/* How the site prints a number: the one module every screen formats a figure with, the card's included: four
-   significant figures, one unit a quantity (GPU-s, MB, s, %), cost in held GPU-seconds, a rate of
-   10,000 or more as an integer, a measured zero as "0". Nothing here rounds a figure the board holds to another value than the site prints. */
+/* How the site prints a number: the one module every screen formats a figure with. One unit a quantity (GPU-s, MB, s,
+   %), cost in held GPU-seconds, a measured zero as "0". An integer part is never rounded; decimals fill a page's
+   figure to four significant figures (fmt), a card's to one place (cardFmt, STANDARD.md §12). A figure is rounded where it
+   is printed: an order or a position reads the stored value. */
 
-/* x with n significant figures, en-US grouping; '' for a missing value */
+/* x with the decimals that n significant figures leave it, its integer part whole, en-US grouping: 3.941, 24,145;
+   '' for a missing value */
 export function sig(x: number | null | undefined, n = 4): string {
-  return x == null
-    ? ''
-    : Number(x).toLocaleString('en-US', { minimumSignificantDigits: n, maximumSignificantDigits: n });
+  if (x == null) return '';
+  const digits =
+    Math.abs(x) >= 10 ** n
+      ? { maximumFractionDigits: 0 }
+      : { minimumSignificantDigits: n, maximumSignificantDigits: n };
+  return Number(x).toLocaleString('en-US', digits);
 }
-
-/* a multiple: '40.85×' */
-export const times = (x: number | null | undefined): string => (x == null ? '' : `${sig(x)}×`);
 
 /* bytes in the nearest unit of 1000, three figures: '18.8 MB' */
 export function bytes(b: number | null | undefined): string {
@@ -40,31 +42,40 @@ export const trim = (t: string): string => (t.includes('.') ? t.replace(/0+$/, '
 /* a count of parameters: '400B', '8.03B', '124M' */
 export const params = (p: number): string => (p >= 1e9 ? `${trim(sig(p / 1e9, 3))}B` : `${trim(sig(p / 1e6, 3))}M`);
 
-/* the units a card prints (Card.fmt), for every view */
-export const fmt = Object.freeze({
+/* a card's figure: one decimal, whole from 1,000 up, two significant figures under 1: 3.9, 40.9, 24,145, 0.19 */
+function glance(x: number): string {
+  const a = Math.abs(x);
+  if (a < 1) return sig(x, 2);
+  const places = a >= 999.95 ? 0 : 1;
+  return x.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
+}
+
+/* each quantity in its unit, its number written by `f` */
+const units = (f: (x: number) => string) => ({
+  /* a multiple's numeral, its sign set apart */
+  num: (x: number): string => f(x),
   /* proof size, bytes in MB */
-  mb: (b: number): string => `${sig(b / 1e6)} MB`,
+  mb: (b: number): string => `${f(b / 1e6)} MB`,
   /* time to check, seconds */
-  s: (s: number): string => `${sig(s)} s`,
+  s: (s: number): string => `${f(s)} s`,
   /* cost: held GPU-seconds, a reply's and the one-time work's (§4.6) */
-  gpus: (s: number): string => `${s === 0 ? '0' : sig(s)} GPU-s`,
-  /* the share of same tokens, one decimal */
+  gpus: (s: number): string => `${s === 0 ? '0' : f(s)} GPU-s`,
+  /* the share of same tokens, one decimal: 98.9 % and 99.9 % stay distinct */
   pct: (p: number): string => `${Number(p).toFixed(1)} %`,
-  /* tokens per GPU-second: an integer from 10,000 */
-  rate: (x: number): string => (x >= 1e4 ? Math.round(x).toLocaleString('en-US') : sig(x)),
+  /* tokens per GPU-second */
+  rate: (x: number): string => f(x),
   /* a multiple */
-  x: (x: number): string => times(x),
+  x: (x: number): string => `${f(x)}×`,
 });
+
+/* a page's figures */
+export const fmt = Object.freeze(units((x) => sig(x)));
+
+/* a card's figures: '3.9×', '40.9×', '24,145×', '23.0 MB', '0.19 GPU-s' */
+export const cardFmt = Object.freeze(units(glance));
 
 /* the share of same tokens as a figure */
 export const pct = fmt.pct;
-
-/* 'flashprove' -> '1st'; the place of n in words of order */
-export function nth(n: number): string {
-  const e = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return n + (e[(v - 20) % 10] ?? e[v] ?? 'th');
-}
 
 /* '3 replies', '1 reply', '2 checks' */
 export function plural(n: number, w: string): string {

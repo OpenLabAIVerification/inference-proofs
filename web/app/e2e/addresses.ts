@@ -74,14 +74,9 @@ export const BOARD = readBoard();
 export const ORDERS = ['size', 'verify'] as const;
 export const XS = ['size', 'proving', 'total', 'proof', 'verify', 'fidelity'] as const;
 export const YS = ['proving', 'total', 'proof', 'verify', 'fidelity'] as const;
-/* js/prover.js: the sections of a prover's page (SECTIONS) and what opens in each (ITEMS; a criterion by its slug) */
-export const SECTIONS = ['criteria', 'statement', 'checks', 'cost', 'fidelity', 'sessions'] as const;
-export const ITEMS: Record<string, string[]> = {
-  statement: ['claim-card'],
-  checks: ['records'],
-  cost: ['hardware'],
-  fidelity: ['copies'],
-};
+/* js/prover.js: the sections of a prover's page (SECTIONS), and the parts of its deep dive that are no criterion (PARTS) */
+export const SECTIONS = ['cost', 'criteria', 'runs'] as const;
+export const PARTS = ['cost', 'statement', 'security', 'checks', 'sessions'] as const;
 /* js/learn.js: the steps, in order (STEPS); the steps of a check or a criterion open their rule (?open=rule); the side of
    the card each step prints (sideAt) */
 export const STEPS = [
@@ -143,6 +138,7 @@ export type Kind =
   | 'prover'
   | 'prover-back'
   | 'prover-section'
+  | 'prover-deep'
   | 'prover-item'
   | 'learn-hub'
   | 'learn-step'
@@ -209,10 +205,12 @@ function build(): [Kind, string][] {
     add('prover', `/p/${p.id}`);
     add('prover-back', `/p/${p.id}?back=1`);
     for (const s of SECTIONS) add('prover-section', `/p/${p.id}/${s}`);
-    add('prover-item', `/p/${p.id}/criteria/scope`);
-    for (const c of p.criteria)
-      for (const end of ['', '-evidence', '-why']) add('prover-item', `/p/${p.id}/criteria/${slug(c)}${end}`);
-    for (const [s, list] of Object.entries(ITEMS)) for (const i of list) add('prover-item', `/p/${p.id}/${s}/${i}`);
+    add('prover-deep', `/p/${p.id}/deep-dive`);
+    for (const c of p.criteria) {
+      add('prover-item', `/p/${p.id}/criteria/${slug(c)}`);
+      add('prover-deep', `/p/${p.id}/deep-dive/${slug(c)}`);
+    }
+    for (const x of PARTS) add('prover-deep', `/p/${p.id}/deep-dive/${x}`);
   }
   add('prover-back', `/p/${p1.id}/cost?back=1`);
 
@@ -292,6 +290,11 @@ function rewrites(): Rewrite[] {
     { why: 'an unknown section', from: `/p/${P}/nothing`, to: `/p/${P}` },
     { why: 'an unknown item', from: `/p/${P}/cost/nothing`, to: `/p/${P}/cost` },
     { why: 'an unknown criterion fold', from: `/p/${P}/criteria/${crit}-nope`, to: `/p/${P}/criteria` },
+    { why: 'the earlier Statement section', from: `/p/${P}/statement/claim-card`, to: `/p/${P}/deep-dive/statement` },
+    { why: 'the earlier Checks section', from: `/p/${P}/checks`, to: `/p/${P}/runs` },
+    { why: 'the earlier Fidelity section', from: `/p/${P}/fidelity`, to: `/p/${P}/criteria/fidelity` },
+    { why: 'the earlier evidence fold', from: `/p/${P}/criteria/${crit}-evidence`, to: `/p/${P}/deep-dive/${crit}` },
+    { why: 'an unknown part of the deep dive', from: `/p/${P}/deep-dive/nope`, to: `/p/${P}/deep-dive` },
     { why: 'a step by number', from: '/learn/3', to: '/learn/statement' },
     { why: 'a step by another name', from: `/learn/proof?prover=${p2.id}`, to: `/learn/statement?prover=${p2.id}` },
     { why: 'an unknown step', from: '/learn/nope', to: '/learn' },

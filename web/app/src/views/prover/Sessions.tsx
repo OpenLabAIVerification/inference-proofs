@@ -3,8 +3,6 @@ import { Fragment } from 'react';
 import { NoRecord, Rec, T, Term } from './bits';
 import type { Ctx } from './ctx';
 import { type SessionRow, sessionsView } from './runs';
-import { Sec } from './Sec';
-import { SecHead } from './SecHead';
 
 function Run({ x }: { x: SessionRow }) {
   if (!x.files) return T(x.run);
@@ -24,40 +22,26 @@ function Run({ x }: { x: SessionRow }) {
 }
 
 export function Sessions({ c }: { c: Ctx }) {
-  const { s } = c;
   const v = sessionsView(c);
-  if (v.kind === 'none')
-    return (
-      <Sec k="sessions">
-        <SecHead id={s.id} k="sessions" name="Sessions" />
-        <NoRecord what="session" />
-      </Sec>
-    );
+  if (v.kind === 'none') return <NoRecord what="session" />;
   return (
-    <Sec k="sessions">
-      <SecHead
-        id={s.id}
-        k="sessions"
-        name="Sessions"
-        meta={
-          <p className="prover-line">
-            {T(v.counted)}
-            {v.setups ? (
-              <>
-                {T(v.setups.words)}
-                {v.setups.list.map((u, i) => (
-                  <Fragment key={u.key}>
-                    {i ? ', ' : null}
-                    <Rec path={u.record}>
-                      <b className="data">{u.seconds}</b> GPU-s
-                    </Rec>
-                  </Fragment>
-                ))}
-              </>
-            ) : null}
-          </p>
-        }
-      />
+    <>
+      <p className="prover-line">
+        {T(v.counted)}
+        {v.setups ? (
+          <>
+            {T(v.setups.words)}
+            {v.setups.list.map((u, i) => (
+              <Fragment key={u.key}>
+                {i ? ', ' : null}
+                <Rec path={u.record}>
+                  <b className="data">{u.seconds}</b> GPU-s
+                </Rec>
+              </Fragment>
+            ))}
+          </>
+        ) : null}
+      </p>
       <div className="prover-scroll scroll">
         <table className="prover-table prover-ses prover-stack" aria-label="Counted sessions">
           <colgroup>
@@ -121,6 +105,6 @@ export function Sessions({ c }: { c: Ctx }) {
           ) : null}
         </>
       ) : null}
-    </Sec>
+    </>
   );
 }

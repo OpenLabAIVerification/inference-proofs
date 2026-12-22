@@ -1,23 +1,19 @@
-/* What a prover's page holds beside its record, as one value: the address it stands for, the criterion open, the folds
-   open, the side of the card, and what it does once it has drawn (its landing). Every change is a pure step: an
+/* What a prover's page holds beside its record, as one value: the address it stands for, the criterion open, the
+   side of the card, and what it does once it has drawn (its landing). Every change is a pure step: an
    address handed over by the router (arrive), a link to the address shown (again), or a gesture of the reader's (turn,
-   a fold, a criterion, a section read). A gesture's step stands for a new address, which the page then writes itself
+   a criterion, a section read). A gesture's step stands for a new address, which the page then writes itself
    (replace); when the router hands that address back, the page already stands for it and nothing happens.
 
-   History: everything on this page replaces the address (a turn, a section scrolled to, a fold or a criterion opened
-   or closed, the next prover with the arrows); a link to another screen pushes. Back, Forward and a reload put the
-   page back as it was: the card on its side, the folds open, nothing plays. */
+   History: everything on this page replaces the address (a turn, a section scrolled to, a criterion opened or
+   closed, the next prover with the arrows); a link to another screen pushes. Back, Forward and a reload put the
+   page back as it was: the card on its side, the criterion open, nothing plays. */
 import { canonical, href } from '../../app/addr';
 import { assertNever } from '../../lib/assert';
-import { critSlug, type ProverParams, type Section } from './def';
+import type { ProverParams, Section } from './def';
 
-/* a fold's state rides in the address (/p/<id>/<section>/<item>); the page keeps it while the address moves on (a fold
-   stays open as the reader scrolls to another section). still: opened by the page itself (an address, Back), drawn
-   open and still; the reader's own gesture plays its arrival (prover.css). */
-export type FoldState = Readonly<Record<string, { open: boolean; still: boolean }>>;
 /* the criterion open (its slug), and whether its opening plays */
 export type Crit = { slug: string; play: boolean } | null;
-/* a place of the page: a section, and in it a fold or a criterion */
+/* a place of the page: a section, and in it a criterion */
 export type Target = { section: Section | null; item: string | null };
 
 /* what the page does once it has drawn */
@@ -42,7 +38,6 @@ export type PageState = {
   /* the addresses the page has written and the router has not handed back yet, oldest first */
   wrote: readonly string[];
   crit: Crit;
-  folds: FoldState;
   back: boolean;
   /* the frame's count of links to the address shown, as the page last met it */
   same: number;
@@ -53,10 +48,7 @@ export type PageState = {
 export const addrOf = (x: ProverParams): string =>
   canonical(href(['p', x.id, x.section, x.item], x.back ? { back: 1 } : undefined));
 
-const critOf = (p: ProverParams): Crit =>
-  p.section === 'criteria' && p.item && p.item !== 'scope' ? { slug: critSlug(p.item), play: false } : null;
-const foldsOf = (p: ProverParams): FoldState =>
-  p.section && p.item ? { [`${p.section}/${p.item}`]: { open: true, still: true } } : {};
+const critOf = (p: ProverParams): Crit => (p.section === 'criteria' && p.item ? { slug: p.item, play: false } : null);
 const to = (p: ProverParams): Target => ({ section: p.section, item: p.item });
 
 export function initial(p: ProverParams, same: number): PageState {
@@ -65,7 +57,6 @@ export function initial(p: ProverParams, same: number): PageState {
     taken: addrOf(p),
     wrote: [],
     crit: critOf(p),
-    folds: foldsOf(p),
     back: p.back,
     same,
     landing: { kind: 'first', to: to(p) },
@@ -95,12 +86,10 @@ export function arrive(st: PageState, p: ProverParams, how: How): PageState {
   const back = how.pop || p.back ? p.back : st.back;
   const q: ProverParams = { ...p, back };
   let crit = st.crit;
-  if (p.section === 'criteria' && p.item !== 'scope') {
-    const slug = p.item ? critSlug(p.item) : null;
+  if (p.section === 'criteria') {
+    const slug = p.item;
     crit = slug ? { slug, play: slug !== st.crit?.slug && !how.still } : null;
   }
-  const k = `${p.section}/${p.item}`;
-  const folds = p.item && !st.folds[k]?.open ? { ...st.folds, [k]: { open: true, still: true } } : st.folds;
   const moved = q.section !== st.params.section;
   return {
     ...st,
@@ -108,7 +97,6 @@ export function arrive(st: PageState, p: ProverParams, how: How): PageState {
     taken: a,
     wrote: [],
     crit,
-    folds,
     back,
     landing: { kind: 'move', to: moved || q.item ? to(q) : null, smooth: !how.pop, write: back !== p.back },
   };
@@ -133,16 +121,6 @@ const write = (): Landing => ({ kind: 'write' });
 export function turn(st: PageState): PageState {
   const back = !st.back;
   return { ...st, back, params: { ...st.params, back }, landing: write() };
-}
-/* a fold opened or closed by the reader (one already so, as when the page opened it itself, changes nothing) */
-export function toggleFold(st: PageState, k: string, open: boolean, section: Section, item: string): PageState {
-  if (!!st.folds[k]?.open === open) return st;
-  return {
-    ...st,
-    folds: { ...st.folds, [k]: { open, still: open ? !!st.folds[k]?.still : false } },
-    params: at(st, section, open ? item : null),
-    landing: write(),
-  };
 }
 /* a criterion opened or closed by the reader: its opening plays unless the screen is put back */
 export function toggleCrit(st: PageState, slug: string, open: boolean, still: boolean): PageState {

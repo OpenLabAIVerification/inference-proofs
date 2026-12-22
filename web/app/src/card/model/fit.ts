@@ -1,7 +1,7 @@
 /* Type set to fit: the sizes and the line breaks a card prints, from the widths of lib/measure.ts (the same on the
    server and in the browser). A size is in hundredths of the card's width unless it says px. */
 import type { IP } from '../../data/ip';
-import { sig } from '../../lib/format';
+import { cardFmt } from '../../lib/format';
 import { em } from '../../lib/measure';
 import { splitUnit, val } from './read';
 import type { Size } from './types';
@@ -75,7 +75,7 @@ export const nilSize = (t: string, max: number): number => +Math.min(max, 87 / e
 /* ---------- the small cards, in px ---------- */
 /* The lead figure is one size on every small card: the block is as wide as its figure needs. The field of every
    small prover card has one width, so that the names of a column share a left edge: what the widest figure of the
-   board needs, 62 px at least ("24,020×"; the body of a 172 px card then holds NOT PASSED YET). */
+   board needs, 62 px at least ("24,000×"; the body of a 172 px card then holds NOT PASSED YET). */
 const MINI_FIG = 15.5;
 export const MINI_WIDE = 62;
 export const miniNeed = (t: string): number => Math.ceil(em(t) * MINI_FIG + em('×') * 12 + 1 + 12);
@@ -86,7 +86,7 @@ export function miniWide(ip: IP): number {
       .flatMap((r) => r.systems)
       .map((s) => {
         const x = val(s.proving_x);
-        return x == null ? 0 : miniNeed(sig(x));
+        return x == null ? 0 : miniNeed(cardFmt.num(x));
       }),
   );
 }

@@ -266,7 +266,7 @@ inference-proofs/
 ├── results/        append-only run directories, one per run
 ├── releases/       frozen releases and their boards
 ├── preview/        development records for the next release and the script that builds their board
-├── paper/          the v1.0 methodology paper
+├── paper/          the methodology paper
 └── web/            the site, built from the data the harness writes
 ```
 

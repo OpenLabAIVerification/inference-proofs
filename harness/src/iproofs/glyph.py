@@ -9,16 +9,15 @@ line (§8.2, §8.5, §8.3, §8.4, §8.6): the first matching
 line wins. A statement petal that rests on our reading is printed Mostly met at most (§4.4).
 Each decision also computes the petal's next step on the same path: what the row lacks
 for the step above, and who acts. It sets nothing.
-Every function here is pure except `load_properties` and `load_proof_build`.
+Every function here is pure except `load_properties`.
 """
 
-import json
 import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from iproofs.proof_build import publisher_command, record_path
+from iproofs.proof_build import publisher_command
 from iproofs.serialize import load_yaml
 
 GREEN, AMBER, RED, HOLLOW = "green", "amber", "red", "hollow"
@@ -215,15 +214,6 @@ class Coverage:
 def load_properties(root: Path, system: str) -> dict[str, object] | None:
     path = root / "systems" / system / "properties.yaml"
     return load_yaml(path) if path.is_file() else None
-
-
-def load_proof_build(root: Path, release: str, system: str) -> dict[str, object] | None:
-    """The proof-build record of `system` (`proof-build/1`), None when none is stored."""
-    path = root / record_path(release, system)
-    if not path.is_file():
-        return None
-    found = json.loads(path.read_text())
-    return found if isinstance(found, dict) else None
 
 
 def _m(x: object) -> Mapping[str, object]:

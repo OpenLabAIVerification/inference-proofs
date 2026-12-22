@@ -31,7 +31,30 @@ export function href(
   return `/${parts.join('/')}${s ? `?${s}` : ''}`;
 }
 
-export const prover = (id: string, section?: string | null): string => href(['p', id, section]);
+/* the deep dive of a prover, whole or at one of its parts */
+export const deepDive = (id: string, part?: string | null): string => href(['p', id, 'deep-dive', part]);
+/* the places of a prover's page that had a section, or a fold, of another name until 2026-12-22, and where each stands
+   now, after /p/<id>/. The site's words and older links still name them (web/vercel.json redirects the addresses). */
+const PROVER_MOVED: Readonly<Record<string, string>> = {
+  statement: 'deep-dive/statement',
+  checks: 'runs',
+  'checks/records': 'deep-dive/checks',
+  fidelity: 'criteria/fidelity',
+  'fidelity/copies': 'deep-dive/fidelity',
+  sessions: 'runs',
+  'cost/hardware': 'deep-dive/cost',
+  'criteria/scope': 'deep-dive/security',
+};
+export function proverMoved(section: string | null | undefined, item?: string | null): string | null {
+  const to = PROVER_MOVED[`${section}/${item}`] ?? PROVER_MOVED[section ?? ''];
+  if (to) return to;
+  const quotes = section === 'criteria' ? /^(.+)-(?:evidence|why)$/.exec(item ?? '') : null;
+  return quotes ? `deep-dive/${quotes[1]}` : null;
+}
+export const prover = (id: string, section?: string | null): string =>
+  href(['p', id, ...(proverMoved(section)?.split('/') ?? [section])]);
+/* a criterion's row opened on a prover's page */
+export const criterion = (id: string, name: string): string => href(['p', id, 'criteria', slug(name)]);
 export const model = (id: string): string => href(['m', id]);
 export const side = (a?: string | null, b?: string | null): string => href(['side', a, b]);
 export const notRun = (reason?: string | null): string => href(['not-run', reason ? slug(reason) : null]);

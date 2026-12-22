@@ -5,10 +5,23 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TITLES } from '../../../e2e/titles';
-import { parse as parseAddr } from '../../app/addr';
+import { criterion, deepDive, parse as parseAddr, proverMoved } from '../../app/addr';
 import { board } from '../../app/board';
 import { type DataName, parse } from '../../data/load';
-import { addresses, canon, critSlug, finder, ITEMS, itemOk, meta, type ProverParams, params } from './def';
+import {
+  addresses,
+  canon,
+  deepCanon,
+  deepMeta,
+  deepParams,
+  finder,
+  itemOk,
+  meta,
+  type ProverParams,
+  params,
+  partsOf,
+  SECTIONS,
+} from './def';
 
 const dir = path.resolve(__dirname, '..', '..', '..', 'data');
 const read = <K extends DataName>(name: K) => parse(name, readFileSync(path.join(dir, `${name}.json`), 'utf8'));
@@ -24,9 +37,9 @@ function paramsOf(address: string): ProverParams {
 const canonOf = (address: string): string | null => canon(b, paramsOf(address));
 
 describe('every address of a prover’s page, as the old app titled it', () => {
-  const list = Object.entries(TITLES).filter(([a]) => /^\/p\//.test(a));
+  const list = Object.entries(TITLES).filter(([a]) => /^\/p\//.test(a) && !a.includes('/deep-dive'));
   it('covers the pages, the sections and the items', () => {
-    expect(list.length).toBeGreaterThan(55);
+    expect(list.length).toBeGreaterThan(20);
   });
   for (const [address, title] of list) {
     it(address, () => {
@@ -46,37 +59,74 @@ describe('an address written another way', () => {
     ['an unknown section', '/p/flashprove/nothing', '/p/flashprove'],
     ['an unknown item', '/p/flashprove/cost/nothing', '/p/flashprove/cost'],
     ['an unknown criterion fold', '/p/flashprove/criteria/integrity-nope', '/p/flashprove/criteria'],
-    ['an item of another section', '/p/flashprove/cost/copies', '/p/flashprove/cost'],
-    ['an item on a section with none', '/p/sash/sessions/records', '/p/sash/sessions'],
+    ['an item of another section', '/p/flashprove/cost/integrity', '/p/flashprove/cost'],
     ['an unknown query key', '/p/flashprove?x=1', '/p/flashprove'],
     ['a back that is not 1', '/p/flashprove?back=yes', '/p/flashprove'],
-    ['the back kept with a section and an item', '/p/sash/cost/hardware?back=1', '/p/sash/cost/hardware?back=1'],
+    ['the back kept', '/p/sash/criteria/integrity?back=1', '/p/sash/criteria/integrity?back=1'],
     ['an unknown prover is left as typed', '/p/nobody/cost', null],
   ];
   for (const [why, from, to] of cases) it(why, () => expect(canonOf(from)).toBe(to));
 });
 
+describe('a criterion’s row on a card', () => {
+  it('leads to that criterion on the page, an address the site writes', () => {
+    const written = addresses(b);
+    for (const s of b.systems)
+      for (const c of s.criteria) {
+        const a = criterion(s.id, c.name);
+        expect(written).toContain(a);
+        expect(canonOf(a)).toBe(a);
+      }
+    expect(criterion('flashprove', 'Formally verified')).toBe('/p/flashprove/criteria/formally-verified');
+  });
+});
+
+describe('an address of the page before 2026-12-22', () => {
+  const cases: [string, string | null, string | null][] = [
+    ['statement', null, 'deep-dive/statement'],
+    ['statement', 'claim-card', 'deep-dive/statement'],
+    ['checks', null, 'runs'],
+    ['checks', 'records', 'deep-dive/checks'],
+    ['fidelity', null, 'criteria/fidelity'],
+    ['fidelity', 'copies', 'deep-dive/fidelity'],
+    ['sessions', null, 'runs'],
+    ['cost', 'hardware', 'deep-dive/cost'],
+    ['criteria', 'scope', 'deep-dive/security'],
+    ['criteria', 'trust-assumptions-why', 'deep-dive/trust-assumptions'],
+    ['criteria', 'integrity-evidence', 'deep-dive/integrity'],
+    ['criteria', 'integrity', null],
+    ['cost', null, null],
+  ];
+  const written = new Set(addresses(b));
+  for (const [section, item, to] of cases)
+    it(`${section}/${item ?? ''}`, () => {
+      expect(proverMoved(section, item)).toBe(to);
+      if (to) for (const s of b.systems) expect(written).toContain(`/p/${s.id}/${to}`);
+    });
+});
+
+describe('the deep dive', () => {
+  const s = b.system('sash');
+  if (!s) throw new Error('sash is on the board');
+  it('has a part a criterion, and an address each', () => {
+    for (const c of s.criteria) expect(partsOf(s).map((x) => x.name)).toContain(c.name);
+    for (const x of partsOf(s))
+      expect(deepCanon(b, deepParams(b, { id: 'sash', part: x.id }))).toBe(deepDive('sash', x.id));
+  });
+  it('an unknown part is dropped, an unknown prover left as typed', () => {
+    expect(deepCanon(b, deepParams(b, { id: 'sash', part: 'nope' }))).toBe('/p/sash/deep-dive');
+    expect(deepCanon(b, deepParams(b, { id: 'nobody' }))).toBeNull();
+  });
+  it('leads back to the prover’s page', () => expect(deepMeta(b, { id: 'sash', part: null }).up).toBe('/p/sash'));
+});
+
 describe('the items a section has', () => {
   const s = b.system('flashprove');
   if (!s) throw new Error('flashprove is on the board');
-  it('a criterion by its slug, alone, with -evidence or -why, and scope', () => {
+  it('a criterion by its slug, on Criteria alone', () => {
     expect(itemOk(s, 'criteria', 'integrity')).toBe(true);
-    expect(itemOk(s, 'criteria', 'integrity-evidence')).toBe(true);
-    expect(itemOk(s, 'criteria', 'integrity-why')).toBe(true);
-    expect(itemOk(s, 'criteria', 'scope')).toBe(true);
     expect(itemOk(s, 'criteria', 'integrity-what')).toBe(false);
-    expect(itemOk(s, 'criteria', 'records')).toBe(false);
-  });
-  it('a fold of its own section only', () => {
-    for (const list of Object.values(ITEMS)) for (const i of list) expect(i.length).toBeGreaterThan(0);
-    expect(itemOk(s, 'checks', 'records')).toBe(true);
-    expect(itemOk(s, 'cost', 'records')).toBe(false);
-    expect(itemOk(s, 'sessions', 'records')).toBe(false);
-  });
-  it('the criterion an item names', () => {
-    expect(critSlug('trust-assumptions-evidence')).toBe('trust-assumptions');
-    expect(critSlug('trust-assumptions-why')).toBe('trust-assumptions');
-    expect(critSlug('scope')).toBe('scope');
+    expect(itemOk(s, 'cost', 'integrity')).toBe(false);
   });
 });
 
@@ -89,14 +139,14 @@ describe('the frame’s other knowledge', () => {
       up: '/',
     });
   });
-  it('the finder lists six rows a prover, with no tag', () => {
+  it('the finder lists a row a section and the deep dive, with no tag', () => {
     const f = finder(b);
-    expect(f).toHaveLength(b.systems.length * 6);
+    expect(f).toHaveLength(b.systems.length * (SECTIONS.length + 1));
     expect(f[0]).toEqual({
-      label: 'FlashProve: Criteria',
+      label: 'FlashProve 2: Cost',
       kind: 'prover page',
-      keys: 'FlashProve,Criteria',
-      href: '/p/flashprove/criteria',
+      keys: 'FlashProve 2,Cost',
+      href: '/p/flashprove/cost',
     });
     expect(f.every((e) => !('sub' in e))).toBe(true);
   });
@@ -106,10 +156,10 @@ describe('the frame’s other knowledge', () => {
     /* the old app had these two provers: a later prover's addresses have the same shape */
     const old = list.filter((a) => /^\/p\/(flashprove|sash)(\/|$)/.test(a));
     for (const a of old) expect(TITLES[a], a).toBeDefined();
-    const titled = Object.keys(TITLES).filter((a) => /^\/p\/(flashprove|sash)/.test(a) && !a.includes('?'));
+    const titled = Object.keys(TITLES).filter((a) => /^\/p\/(flashprove|sash)(\/|$|\?)/.test(a) && !a.includes('?'));
     expect(new Set(old)).toEqual(new Set(titled));
     const shape = (who: string) =>
-      new Set(list.filter((a) => a.startsWith(`/p/${who}`)).map((a) => a.slice(`/p/${who}`.length)));
+      new Set(list.filter((a) => `${a}/`.startsWith(`/p/${who}/`)).map((a) => a.slice(`/p/${who}`.length)));
     for (const s of b.systems) expect(shape(s.id), s.id).toEqual(shape('sash'));
   });
 });

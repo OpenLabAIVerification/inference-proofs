@@ -7,6 +7,7 @@ export type { CardHandle } from './handle';
 export {
   ask,
   copies,
+  criterion as criterionPart,
   type Item,
   ink,
   partSide,
@@ -19,4 +20,5 @@ export {
   type World,
   world,
 } from './model';
-export type { CardOptions, CardProps } from './props';
+export { replacedBy } from './model/prover';
+export type { CardOptions, CardProps, FullCardOptions } from './props';

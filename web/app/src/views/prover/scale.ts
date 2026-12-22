@@ -1,6 +1,5 @@
 /* The geometry of the page's drawings: a place in percent of the drawing's own width (a drawing holds at any width with
-   its type at its true size), a log scale of whole decades, a scale in percent, and a p-value as the site prints it. */
-import { sig } from './figures';
+   its type at its true size), a scale in percent, and a p-value as the site prints it. */
 
 export const pc = (v: number): string => `${Math.round(v * 1e4) / 100}%`;
 
@@ -11,24 +10,6 @@ const anchorOf = (i: number, last: number): Tick['anchor'] => {
   return i === last ? 'end' : 'middle';
 };
 
-export type LogScale = { at: (v: number) => number; ticks: number[]; word: (e: number) => string };
-export function logScale(lo: number, hi: number): LogScale {
-  const a = Math.floor(Math.log10(lo) + 1e-9);
-  const b = Math.ceil(Math.log10(hi) - 1e-9);
-  const ticks: number[] = [];
-  for (let e = a; e <= b; e++) ticks.push(e);
-  return { at: (v) => (Math.log10(v) - a) / (b - a), ticks, word: (e) => sig(10 ** e, 1) };
-}
-/* a log scale's axis: with many decades every other one is named, the last always */
-export function logTicks(sc: LogScale): Tick[] {
-  const n = sc.ticks.length - 1;
-  return sc.ticks.map((e, i) => ({
-    key: e,
-    at: i / n,
-    words: n < 5 || (n - i) % 2 === 0 ? sc.word(e) : null,
-    anchor: anchorOf(i, n),
-  }));
-}
 /* a scale in percent from the tens under the lowest value to 100, one tick every ten */
 export type PctScale = { at: (v: number) => number; ticks: Tick[] };
 export function pctScale(values: readonly number[]): PctScale {

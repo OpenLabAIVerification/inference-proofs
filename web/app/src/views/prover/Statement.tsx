@@ -6,9 +6,6 @@ import { A } from '../../frame/link';
 import { NoRecord, Out, ReadFrom, Rec, T } from './bits';
 import { type Quote, statementView } from './claim';
 import type { Ctx } from './ctx';
-import { Fold } from './Fold';
-import { Sec } from './Sec';
-import { SecHead } from './SecHead';
 
 /* the publisher's words behind a row: 'source', or 'sources 1 2 …' */
 function Src({ list, of }: { list: readonly Quote[]; of: string }) {
@@ -49,19 +46,16 @@ function Row({ name, value, quotes }: { name: string; value: ReactNode; quotes: 
 }
 
 export function Statement({ c }: { c: Ctx }) {
-  const { s } = c;
   const v = statementView(c);
   if (v.kind === 'none')
     return (
-      <Sec k="statement">
-        <SecHead id={s.id} k="statement" name="Statement" />
+      <>
         {v.words ? <p className="prover-prose">{T(v.words)}</p> : null}
         <NoRecord what="statement" />
-      </Sec>
+      </>
     );
   return (
-    <Sec k="statement">
-      <SecHead id={s.id} k="statement" name="Statement" />
+    <>
       <table className="prover-table prover-st" aria-label="Verified statement details">
         <tbody>
           <Row
@@ -99,7 +93,7 @@ export function Statement({ c }: { c: Ctx }) {
           <Row name="Decoding" value={T(v.decoding.words)} quotes={<Src list={v.decoding.quotes} of="Decoding" />} />
           <Row
             name="Not verified"
-            value={v.unchecked.listed ? 'See full claim card below' : <NotStated />}
+            value={v.unchecked.listed ? 'Listed below' : <NotStated />}
             quotes={<Src list={v.unchecked.quotes} of="Not verified" />}
           />
           <Row
@@ -109,30 +103,29 @@ export function Statement({ c }: { c: Ctx }) {
           />
         </tbody>
       </table>
-      <Fold at="statement/claim-card" summary={T(v.full.summary)}>
-        <dl className="prover-said">
-          {v.full.rows.map((r) => (
-            <div key={r.id}>
-              <dt className="label">{r.name}</dt>
-              <dd>
-                {r.quotes.length ? (
-                  r.quotes.map((q) => (
-                    <p key={q.n}>
-                      {T(`${q.text} `)}
-                      <Out href={q.url} label={`source of quote ${q.n}`}>
-                        source
-                      </Out>
-                    </p>
-                  ))
-                ) : (
-                  <NotStated />
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <ReadFrom path={v.card} />
-      </Fold>
-    </Sec>
+      <h3 className="d prover-h4">{T(v.full.summary)}</h3>
+      <dl className="prover-said">
+        {v.full.rows.map((r) => (
+          <div key={r.id}>
+            <dt className="label">{r.name}</dt>
+            <dd>
+              {r.quotes.length ? (
+                r.quotes.map((q) => (
+                  <p key={q.n}>
+                    {T(`${q.text} `)}
+                    <Out href={q.url} label={`source of quote ${q.n}`}>
+                      source
+                    </Out>
+                  </p>
+                ))
+              ) : (
+                <NotStated />
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <ReadFrom path={v.card} />
+    </>
   );
 }

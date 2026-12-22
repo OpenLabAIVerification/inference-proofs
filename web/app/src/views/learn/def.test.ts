@@ -144,7 +144,7 @@ describe('a screen whose address names no prover', () => {
   it("is walked with the board's first, whoever was walked with last", () => {
     useFrame.setState({ walked: 'sash' });
     const { p, q } = read2('/learn/request');
-    expect(meta(d, p, q).title).toBe('One request, FlashProve, Learn');
+    expect(meta(d, p, q).title).toBe('One request, FlashProve 2, Learn');
     expect(proverOf(d.board, q.prover)?.id).toBe('flashprove');
   });
 });

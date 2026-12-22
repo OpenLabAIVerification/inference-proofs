@@ -4,12 +4,12 @@
    followed tab gives. Components take what these hooks return and render it; they never query or write the DOM. */
 import { type RefObject, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useLayout } from '../../app/layout';
-import { land } from '../../app/motion';
-import { frame } from '../../app/store';
+import { land, scrollTo } from '../../app/motion';
+import { frame, useFrame } from '../../app/store';
 import { fonts, fontsIn } from '../../lib/fonts';
 import { reduced } from '../../lib/media';
 import { nextFrame, useNextFrame } from '../../lib/time';
-import { critSlug, isSection, SECTIONS, type Section } from './def';
+import { isSection, SECTIONS, type Section } from './def';
 import type { Target } from './state';
 
 type El = RefObject<HTMLElement | null>;
@@ -103,7 +103,7 @@ export function useReading(
 }
 function readOf(set: ReadonlySet<Section>, end: boolean): Section | null {
   const last = [...SECTIONS].reverse().find(([k]) => set.has(k))?.[0] ?? null;
-  return last && end ? 'sessions' : last;
+  return last && end ? 'runs' : last;
 }
 
 /* ---------------- the rail stuck ----------------
@@ -228,13 +228,10 @@ export function useTabLine(tabs: El, line: El, at: Section | null, move: 'glide'
 
 /* ---------------- places ---------------- */
 /* the y a place lands at: a section with its own air under the rail and nothing of the section before it in sight; a
-   fold or a criterion 20 px under the rail; the page's top for no place */
+   criterion 20 px under the rail; the page's top for no place */
 export function landing(root: HTMLElement, sheet: HTMLElement, rail: HTMLElement, t: Target): number {
   const sec = t.section ? sheet.querySelector<HTMLElement>(`.prover-sec[data-sec="${t.section}"]`) : null;
-  const item = t.item
-    ? (sheet.querySelector(`.prover-fold[data-item="${t.section}/${t.item}"]`) ??
-      sheet.querySelector(`.prover-cr[data-crit="${critSlug(t.item)}"]`))
-    : null;
+  const item = t.item ? sheet.querySelector(`.prover-cr[data-crit="${t.item}"]`) : null;
   const n = item ?? sec;
   if (!n) return 0;
   const { line } = linesOf(root, rail);
@@ -261,4 +258,39 @@ export function whenFacesIn(fn: () => void): () => void {
     gone = true;
     t.cancel();
   };
+}
+
+/* ---------------- the deep dive ----------------
+   The part its address names is brought under the bar once the faces are in, unless the frame puts the reader back; the
+   part read is the last one whose top has passed the upper third of the window. */
+export function usePart(sheet: El, id: string, part: string | null): string | null {
+  const [read, setRead] = useState<string | null>(null);
+  const same = useFrame((x) => x.same);
+  /* biome-ignore lint/correctness/useExhaustiveDependencies: a link to the part shown (same) brings it back in sight */
+  useLayoutEffect(() => {
+    if (frame().how.y != null || !part) return;
+    return whenFacesIn(() => {
+      const n = sheet.current?.querySelector(`[data-deep="${part}"]`);
+      if (n) scrollTo(n, !atTop());
+    });
+  }, [sheet, id, part, same]);
+  /* biome-ignore lint/correctness/useExhaustiveDependencies: another prover's parts are other elements */
+  useEffect(() => {
+    const sh = sheet.current;
+    if (!sh || typeof IntersectionObserver === 'undefined') return;
+    const list = [...sh.querySelectorAll<HTMLElement>('[data-deep]')];
+    const above = new Set<Element>();
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es)
+          if (e.isIntersecting) above.add(e.target);
+          else above.delete(e.target);
+        setRead(list.findLast((n) => above.has(n))?.dataset['deep'] ?? null);
+      },
+      { rootMargin: '100000px 0px -66% 0px' },
+    );
+    for (const n of list) io.observe(n);
+    return () => io.disconnect();
+  }, [sheet, id]);
+  return read;
 }

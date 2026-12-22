@@ -9,7 +9,7 @@ import { href, prover, term as termAddr } from '../../app/addr';
 const PAGE_ANCHOR: Readonly<Record<string, string>> = {
   checks: 'checks',
   fidelity: 'fidelity',
-  scope: 'criteria',
+  scope: 'criteria/scope',
   proved: 'fidelity',
   tokens: 'cost',
   'one-time': 'cost',

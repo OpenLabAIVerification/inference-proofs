@@ -29,16 +29,21 @@ function RuleOf({ rule }: { rule: Rule }) {
     case 'grade':
       return (
         <>
-          {rule.grade ? (
-            <p>
-              <Rich r={rule.grade} />
-            </p>
-          ) : null}
           {rule.reason ? (
             <p>
               <b>{rule.reason.name}</b> <Rich r={rule.reason.r} />
             </p>
           ) : null}
+          <dl className="learn-rule">
+            {rule.grades.map((g) => (
+              <div key={g.name} className={g.on ? 'is-on' : undefined}>
+                <dt>{g.name}</dt>
+                <dd>
+                  <Rich r={g.r} />
+                </dd>
+              </div>
+            ))}
+          </dl>
         </>
       );
     default:

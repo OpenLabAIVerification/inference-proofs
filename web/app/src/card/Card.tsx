@@ -16,7 +16,7 @@ import { Face } from './faces/Face';
 import type { Print } from './faces/Part';
 import { PileFront } from './faces/PileFront';
 import { SmallPrint } from './faces/Small';
-import { cardName, type Item, ink, label, rungOf, type Side, small, type World } from './model';
+import { cardName, type Item, ink, label, rungOf, type Side, small, smallTitle, title, type World } from './model';
 import { useAnswer, useMotion } from './motion/hooks';
 import { partEl, useRecordChange } from './motion/print';
 import type { Flags } from './motion/registry';
@@ -126,6 +126,19 @@ const labelOf = (w: World, sheet: Sheet): string => {
       return assertNever(sheet);
   }
 };
+/* the figures the print rounds, in full: the control's hover title */
+const titleOf = (sheet: Sheet): string | undefined => {
+  switch (sheet.form) {
+    case 'small':
+      return smallTitle(sheet.item);
+    case 'pile':
+      return undefined;
+    case 'sided':
+      return title(sheet.item, sheet.side);
+    default:
+      return assertNever(sheet);
+  }
+};
 /* the card's name: what its control is called */
 const nameOf = (sheet: Sheet): string =>
   cardName(sheet.form === 'pile' ? { kind: 'pile', data: sheet.pile } : sheet.item);
@@ -146,6 +159,7 @@ export function Card(props: CardProps) {
     onPart,
     ref,
     className,
+    children,
     tabIndex,
     'data-autofocus': autofocus,
     ...host
@@ -196,12 +210,14 @@ export function Card(props: CardProps) {
         className="ipc-hit"
         aria-label={nameOf(sheet)}
         aria-describedby={said}
+        title={titleOf(sheet)}
         tabIndex={live ? tabIndex : -1}
         data-autofocus={autofocus}
       />
       <span className="ipc-said" id={said}>
         {labelOf(w, sheet)}
       </span>
+      {children}
     </span>
   );
 }

@@ -127,11 +127,11 @@ function createPress(): Press {
   }
 
   /* one thing travels: its place is held unseen until it lands, and the two change over there */
-  function land(p: Places, fl: Flight, wait: Element, to: Box): void {
+  function land(p: Places, fl: Flight, wait: Element, on: Element, to: Box): void {
     if (!(wait instanceof HTMLElement || wait instanceof SVGElement)) return;
     hold(wait, { o: 0 });
     waiting.add(wait);
-    const flown = fly(p, fl, to, ghosts, () => {
+    const flown = fly(p, fl, to, on, ghosts, () => {
       waiting.delete(wait);
       arrive(wait, { o: 0 }, { feel: SWAP });
     });
@@ -176,8 +176,8 @@ function createPress(): Press {
         const r = (cell ?? slot)?.getBoundingClientRect();
         /* a passed card prints no standing, its small card does: the word lands there all the same */
         const to = fl ?? (part === 'standing' && slot ? flightOnto(p.below, slot) : null);
-        if (to && slot && r?.width) land(p, to, slot, r);
-      } else if (fl && card && fl.dst instanceof HTMLElement) land(p, fl, fl.wait, restRect(card, fl.dst));
+        if (to && slot && r?.width) land(p, to, slot, slot, r);
+      } else if (fl && card && fl.dst instanceof HTMLElement) land(p, fl, fl.wait, fl.dst, restRect(card, fl.dst));
       if (turned) return 420;
       return fl?.rect ? 220 : 320;
     },

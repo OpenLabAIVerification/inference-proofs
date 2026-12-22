@@ -1,4 +1,4 @@
-/* A prover's page: the card held beside a data sheet of six sections. The page's state is state.ts's (the address it
+/* A prover's page: the card held beside a sheet of three sections. The page's state is state.ts's (the address it
    stands for, what is open, the side of the card, its landing); where the reader is comes from dom.ts (the section
    read, the rail stuck, the sections seen); a part of the card under the pointer is lit on the page, and pointing at
    the page marks nothing on the card.
@@ -17,12 +17,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { prover as proverAddr } from '../../app/addr';
+import { criterion as criterionAddr, prover as proverAddr } from '../../app/addr';
 import { useKeys } from '../../app/keys';
 import { reveal, scrollTo } from '../../app/motion';
 import { go, here } from '../../app/nav';
 import { frame, useFrame } from '../../app/store';
-import { ink, partClicked, useCardWorld } from '../../card';
+import { criterionPart, ink, partClicked, useCardWorld } from '../../card';
 import { A } from '../../frame/link';
 import { Crumb, Standing } from '../../frame/pieces';
 import { assertNever } from '../../lib/assert';
@@ -31,9 +31,8 @@ import { useTimeout } from '../../lib/time';
 import { vars } from '../../lib/vars';
 import { F, ViewData } from './bits';
 import { type Ctx, stepTo } from './ctx';
-import { isSection, type ProverParams, type Section } from './def';
+import type { ProverParams, Section } from './def';
 import { atTop, focusHeading, landing, useHeight, useLines, useReading, useSeen, useStuck, whenFacesIn } from './dom';
-import { FoldsData } from './Fold';
 import { Held } from './Held';
 import { partOn } from './pointing';
 import { RailData } from './Rail';
@@ -56,7 +55,6 @@ import {
   read,
   type Target,
   toggleCrit,
-  toggleFold,
   turn,
   written,
 } from './state';
@@ -188,10 +186,6 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
     const still = frame().still;
     setSt((x) => toggleCrit(x, slug, open, still));
   }, []);
-  const onFold = useCallback((k: string, open: boolean) => {
-    const [section, item] = k.split('/');
-    if (isSection(section) && item) setSt((x) => toggleFold(x, k, open, section, item));
-  }, []);
   const onTurn = useCallback(() => setSt(turn), []);
   const onTab = (e: MouseEvent, k: Section): void => {
     if (e.metaKey || e.ctrlKey) return;
@@ -201,9 +195,15 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
     travel({ section: k, item: null }, true);
     focusHeading(k);
   };
-  /* a click on a part of the card that is on the page leads there and lights it once there; on plain stock it turns */
+  /* a click on a part of the card that is on the page leads there and lights it once there, one on a criterion opens
+     it; on plain stock the card turns */
   const onCard = (e: MouseEvent<HTMLElement>): void => {
     const part = partClicked(e)?.dataset['part'] ?? null;
+    const cr = s.criteria.find((x) => criterionPart(x) === part);
+    if (cr) {
+      go(criterionAddr(s.id, cr.name), { replace: true });
+      return;
+    }
     const to = part && sheet.current ? partOn(sheet.current, part) : null;
     if (!part || !to) {
       onTurn();
@@ -239,7 +239,6 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
   );
 
   /* ---------- the page ---------- */
-  const folds = useMemo(() => ({ state: st.folds, toggle: onFold }), [st.folds, onFold]);
   const lit = useMemo(() => ({ hover, flash }), [hover, flash]);
   /* the sheet is drawn again only when what it holds changes: a mark or a part lit reach their pieces by context */
   const sheetEl = useMemo(
@@ -272,13 +271,11 @@ export function Page({ p, c }: { p: ProverParams; c: Ctx }) {
             />
           </aside>
           <div className={cx('prover-sheet', seen.whole && 'is-whole')} ref={sheet}>
-            <FoldsData value={folds}>
-              <SeenData value={seen.seen}>
-                <LitData value={lit}>
-                  <RailData value={{ at, move: railMove(railSt), onTab }}>{sheetEl}</RailData>
-                </LitData>
-              </SeenData>
-            </FoldsData>
+            <SeenData value={seen.seen}>
+              <LitData value={lit}>
+                <RailData value={{ at, move: railMove(railSt), onTab }}>{sheetEl}</RailData>
+              </LitData>
+            </SeenData>
           </div>
         </div>
       </div>
