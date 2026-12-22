@@ -414,62 +414,57 @@ CHECK_WORD = {
 # ------------------------------------------------------------------ the items missing for Met
 
 
-def item_short(it: Any, p: Any, row: Any) -> Any:  # noqa: PLR0911 (one phrase per item key)
+def item_short(it: Any) -> Any:  # noqa: PLR0911 (one phrase per item key)
     """An item in a few words, as an opened row lists it under its grade's cell."""
-    need, f = it["need"], facts_of(p)
-    run = (
-        it.get("run")
-        or f.get("run")
-        or ((row.get("statement") or {}).get("verifiers") or {}).get("run")
-    )
+    need = it["need"]
     if need == "text":
         return it["text"]
     if need == "program":
-        return f"a limit for {run}"
+        return "a bound for the verifier we run"
     if need == "zk_run":
         n = it.get("n")
         return (
-            f"the theorem for our {n}-reply batches"
+            f"a proof that the weights stay hidden with our {n}-reply batches"
             if it.get("unit") == "request" and n and n > 1
-            else "the theorem for what we run"
+            else "a proof that the weights stay hidden in the setup we run"
         )
     if need == "rebuild":
-        return "our rebuild of that theorem" if it.get("new") else "our rebuild of it"
+        return "our rebuild of that proof" if it.get("new") else "our rebuild of it"
     if need == "reach_run":
-        return f"a theorem reaching {run}, which we run"
+        return "a machine-checked proof of the verifier we run"
     if need == "conditions":
-        return f"a record its condition{' holds' if it.get('proved') else 's hold'} for our files"
+        return "evidence that the bound holds for our files"
     if need == "exponent":
-        return f"every part of the limit at most 2^-{it['floor']}"
+        return f"a bound of {it['floor']} bits or more"
     if need == "above":
-        return f"an average shown above {tenth(it['value'])} % top-token agreement"
+        return f"the original's next token picked more than {tenth(it['value'])} % of the time"
     if need == "fitted":
-        return f"no visible item that depends on the weights ({it['k']:,} today)"
+        return f"no visible hint of the weights ({it['k']:,} today)"
     return SHORT.get(need, need)
 
 
 SHORT = {
-    "basis": "a mathematical theorem rather than a conjecture",
-    "adversary": "a statement that the bound holds against any cheating prover",
-    "unit": "a bound covering an entire reply",
+    "basis": "a proof of the bound, not a conjecture",
+    "adversary": "a statement that the bound holds against any dishonest prover",
+    "unit": "a bound for a whole reply",
     "granularity": "a record of how many replies one proof covers",
-    "batch": "a bound covering each reply verified individually",
+    "batch": "a bound for each reply checked on its own",
     "batch_size": "a record of our batch size",
     "parameters": "a statement that the bound applies to the settings we run",
-    "reading": "explicit publisher wording for each point currently based on our reading",
-    "programs": "a statement that the compiled programs keep the weights secret",
-    "visible_list": "a published list of what remains visible",
-    "fitted": "nothing on that list depending on the weights",
-    "hide_statement": "a statement that a proof keeps the weights secret",
-    "zk_theorem": "a zero-knowledge theorem",
-    "named_theorem": "a named machine-checked theorem",
-    "whole_method": "a formal theorem covering the full protocol and the model's computation",
-    "conclusion": "a formal conclusion about the model",
-    "axioms": "a rebuild using only the proof assistant's standard axioms",
-    "trusted_base": "a complete list of what the theorem relies on",
-    "input_code": "no unverified input-reading code outside the theorem",
-    "rests_sentence": "an explicit sentence from the publisher stating this",
-    "no_setup_secret": "a publisher statement that no setup produced a secret",
+    "reading": "the publisher's own words where we rely on our reading",
+    "programs": "a statement that the programs we run hide the weights",
+    "visible_list": "a published list of what stays visible",
+    "fitted": "no visible hint of the weights",
+    "hide_statement": "a statement that a proof hides the weights",
+    "zk_theorem": "a proof that the method hides the weights",
+    "named_theorem": "a machine-checked proof, named by the publisher",
+    "whole_method": "a proof that covers the whole method and the model's computation",
+    "conclusion": "a proof whose conclusion is about the model's computation",
+    "axioms": "a rebuild that uses only the proof assistant's standard axioms",
+    "trusted_base": "a full list of what the proof relies on",
+    "input_code": "a proof that also covers the code that reads its files",
+    "rests_sentence": "a sentence from the publisher that says so",
+    "no_setup_secret": "a statement that the setup left no secret",
 }
 
 
@@ -593,7 +588,13 @@ def item_long(it: Any, p: Any, row: Any, petals: Any, mixed: Any) -> str:  # noq
                 for i, t in enumerate(terms)
             ]
             today = f"Today the error terms are {and_list(written)}."
-        said = f"Every term in the bound at most 2^-{floor}. {today}"
+        grows = (
+            f": at most q \u00d7 2^-{floor} where it grows with the attacker's hashes q, at most "
+            "2^-100 where it does not"
+            if it.get("q")
+            else ""
+        )
+        said = f"Every term in the bound at {floor} bits or more{grows}. {today}"
     elif need == "reading":
         k = len(it["facts"])
         this = "this rests on" if k == 1 else "both rest on" if k == 2 else "all rest on"
@@ -606,7 +607,7 @@ def item_long(it: Any, p: Any, row: Any, petals: Any, mixed: Any) -> str:  # noq
             f"A zero-knowledge theorem covering our {n}-reply batches. Today the theorem covers "
             "only one request per proof."
             if it.get("unit") == "request" and n and n > 1
-            else "A zero-knowledge theorem covering the exact setup we run."
+            else "A zero-knowledge theorem for the configuration we run, not the protocol alone."
         )
     elif need == "programs":
         said = "An explicit publisher statement that the compiled programs keep the weights secret."
@@ -740,17 +741,13 @@ def first_above(p: Any) -> Any:
 # --------------------------------------------------------------------------- the row's words
 
 
-def needs_tiny(p: Any, row: Any, petals: Any) -> str:
-    """What full marks need, in a few words, naming the verifier we run ("cp_verify, which we
-    run")."""
+def needs_tiny(p: Any) -> str:
+    """What full marks need, in a few words."""
     f = facts_of(p)
     if p["id"] == "faithful_model" and not f.get("green"):
         return NEEDS_NO_BAR
     green = tenth(f["green"]["display"]) if p["id"] == "faithful_model" else "?"
-    run = verifiers(row, petals)["run"][0]
-    return NEEDS_TINY[p["id"]].format(
-        green=green, run=f"{run}, which we run" if run else "the verifier we run"
-    )
+    return NEEDS_TINY[p["id"]].format(green=green)
 
 
 def has_tiny(p: Any, row: Any, petals: Any, charted: Any = False) -> Any:  # noqa: PLR0911, PLR0912 (one phrase per rule path)
@@ -760,27 +757,28 @@ def has_tiny(p: Any, row: Any, petals: Any, charted: Any = False) -> Any:  # noq
     f, pid, step, cause = facts_of(p), p["id"], p["step"], p["cause"]
     if cause == "not_stated":
         if pid == "weights_hidden" and f.get("verifier_gets_weights") is False:
-            return "the verifier gets no weights, as stated"
+            return "the publisher says the verifier does not receive the weights"
         return "nothing stated"
     if cause in ("not_read", "check_failed", "stated", "proof_build_not_run"):
         return has_short(p, row, petals)
     if pid == "unforgeable" and f.get("terms"):
         per = per_words(f, short=True)
         if f.get("basis") == "conjectured":
-            return f"about 2^-{min(f['terms'])} {per}, conjectured"
+            return f"about {min(f['terms'])} bits {per_words(f)}, conjectured"
         said = "proved" if f.get("basis") == "proved" else "not said to be proved"
-        return f"{f['expression']} {per}, {said}"
+        after = " after q hashes by the attacker" if f.get("q_cross") else ""
+        return f"{f['expression']} {per}{after}, {said}"
     if (
         pid == "weights_hidden"
         and step == "amber_upper"
         and f.get("verifier_gets_weights") is not True
     ):
         if f.get("proof") == "configuration_run":
-            return "a zero-knowledge theorem for what we run"
-        return "a zero-knowledge theorem for the method"
+            return "a proof that the setup we run hides the weights"
+        return "a proof that the method hides the weights"
     if pid == "faithful_model" and f:
         if charted:
-            return f"{sig(f['mean'])} % top-token agreement"
+            return f"{sig(f['mean'])} % of the time, as an average over replies"
         fig = fidelity_figures(p)
         return (f"{fig['own']} % top-token agreement (8-bit copy {fig['q8']} %, 4-bit copy "
                 f"{fig['q4']} %)")  # fmt: skip
@@ -789,18 +787,18 @@ def has_tiny(p: Any, row: Any, petals: Any, charted: Any = False) -> Any:  # noq
         tool = str(formal.get("tool") or "").split(" ")[0]
         reach = formal.get("reach")
         if tool and reach == "verifier_run":
-            return f"a {tool} theorem of the verifier we run, rebuilt by us"
+            return f"a proof of the verifier we run, checked in {tool} and rebuilt by us"
         if tool and reach == "protocol_and_statement":
-            return f"a {tool} theorem of the method, rebuilt by us"
+            return f"a proof of the method, checked in {tool} and rebuilt by us"
         if tool:
-            return f"a {tool} theorem of part of the method, rebuilt by us"
+            return f"a proof of part of the method, checked in {tool} and rebuilt by us"
     if pid == "no_trusted_party":
         if step == "green":
-            return "cryptography only, in the publisher's words"
+            return "cryptography alone, in the publisher's words"
         if f.get("clause") == "reading":
-            return "cryptography only, no setup secret, on our reading"
+            return "cryptography alone, with nobody to trust, on our reading"
         if f.get("clause") == "ceremony":
-            return "a setup secret from an open ceremony"
+            return "a setup that made a secret, in a public ceremony"
     return has_short(p, row, petals)
 
 
@@ -813,16 +811,15 @@ def gap_sentence(p: Any, row: Any, petals: Any) -> Any:  # noqa: PLR0911, PLR091
         return GAP["none"] if p["step"] == "green" else ""
     g, it = groups[0], groups[0]["items"][0]
     if g["kind"] in ("decide", "repair"):
-        return GAP[g["kind"]].format(need=item_short(it, p, row))
+        return GAP[g["kind"]].format(need=item_short(it))
     need, f = it["need"], facts_of(p)
     st = (row.get("statement") or {}).get("verifiers") or {}
-    run = it.get("run") or f.get("run") or st.get("run")
     stated = f.get("stated_for") or st.get("stated")
     if need == "program":
         if not it.get("stated") or not stated:
-            return GAP["program_none"].format(run=run)
+            return GAP["program_none"]
         key = "program_proved" if f.get("basis") == "proved" else "program_stated"
-        return GAP[key].format(stated=stated, run=run)
+        return GAP[key].format(stated=stated)
     if need == "zk_run":
         n = it.get("n")
         if it.get("unit") == "request" and n and n > 1:
@@ -832,8 +829,8 @@ def gap_sentence(p: Any, row: Any, petals: Any) -> Any:  # noqa: PLR0911, PLR091
         return GAP["above"].format(to=step_word(g["to"]), value=tenth(it["value"]))
     if need == "reach_run":
         if (p.get("formal") or {}).get("tool") and stated:
-            return GAP["reach_stated"].format(stated=stated, run=run)
-        return GAP["reach_none"].format(run=run)
+            return GAP["reach_stated"].format(stated=stated)
+        return GAP["reach_none"]
     if need == "basis":
         return GAP["basis_conjectured" if it.get("basis") == "conjectured" else "basis"]
     if need == "exponent":
@@ -842,9 +839,7 @@ def gap_sentence(p: Any, row: Any, petals: Any) -> Any:  # noqa: PLR0911, PLR091
         return GAP["reading"].format(topics=reading_topics(it["facts"]))
     if need in GAP:
         return GAP[need].format(docs=count(len(p["sources"]), "document"))
-    if need == "text":
-        return cap(it["text"]) + "."
-    return GAP_ANY.format(need=item_short(it, p, row))
+    return GAP_ANY.format(need=item_short(it))
 
 
 # an item's first sentence (what it needs, which the opened row's items already say)
@@ -1132,7 +1127,7 @@ def has_weights_hidden(p: Any, row: Any, petals: Any) -> list[str]:  # noqa: PLR
                     f" Our benchmark runs batches of {n} replies, which the theorem does not cover."
                 )
         else:
-            said += " It covers the exact setup we run."
+            said += " It covers the configuration we run."
         out.append(p_(e(said)))
     elif p["step"] == "amber_lower":
         out.append(
@@ -1823,7 +1818,7 @@ def step_items(p: Any, row: Any) -> list[list[str]]:
     ]
     if lead:
         cols.insert(0, lead)
-    return [[cap(item_short(item, p, row)) for item in col] for col in cols]
+    return [[cap(item_short(item)) for item in col] for col in cols]
 
 
 def has_fidelity_chart(p: Any) -> bool:

@@ -155,10 +155,12 @@ def slots(text: str, g: Mapping[str, Any], batch: int | None) -> str:
     text = re.sub(r"\((\d+) today\)", "({fitted} today)", text)
     if exponent:
         text = text.replace(f"2<sup>\u2212{exponent['floor']}</sup>", "2<sup>\u2212{floor}</sup>")
+        text = text.replace(f"{exponent['floor']} bits", "{floor} bits")
     if facts.get("expression"):
         text = text.replace(sup(facts["expression"]), "{bound}")
     if exponent and len(exponent.get("terms") or ()) == 1:
         text = text.replace(f"2<sup>\u2212{exponent['terms'][0]}</sup>", "2<sup>\u2212{term}</sup>")
+        text = text.replace(f"{exponent['terms'][0]} bits", "{term} bits")
     text = re.sub(r"We read (\d+) documents", "We read {docs} documents", text)
     text = re.sub(r"the (\d+) documents we read", "the {docs} documents we read", text)
     for key, digits in (("upper", (3, 4)), ("green", (4, 3))):
@@ -193,7 +195,7 @@ def _criterion(
 
     labels = (
         (PROTECTS_HEAD, PETAL_PROTECTS[g["id"]]),
-        (NEEDS_HEAD, petal.needs_tiny(g, row, petals)),
+        (NEEDS_HEAD, petal.needs_tiny(g)),
         (HAS_HEAD, petal.has_tiny(g, row, petals, petal.has_fidelity_chart(g))),
     )
     return {
