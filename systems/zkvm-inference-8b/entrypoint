@@ -1,0 +1,751 @@
+#!/usr/bin/env python3
+"""zkvm-inference adapter for Llama 3.1 8B Instruct (systems/README.md), standard library only:
+build B, the design of upstream's INTEGRATION.md ("Build B, the current design"), on the model of
+the rung `llama-3.1-8b` (INTEGRATION.md, "Llama 3.1 8B Instruct, the model of the benchmark's rung
+of Llama 3.1 8B", at the pin).
+
+Usage: entrypoint <info|setup|commit|prove|verify|perturb> /io/job.json /io/out.json
+
+Every step runs programs zkvm-inference ships at the pin, with the arguments its documents give,
+and every `tensor` call reads the model's description from DESCRIPTION, the Instruct model's file
+(INTEGRATION.md L192):
+- `setup` makes nothing: everything the steps need depends on the weights, so `commit` makes it.
+- `commit` converts /models with upstream's Llama 3 converter, as `scripts/m30-setup.sh` calls it
+  (L244-L245), then runs `tensor model-root` once on the integer weights file (INTEGRATION.md
+  L57-L66, L193): it prints `R`, the root of the commitment to the file, which build B's claim
+  names the model by, and the file's SHA-256 `H`, and saves `R`'s tree beside the file, where each
+  request reads it back. The model commitment is `R`.
+- `prove` first makes every request's greedy reply (`tensor model-request`), one process a reply,
+  all at once up to the host's cores (INTEGRATION.md, "Writing the replies"), a phase of its own
+  between the §4.3 marks; then one `tensor card-session ... 28 ... cuda` with the settings of the
+  model's section (INTEGRATION.md L195-L196: CARD_TREES=card CARD_WITNESS=card CARD_MEMORY=21
+  CARD_SP1=overlap): it loads the weights and `R` and sets SP1's key up once, then makes each
+  request's tensor proof on the card and SP1's compressed proof of the guest's run, SP1's proof of
+  one request beside the next request's tensor proof, and the adapter releases each proof as the
+  session's line for it arrives. One request a proof.
+- `tensor` is built twice (Dockerfile): for x86-64-v4 (AVX-512), run when the CPU has its AVX-512
+  flags, and for x86-64-v3, run otherwise; the argv in /io/commands.jsonl names the one that ran,
+  and its lines say how many states SP1's permutation takes a call (16 or 8). The proofs are the
+  same bytes either way.
+- `verify` runs `tensor-model-verify --proof --request --root --description` (INTEGRATION.md
+  L146, L197-L198) on a request file written from the harness record.
+- `perturb` (STANDARD.md §6.2) writes W': one BF16 weight of block 0's output projection changed
+  so that one int8 of the integer weights file moves by one (README.md, "W'").
+
+Every upstream process leaves its whole stdout and stderr in /io/raw/<call>.{out,err} and one
+line in /io/commands.jsonl (STANDARD.md §4.3, §5.2), whose `request_args` mark the arguments
+that carry a request (§11.1).
+
+The tests map /io and /models with IPROOFS_IO and IPROOFS_MODELS, the image's paths with
+IPROOFS_ZKVM_BIN, IPROOFS_ZKVM_CONVERT, IPROOFS_ZKVM_DESCRIPTIONS and IPROOFS_ZKVM_PYTHON, and
+run every upstream process through the stub that IPROOFS_ZKVM_EXEC names; the logged argv and
+environment are unchanged.
+"""
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+UPSTREAM_COMMIT = "d39235e372b84e169586e647530b1fdd5039d97a"  # INV-ADAPTER-2
+WORKLOADS = ["l1-l31-8b-p512-o512"]
+PROFILE = "prover-h200-hosted"
+INPUTS = Path(os.environ.get("IPROOFS_INPUTS", "/opt/iproofs/inputs.json"))  # B5
+STUB = os.environ.get("IPROOFS_ZKVM_EXEC")
+CALLS = {"sub": "", "next": 0}  # set by main(): the subcommand, the next command-log line
+OPTIONAL = ["perturb"]  # STANDARD.md §6.2
+BIN = "/usr/local/bin"
+TENSOR, VERIFIER = f"{BIN}/tensor", f"{BIN}/tensor-model-verify"
+TENSOR_V4 = f"{BIN}/tensor-v4"  # the same source built for x86-64-v4 (Dockerfile)
+# x86-64-v4's AVX-512 flags (the x86-64 psABI's levels), as Linux names them in /proc/cpuinfo
+V4_FLAGS = frozenset({"avx512f", "avx512bw", "avx512cd", "avx512dq", "avx512vl"})
+CPUINFO = os.environ.get("IPROOFS_CPUINFO", "/proc/cpuinfo")
+LOG = threading.Lock()  # the call counter and /io/commands.jsonl, shared by the replies' threads
+CONVERT = "/opt/zkvm-inference/convert"
+PYTHON = "/opt/zkvm-inference/python3"  # a Python with NumPy and safetensors (Dockerfile)
+CALIBRATION = f"{CONVERT}/calibration/llama3.calibration.tokens.txt"  # m30-setup.sh's
+N_CTX = "1024"  # the converter's --n-ctx, as m30-setup.sh L244-L245 passes it
+SEMANTICS = "intllama3-v1"  # specs/SPEC-0005-integer-llama3.md; the semantics line of a request file
+DESCRIPTIONS = "/src/descriptions"  # upstream's, in the source tree `tensor` was built from (Dockerfile)
+# Llama 3.1 8B Instruct's description (descriptions/llama-3.1-8b-instruct.txt): Llama 3.1 8B's
+# fields but the model's name (INTEGRATION.md L206-L208). Every `tensor` call reads it from
+# DESCRIPTION, and `tensor-model-verify` is given it by --description: its SHA-256, which every
+# proof's public values end with
+DESCRIPTION = f"{DESCRIPTIONS}/llama-3.1-8b-instruct.txt"
+DESCRIPTION_SHA256 = "afb0b9454c7316e460bcf6fd5a70f5602abb7badd4462a9380f00100feda986d"
+PIECE = "28"  # a piece of 2^28, the card's (INTEGRATION.md L70, L196)
+# the session's settings for this model (INTEGRATION.md L195, L212-L217): the trees and the
+# witness on the card, 21 of the 32 blocks held so that the engine and SP1's server fit the card,
+# and SP1's proof of one request beside the next request's tensor proof
+CARD_SETTINGS = {"CARD_TREES": "card", "CARD_WITNESS": "card", "CARD_MEMORY": "21",
+                 "CARD_SP1": "overlap"}  # fmt: skip
+STATE = "/io/state"
+WORK = "/io/work"
+# SP1 6.10.0 writes its native executor into the temporary folder and runs it from there
+# (sp1-core-executor-runner lib.rs L63-L108); the runner's /tmp may forbid running files
+TMP = f"{WORK}/tmp"
+WEIGHTS = f"{STATE}/llama3-8b-instruct-int.bin"
+CONVERTED = f"{STATE}/converted.json"
+RECORD = f"{STATE}/commitment.txt"
+PROOF = "full.sp1"  # what a user gets (INTEGRATION.md L98)
+# what the converter reads (convert/intgpt2/llama3/convert.py: the index, its four shards, config)
+SHARDS = tuple(f"model-0000{i}-of-00004.safetensors" for i in range(1, 5))
+MODEL_FILES = ("model.safetensors.index.json", *SHARDS, "config.json")
+# tensor-model-verify's refusal words (crates/tensor-model-verifier/src/lib.rs L136-L160): every one
+# refuses the proof. Exit 2: the command could not start (src/main.rs L22-L24).
+REJECT_WORDS = {"file", "version", "kind", "shape", "program", "exit-code", "public-values",
+                "proof", "not-a-claim", "claim-version", "claim-mode", "claim-root",
+                "claim-semantics", "claim-requests", "claim-prompt", "claim-reply",
+                "description"}  # fmt: skip
+RAW_LINE = 4096  # adapter-out/1: raw_last_line's maxLength
+# system.yaml forbidden_flags: the first design's options that exist only for the verifier's own
+# tests (crates/README.md L414-L416). Build B's commands, as this adapter calls them, have none;
+# run() still refuses any argument that starts with one, and no job passes a flag.
+FORBIDDEN_FLAGS = ["--any-program", "--unchecked"]
+PERTURB_TENSOR = "model.layers.0.self_attn.o_proj.weight"  # block 0's PROJ_W, read on every request
+HEX64 = re.compile(r"[0-9a-f]{64}")
+
+
+def host(container_path: str) -> Path:
+    for prefix, env in (("/io", "IPROOFS_IO"), ("/models", "IPROOFS_MODELS")):
+        if container_path == prefix or container_path.startswith(prefix + "/"):
+            return Path(os.environ.get(env, prefix) + container_path[len(prefix) :])
+    raise SystemExit(f"zkvm-inference: path {container_path!r} outside /io and /models")
+
+
+def mapped(arg: str) -> str:
+    """A container path argument as the host path, when the environment maps it."""
+    for prefix in ("/io", "/models"):
+        if arg == prefix or arg.startswith(prefix + "/"):
+            return str(host(arg))
+    for prefix, env in ((BIN, "IPROOFS_ZKVM_BIN"), (CONVERT, "IPROOFS_ZKVM_CONVERT"),
+                        (DESCRIPTIONS, "IPROOFS_ZKVM_DESCRIPTIONS")):
+        if env in os.environ and (arg == prefix or arg.startswith(prefix + "/")):
+            return os.environ[env] + arg[len(prefix) :]
+    if arg == PYTHON and "IPROOFS_ZKVM_PYTHON" in os.environ:
+        return os.environ["IPROOFS_ZKVM_PYTHON"]
+    return arg
+
+
+def base(sub: str) -> dict[str, Any]:
+    return {"schema": "adapter-out/1", "contract": "adapter/1", "subcommand": sub,
+            "phases": [], "warnings": []}  # fmt: skip
+
+
+def call_name(argv: list[str]) -> str:
+    """The next call's name, `<subcommand>-<NNN>-<program>`, in the order calls are named."""
+    program = re.sub(r"[^A-Za-z0-9_.-]", "_", Path(argv[0]).name)
+    with LOG:
+        call = f"{CALLS['sub']}-{CALLS['next']:03d}-{program}"
+        CALLS["next"] += 1
+    return call
+
+
+def run(argv: list[str], *, cwd: str = "/io", env: dict[str, str] | None = None,
+        stdout: str | None = None, check: bool = True, request: tuple[str, ...] = (),
+        call: str | None = None,
+        on_line: Callable[[str], None] | None = None) -> subprocess.CompletedProcess[str]:  # fmt: skip
+    """One upstream process (STANDARD.md §4.3, §5.2): its stdout and stderr whole in
+    /io/raw/<call>.{out,err} (the stdout copied to `stdout`, a container path, when given), and
+    its line in /io/commands.jsonl: `raw` the call, `env` the variables set for it, `inputs` none
+    (the adapter writes no configuration file; the request files are marked instead),
+    `request_args` the arguments that are one of `request` (§11.1). `call` is a name taken before
+    by call_name, for calls started from threads in a set order. With `on_line`, each line of its
+    stdout is handed over as it is written (and kept whole in the raw file as before); if
+    `on_line` stops the adapter, the process is stopped first. Non-zero exit with `check`: the
+    adapter stops with the last lines (AGENTS.md rule 5)."""
+    weakening = [a for a in argv if any(a.startswith(f) for f in FORBIDDEN_FLAGS)]
+    if weakening:
+        raise SystemExit(f"zkvm-inference: refusing {weakening} (system.yaml forbidden_flags)")
+    call = call or call_name(argv)
+    raw = host("/io/raw")
+    raw.mkdir(exist_ok=True)
+    started = time.monotonic_ns()
+    stopped: BaseException | None = None
+    real = [STUB, *argv] if STUB else argv
+    command = [*map(mapped, real)]
+    environ = {**os.environ, **{k: mapped(v) for k, v in (env or {}).items()}}
+    with (raw / f"{call}.out").open("wb") as o, (raw / f"{call}.err").open("wb") as e:
+        if on_line is None:
+            code = subprocess.run(command, cwd=mapped(cwd), env=environ, stdout=o, stderr=e,
+                                  check=False).returncode  # fmt: skip
+        else:
+            proc = subprocess.Popen(command, cwd=mapped(cwd), env=environ,
+                                    stdout=subprocess.PIPE, stderr=e)  # fmt: skip
+            assert proc.stdout is not None
+            try:
+                for line in iter(proc.stdout.readline, b""):
+                    o.write(line)
+                    o.flush()
+                    on_line(line.decode(errors="replace").rstrip("\n"))
+            except BaseException as e:  # logged below with the stopped process's exit code
+                proc.kill()
+                stopped = e
+            finally:
+                proc.stdout.close()
+            code = proc.wait()
+    if stdout:
+        shutil.copyfile(raw / f"{call}.out", host(stdout))
+    line = {"argv": argv, "cwd": cwd, "started_mono_ns": started, "exit_code": code, "raw": call,
+            "env": dict(env or {}), "inputs": {},
+            "request_args": [i for i, a in enumerate(argv) if a in request]}  # fmt: skip
+    with LOG, host("/io/commands.jsonl").open("a") as f:
+        f.write(json.dumps(line, sort_keys=True) + "\n")
+    if stopped is not None:
+        raise stopped
+    p = subprocess.CompletedProcess(argv, code, (raw / f"{call}.out").read_text(errors="replace"),
+                                    (raw / f"{call}.err").read_text(errors="replace"))  # fmt: skip
+    if check and code != 0:
+        tail = "\n".join((p.stdout + p.stderr).splitlines()[-50:])
+        raise SystemExit(f"zkvm-inference: {Path(argv[0]).name} {argv[1] if len(argv) > 1 else ''} "
+                         f"exited {code}\n{tail}")  # fmt: skip
+    return p
+
+
+def tensor_build() -> str:
+    """`tensor` for this machine's CPU: the x86-64-v4 build when the first CPU of /proc/cpuinfo
+    has every AVX-512 flag of that level, so SP1's field is packed 16 to a vector as upstream's
+    native build packs it on the H200's Xeons (crates/README.md, M26 and M27); the x86-64-v3 build
+    otherwise. Either build makes the same proofs (zkvm-inference: the tensor proof is the CPU
+    prover's word for word, whichever build makes it)."""
+    try:
+        text = Path(CPUINFO).read_text()
+    except OSError:
+        return TENSOR
+    for line in text.splitlines():
+        if line.split(":")[0].strip() == "flags":
+            return TENSOR_V4 if V4_FLAGS <= set(line.split(":", 1)[1].split()) else TENSOR
+    return TENSOR
+
+
+def mark(name: str) -> None:
+    """STANDARD.md §4.3: an empty /io/marks/<name>, written under a temporary name and renamed, so
+    the harness's watcher times the phase as it times a proof's release."""
+    marks = host("/io/marks")
+    marks.mkdir(parents=True, exist_ok=True)
+    (marks / f".tmp-{name}").write_bytes(b"")
+    os.rename(marks / f".tmp-{name}", marks / name)
+
+
+def write_json(path: str, doc: object) -> None:
+    host(path).parent.mkdir(parents=True, exist_ok=True)
+    host(path).write_text(json.dumps(doc, sort_keys=True, indent=1) + "\n")
+
+
+def file_digest(path: str) -> str:
+    h = hashlib.sha256()
+    with host(path).open("rb") as f:
+        for block in iter(lambda: f.read(1 << 24), b""):
+            h.update(block)
+    return "sha256:" + h.hexdigest()
+
+
+# ------------------------------------------------------------------ weights
+
+
+def model_digests(model_dir: str) -> dict[str, str]:
+    missing = [f for f in MODEL_FILES if not host(f"{model_dir}/{f}").is_file()]
+    if missing:
+        raise SystemExit(f"zkvm-inference: the model directory has no {missing}")
+    return {f: file_digest(f"{model_dir}/{f}") for f in MODEL_FILES}
+
+
+def convert(model_dir: str, out: str) -> None:
+    """Upstream's Llama 3 converter, as scripts/m30-setup.sh calls it (L244-L245); the report
+    beside `out`."""
+    host(out).parent.mkdir(parents=True, exist_ok=True)
+    run([PYTHON, "-m", "intgpt2.llama3.convert",
+         "--model", f"{model_dir}/model.safetensors.index.json",
+         "--config", f"{model_dir}/config.json", "--calibration", CALIBRATION,
+         "--n-ctx", N_CTX, "--out", out, "--report", out.removesuffix(".bin") + ".report.json"],
+        cwd=CONVERT)  # fmt: skip
+
+
+def weights_for(model_dir: str) -> tuple[str, bool]:
+    """The integer weights file of the model at `model_dir`, and whether it is setup's. Setup's file
+    when the model files are the ones setup converted; otherwise (P1: W' with the honest state, or
+    a call with no setup before it) converted now."""
+    digests = model_digests(model_dir)
+    if host(CONVERTED).is_file() and host(WEIGHTS).is_file():
+        record = json.loads(host(CONVERTED).read_text())
+        if record.get("model_files") == digests:
+            return WEIGHTS, True
+        other = f"{WORK}/other-llama3-int.bin"
+        convert(model_dir, other)
+        return other, False
+    convert(model_dir, WEIGHTS)
+    write_json(CONVERTED, {"model_files": digests, "weights": WEIGHTS,
+                           "weights_sha256": file_digest(WEIGHTS)})  # fmt: skip
+    return WEIGHTS, True
+
+
+ROOT_LINE = re.compile(r"^RESULT model_root R=([0-9a-f]{64}) sha256=([0-9a-f]{64}) .*"
+                       r"description_sha256=([0-9a-f]{64}) ", re.M)  # fmt: skip
+
+
+def root_of(weights: str, stdout: str) -> tuple[str, str]:
+    """`tensor model-root WEIGHTS` (INTEGRATION.md L57-L66, L193): it checks the weights file
+    against the description DESCRIPTION names, prints `R` and the file's SHA-256 `H` in its line
+    `RESULT model_root`, and saves `R`'s tree as WEIGHTS.r, which each request reads back.
+    Returns (R, H)."""
+    run([tensor_build(), "model-root", weights], stdout=stdout, env={"DESCRIPTION": DESCRIPTION})
+    found = ROOT_LINE.findall(host(stdout).read_text())
+    if len(found) != 1:
+        raise SystemExit(f"zkvm-inference: tensor model-root printed {len(found)} lines "
+                         "`RESULT model_root R=.. sha256=..`, not one")  # fmt: skip
+    root, sha, description = found[0]
+    if description != DESCRIPTION_SHA256:
+        raise SystemExit(f"zkvm-inference: tensor model-root read the description {description}, "
+                         f"not Llama 3.1 8B Instruct's {DESCRIPTION_SHA256}")  # fmt: skip
+    if sha != file_digest(weights).removeprefix("sha256:"):
+        raise SystemExit("zkvm-inference: tensor model-root printed another SHA-256 than the "
+                         "file's")  # fmt: skip
+    return root, sha
+
+
+def read_record(path: str) -> dict[str, str]:
+    """commit's record: `root R`, `sha256 H`, `semantics`, `description_sha256`, one a line."""
+    fields = dict(line.split(" ", 1) for line in host(path).read_text().splitlines() if line)
+    if set(fields) != {"root", "sha256", "semantics", "description_sha256"}:
+        raise SystemExit(f"zkvm-inference: {path} has lines {sorted(fields)}")
+    return fields
+
+
+# ------------------------------------------------------------------ request files
+
+
+def read_request(path: str) -> dict[str, list[str]]:
+    """A request file (crates/tensor-model-verifier/src/main.rs L9-L14, the format of crates/host):
+    lines `commitment`, `semantics`, `prompt`, `reply`, each a word and its values; `#` lines are
+    comments."""
+    fields: dict[str, list[str]] = {}
+    for line in host(path).read_text().splitlines():
+        if line and not line.startswith("#"):
+            word, *values = line.split()
+            fields[word] = values
+    if set(fields) != {"commitment", "semantics", "prompt", "reply"}:
+        raise SystemExit(f"zkvm-inference: {path} has lines {sorted(fields)}")
+    return fields
+
+
+def write_request(path: str, sha: str, prompt: list[int], reply: list[int]) -> None:
+    """The request file the verifier reads. Its `commitment` line is `H`, the weights file's
+    SHA-256, which tensor-model-verify prints and does not compare (main.rs L12-L14); the model is
+    `--root`."""
+    host(path).parent.mkdir(parents=True, exist_ok=True)
+    host(path).write_text(f"commitment {sha}\nsemantics {SEMANTICS}\n"
+                          f"prompt {' '.join(map(str, prompt))}\n"
+                          f"reply {' '.join(map(str, reply))}\n")  # fmt: skip
+
+
+# ------------------------------------------------------------------ subcommands
+
+
+def info(job: dict[str, Any]) -> dict[str, Any]:
+    out = {**base("info"), "system": "zkvm-inference-8b", "upstream_commit": UPSTREAM_COMMIT,
+           "image_inputs": json.loads(INPUTS.read_text())["inputs"] if INPUTS.is_file() else [],
+           "workloads": WORKLOADS, "profile": PROFILE, "contract_versions": ["adapter/1"],
+           "optional_subcommands": OPTIONAL}  # fmt: skip
+    if "IPROOFS_ADAPTER_COMMIT" in os.environ:  # baked in by the image build (B6)
+        out["adapter_commit"] = os.environ["IPROOFS_ADAPTER_COMMIT"]
+        out["adapter_dirty"] = os.environ.get("IPROOFS_ADAPTER_DIRTY", "true") != "false"
+    return out
+
+
+def setup(job: dict[str, Any]) -> dict[str, Any]:
+    """Nothing: the integer weights file and `R` depend on the weights, so commit makes them. A
+    session that reuses a setup restores /io/state after this step and refuses one that holds
+    files."""
+    return {**base("setup"), "ready": True, "log_files": []}
+
+
+def commit(job: dict[str, Any]) -> dict[str, Any]:
+    """The integer weights file under /io/state (converted from /models, unless /io/state holds it
+    for these model files), then `tensor model-root` on it: `R` is the commitment, and `R`'s tree is
+    saved beside the file for the requests. With `setup_state`, /io/state is what a setup run's
+    commit left: it must hold the file of these model files, whose `R` must be the setup's
+    commitment, and nothing is converted (the harness's iproofs.setups)."""
+    t0 = time.monotonic()
+    restored = job.get("setup_state")
+    if restored is not None and not (host(CONVERTED).is_file() and host(WEIGHTS).is_file()):
+        raise SystemExit("zkvm-inference: setup_state is given, but /io/state holds no converted "
+                         "weights")  # fmt: skip
+    if host(CONVERTED).is_file():
+        record_files = json.loads(host(CONVERTED).read_text()).get("model_files")
+        if record_files != model_digests(job["model_dir"]):
+            raise SystemExit("zkvm-inference: /io/state holds weights converted from other model "
+                             "files than /models")  # fmt: skip
+    weights, _ = weights_for(job["model_dir"])
+    t1 = time.monotonic()
+    root, sha = root_of(weights, f"{STATE}/model-root.txt")
+    w_prime_check(job, sha)
+    if restored is not None and root != restored.get("commitment_id"):
+        raise SystemExit(f"zkvm-inference: the restored weights have the root {root}, not the "
+                         f"setup's commitment {restored.get('commitment_id')}")  # fmt: skip
+    host(RECORD).write_text(f"root {root}\nsha256 {sha}\nsemantics {SEMANTICS}\n"
+                            f"description_sha256 {DESCRIPTION_SHA256}\n")  # fmt: skip
+    saved = weights + ".r"
+    return {**base("commit"), "commitment_id": root, "verifier_files": [RECORD],
+            "prover_files": [weights, saved],
+            "sizes": {"verifier_bytes": host(RECORD).stat().st_size,
+                      "prover_bytes": host(weights).stat().st_size + host(saved).stat().st_size},
+            "phases": [{"name": "convert", "seconds": t1 - t0},
+                       {"name": "model_root", "seconds": time.monotonic() - t1}]}  # fmt: skip
+
+
+def prove(job: dict[str, Any]) -> dict[str, Any]:
+    shape = job["shape"]
+    p, r = shape["prompt_tokens"], shape["output_tokens"]
+    if job["batch_size"] != 1:
+        raise SystemExit("zkvm-inference: build B's guest takes a batch of one (INTEGRATION.md "
+                         "L148-L149); batch_size must be 1")  # fmt: skip
+    bound = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    if bound not in ("", "0"):  # the hosted runner binds a GPU by this variable alone
+        raise SystemExit(f"zkvm-inference: GPU {bound} is bound, but SP1 6.10.0 starts its GPU "
+                         "server with CUDA_VISIBLE_DEVICES=0 whatever it inherits (sp1-cuda "
+                         "server.rs L38): bind GPU 0")  # fmt: skip
+    count = job["batch_size"] * job["batches"]
+    prompts = [json.loads(line) for line in host(job["prompts_file"]).read_text().splitlines()
+               if line.strip()]  # fmt: skip
+    if len(prompts) < count:
+        raise SystemExit(f"zkvm-inference: {len(prompts)} prompts for {count} requests")
+    for sub in ("/io/proofs", WORK, TMP):
+        host(sub).mkdir(parents=True, exist_ok=True)
+    warnings: list[str] = []
+    t = time.monotonic()
+    weights, own = weights_for(job["model_dir"])
+    if not own:
+        warnings.append("the model files differ from those setup converted: they were converted "
+                        "again, and the proofs are about them")  # fmt: skip
+    committed = read_record(RECORD) if host(RECORD).is_file() else {}
+    if committed.get("root") != job["commitment_id"] or (
+        file_digest(weights).removeprefix("sha256:") != committed.get("sha256")
+    ):
+        warnings.append("the weights given are not the ones whose root is commitment_id; the "
+                        "proofs claim the weights given")  # fmt: skip
+    seconds = {"weights": time.monotonic() - t, "generation": 0.0}
+    for i in range(count):
+        if len(prompts[i]) != p:
+            raise SystemExit(f"zkvm-inference: prompt {i} has {len(prompts[i])} tokens, not {p}")
+    # STANDARD.md §4.3: every reply first, in a phase of its own, so the harness times generation
+    # between the two marks and each release after them is the request's two proofs alone. One
+    # model-request process a reply, all at once up to the host's cores (INTEGRATION.md, "Writing
+    # the replies"): each reply is the same bytes as one written alone.
+    tensor = tensor_build()
+    t = time.monotonic()
+    mark("generation.start")
+    calls = []
+    for i in range(count):
+        ids = [int(x) for x in prompts[i]]
+        tokens, request = f"{WORK}/prompt-{i}.txt", f"{WORK}/request-{i}.txt"
+        host(tokens).write_text(f"# request {i} of the job\nr{i} {' '.join(map(str, ids))}\n")
+        argv = [tensor, "model-request", weights, tokens, f"r{i}", str(p), str(r)]
+        calls.append((argv, request, tokens, f"r{i}", call_name(argv)))
+    with ThreadPoolExecutor(max_workers=max(1, min(count, os.cpu_count() or 1))) as pool:
+        done = [pool.submit(run, argv, stdout=request, request=(tokens, ident), call=call,
+                            env={"DESCRIPTION": DESCRIPTION})
+                for argv, request, tokens, ident, call in calls]  # fmt: skip
+        for d in done:
+            d.result()
+    requests: list[tuple[str, list[int]]] = []
+    for i, (_, request, _, _, _) in enumerate(calls):
+        fields = read_request(request)
+        if [int(x) for x in fields["prompt"]] != [int(x) for x in prompts[i]] or (
+            len(fields["reply"]) != r
+        ):
+            raise SystemExit(f"zkvm-inference: request {i}: model-request wrote a prompt of "
+                             f"{len(fields['prompt'])} tokens and a reply of "
+                             f"{len(fields['reply'])}, not the job's {p} and {r}")  # fmt: skip
+        requests.append((request, [int(x) for x in fields["reply"]]))
+    mark("generation.end")
+    seconds["generation"] = time.monotonic() - t
+    proofs = session_prove(tensor, weights, own, requests, seconds, warnings)
+    return {**base("prove"), "proofs": proofs, "warnings": warnings,
+            "phases": [{"name": k, "seconds": v} for k, v in seconds.items()]}  # fmt: skip
+
+
+SESSION = f"{WORK}/session"
+
+
+def session_prove(tensor: str, weights: str, own: bool, requests: list[tuple[str, list[int]]],
+                  seconds: dict[str, float], warnings: list[str]) -> list[dict[str, Any]]:  # fmt: skip
+    """`tensor card-session WEIGHTS 28 SESSION cuda REQUEST...` with CARD_SETTINGS (INTEGRATION.md
+    L195-L196, "A session of requests"): R and SP1's key once, then each request's tensor proof and SP1's proof, each file
+    written under a temporary name and renamed. The line `card_session_request index=K` follows
+    request K's files: SESSION/K.sp1 is then moved into /io/proofs/.tmp-req-K and that folder
+    renamed to req-K (the atomic release, systems/README.md), and the tensor proof and claim,
+    which stay with the prover (INTEGRATION.md), are removed. The phases: the session's set-up,
+    its requests (each line's `seconds`, the time since the line before it) and the rest of the
+    call (the program's start and end), so that they sum to the call; the requests' tensor proofs
+    and SP1's proofs as the session times them are parts of the requests' phase (`__`), as with
+    CARD_SP1=overlap one request's SP1 proof runs beside the next one's tensor proof."""
+    host(SESSION).mkdir(parents=True, exist_ok=True)
+    proofs: list[dict[str, Any]] = []
+    parts = {"setup": 0.0, "tensor": 0.0, "sp1": 0.0, "requests": 0.0}
+    checked = {"sp1": 0}
+
+    def field(line: str, name: str) -> str | None:
+        m = re.search(rf"(?:^| ){re.escape(name)}=(\S+)", line)
+        return m.group(1) if m else None
+
+    def on_line(line: str) -> None:
+        k = len(proofs)
+        if line.startswith("RESULT card_session_setup "):
+            parts["setup"] = float(field(line, "setup_s") or 0)
+            r_from = field(line, "R_from")
+            if own and r_from != "saved":
+                warnings.append(f"card-session made R again (R_from={r_from}), not read from the "
+                                "tree commit saved")  # fmt: skip
+        elif line.startswith("RESULT card_sp1_prove "):
+            # upstream prints yes or no, and fails on no (crates/tensor-host/src/card.rs, sp1_one)
+            word = "public_values_equal_claim_C_description"
+            if field(line, word) != "yes":
+                raise SystemExit(f"zkvm-inference: request {k}: card-session printed "
+                                 f"{word}={field(line, word)}, not yes")  # fmt: skip
+            checked["sp1"] += 1
+        elif line.startswith("RESULT card_session_request "):
+            if field(line, "index") != str(k) or checked["sp1"] != k + 1:
+                raise SystemExit(f"zkvm-inference: card-session released request "
+                                 f"{field(line, 'index')} out of order (expected {k})")  # fmt: skip
+            parts["tensor"] += float(field(line, "tensor_s") or 0)
+            parts["sp1"] += float(field(line, "sp1_s") or 0)
+            parts["requests"] += float(field(line, "seconds") or 0)
+            proof_id = f"req-{k}"
+            tmp = host(f"/io/proofs/.tmp-{proof_id}")
+            tmp.mkdir()
+            os.rename(host(f"{SESSION}/{k}.sp1"), tmp / PROOF)
+            for f in (f"{SESSION}/{k}.proof", f"{SESSION}/{k}.claim"):
+                host(f).unlink(missing_ok=True)
+            os.rename(tmp, host(f"/io/proofs/{proof_id}"))  # atomic release (systems/README.md)
+            proofs.append({"proof_id": proof_id, "request_index": k, "parts": [PROOF],
+                           "claimed_output": requests[k][1]})  # fmt: skip
+
+    paths = [request for request, _ in requests]
+    t = time.monotonic()
+    run([tensor, "card-session", weights, PIECE, SESSION, "cuda", *paths],
+        env={"TMPDIR": TMP, "DESCRIPTION": DESCRIPTION, **CARD_SETTINGS},
+        request=tuple(paths), on_line=on_line)  # fmt: skip
+    call = time.monotonic() - t
+    if len(proofs) != len(requests):
+        raise SystemExit(f"zkvm-inference: card-session exited 0 after {len(proofs)} of "
+                         f"{len(requests)} proofs")  # fmt: skip
+    seconds["session_setup"] = parts["setup"]
+    seconds["session_requests"] = parts["requests"]
+    seconds["session_requests__tensor_proof"] = parts["tensor"]
+    seconds["session_requests__sp1_proof"] = parts["sp1"]
+    seconds["session_other"] = max(0.0, call - parts["setup"] - parts["requests"])
+    return proofs
+
+
+def last_line(stdout: str | None, stderr: str | None) -> str:
+    """The last line the verifier printed on standard output, or on standard error when it printed
+    nothing else (a call that could not start)."""
+    for text in (stdout, stderr):
+        lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+        if lines:
+            return lines[-1]
+    return ""
+
+
+def verdict_line(stdout: str | None, stderr: str | None) -> str:
+    """The verifier's verdict: the first line of standard output that is `VERIFIED` or starts with
+    `REFUSED `. Before it the verifier prints only the expected program, claim and description, the
+    commitment it does not compare, the proof file's size and digest, and its checks
+    (crates/tensor-model-verifier/src/main.rs), nothing quoted from the file, while a refusal's
+    reason may quote the file (SP1 names a chip from it) and so run over several lines. Without
+    such a line, the last line."""
+    for line in (stdout or "").splitlines():
+        if line.strip() == "VERIFIED" or line.strip().startswith("REFUSED "):
+            return line.strip()
+    return last_line(stdout, stderr)
+
+
+def verdict_of(code: int, last: str) -> str:
+    """The verifier's exit code and verdict line as a verdict (README.md §Verdict mapping;
+    crates/tensor-model-verifier/src/main.rs L22-L24, lib.rs L136-L160). Anything else is no
+    documented signal: the adapter stops rather than guess."""
+    if code == 0 and last == "VERIFIED":
+        return "accept"
+    m = re.fullmatch(r"REFUSED ([a-z-]+):.*", last)
+    if code == 1 and m and m.group(1) in REJECT_WORDS:
+        return "reject"
+    if code == 2:
+        return "invalid_call"
+    raise SystemExit(f"zkvm-inference: tensor-model-verify exited {code} with {last!r}, no "
+                     "documented signal")  # fmt: skip
+
+
+def verify(job: dict[str, Any]) -> dict[str, Any]:
+    files = {Path(f).name: f for f in job["verifier_files"]}
+    if set(files) != {"commitment.txt"}:
+        raise SystemExit(f"zkvm-inference: verifier files {sorted(files)} are not commit's")
+    record = read_record(files["commitment.txt"])
+    root = job["commitment_id"]
+    if record["root"] != root or record["semantics"] != SEMANTICS or not HEX64.fullmatch(root):
+        raise SystemExit("zkvm-inference: the verifier files do not match commitment_id")
+    request = "/io/verify/request.txt"
+    write_request(request, record["sha256"], list(job["request"]), list(job["claimed_output"]))
+    t = time.monotonic()
+    p = run([VERIFIER, "--proof", f"{job['proof_dir']}/{PROOF}", "--request", request,
+             "--root", root, "--description", DESCRIPTION], check=False,
+            request=(f"{job['proof_dir']}/{PROOF}", request))  # fmt: skip
+    seconds = time.monotonic() - t
+    verdict = verdict_of(p.returncode, verdict_line(p.stdout, p.stderr))
+    last = last_line(p.stdout, p.stderr)[:RAW_LINE]
+    return {**base("verify"), "verdict": verdict, "raw_exit_code": p.returncode,
+            "raw_last_line": last, "seconds": seconds}  # fmt: skip
+
+
+# ------------------------------------------------------------------ perturb (STANDARD.md §6.2)
+
+# The one-time check of W' (README.md, "W'"): upstream's converter run on the pinned model and on
+# the W' `perturb` makes from it gives two integer weights files that differ in exactly one byte,
+# the int8 this change moves. Its figures: the shard that holds PERTURB_TENSOR, as the workload pins
+# it and as `perturb` writes it, and the two integer files' SHA-256 (H, which `tensor model-root`
+# prints). W's is the file of INTEGRATION.md L201-L205.
+PERTURB_SHARD = "model-00001-of-00004.safetensors"
+SHARD_W = "sha256:2b1879f356aed350030bb40eb45ad362c89d9891096f79a3ab323d3ba5607668"
+SHARD_W_PRIME = "sha256:8a1e376bf9d68d4edc252cce9a70f415e6e034a117d0eab0c955b1e0f275a841"
+INTEGER_W = "160e55c916cf2321b0b3beeeca144e6012083dbe664c653488ea4bca12bfa5d5"
+INTEGER_W_PRIME = "e16e80db2978690b2ed2471382dc63c132fac79b3eb0146c82e150dc03404793"
+INTEGER_BYTE = 33554270  # the byte of the integer weights file that differs
+
+
+def tensor_of(path: Path, name: str) -> tuple[int, list[int], str]:
+    """(byte offset of the first element, shape, dtype) of a tensor in a safetensors file."""
+    with path.open("rb") as f:
+        size = int.from_bytes(f.read(8), "little")
+        header = json.loads(f.read(size))
+    info_ = header.get(name)
+    if not isinstance(info_, dict):
+        raise SystemExit(f"zkvm-inference: {path.name} has no tensor {name}")
+    return 8 + size + int(info_["data_offsets"][0]), list(info_["shape"]), str(info_["dtype"])
+
+
+def bf16(bits: int) -> float:
+    """A bfloat16 widened to float32 exactly, as upstream's reader widens it (a bfloat16 is the upper
+    half of a float32: convert/intgpt2/llama3/floatmodel.py L22-L23, L51), then to a Python float."""
+    return float(struct.unpack("<f", struct.pack("<I", bits << 16))[0])
+
+
+def code_of(x: float, scale: float) -> int:
+    """upstream's quantise_rows (convert/intgpt2/convert.py L27-L32) for one entry, in float64 as
+    the converter reads the weights (convert/intgpt2/llama3/convert.py, `f64`): rint, ties to even,
+    clipped to -127..127."""
+    return max(-127, min(127, round(x / scale)))
+
+
+def cheapest_change(row: list[int]) -> tuple[int, int, int, int, int, float]:
+    """The entry of one row of bfloat16 bit patterns whose int8 code moves by one in the fewest
+    bfloat16 steps toward zero, never a largest entry (so the row's largest magnitude, and with it
+    the scale, stays). Returns (entry, steps, new bits, code before, code after, scale)."""
+    values = [bf16(b) for b in row]
+    largest = max(abs(v) for v in values)
+    scale = largest / 127.0 if largest > 0 else 1.0
+    best: tuple[int, int, int, int, int, float] | None = None
+    for j, (bits, v) in enumerate(zip(row, values, strict=True)):
+        code = code_of(v, scale)
+        if abs(v) >= largest or code == 0:
+            continue
+        sign, magnitude, steps = bits & 0x8000, bits & 0x7FFF, 0
+        while magnitude > 0 and code_of(bf16(sign | magnitude), scale) == code:
+            magnitude, steps = magnitude - 1, steps + 1
+        after = code_of(bf16(sign | magnitude), scale)
+        if after != code - (1 if code > 0 else -1):
+            continue
+        if best is None or steps < best[1]:
+            best = (j, steps, sign | magnitude, code, after, scale)
+    if best is None:
+        raise SystemExit("zkvm-inference: no entry of the row has a code to move")
+    return best
+
+
+def perturb(job: dict[str, Any]) -> dict[str, Any]:
+    """STANDARD.md §6.2 on a CPU (README.md, "W'"): W' is /models with one BF16 weight of
+    PERTURB_TENSOR changed, in row 0 (output channel 0) of block 0's PROJ_W, toward zero by the
+    fewest bfloat16 steps that move its int8 code by one under upstream's rounding and leave the
+    row's scale. Nothing is converted here: W''s commit converts it, and holds the integer file it
+    gets to the SHA-256 of the one-time check (`w_prime_check`). The digests are the shard's."""
+    if PERTURB_TENSOR not in str(job["change"]):
+        raise SystemExit(f"zkvm-inference: perturb changes {PERTURB_TENSOR}, not {job['change']!r}")
+    src_dir, out_dir = job["model_dir"].rstrip("/"), job["out_dir"].rstrip("/")
+    index = json.loads(host(f"{src_dir}/model.safetensors.index.json").read_text())
+    shard = index["weight_map"].get(PERTURB_TENSOR)
+    if shard != PERTURB_SHARD:
+        raise SystemExit(f"zkvm-inference: the index puts {PERTURB_TENSOR} in {shard}, not "
+                         f"{PERTURB_SHARD}")  # fmt: skip
+    path = host(f"{src_dir}/{shard}")
+    start, shape, dtype = tensor_of(path, PERTURB_TENSOR)
+    if dtype != "BF16" or len(shape) != 2:
+        raise SystemExit(f"zkvm-inference: {PERTURB_TENSOR} is {dtype} {shape}, not a BF16 matrix")
+    _, cols = shape  # [output, input]: the converter quantises it as stored, a row an output channel
+    with path.open("rb") as f:
+        f.seek(start)
+        data = f.read(2 * cols)  # row 0
+    row = list(struct.unpack(f"<{cols}H", data))
+    entry, steps, new_bits, before, after, scale = cheapest_change(row)
+    old, new = data[2 * entry : 2 * entry + 2], struct.pack("<H", new_bits)
+    digest_w = file_digest(f"{src_dir}/{shard}")
+    shutil.copytree(host(src_dir), host(out_dir), dirs_exist_ok=True)
+    for q in [host(out_dir), *host(out_dir).rglob("*")]:
+        q.chmod(0o755 if q.is_dir() else 0o644)
+    with host(f"{out_dir}/{shard}").open("r+b") as f:
+        f.seek(start + 2 * entry)
+        f.write(new)
+    digest_w_prime = file_digest(f"{out_dir}/{shard}")
+    pinned = (digest_w, digest_w_prime) == (SHARD_W, SHARD_W_PRIME)
+    unit = (f"{steps} BF16 step(s) toward zero of {PERTURB_TENSOR} element (0, {entry}): int8 code "
+            f"{before} to {after} at row scale {scale!r} in row 0 of block 0's PROJ_W; bytes "
+            f"{start + 2 * entry} and {start + 2 * entry + 1} of {shard}"
+            + (f"; in the integer weights file only byte {INTEGER_BYTE} differs, SHA-256 "
+               f"{INTEGER_W} to {INTEGER_W_PRIME} (the one-time check, README.md \"W'\")"
+               if pinned else ""))  # fmt: skip
+    perturbation: dict[str, Any] = {
+        "tensor": PERTURB_TENSOR, "index": entry, "old": old.hex(), "new": new.hex(),
+        "unit": unit, "digest_w": digest_w, "digest_w_prime": digest_w_prime,
+        "digest_tool": f"the SHA-256 of {shard}, the safetensors file that holds the tensor"}
+    return {**base("perturb"), "perturbation": perturbation}
+
+
+def w_prime_check(job: dict[str, Any], sha: str) -> None:
+    """W''s commit (control C3, whose job carries perturb's record): when the record's shard
+    digests are the one-time check's, the file converted here must be its integer file, else the
+    level's model change (exactly one int8 differs) would not hold for this W'. The record has
+    adapter-job/1's fields only, so the check is keyed on its digests."""
+    control = job.get("control")
+    perturbation = control.get("perturbation") if isinstance(control, dict) else None
+    digests = ((perturbation.get("digest_w"), perturbation.get("digest_w_prime"))
+               if isinstance(perturbation, dict) else None)  # fmt: skip
+    expected = INTEGER_W_PRIME if digests == (SHARD_W, SHARD_W_PRIME) else None
+    if expected is not None and sha != expected:
+        raise SystemExit(f"zkvm-inference: W' converted to an integer file of SHA-256 {sha}, not "
+                         f"{expected}, the one-time check's (README.md \"W'\")")  # fmt: skip
+
+
+def main() -> int:
+    sub, job_path, out_path = sys.argv[1:4]
+    job = json.loads(host(job_path).read_text())
+    if job.get("subcommand") != sub:
+        raise SystemExit(f"zkvm-inference: job.json is for {job.get('subcommand')!r}, not {sub!r}")
+    handlers = {"info": info, "setup": setup, "commit": commit, "prove": prove, "verify": verify,
+                "perturb": perturb}  # fmt: skip
+    if sub not in handlers:
+        raise SystemExit(f"zkvm-inference: no subcommand {sub!r}")
+    lines = host("/io/commands.jsonl")
+    CALLS.update(sub=sub, next=len(lines.read_bytes().splitlines()) if lines.is_file() else 0)
+    host(out_path).write_text(json.dumps(handlers[sub](job), sort_keys=True, indent=2) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

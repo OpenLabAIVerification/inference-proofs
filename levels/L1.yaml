@@ -78,7 +78,7 @@ rungs:
     parameters_total: 8030261248
     parameters_active: 8030261248
     requests_per_session: 5
-    workloads: {sash: "l1-l31-8b-p512-o512"}
+    workloads: {sash: "l1-l31-8b-p512-o512", zkvm-inference-8b: "l1-l31-8b-p512-o512"}
     serving: "llama-3.1-8b-instruct-bf16"
     reference:
       # §7.1: the serving record is the publisher's BF16 release; the reference uses its files.
@@ -134,3 +134,5 @@ systems:
     model_change: "one quantized weight of a block-0 dense layer changed by one step in DeepProve's own quantized representation (systems/deepprove; perturb not built yet)"
   zkvm-inference:
     model_change: "one F32 weight of h.0.attn.c_attn.weight, row 0 of block 0's integer attention matrix, moved toward zero by the fewest F32 steps that change its int8 code by one and not its row's scale, checked by upstream's converter: exactly one int8 of the committed integer weights file differs (systems/zkvm-inference/entrypoint, perturb)"
+  zkvm-inference-8b:
+    model_change: "one BF16 weight of model.layers.0.self_attn.o_proj.weight, row 0 of block 0's integer output projection, moved toward zero by the fewest BF16 steps that change its int8 code by one and not its row's scale; upstream's converter, run once on the pinned model and on W', gives integer weights files that differ in exactly one int8, and W's commit holds its file to that check's (systems/zkvm-inference-8b/entrypoint, perturb)"

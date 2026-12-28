@@ -44,4 +44,4 @@ prompts:
 shape: {prompt_tokens: 512, output_tokens: 512, batch_size: 1, batches_per_session: 5, context_window: 1024}
 decoding: {rule: "greedy"}
 phase: "both"
-systems: ["sash", "ref-serve"]
+systems: ["sash", "ref-serve", "zkvm-inference-8b"]
