@@ -35,7 +35,8 @@ const place = (id: string): string[] => {
 
 describe('what a prover has', () => {
   it('Integrity', () => {
-    expect(held('flashprove', 'unforgeable')).toEqual(['basis', 'adversary', 'program', 'each']);
+    /* q/2^128 has 128 bits and the fixed 2^-119 over 100 (STANDARD.md §8.2) */
+    expect(held('flashprove', 'unforgeable')).toEqual(['basis', 'adversary', 'program', 'each', 'exponent']);
     /* its limit is for the 24 replies of a proof together */
     expect(held('flashprove-1', 'unforgeable')).toEqual(['basis', 'adversary']);
     expect(held('zkvm-inference', 'unforgeable')).toEqual(['adversary', 'program', 'each']);

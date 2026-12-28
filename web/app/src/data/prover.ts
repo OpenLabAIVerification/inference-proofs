@@ -106,6 +106,8 @@ export const viewGlyph = {
       batch_size: opt(num),
       one_reply: opt(z.boolean()),
       conditions_shown: opt(z.boolean()),
+      /* the bits Met needs, a fixed term held to its own limit (STANDARD.md §8.2) */
+      strong: opt(z.boolean()),
       /* Confidentiality (§8.3): whether the publisher says the weights stay hidden, how it is known, what is visible */
       stated: opt(z.union([z.boolean(), z.literal('not_stated')])),
       verifier_gets_weights: opt(z.union([z.boolean(), z.literal('not_said')])),

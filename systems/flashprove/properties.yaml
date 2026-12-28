@@ -79,6 +79,7 @@ petals:
           - text: "with probability at most about q/2^128 + 2^-119 a request (2^-119.4 on keys that you keep yourself) after q hash queries"
             url: "https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/README.md#L45"
       terms: [128, 119]
+      q_powers: [1, 0]  # q/2^128 grows with the hash queries, 2^-119 does not
       # what the bound counts (its q); printed with the first term's crossings, it sets no step
       after:
         value: "q hash queries"

@@ -52,6 +52,7 @@ petals:
         quotes: [{text: "Q x 2^-100.25 + Q^2 x 2^-247.9 + e_SP1, where e_SP1 is SP1's part as SP1 6.10.0's code states it, Q x 2^-100 for its queries (with it, Q x 2^-99.12) and no figure for its other rounds", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L40-L41"}]
         note: "terms are the stated exponents, each rounded down to an integer: Q x 2^-100.25 is 100, Q^2 x 2^-247.9 is 247, and e_SP1's one stated figure, Q x 2^-100 for SP1's queries, is 100. SP1's other rounds have no figure, so no term stands for them. The publisher's own sum of the two Q-linear terms, Q x 2^-99.12, is a sum of terms, not a term of the expression."
       terms: [100, 247, 100]
+      q_powers: [1, 2, 1]  # Q, Q^2 and, in e_SP1, Q
       after:
         value: "at most Q calls to the hash functions"
         quotes: [{text: "a classical prover that makes at most Q calls to the hash functions", url: "https://github.com/darshankabariya/zkvm-inference/blob/cc176ff8f9d024508f1849c0fd0a8cddcad2a100/SECURITY.md#L38"}]

@@ -16,6 +16,7 @@ from fixtures.board import (
     TOOLCHAIN,
     WORKLOAD,
     Tree,
+    build,
     fact,
     fidelity,
     properties2,
@@ -179,20 +180,6 @@ def test_uf_brief_rows() -> None:
 
 
 # ---------------------------------------------------------------- Machine-checked
-
-
-def build(commit: str = PIN, theorem: str = "Fake.Verifier.sound", status: str = "built",
-          axioms: tuple[str, ...] = ("classic",), exit_code: int | None = None,
-          version: str = TOOLCHAIN["version"],
-          repo: str = "example/fake-prover") -> dict[str, object]:  # fmt: skip
-    return {"schema": "proof-build/1", "system": SYSTEM,
-            "upstream": {"repo": repo, "commit": commit},
-            "theorem": {"name": theorem, "url": "https://example.org/t"},
-            "toolchain": {"name": TOOLCHAIN["name"], "version": version,
-                          "image": "sha256:" + "5" * 64},
-            "status": status,
-            "exit_code": (0 if status == "built" else 1) if exit_code is None else exit_code,
-            "last_lines": ["x"], "axioms_reported": list(axioms)}  # fmt: skip
 
 
 def mc(build_: dict[str, object] | None = None, checks: dict[str, str] = HELD,
@@ -671,6 +658,13 @@ def test_properties_problems() -> None:
     assert len(problems(properties2(bound={**weak, "terms": [130]}))) == 1  # §8.2: 60 left out
     assert problems(properties2(bound={**weak, "terms": [130, 60]})) == []
     assert len(problems(properties2(bound={"terms": [13, 12]}))) == 1  # substrings of 130, 128
+    said = "q/2^128 + q^2 x 2^-250 + 2^-119"
+    grows = {"expression": fact(said, f"at most {said}"), "terms": [128, 250, 119]}
+    assert problems(properties2(bound={**grows, "q_powers": [1, 2, 0]})) == []
+    assert len(problems(properties2(bound=grows))) == 1  # §8.2: a term in q, no q_powers
+    assert len(problems(properties2(bound={**grows, "q_powers": [1, 2]}))) == 1  # one is missing
+    assert len(problems(properties2(bound={**grows, "q_powers": [1, 1, 0]}))) == 1  # q^2 read as q
+    assert len(problems(properties2(bound={**grows, "q_powers": [0, 2, 0]}))) == 1  # q left out
     bits = {"expression": fact("100 conjectured bits", "at 100 conjectured bits")}
     assert problems(properties2(bound={**bits, "terms": [100]})) == []
     assert len(problems(properties2(bound={**bits, "terms": [10]}))) == 1  # not a whole number

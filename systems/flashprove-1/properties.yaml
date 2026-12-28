@@ -61,6 +61,7 @@ petals:
           - text: "The Lean verifier accepts a proof of a false claim with probability at most about q/2^124 + 2^-101 after q hash queries (about 124 bits per query; not \"128 bits\")"
             url: "https://github.com/anthropics/FlashProve/blob/9e2bdd8ff5bf9c62f18263d7dac189b0400b260c/guide/what-is-proved.md#L46-L47"
       terms: [124, 101]
+      q_powers: [1, 0]  # q/2^124 grows with the hash queries, 2^-101 does not
       # what the bound counts (its q), read 2026-11-17; printed with the first term's crossings, it sets no step
       after:
         value: "q hash queries"

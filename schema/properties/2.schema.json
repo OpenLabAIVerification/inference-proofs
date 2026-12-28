@@ -836,6 +836,17 @@
                     }
                   }
                 },
+                "q_powers": {
+                  "$comment": "the power of q, the attacker's hash queries, in each of `terms`, in their order: 0 for a term without q, for example [1, 0] for q/2^124 + 2^-101 (STANDARD.md \u00a78.2); left out where the bound is stated without q",
+                  "items": {
+                    "enum": [
+                      0,
+                      1,
+                      2
+                    ]
+                  },
+                  "type": "array"
+                },
                 "terms": {
                   "$comment": "the integer exponents of each error term in the expression, for example [124, 101] for q/2^124 + 2^-101; a plain list, not a fact",
                   "items": {

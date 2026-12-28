@@ -55,9 +55,6 @@ export function fill(
   });
   return ok && o ? o : null;
 }
-/* x^-2 written with its exponent raised */
-export const sup = (t: string): string =>
-  esc(t).replace(/\^(-?)(\d+)/g, (_m, neg: string, d: string) => `<sup>${neg ? '−' : ''}${d}</sup>`);
 
 /* one missing item: its number in the row (1, 2, …), the record's sentence for it (markup, or null when the board
    holds none), and who acts on it */
@@ -106,7 +103,6 @@ function slotsOf(c: Ctx, g: Glyph | null, items: Items): Record<string, string |
     fitted: fit?.k ?? null,
     floor: exp?.floor ?? null,
     term: exp?.terms && exp.terms.length === 1 ? (exp.terms[0] ?? null) : null,
-    bound: f.expression ? sup(f.expression) : null,
     docs: g?.sources?.length ? g.sources.length : null,
     upper: f.upper ? sig(f.upper.value) : null,
     green: f.green ? sig(f.green.value) : null,

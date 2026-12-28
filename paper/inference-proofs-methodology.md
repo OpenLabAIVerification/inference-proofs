@@ -28,12 +28,12 @@ The scale runs from Not met to Met. Three grades stand off it: **Not stated**, *
 
 ### Integrity: could a fake reply pass verification?
 
-It protects the customer. It grades the stated bound on the chance that a false reply is accepted. A bound of 2^-128 is written "128 bits". A bound *covers the run* when it holds against any prover, for the parameters, the files and the batch we run, for one reply, and for the verifier program we run.
+It protects the customer. It grades the stated bound on the chance that a false reply is accepted. A bound of "128 bits" means that an attacker who computes q hashes succeeds with a chance of at most q × 2^-128 (§8.2). A bound *covers the run* when it holds against any prover, for the parameters, the files and the batch we run, for one reply, and for the verifier program we run.
 
 | Grade | What it needs | To reach the next grade |
 |------------|------------------------------------|------------------------------------|
-| Met | A proved bound that covers the run, 128 bits or more in every term | |
-| Mostly met | A proved bound that covers the run, 100 bits or more in every term; or a Met bound that rests on our reading | Bring every term to 128 bits, and state each condition in a sentence |
+| Met | A proved bound that covers the run, 128 bits or more, and 100 or more in a term that does not grow with q | |
+| Mostly met | A proved bound that covers the run, 100 bits or more in every term; or a Met bound that rests on our reading | Bring the bound to 128 bits, and state each condition in a sentence |
 | Partly met | A stated bound that is only conjectured (100 bits or more), or is not shown to cover the run, or is proved with a term between 80 and 99 bits | Prove the bound, show that its conditions hold for the files we run, state it for one reply and for the verifier we run, with 100 bits or more |
 | Not met | A bound against a weaker attacker only, or a term under 80 bits, or an unproved bound under 100 bits | State a bound against any prover: 100 bits if conjectured, 80 if proved |
 | Not stated | No bound with its exponents in the documents | Publish one |

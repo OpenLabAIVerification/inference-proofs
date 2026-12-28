@@ -356,7 +356,7 @@ A statistical guarantee obtained by checking a [random subset of outputs](/deplo
 
 ### Security level
 
-A bit-length measure of how hard it is for a cheating prover to get a false proof accepted. Because [[soundness error]] typically grows with the attacker's work, it is rarely a fixed probability per attempt. For example, FlashProve states `q/2^124 + 2^-101` after `q` hash queries, so each extra query increases the forger's chance. A stated security level may be proved, [[conjectured]], or unspecified; Level 1 prints it exactly as stated, beside every row, and it never moves a position.
+A bit-length measure of how hard it is for a cheating prover to get a false proof accepted. Because [[soundness error]] typically grows with the attacker's work, it is rarely a fixed probability per attempt. For example, FlashProve states `q/2^124 + 2^-101` after `q` hash queries, so each extra query increases the forger's chance. By the usual convention, 128 bits means a chance of at most `q × 2^-128` after `q` hash queries, not `2^-128` whatever the work. A stated security level may be proved, [[conjectured]], or unspecified; Level 1 prints it exactly as stated, beside every row, and it never moves a position.
 
 ### Serving baseline
 

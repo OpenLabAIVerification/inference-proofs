@@ -459,7 +459,7 @@ PIN = "a" * 40  # the manifests' system.upstream.commit
 TOOLCHAIN = {"name": "coq", "version": "8.20.0"}  # formal.toolchain of the invented file
 REPO = "example/fake-prover"
 _SILENT = (False, "not_said", "not_stated", None)
-_PLAIN = ("terms", "visible", "axioms", "theorem", "theorem_url", "scope_card")
+_PLAIN = ("terms", "q_powers", "visible", "axioms", "theorem", "theorem_url", "scope_card")
 
 
 def quote(text: str, commit: str = PIN, path: str = "README.md") -> dict[str, str]:
@@ -546,3 +546,17 @@ def properties2(
                 "no_trusted_party": {"sources_read": sources,
                                      "trust": _group(t, trust or {}, commit)},
             }}  # fmt: skip
+
+
+def build(commit: str = PIN, theorem: str = "Fake.Verifier.sound", status: str = "built",
+          axioms: tuple[str, ...] = ("classic",), exit_code: int | None = None,
+          version: str = TOOLCHAIN["version"],
+          repo: str = "example/fake-prover") -> dict[str, object]:  # fmt: skip
+    return {"schema": "proof-build/1", "system": SYSTEM,
+            "upstream": {"repo": repo, "commit": commit},
+            "theorem": {"name": theorem, "url": "https://example.org/t"},
+            "toolchain": {"name": TOOLCHAIN["name"], "version": version,
+                          "image": "sha256:" + "5" * 64},
+            "status": status,
+            "exit_code": (0 if status == "built" else 1) if exit_code is None else exit_code,
+            "last_lines": ["x"], "axioms_reported": list(axioms)}  # fmt: skip
