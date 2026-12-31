@@ -45,11 +45,15 @@ RUN test "$(git rev-parse HEAD)" = c395393ad472262ebd25b0dceaeb16b07b7b95ed \
 FROM fetch
 # Upstream's two builds: the default (x86-64-v3) runs on any host of the profile, the AVX-512 one is
 # faster where the CPU has it, and tools/cpu-level.sh tells which. The proof bytes are the same (§7).
+# `--target` keeps the AVX-512 flags off the build scripts, which run on the machine that builds: without
+# it they stop with "illegal instruction" where that machine has no AVX-512.
 RUN --network=none export CARGO_NET_OFFLINE=true \
  && cargo build --release --locked -p ni -p bitz \
  && CARGO_TARGET_DIR=target/avx512 \
     RUSTFLAGS="-C target-cpu=x86-64-v4 -C target-feature=+pclmulqdq,+vpclmulqdq" \
-    cargo build --release --locked -p ni -p bitz \
+    cargo build --release --locked --target x86_64-unknown-linux-gnu -p ni -p bitz \
+ && mv target/avx512/x86_64-unknown-linux-gnu/release target/avx512/built \
+ && rm -rf target/avx512/release && mv target/avx512/built target/avx512/release \
  && for d in target/release target/avx512/release; do \
       for b in theta-commit ni-v2-witness ni-prove ni-verify; do test -x $d/$b || exit 1; done; \
       rm -rf $d/build $d/deps $d/incremental $d/.fingerprint; done \

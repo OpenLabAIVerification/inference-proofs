@@ -49,7 +49,7 @@ One proof directory a request, one part, `proof.bin`, covering the prompt and th
 
 ## 5. Toolchain
 
-Python 3.11, the packages of upstream's `requirements.txt` with their hashes, and the Rust nightly of its `rust-toolchain.toml` (2026-06-28). `tools/convert_gpt2.py` refuses other versions. The image has both of upstream's builds, and `tools/cpu-level.sh` picks one on the host.
+Python 3.11, the packages of upstream's `requirements.txt` with their hashes, and the Rust nightly of its `rust-toolchain.toml` (2026-06-28). `tools/convert_gpt2.py` refuses other versions. The image has both of upstream's builds, and `tools/cpu-level.sh` picks one on the host. The AVX-512 build adds `--target x86_64-unknown-linux-gnu` to upstream's command, so that its flags do not reach the build scripts, which run on the machine that builds the image.
 
 ## 6. CPU and GPU binding
 
