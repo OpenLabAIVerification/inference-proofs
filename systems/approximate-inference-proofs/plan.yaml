@@ -10,7 +10,7 @@ identity:
   image: null
   model: "gpt-2"
   shape: "l1-gpt2-p512-o512"
-# theta-commit gave upstream's recorded cm on one rented machine; the graph is held to digests by its tool
+# theta-commit gave upstream's recorded cm on three rented machines; the graph is held to digests by its tool
 setup_deterministic: null
 voids:
   image: "a new base digest voids every session; an image rebuilt over the same base keeps them (§11.1)"
@@ -66,9 +66,8 @@ checks:
   REPLY: {command: "verify on a changed claimed reply (the verifier takes the reply as an input)", field: "controls C1", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_adapter.py::test_a_session_is_accepted_and_every_change_refused"}}
   VERIFY: {command: "verify with no GPU and no model file", field: "reverify/verify-trace", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_adapter.py::test_a_session_is_accepted_and_every_change_refused"}}
   FIDELITY: {command: "none beyond the accepted replies", field: "board row checks.fidelity, from the rung's fidelity run records and top-token scores (§7.3)", evidence: {test: "harness/tests/unit/test_checks.py::test_fidelity_from_the_rung_records"}}
-# Seen on one rented H200 machine on 2026-12-30, outside the image: commit 11 to 19 s; one 512 + 512 reply about
-# 1,300 s (reply 34, instance 26, witness 762, proof 475), so about 6,500 s for five; verify under 15 s. perturb
-# has not run on the real weights. Each limit is at least 3 times that, a hang guard until the probe times the calls.
+# Seen in the image on one rented H200 machine on 2026-12-31 (UTC): commit 10 s; one 512 + 512 reply 1,297 s
+# (reply 38, instance 24, witness 749, proof 486), so about 6,500 s for five; verify 11 s; perturb 12 s. Each limit is at least 3 times that, a hang guard until the probe times the calls.
 # mutate_reply: the adapter has none; `iproofs plan check` asks a limit for it in a job that runs C1.
 time_limits_s:
   prover-h200-hosted: {info: 600, setup: 600, commit: 1200, prove: 21600, verify: 600, perturb: 1200}

@@ -4,7 +4,7 @@ Adapter for [`OpenLabAIVerification/approximate-inference-proofs`](https://githu
 
 The prover shows that a reply is GPT-2's greedy reply under committed weights: Spain's approximate constraints with a new hash-based back end. It runs on CPUs only.
 
-**Status: a draft.** No image has been built and no session has run. Two of the adapter's own files stand in for things upstream does not have at the pin, and one of them keeps RUN undecided ([Open items](#open-items)).
+**Status: a draft.** The project's workflow has not built the image and no session has run. Two of the adapter's own files stand in for things upstream does not have at the pin, and one of them keeps RUN undecided ([Open items](#open-items)).
 
 ## 1. Subcommands and the arguments passed
 
@@ -69,21 +69,26 @@ Upstream sizes its thread pool from the CPU affinity mask and the cgroup's quota
 
 ## What has run
 
-On 2026-12-30, on one rented H200 machine (AMD EPYC 9554, about 30 CPUs and 200 GiB allowed), with upstream built from source rather than in the image:
+On 2026-12-31 (UTC), the adapter inside an image built from this Dockerfile by the images workflow on a fork (`ghcr.io/atharvanihalani/approximate-inference-proofs@sha256:7698581e29e01a8dcee2b43efdd12ad68eb7073762b8780908528d05c99c9f2e`), as the image's own user on a rented H200 machine (AMD EPYC 9554, 32 vCPUs, 175 GiB). Development runs, called without the harness:
 
 | What | Result |
 |---|---|
-| One 512 + 512 proof, by upstream's commands | accepted; refused with the first, a middle or the last reply token changed |
-| Time and memory of that proof | reply 34 s; instance 26 s; witness 762 s, 30 GiB; proof 475 s, 105 GiB and 103 GB of scratch disk; `ni-verify` 4.7 s, 2.0 GiB; 1,790,239 bytes |
-| This adapter's `commit`, `prove`, `verify` at 32 + 32 and 128 + 128, before `perturb` and the MODEL controls were added | 3 proofs accepted; every changed prompt token, reply token and proof byte refused, and another request's proof |
+| `commit` | 10 s; `cm` is the one upstream records |
+| One 512 + 512 request, slot 1's first prompt | 1,297 s: reply 38, instance 24, witness 749, proof 486; 1,790,239 bytes; accepted in 11 s |
+| Changes to it: first, a middle and the last reply token; the same of the prompt; one bit of the proof | 7 of 7 refused |
+| `perturb`, twice | the same change; one committed integer differs, by one step |
+| C3 (W's honest proofs, the commitment of W′) | 4 of 4 refused: three at 32 + 32, one at 512 + 512 |
+| P1 (proofs made with W′, the commitment of W), at 32 + 32 | 3 of 3 refused; the same proofs are accepted under the commitment of W′ |
+
+C3 and P1 stop at `ni-verify`'s comparison of the proof's `cm` with the pinned one. The day before, upstream's own commands, built from source on another rented machine with the same CPU model, gave the same 512 + 512 proof byte for byte. There the witness step peaked at 30 GiB, the proof at 105 GiB with 103 GB of scratch disk, and `ni-verify` at 2.0 GiB.
 
 ## Open items
 
 1. **The reply writer is ours.** RUN asks for a reply "produced by the system's own code" (STANDARD.md §6.1), so it stays undecided until a pin has one: [upstream pull request 13](https://github.com/OpenLabAIVerification/approximate-inference-proofs/pull/13).
 2. **The instance without the model** is [upstream pull request 12](https://github.com/OpenLabAIVerification/approximate-inference-proofs/pull/12). With it, `verifier_instance.py` goes.
-3. The Dockerfile has not been built. `system.yaml` has an all-zero image digest until it is.
-4. The adapter has not run at 512 + 512, and `perturb`, C3 and P1 have not run on the real weights; `w_prime` follows that run.
-5. A session of five replies would hold the H200 for about 1 h 50 min, from the one full-size proof above.
+3. `system.yaml` has an all-zero image digest until the project's images workflow builds the Dockerfile.
+4. No session has run through the harness, and nothing has run under Docker's own limits (no network, read-only root filesystem).
+5. A session of five replies would hold the H200 for about 1 h 50 min, from the two full-size proofs above.
 6. The claim card has not been reviewed by the publisher. It quotes the pin, which says that nothing above 64 + 64 has run end to end.
 
 ## Tests
