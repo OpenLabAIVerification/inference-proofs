@@ -39,4 +39,4 @@ prompts:
 shape: {prompt_tokens: 512, output_tokens: 512, batch_size: 1, batches_per_session: 5, context_window: 1024}
 decoding: {rule: "greedy"}
 phase: "both"
-systems: ["deepprove", "ref-serve", "zkvm-inference"]
+systems: ["approximate-inference-proofs", "deepprove", "ref-serve", "zkvm-inference"]

@@ -1,0 +1,77 @@
+# approximate-inference-proofs's plan (STANDARD.md §10): where each figure and check comes from, and the time
+# limit of every call. null is an entry not known yet: `iproofs plan check --job ID` refuses a paid job while
+# any entry it rests on is null. There is no job here yet (README.md §Open items).
+schema: "plan/1"
+system: "approximate-inference-proofs"
+kind: "prover"
+standard: "305f0ffee21f74a8b15a02ff3bd403b97b61e0ca"
+identity:
+  upstream: {repository: "https://github.com/OpenLabAIVerification/approximate-inference-proofs", commit: "c395393ad472262ebd25b0dceaeb16b07b7b95ed"}
+  image: null
+  model: "gpt-2"
+  shape: "l1-gpt2-p512-o512"
+# theta-commit gave upstream's recorded cm on one rented machine; the graph is held to digests by its tool
+setup_deterministic: null
+voids:
+  image: "a new base digest voids every session; an image rebuilt over the same base keeps them (§11.1)"
+  adapter: "a change to the commit or prove arguments, or to greedy_reply.py, voids the sessions keyed on them; a change to weight_change.py or control_graph.py voids C3 and P1"
+  harness: "nothing stored: the harness commit is recorded, never keyed"
+configuration:
+  - choice: "how the instance is made"
+    offered: "the compiler, or the generator (templates)"
+    taken: "the generator, `script.generate`"
+    why: "the quickstart's command, and the one upstream has made at 512 + 512"
+    source: "https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/quickstart.md#L45"
+  - choice: "parameter set and margin threshold"
+    offered: "F47 or F63; T = 2^-12 (the generator's default) or another"
+    taken: "F47 with T = 2^-23"
+    why: "the parameter set of the run in upstream's specification"
+    source: "https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L94"
+  - choice: "build"
+    offered: "x86-64-v3, or AVX-512 where the CPU has it"
+    taken: "the one tools/cpu-level.sh names on the host"
+    why: "upstream's own choice at run time; the proof bytes are the same"
+    source: "https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/BUILD.md"
+  - choice: "2 MB pages"
+    offered: "on (default), or off with BITZ_HUGE=0"
+    taken: "off for ni-prove"
+    why: "on a shared host with fragmented memory the prover stalled in the kernel for 12 minutes; no proof byte changes"
+    source: "https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/OPTIONS.md"
+profiles: {run: "prover-h200-hosted", verify: "verifier-cpu-hosted", probe: ["prover-h200-hosted"]}
+generation: {how: "marks", phase: null, upstream_line: null}
+figures:
+  "1": {command: "prove", field: "run.json#/events, prove.start to the last proof.released", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "2": {command: "prove: greedy_reply.py between /io/marks", field: "run.json marks generation.start, generation.end", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "3": {command: "none: figure 1 less figure 2", field: "board.json row proving_seconds_per_reply", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "4": {command: "none: figure 1 over the baseline, in held GPU-seconds", field: "board.json row total_multiple", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "5": {command: "none: figure 3 over the baseline, in held GPU-seconds", field: "board.json row proving_multiple", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "6": {command: "none: the workload", field: "workloads/l1-gpt2-p512-o512.yaml#/shape/batch_size", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "7": {command: "commit (tools/convert_gpt2.py, then theta-commit)", field: "run.json#/steps", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "8": {command: "none: figures 7 and 1", field: "board.json row one_time_mark_replies", evidence: {test: "harness/tests/unit/test_further_reply.py::test_the_one_time_mark"}}
+  "9": {command: "ref-serve ladder (rung job)", field: "the rung's baseline", evidence: {run: "2026-12-09-ref-serve-l1-gpt2-p512-o512-serving-h200x1-hosted-1"}}
+  "10": {command: "none: 512 over figure 1", field: "board.json row proved_tokens_per_second", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "11": {command: "ref-serve ladder (rung job)", field: "the rung's served rate", evidence: {run: "2026-12-09-ref-serve-l1-gpt2-p512-o512-serving-h200x1-hosted-1"}}
+  "12": {command: "samplers during prove", field: "run.json#/metrics prove_gpu_util_mean, prove_gpu_memory_peak, prove_cpu_seconds, prove_host_memory_peak_anon; manifest.json#/machine/cpu/model", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "13": {command: "verify (verifier_instance.py, then ni-verify), on verifier-cpu-hosted", field: "reverify/reverify.json#/proofs/*/seconds", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "14": {command: "the release watcher", field: "run.json#/metrics/proof_bytes_per_request", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "16": {command: "none beyond the accepted replies", field: "board row top_token, from the rung's top-token scores (iproofs top-token run, a rung job)", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "17": {command: "the six checks", field: "board.json row checks", evidence: {test: "harness/tests/unit/test_board.py::test_a_complete_passing_row_is_ranked"}}
+  "18": {command: "none: properties.yaml at the pin", field: "board.json row glyph", evidence: {test: "harness/tests/unit/test_glyph.py::test_real_properties_files"}}
+  "19": {command: "none: claim.yaml at the pin", field: "claim.yaml#/security", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  "20": {command: "none: the publisher's documents at the pin", field: "board.json row proved_precision", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+checks:
+  RUN: {command: "commit, prove", field: "run.json#/status, #/failure", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_board.py::test_a_stub_campaign_reaches_the_board_with_every_figure"}}
+  MODEL: {command: "perturb, then commit and prove on W'", field: "controls C3, P1", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_adapter.py::test_another_models_proof_is_refused"}}
+  PROMPT: {command: "verify on a changed prompt", field: "controls C2", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_adapter.py::test_a_session_is_accepted_and_every_change_refused"}}
+  REPLY: {command: "verify on a changed claimed reply (the verifier takes the reply as an input)", field: "controls C1", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_adapter.py::test_a_session_is_accepted_and_every_change_refused"}}
+  VERIFY: {command: "verify with no GPU and no model file", field: "reverify/verify-trace", evidence: {test: "systems/approximate-inference-proofs/tests/test_aip_adapter.py::test_a_session_is_accepted_and_every_change_refused"}}
+  FIDELITY: {command: "none beyond the accepted replies", field: "board row checks.fidelity, from the rung's fidelity run records and top-token scores (§7.3)", evidence: {test: "harness/tests/unit/test_checks.py::test_fidelity_from_the_rung_records"}}
+# Seen on one rented H200 machine on 2026-12-30, outside the image: commit 11 to 19 s; one 512 + 512 reply about
+# 1,300 s (reply 34, instance 26, witness 762, proof 475), so about 6,500 s for five; verify under 15 s. perturb
+# has not run on the real weights. Each limit is at least 3 times that, a hang guard until the probe times the calls.
+# mutate_reply: the adapter has none; `iproofs plan check` asks a limit for it in a job that runs C1.
+time_limits_s:
+  prover-h200-hosted: {info: 600, setup: 600, commit: 1200, prove: 21600, verify: 600, perturb: 1200}
+  verifier-cpu-hosted: {verify: 600, mutate_reply: 60}
+campaign: {release: "v1.1", in_flight: null, bucket_quota_bytes: null, platform_max_timeout_s: null, round_trip: null, anonymous_pull: null}
+jobs: []

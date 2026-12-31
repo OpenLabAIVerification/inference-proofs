@@ -1,0 +1,438 @@
+#!/usr/bin/env python3
+"""approximate-inference-proofs adapter (systems/README.md), standard library only.
+
+Usage: entrypoint <info|setup|commit|prove|verify|perturb> /io/job.json /io/out.json
+
+U is https://github.com/OpenLabAIVerification/approximate-inference-proofs at UPSTREAM_COMMIT.
+
+- `commit` writes GPT-2's graph with U/tools/convert_gpt2.py and commits to the weights with
+  `theta-commit` (U/docs/BUILD.md §5). The commitment is cm.json, the one file verify reads.
+- `prove` writes every reply first, between the marks of STANDARD.md §4.3, then for each request makes
+  the instance (`script.generate`), runs the model on prompt and reply (`ni-v2-witness`) and proves
+  (`ni-prove`), as U/website/src/content/docs/quickstart.md does.
+- `verify` makes its own instance from the harness's prompt and the recorded cm.json, writes the
+  statement from the harness's prompt and claimed reply, and runs `ni-verify`. Nothing the prover says
+  about the request is read: statement.bin is not even released with the proof.
+
+- `perturb` (STANDARD.md §6.2) writes W' with weight_change.py and holds it to what `theta-commit`
+  makes of W and W'.
+
+There is no `mutate_reply`: the verifier takes the reply as an input, so the harness changes it there.
+
+Two things upstream does not have at the pin are files of ours beside this one:
+- greedy_reply.py writes the reply. Upstream's executor only checks one, so the reply is not from the
+  system's own code, and RUN stays undecided (§6.1) until a pin has a reply writer.
+- verifier_instance.py makes the instance without the model, which `script.generate` asks for.
+
+A third, control_graph.py, makes the graph of W' in a MODEL control, which upstream's converter refuses.
+
+IPROOFS_IO and IPROOFS_MODELS map /io and /models to host folders, so the tests run this file in
+process. IPROOFS_AIP_EXEC names a program every upstream process is run through (tests only).
+"""
+
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+NAME = "approximate-inference-proofs"
+UPSTREAM_COMMIT = "c395393ad472262ebd25b0dceaeb16b07b7b95ed"
+WORKLOADS = ["l1-gpt2-p512-o512"]
+PROFILE = "prover-h200-hosted"
+INPUTS = Path(os.environ.get("IPROOFS_INPUTS", "/opt/iproofs/inputs.json"))
+STUB = os.environ.get("IPROOFS_AIP_EXEC")
+HERE = Path(__file__).resolve().parent
+CALLS = {"sub": "", "next": 0}  # set by main(): the subcommand, the next command-log line
+
+SRC = os.environ.get("IPROOFS_AIP_SRC", "/opt/approximate-inference-proofs")
+CIRCUIT = f"{SRC}/circuit"
+PYTHON = os.environ.get("IPROOFS_AIP_PYTHON", f"{SRC}/.venv/bin/python")
+# U/docs/BUILD.md §3: the default build, and the faster one for CPUs with AVX-512. Same proof bytes.
+BUILDS = {"portable": f"{SRC}/target/release", "avx512": f"{SRC}/target/avx512/release"}
+
+# U/docs/PROTOCOL.md §0.4: the parameter set and the margin threshold the specification proves with. The
+# generator's default is the larger 2^-12, under which the honest prover refuses more near-ties.
+F_X, B_W = 47, 72
+MARGIN_LOG2 = -23
+MODEL_SET = f"F{F_X}"
+
+# U/docs/OPTIONS.md: no 2 MB pages, which change no byte of a proof. With them the prover sat in the
+# kernel for 12 minutes on a shared host whose memory was fragmented, before it had read its witness.
+PROVER_ENV = {"BITZ_HUGE": "0"}
+
+STATE = "/io/state"
+STORE = f"{STATE}/theta"  # theta-commit's store: cm.json, and the weights with their Merkle tree
+RECORD = f"{STORE}/cm.json"
+GRAPH = f"{STATE}/gpt2.onnx"
+MADE_FROM = f"{STATE}/made-from.json"
+WORK = "/io/work"
+PROOF = "proof.bin"
+HEX64 = re.compile(r"[0-9a-f]{64}")
+
+
+def host(container_path: str) -> Path:
+    for prefix, env in (("/io", "IPROOFS_IO"), ("/models", "IPROOFS_MODELS")):
+        if container_path == prefix or container_path.startswith(prefix + "/"):
+            return Path(os.environ.get(env, prefix) + container_path[len(prefix) :])
+    raise SystemExit(f"{NAME}: path {container_path!r} outside /io and /models")
+
+
+def mapped(arg: str) -> str:
+    return str(host(arg)) if re.match(r"/(io|models)(/|$)", arg) else arg
+
+
+def base(sub: str) -> dict[str, Any]:
+    return {"schema": "adapter-out/1", "contract": "adapter/1", "subcommand": sub,
+            "phases": [], "warnings": []}  # fmt: skip
+
+
+def phase_list(phases: dict[str, float]) -> list[dict[str, object]]:
+    return [{"name": k, "seconds": v} for k, v in phases.items()]
+
+
+# ------------------------------------------------------------------ upstream processes
+
+
+class Call:
+    """One upstream process that ended (STANDARD.md §4.3, §5.2): its exit code and what it printed."""
+
+    def __init__(self, name: str, code: int, seconds: float) -> None:
+        self.name, self.code, self.seconds = name, code, seconds
+
+    def text(self, stream: str) -> str:
+        return (host("/io/raw") / f"{self.name}.{stream}").read_text(errors="replace")
+
+    def last_line(self, stream: str = "out") -> str:
+        lines = [ln for ln in self.text(stream).splitlines() if ln.strip()]
+        return lines[-1] if lines else ""
+
+    def report(self) -> dict[str, Any]:
+        """The one JSON line each of upstream's programs ends with; {} where there is none."""
+        try:
+            doc = json.loads(self.last_line())
+        except ValueError:
+            return {}
+        return doc if isinstance(doc, dict) else {}
+
+
+def run(argv: list[str], *, cwd: str = "/io", request: tuple[str, ...] = (), check: bool = True,
+        env: dict[str, str] | None = None) -> Call:  # fmt: skip
+    program = Path(argv[2] if argv[1:2] == ["-m"] else argv[1] if argv[0] == PYTHON else argv[0]).name
+    name = f"{CALLS['sub']}-{CALLS['next']:03d}-{program}"
+    CALLS["next"] += 1
+    raw = host("/io/raw")
+    raw.mkdir(exist_ok=True)
+    real = [*map(mapped, [STUB, *argv] if STUB else argv)]
+    started = time.monotonic_ns()
+    with (raw / f"{name}.out").open("wb") as o, (raw / f"{name}.err").open("wb") as e:
+        code = subprocess.run(real, cwd=mapped(cwd), stdout=o, stderr=e, check=False,
+                              env={**os.environ, **(env or {})}).returncode  # fmt: skip
+    call = Call(name, code, (time.monotonic_ns() - started) / 1e9)
+    line = {"argv": argv, "cwd": cwd, "started_mono_ns": started, "exit_code": code, "raw": name,
+            "env": env or {}, "inputs": {},
+            "request_args": [i for i, a in enumerate(argv) if a in request]}  # fmt: skip
+    with host("/io/commands.jsonl").open("a") as f:
+        f.write(json.dumps(line, sort_keys=True) + "\n")
+    if check and code != 0:
+        tail = "\n".join([*call.text("err").splitlines()[-30:], call.last_line()[:4096]])
+        raise SystemExit(f"{NAME}: {program} exited {code}\n{tail}")
+    return call
+
+
+def binary(name: str) -> str:
+    """The faster build where this CPU can run it, as U/tools/cpu-level.sh tells."""
+    script = f"{SRC}/tools/cpu-level.sh"
+    level = subprocess.run([script], capture_output=True, text=True, check=False).stdout.strip() if Path(script).is_file() else "portable"
+    if level not in BUILDS:
+        raise SystemExit(f"{NAME}: this CPU has no x86-64-v3 with PCLMULQDQ (U/docs/BUILD.md §1)")
+    build = BUILDS[level] if Path(BUILDS[level]).is_dir() else BUILDS["portable"]
+    return f"{build}/{name}"
+
+
+# ------------------------------------------------------------------ files
+
+
+def file_digest(path: str) -> str:
+    with host(path).open("rb") as f:
+        return "sha256:" + hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def commitment_of(files: list[str]) -> str:
+    """sha256 over the verifier files' own digests (the convention of the other adapters)."""
+    lines = "".join(f"{Path(f).name}\t{file_digest(f)}\n" for f in sorted(files))
+    return "sha256:" + hashlib.sha256(lines.encode()).hexdigest()
+
+
+def fresh(path: str) -> None:
+    if host(path).exists():
+        shutil.rmtree(host(path))
+    host(path).mkdir(parents=True)
+
+
+def id_list(ids: list[int]) -> str:
+    return ",".join(map(str, ids))
+
+
+def statement(prompt: list[int], reply: list[int]) -> bytes:
+    """statement.bin (U/docs/FORMAT.md §9): the constant 1 and R_w = 2^(b_w - 1)/D_x as numerators over
+    D_g = D_x (U/nizk/ni/src/v2/instance.rs, f_g), then the prompt's ids and the reply's."""
+    public = [1 << F_X, 1 << (B_W - 1)]
+    ids = lambda xs: struct.pack(f"<I{len(xs)}Q", len(xs), *xs)  # noqa: E731
+    return (b"SBS2" + struct.pack("<II", 2, len(public))
+            + b"".join(v.to_bytes(16, "little", signed=True) for v in public)
+            + ids(prompt) + ids(reply))  # fmt: skip
+
+
+# ------------------------------------------------------------------ info, setup, commit
+
+
+def info(job: dict[str, Any]) -> dict[str, Any]:
+    out = {**base("info"), "system": NAME, "upstream_commit": UPSTREAM_COMMIT,
+           "image_inputs": json.loads(INPUTS.read_text())["inputs"] if INPUTS.is_file() else [],
+           "workloads": WORKLOADS, "profile": PROFILE, "contract_versions": ["adapter/1"],
+           "optional_subcommands": ["perturb"]}  # fmt: skip
+    if "IPROOFS_ADAPTER_COMMIT" in os.environ:
+        out["adapter_commit"] = os.environ["IPROOFS_ADAPTER_COMMIT"]
+        out["adapter_dirty"] = os.environ.get("IPROOFS_ADAPTER_DIRTY", "true") != "false"
+    return out
+
+
+def setup(job: dict[str, Any]) -> dict[str, Any]:
+    return {**base("setup"), "ready": True, "log_files": []}
+
+
+def theta_commit(model: str, store: str) -> Call:
+    """U/docs/PROTOCOL.md §5.2, with the parameters of U/docs/BUILD.md §5."""
+    return run([binary("theta-commit"), "--safetensors", f"{model}/model.safetensors",
+                "--f-theta", "32", "--b-theta", "38", "--split", "6/10", "--out", store])  # fmt: skip
+
+
+def control_id(job: dict[str, Any]) -> str | None:
+    """C3 or P1 in a MODEL control, where /models may be W' (§6.2); None in every other job."""
+    control = job.get("control")
+    return str(control["id"]) if isinstance(control, dict) else None
+
+
+def write_graph(model: str, out: str, control: str | None) -> Call:
+    """GPT-2's graph by upstream's converter, which takes the published files only; W''s in a control."""
+    if control:
+        return run([PYTHON, str(HERE / "control_graph.py"), out, model], cwd=CIRCUIT)
+    return run([PYTHON, f"{SRC}/tools/convert_gpt2.py", "make", "1", "--out", out, "--release", model])
+
+
+def commit(job: dict[str, Any]) -> dict[str, Any]:
+    if "setup_state" in job:
+        raise SystemExit(f"{NAME}: commit reads no stored setup; each session makes its own")
+    model = job["model_dir"].rstrip("/")
+    host(STATE).mkdir(parents=True, exist_ok=True)
+    phases = {"convert": write_graph(model, GRAPH, control_id(job)).seconds,
+              "theta_commit": theta_commit(model, STORE).seconds}  # fmt: skip
+    if not HEX64.fullmatch(json.loads(host(RECORD).read_text()).get("cm", "")):
+        raise SystemExit(f"{NAME}: theta-commit left no commitment in cm.json")
+    commitment = commitment_of([RECORD])
+    host(MADE_FROM).write_text(json.dumps(
+        {"commitment_id": commitment, "model": file_digest(f"{model}/model.safetensors")}))  # fmt: skip
+    weights = sorted(p for p in host(STORE).rglob("*") if p.is_file() and p.name != "cm.json")
+    prover = [GRAPH, MADE_FROM, *(f"{STORE}/{p.relative_to(host(STORE))}" for p in weights)]
+    size = lambda fs: sum(host(f).stat().st_size for f in fs)  # noqa: E731
+    return {**base("commit"), "commitment_id": commitment, "verifier_files": [RECORD],
+            "prover_files": prover, "phases": phase_list(phases),
+            "sizes": {"verifier_bytes": size([RECORD]), "prover_bytes": size(prover)}}  # fmt: skip
+
+
+# ------------------------------------------------------------------ prove
+
+
+def mark(name: str) -> None:
+    marks = host("/io/marks")
+    marks.mkdir(parents=True, exist_ok=True)
+    (marks / f".tmp-{name}").write_bytes(b"")
+    os.rename(marks / f".tmp-{name}", marks / name)
+
+
+def read_prompts(job: dict[str, Any]) -> list[list[int]]:
+    """The requests. Prompt and reply together are a power of two, at most 1,024 (U/docs/OPTIONS.md)."""
+    total = job["shape"]["prompt_tokens"] + job["shape"]["output_tokens"]
+    if not 2 <= total <= 1024 or total & (total - 1):
+        raise SystemExit(f"{NAME}: {total} tokens is not a power of two from 2 to 1,024")
+    if job["batch_size"] != 1:
+        raise SystemExit(f"{NAME}: one proof covers one request; batch_size must be 1")
+    lines = host(job["prompts_file"]).read_text().splitlines()[: job["batches"]]
+    prompts = [[int(t) for t in json.loads(ln)] for ln in lines]
+    if [len(p) for p in prompts] != [job["shape"]["prompt_tokens"]] * job["batches"]:
+        raise SystemExit(f"{NAME}: the prompts file does not hold the job's requests")
+    return prompts
+
+
+def write_reply(store: str, prompt: list[int], n: int) -> list[int]:
+    ids = id_list(prompt)
+    out = run([PYTHON, str(HERE / "greedy_reply.py"), "--theta-store", store, "--prompt", ids,
+               "--reply-len", str(n)], cwd=CIRCUIT, request=(ids,))  # fmt: skip
+    reply = [int(t) for t in out.last_line().split(",")]
+    if len(reply) != n:
+        raise SystemExit(f"{NAME}: a reply of {len(reply)} tokens where {n} were asked for")
+    return reply
+
+
+def prove_one(i: int, store: str, prompt: list[int], reply: list[int], model_from: list[str],
+              phases: dict[str, float]) -> dict[str, Any]:  # fmt: skip
+    gen, out, ids, answer = f"{WORK}/{i}", f"{WORK}/proof-{i}", id_list(prompt), id_list(reply)
+    steps = {
+        "instance": ([PYTHON, "-m", "script.generate", "--out", gen, "--theta-store", store,
+                      "--prompt", ids, "--reply-len", str(len(reply)),
+                      "--margin-t", f"{F_X}:2^{MARGIN_LOG2}", *model_from], CIRCUIT),
+        "witness": ([binary("ni-v2-witness"), "--exec", f"{gen}/exec", "--out", f"{gen}/{MODEL_SET}",
+                     "--reply", answer], "/io"),
+        "proof": ([binary("ni-prove"), "--data-dir", gen, "--model", MODEL_SET, "--out", out], "/io"),
+    }  # fmt: skip
+    for phase, (argv, cwd) in steps.items():
+        call = run(argv, cwd=cwd, request=(ids, answer, gen, out), check=False,
+                   env=PROVER_ENV if phase == "proof" else None)  # fmt: skip
+        phases[phase] = phases.get(phase, 0.0) + call.seconds
+        if phase == "witness" and call.code == 3:
+            raise SystemExit(f"{NAME}: request {i}: upstream refused the reply: {call.report().get('reason')}")
+        if call.code != 0:
+            reason = call.report().get("reason") or call.last_line("err")
+            raise SystemExit(f"{NAME}: request {i}: {phase} exited {call.code}: {reason}")
+    if host(f"{out}/statement.bin").read_bytes() != statement(prompt, reply):
+        raise SystemExit(f"{NAME}: request {i}: the statement proved is not the request's")
+    tmp = host(f"/io/proofs/.tmp-req-{i}")
+    tmp.mkdir(parents=True)
+    os.rename(host(f"{out}/{PROOF}"), tmp / PROOF)
+    os.rename(tmp, host(f"/io/proofs/req-{i}"))
+    (host(gen) / MODEL_SET / "witness.bin").unlink(missing_ok=True)  # large, and of no further use
+    return {"proof_id": f"req-{i}", "request_index": i, "parts": [PROOF], "claimed_output": reply}
+
+
+def prove(job: dict[str, Any]) -> dict[str, Any]:
+    began = time.monotonic()
+    prompts, n = read_prompts(job), job["shape"]["output_tokens"]
+    fresh(WORK)
+    phases: dict[str, float] = {}
+    warnings: list[str] = []
+    t = time.monotonic()
+    made, model, store = json.loads(host(MADE_FROM).read_text()), job["model_dir"].rstrip("/"), STORE
+    if made["commitment_id"] != job["commitment_id"]:
+        raise SystemExit(f"{NAME}: the prover files are not those of the job's commitment")
+    changed = file_digest(f"{model}/model.safetensors") != made["model"]
+    phases["model_check"] = time.monotonic() - t
+    graph = GRAPH
+    if changed:
+        if control_id(job) != "P1":
+            raise SystemExit(f"{NAME}: the model at model_dir is not the one commit read")
+        store, graph = f"{WORK}/theta", f"{WORK}/gpt2.onnx"  # P1: W' under its own commitment
+        phases["convert"] = write_graph(model, graph, "P1").seconds
+        phases["theta_commit"] = theta_commit(model, store).seconds
+        warnings.append("control job P1: the proofs are of the model at model_dir, not the committed one")
+    t = time.monotonic()
+    mark("generation.start")
+    replies = [write_reply(store, p, n) for p in prompts]
+    mark("generation.end")
+    phases["generation"] = time.monotonic() - t
+    proofs, model_from = [], ["--onnx", graph]
+    for i, (prompt, reply) in enumerate(zip(prompts, replies, strict=True)):
+        proofs.append(prove_one(i, store, prompt, reply, model_from, phases))
+        model_from = ["--graph-from", f"{WORK}/0/exec"]  # it depends on the lengths and the store only
+    phases["other"] = time.monotonic() - began - sum(phases.values())  # §4.3: they add up to the call
+    return {**base("prove"), "proofs": proofs, "phases": phase_list(phases), "warnings": warnings}
+
+
+# ------------------------------------------------------------------ verify
+
+
+def verdict_of(code: int, report: dict[str, Any]) -> str | None:
+    """STANDARD.md §4 verdicts for ni-verify: 0 is accept and 1 reject (U/nizk/ni/src/v2/cli.rs,
+    verify_main_with), each with a JSON line that says so; Rust ends a panic with 101. None for
+    anything else, a refusal of the instance included: the adapter wrote that file, not the prover."""
+    said = report.get("verdict")
+    if code == 0:
+        return "accept" if said == "accept" else None
+    if code == 1 and said == "reject":
+        return None if str(report.get("reason", "")).startswith("instance:") else "reject"
+    return "no_verdict" if code == 101 else None
+
+
+def verify(job: dict[str, Any]) -> dict[str, Any]:
+    files = job["verifier_files"]
+    if [Path(f).name for f in files] != ["cm.json"] or commitment_of(files) != job["commitment_id"]:
+        raise SystemExit(f"{NAME}: the verifier files do not match commitment_id")
+    prompt, reply, work = job["request"], job["claimed_output"], "/io/verify"
+    fresh(work)
+    host(f"{work}/{MODEL_SET}").mkdir()
+    host(f"{work}/in").mkdir()
+    proof = host(job["proof_dir"].rstrip("/") + "/" + PROOF)
+    if proof.is_file():  # else ni-verify says so itself, and there is nothing to judge
+        shutil.copyfile(proof, host(f"{work}/in/{PROOF}"))
+    # the harness's prompt and claimed reply, never the prover's statement.bin
+    host(f"{work}/in/statement.bin").write_bytes(statement(prompt, reply))
+    ids = id_list(prompt)
+    started = time.monotonic()
+    run([PYTHON, str(HERE / "verifier_instance.py"), f"{work}/{MODEL_SET}/instance.json",
+         str(Path(files[0]).parent), str(F_X), f"1/{1 << -MARGIN_LOG2}", ids, str(len(reply))],
+        cwd=CIRCUIT, request=(ids,))  # fmt: skip
+    call = run([binary("ni-verify"), "--data-dir", work, "--model", MODEL_SET, "--in", f"{work}/in"],
+               check=False)  # fmt: skip
+    report = call.report()
+    line = str(report.get("reason") or report.get("verdict") or call.last_line("err"))[:4096]
+    verdict = verdict_of(call.code, report) if proof.is_file() else "invalid_call"
+    if verdict is None:
+        raise SystemExit(f"{NAME}: ni-verify exited {call.code}, an outcome the adapter does not map: {line}")
+    return {**base("verify"), "verdict": verdict, "raw_exit_code": call.code, "raw_last_line": line,
+            "seconds": time.monotonic() - started}  # fmt: skip
+
+
+# ------------------------------------------------------------------ perturb
+
+
+def adapter_module(name: str) -> ModuleType:
+    """weight_change.py, which lies beside this file."""
+    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # dataclasses look their module up
+    spec.loader.exec_module(module)
+    return module
+
+
+def perturb(job: dict[str, Any]) -> dict[str, Any]:
+    change = adapter_module("weight_change")
+    model, out, work = job["model_dir"].rstrip("/"), job["out_dir"].rstrip("/"), "/io/perturb-work"
+    t = time.monotonic()
+    made = change.write(host(model), host(out), job["change"])
+    phases = {"write": time.monotonic() - t}
+    fresh(work)
+    stores = [f"{work}/w", f"{work}/w-prime"]
+    phases["theta_commit"] = sum(
+        theta_commit(m, s).seconds for m, s in zip((model, out), stores, strict=True)
+    )
+    t = time.monotonic()
+    record = change.record(made, *map(host, stores))
+    shutil.rmtree(host(work))
+    phases["compare"] = time.monotonic() - t
+    return {**base("perturb"), "perturbation": record, "phases": phase_list(phases)}
+
+
+def main() -> int:
+    sub, job_path, out_path = sys.argv[1:4]
+    job = json.loads(host(job_path).read_text())
+    handlers = {"info": info, "setup": setup, "commit": commit, "prove": prove, "verify": verify,
+                "perturb": perturb}  # fmt: skip
+    if sub not in handlers or job.get("subcommand") != sub:
+        raise SystemExit(f"{NAME}: no subcommand {sub!r}, or job.json is for another")
+    log = host("/io/commands.jsonl")
+    CALLS.update(sub=sub, next=len(log.read_bytes().splitlines()) if log.is_file() else 0)
+    host(out_path).write_text(json.dumps(handlers[sub](job), sort_keys=True, indent=2) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

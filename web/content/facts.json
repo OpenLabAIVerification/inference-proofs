@@ -90,6 +90,14 @@
     }
   },
   "rows": {
+    "approximate-inference-proofs": {
+      "name": "Approximate inference proofs",
+      "publisher": {
+        "handle": "apesvil",
+        "kind": "person",
+        "name": "Antonio Peso Vilella"
+      }
+    },
     "attestable": {
       "code": "no_public_code",
       "models": [

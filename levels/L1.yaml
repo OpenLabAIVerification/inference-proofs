@@ -104,7 +104,7 @@ rungs:
     parameters_total: 124439808
     parameters_active: 124439808
     requests_per_session: 5
-    workloads: {deepprove: "l1-gpt2-p512-o512", zkvm-inference: "l1-gpt2-p512-o512"}
+    workloads: {approximate-inference-proofs: "l1-gpt2-p512-o512", deepprove: "l1-gpt2-p512-o512", zkvm-inference: "l1-gpt2-p512-o512"}
     serving: "gpt2-fp32"
     reference:
       # §7.1: the serving record is OpenAI's release in its own dtype, F32; the reference keeps it.
@@ -134,3 +134,5 @@ systems:
     model_change: "one quantized weight of a block-0 dense layer changed by one step in DeepProve's own quantized representation (systems/deepprove; perturb not built yet)"
   zkvm-inference:
     model_change: "one F32 weight of h.0.attn.c_attn.weight, row 0 of block 0's integer attention matrix, moved toward zero by the fewest F32 steps that change its int8 code by one and not its row's scale, checked by upstream's converter: exactly one int8 of the committed integer weights file differs (systems/zkvm-inference/entrypoint, perturb)"
+  approximate-inference-proofs:
+    model_change: "one F32 weight of h.0.mlp.c_proj.weight moved by one F32 step toward zero, chosen so that this is one step of the committed integer 2^32 w, the only one of the weight store that differs (systems/approximate-inference-proofs/weight_change.py)"

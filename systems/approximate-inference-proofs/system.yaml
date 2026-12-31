@@ -1,0 +1,30 @@
+# approximate-inference-proofs (systems/README.md). Values and their upstream sources: README.md beside this file.
+schema: "system/1"
+name: "approximate-inference-proofs"
+kind: "prover"
+contract: "adapter/1"
+upstream:
+  repo: "OpenLabAIVerification/approximate-inference-proofs"
+  url: "https://github.com/OpenLabAIVerification/approximate-inference-proofs"
+  commit: "c395393ad472262ebd25b0dceaeb16b07b7b95ed"
+# A PLACEHOLDER, all zeros: the images workflow has not built the Dockerfile yet. `base`, `identity` and
+# `w_prime` follow the image and its first runs (README.md §Open items).
+image:
+  repository: "ghcr.io/openlabaiverification/approximate-inference-proofs"
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+# l1-gpt2-p512-o512 (STANDARD.md §3.1): 512 + 512 on GPT-2 124M, the request upstream's specification
+# is written for (docs/PROTOCOL.md §0.4); five requests a session, one proof per request
+workloads: ["l1-gpt2-p512-o512"]
+# STANDARD.md §4.6: every row holds one H200. This prover has no GPU code, so the card stays idle.
+profile: "prover-h200-hosted"
+# upstream: the proof bytes do not depend on the build, the CPU or the thread count (docs/BUILD.md §7)
+deterministic_proofs: true
+# one ni-prove process per request; each proof is released as its process ends
+incremental_proofs: true
+proofs:
+  granularity: "request"
+  tokens_covered: "prompt_plus_output"
+  verify_reads: "all"  # one part, proof.bin
+# test knobs of upstream's programs: a cheating prover, a witness for a refused reply, a proof written
+# although an exact row does not hold (nizk/ni/src/v2/cli.rs, nizk/ni/src/bin/ni_v2_witness.rs)
+forbidden_flags: ["--cheat", "--commit-refused", "--no-exact-abort"]

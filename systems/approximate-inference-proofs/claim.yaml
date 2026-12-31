@@ -1,0 +1,99 @@
+# approximate-inference-proofs claim card (STANDARD.md §4.4), draft: not reviewed by its publisher, so reviewed_by is empty.
+# Every quoted value copies OpenLabAIVerification/approximate-inference-proofs at the pinned commit (AGENTS.md
+# rule 9), read on 2026-12-30; each quote was found in its file by program, which gave its line numbers.
+# The configuration is the one the adapter runs: the parameter set F47, the margin threshold T = 2^-23 of
+# the specification, and instances from upstream's generator.
+schema: claim/1
+system: approximate-inference-proofs
+configuration: f47-t23-generator
+card_version: 1
+upstream:
+  repo: OpenLabAIVerification/approximate-inference-proofs
+  commit: c395393ad472262ebd25b0dceaeb16b07b7b95ed
+claim_class: greedy-continuation/exact-match/committed-weights
+relation: '"**A forward pass exists** with the committed weights: those of `openai-community/gpt2`, rounded
+  to multiples of `2^−32`." "Approximate steps (GELU, softmax, LayerNorm and the rounding of each matrix
+  product) have an error of at most `ε = 2^−24`, as the 2-norm over all of them together." "**The reply
+  is greedy.** At every position, the logit of the reply token beats every other by at least `T − ε`."
+  "each claimed reply token is the unique argmax of the logits of the committed forward pass, and the
+  claimed reply is the greedy continuation of the prompt for that pass."'
+relation_formal: not stated
+security:
+  notion:
+    kind: soundness
+    verifier: '`ni-verify`, which "Accepts or refuses"'
+  level: '"For one proof (one reply), against any prover that makes at most $Q$ queries to SHA-256, modelled
+    as a random oracle: the probability that the verifier accepts a proof whose statement is false is
+    at most" "$$(Q_{st} + t^*)\cdot\kappa^* \;+\; \frac{3N^2 + N}{2^{257}},\qquad N := h_\theta + Q +
+    N_V.$$", where "$\kappa^* \le 2^{-100}$ is the largest round-by-round error of any round after its
+    grinding". "A prover that makes `2^64` SHA-256 queries passes a false statement with probability of
+    at most about `2^−36`, with SHA-256 modelled as a random oracle."'
+  model:
+    assumption: '"Proved in the random-oracle model, with one recorded deviation: challenge primes are
+      accepted by the Baillie–PSW test, which is not proved correct for 128-bit numbers, while the proof
+      assumes an exact test."'
+    adversary: classical
+  setup: transparent
+zero_knowledge:
+  claimed: false
+  hidden: nothing stated as hidden
+  not_hidden: '"The proof reveals values of the weights and of the pass at random points. It is not zero-knowledge."'
+  status: not_stated
+assumptions:
+- 'SHA-256 as a random oracle: "For one proof (one reply), against any prover that makes at most $Q$ queries
+  to SHA-256, modelled as a random oracle: the probability that the verifier accepts a proof whose statement
+  is false is at most"'
+- '"One deviation is recorded: random primes are tested with Baillie-PSW, which is not proved correct
+  at 128 bits."'
+- '"The verifier must make its own instance, and never take one from the prover."'
+coverage:
+  phase: both
+  unit: request
+  tokens_covered: 'the prompt and every reply token of one request: "each claimed reply token is the unique
+    argmax of the logits of the committed forward pass, and the claimed reply is the greedy continuation
+    of the prompt for that pass."'
+  operations: '"Approximate steps (GELU, softmax, LayerNorm and the rounding of each matrix product) have
+    an error of at most `ε = 2^−24`, as the 2-norm over all of them together."'
+  policy:
+    kind: exact_match
+    detail: '"**Sampling.** Only greedy decoding is covered."'
+binding:
+  statement: '"The verifier never takes the instance or the weight commitment from the prover. It never
+    reads the weights."'
+residual:
+- '"The proof does not by itself show that the reply equals float GPT-2''s greedy reply."'
+- '"This is research code. It has not been audited: do not rely on it in production."'
+- '"The proofs of soundness are not published yet."'
+- '"Nothing above 64 + 64 tokens has run end to end."'
+availability: research
+sources:
+  relation: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L74-L75
+  relation.accuracy: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L76-L78
+  relation.greedy: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L79-L80
+  relation.reply: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L153-L155
+  security.notion: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/quickstart.md#L58
+  security.level: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L184-L186
+  security.level.formula: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L188
+  security.level.example: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L86-L87
+  security.model: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L237-L239
+  security.setup: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L87-L88
+  zero_knowledge: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/what-is-proved.mdx#L52
+  assumptions: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L184-L186
+  assumptions.0: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L184-L186
+  assumptions.1: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L88-L89
+  assumptions.2: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/quickstart.md#L61
+  coverage: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L153-L155
+  coverage.policy: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/what-is-proved.mdx#L53
+  binding: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/what-is-proved.mdx#L47
+  residual: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L166-L167
+  residual.0: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L166-L167
+  residual.1: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/SECURITY.md#L3
+  residual.2: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L26-L27
+  residual.3: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/what-is-proved.mdx#L55
+  availability: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/SECURITY.md#L3
+reviewed_by: []
+precision:
+  scope: part
+  bits: 38
+  quote: weights grid $D_\theta = 2^{F_\theta}$, width $b_\theta$ | $F_\theta = 32$, $b_\theta = 38$
+  source: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L95
