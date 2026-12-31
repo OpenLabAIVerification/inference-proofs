@@ -1,5 +1,6 @@
 """The adapter image on CPU: the Dockerfile rules, the pins, and the paths the adapter calls."""
 
+import ast
 import re
 from pathlib import Path
 from types import ModuleType
@@ -54,6 +55,17 @@ def test_the_image_has_every_file_the_adapter_runs() -> None:
     assert DOCKERFILE.rstrip().endswith(
         'USER 10001\nENTRYPOINT ["python3", "/opt/adapter/entrypoint"]'
     )
+
+
+def test_the_adapter_runs_on_the_images_python() -> None:
+    """The image has Python 3.11, which upstream's converter asks for; these tests run on
+    a newer one.
+    Syntax newer than 3.11 is refused here, and `array[float]`, which 3.11 cannot evaluate, is only
+    an annotation."""
+    assert "# python:3.11-bookworm" in DOCKERFILE
+    for path in (SYSTEM / "entrypoint", *SYSTEM.glob("*.py")):
+        ast.parse(path.read_text(), feature_version=(3, 11))
+    assert "from __future__ import annotations" in (SYSTEM / "weight_change.py").read_text()
 
 
 def test_the_manifest_and_the_adapter_agree(adapter: ModuleType) -> None:

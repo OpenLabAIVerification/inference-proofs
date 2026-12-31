@@ -13,6 +13,8 @@ The tensor is block 0's MLP down projection, which every token reads.
 they differ in one integer, by that one step.
 """
 
+from __future__ import annotations  # the image has Python 3.11, where array[float] is no type
+
 import hashlib
 import json
 import shutil
