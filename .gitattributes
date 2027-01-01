@@ -1,0 +1,2 @@
+# The corpus texts are checked by their sha256, and their lines end in CRLF: git must not touch them.
+workloads/prompts/texts/*.txt -text
