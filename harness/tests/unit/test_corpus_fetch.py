@@ -13,7 +13,9 @@ from iproofs.errors import ErrorKind, IProofsError
 from iproofs.model import Corpus, CorpusText, Normalisation
 from iproofs.provenance import corpus_digest
 from iproofs.runner import retry_fetch
-from iproofs.workloads import ensure_corpus, http_get, listed_digest, normalised
+from iproofs.workloads import ensure_corpus, fetch_corpus, http_get, listed_digest, normalised
+
+ROOT = Path(__file__).resolve().parents[3]
 
 TEXTS = {"a.txt": "﻿Café au lait.\r\nSecond line.\r\n", "b.txt": "Plain text.\n"}
 
@@ -118,3 +120,45 @@ def test_a_level_runs_corpus_fetch_tries_three_times(
         ensure_corpus(corpus(server), tmp_path / "again", retry=retry)
     assert e.value.kind is ErrorKind.FETCH
     Handler.failures = 0
+
+
+def no_network(url: str) -> bytes:
+    raise AssertionError(f"{url} was downloaded")
+
+
+def test_the_repositorys_copy_is_read_before_any_download(tmp_path: Path, server: str) -> None:
+    """A text the folder holds is never downloaded; one it lacks is; both are in the cache after."""
+    texts = tmp_path / "texts"
+    texts.mkdir()
+    (texts / "a.txt").write_bytes(TEXTS["a.txt"].encode())
+    asked: list[str] = []
+
+    def get(url: str) -> bytes:
+        asked.append(url)
+        return http_get(url)
+
+    files = ensure_corpus(corpus(server), tmp_path, texts=texts, get=get)
+    assert asked == [f"{server}/b.txt"]
+    assert {k: p.read_bytes().decode() for k, p in files.items()} == {
+        "a": TEXTS["a.txt"], "b": TEXTS["b.txt"]}  # fmt: skip
+
+
+def test_a_changed_copy_is_integrity_and_not_replaced_by_a_download(
+    tmp_path: Path, server: str
+) -> None:
+    texts = tmp_path / "texts"
+    texts.mkdir()
+    (texts / "a.txt").write_bytes(TEXTS["a.txt"].replace("\r\n", "\n").encode())  # as git might
+    with pytest.raises(IProofsError, match=r"a\.txt does not match its sha256") as e:
+        ensure_corpus(corpus(server), tmp_path, texts=texts, get=no_network)
+    assert e.value.kind is ErrorKind.INTEGRITY
+
+
+def test_the_pinned_corpus_needs_no_network(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What a hosted job runs first (`fetch_corpus`), from an empty cache: every text of corpus.yaml
+    is in the repository at its recorded hash. Project Gutenberg edits its files, so a run that
+    downloads them can stop on any day."""
+    monkeypatch.setattr(workloads, "http_get", no_network)
+    assert len(fetch_corpus(ROOT, cache=tmp_path)) == 8

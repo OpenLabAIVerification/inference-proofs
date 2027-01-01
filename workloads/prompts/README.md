@@ -17,9 +17,9 @@
 
 ## Why these
 
-- **Licence basis.** Every work was first published before 1929 and is therefore in the public domain in the United States. Project Gutenberg distributes each file as a US public-domain eBook (noted by the "public domain in the USA" statement in each file's header). This repository stores only the URLs and hashes, never the text files themselves.
+- **Licence basis.** Every work was first published before 1929 and is therefore in the public domain in the United States. Project Gutenberg distributes each file as a US public-domain eBook (noted by the "public domain in the USA" statement in each file's header). [`texts/`](texts/) holds each file whole, as downloaded, with the Project Gutenberg licence at its end: the name "Project Gutenberg" has terms of its own, and the licence is part of them.
 - **Size.** Combined, the eight texts total 5,411,405 bytes of English prose (the sum of their `bytes` fields), which is well over a single 4,096-token prompt under any v0.1 tokenizer. Since the generator draws windows at random offsets, the corpus only needs to be larger than one prompt; its size provides a mix of styles and vocabulary (novels, short stories, dialogue, and both archaic and modern spelling) rather than supplying a fixed count of distinct prompts.
-- **Stability.** The URLs point to Project Gutenberg's plain-text cache paths by eBook number. Every hash was computed on 2026-11-03 and confirmed against a second fresh download on the same day. If Gutenberg later updates a file and its bytes change, `iproofs prompts build` will fail with an `integrity` error, and updating the corpus requires a new version via pull request (since the corpus digest is part of every workload's identity).
+- **Stability.** The URLs point to Project Gutenberg's plain-text cache paths by eBook number. Every hash was computed on 2026-11-03 and confirmed against a second fresh download on the same day. Gutenberg does update its files: on 2027-01-01 seven of the eight had a new ISBN line and a reworded licence, and a fresh download of them no longer matched. The harness therefore reads the copies in `texts/`, checks each against its hash, and downloads only a text that folder lacks. Changing a text still requires a new version of the corpus via pull request (since the corpus digest is part of every workload's identity).
 
 ## Corpus digest
 

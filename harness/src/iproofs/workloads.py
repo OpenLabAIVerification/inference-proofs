@@ -580,6 +580,7 @@ def _writable(directory: Path) -> None:
 # ---------------------------------------------------------------- corpus fetch (§11.1)
 
 CORPUS_FILE = "workloads/prompts/corpus.yaml"
+CORPUS_TEXTS = "workloads/prompts/texts"  # the repository's copy of each text, <id>.txt
 
 
 def http_get(url: str, timeout_s: float = 60.0) -> bytes:
@@ -596,20 +597,26 @@ def ensure_corpus(
     corpus: Corpus,
     cache: Path,
     *,
+    texts: Path | None = None,
     get: Callable[[str], bytes] | None = None,
     retry: Callable[[Callable[[], bytes]], bytes] = lambda op: op(),
 ) -> dict[str, Path]:
-    """§3.2: each text in `$IPROOFS_CACHE/corpus/<sha256 hex>`, downloaded
-    once and checked every time; a mismatch is `integrity`. Returns id -> verified file."""
+    """§3.2: each text in `$IPROOFS_CACHE/corpus/<sha256 hex>`, copied once from `texts/<id>.txt`,
+    or downloaded once where that folder has no copy, and checked every time; a mismatch is
+    `integrity`. Returns id -> verified file."""
     fetch = get or http_get
     out: dict[str, Path] = {}
     for text in corpus.texts:
         path = cache / "corpus" / text.sha256
         if not path.is_file():
-            data = retry(functools.partial(fetch, text.source_url))
+            kept = None if texts is None else texts / f"{text.id}.txt"
+            if kept is not None and kept.is_file():
+                data, source = kept.read_bytes(), str(kept)
+            else:
+                data, source = retry(functools.partial(fetch, text.source_url)), text.source_url
             if hashlib.sha256(data).hexdigest() != text.sha256:
                 raise IProofsError(
-                    ErrorKind.INTEGRITY, f"{text.id}: {text.source_url} does not match its sha256"
+                    ErrorKind.INTEGRITY, f"{text.id}: {source} does not match its sha256"
                 )
             path.parent.mkdir(parents=True, exist_ok=True)
             tmp = path.with_name(f".tmp-{path.name}-{os.getpid()}")
@@ -636,11 +643,13 @@ def _corpus_retry(op: Callable[[], bytes]) -> bytes:
 
 
 def fetch_corpus(root: Path, *, cache: Path | None = None) -> dict[str, Path]:
-    """Every text of `workloads/prompts/corpus.yaml` in the verified cache, fetched if absent:
-    what a hosted job runs before it fetches any weights."""
+    """Every text of `workloads/prompts/corpus.yaml` in the verified cache, copied or fetched if
+    absent: what a hosted job runs before it fetches any weights."""
     corpus = load(root / CORPUS_FILE, SchemaRegistry.from_tree(root / "schema"))
     assert isinstance(corpus, Corpus)
-    return ensure_corpus(corpus, cache or default_cache(), retry=_corpus_retry)
+    return ensure_corpus(
+        corpus, cache or default_cache(), texts=root / CORPUS_TEXTS, retry=_corpus_retry
+    )
 
 
 def normalised(data: bytes) -> str:
@@ -661,7 +670,7 @@ def pinned_corpus(
     assert isinstance(corpus, Corpus)
     if listed_digest(corpus) != digest:
         return None  # another corpus: nothing to fetch
-    files = ensure_corpus(corpus, cache or default_cache(), get=get,
+    files = ensure_corpus(corpus, cache or default_cache(), texts=root / CORPUS_TEXTS, get=get,
                           retry=_corpus_retry if get is None else lambda op: op())  # fmt: skip
     return [normalised(files[k].read_bytes()) for k in sorted(files, key=str.encode)]
 

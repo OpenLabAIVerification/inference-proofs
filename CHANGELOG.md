@@ -25,6 +25,7 @@ Every pull request that changes the public API, a schema, or the methodology add
 
 ### Changed
 
+- The repository holds the eight corpus texts (`workloads/prompts/texts/`), whole and at their recorded hashes, and the harness reads them before it downloads any. On 2027-01-01 Project Gutenberg's own copies of seven no longer matched, which stopped every run from an empty cache. No text, hash, corpus digest or prompt changes, so every stored record stays valid.
 - Shared repeated JSON Schema definitions for claim scope, source records, controls and release figures. Existing documents use the same fields and validation rules.
 - `systems/flashprove/` is re-pinned to FlashProve 2 (0.20.0, `c0b90132`), spec `fastest` in exact mode, on `prover-h200x8-hosted` and workload `l1-maverick-p512-o512-b120` (one batch of 120). Its image is not built yet (all-zero digests), and `plan.yaml` holds the Lean-build job, the probe, the in-place campaign and the CPU verify and control jobs. The v1.0 sessions of 0.16.0 keep their identity and are archived under today's level file; `releases/v1.0` is unchanged. `plan/1` job `env` values may be null (a stored input not stored yet), which `iproofs plan check --job` refuses.
 - `board/2` and the site's data drop every USD field and the price blocks; `plan/1` drops `hardware`; `reference/1` no longer requires `cost` (v0.1 and v1.0 keep theirs). Runs no longer record `cost_per_1k_tokens_*` or `cost_per_request_*`; stored ones still recompute. Gates COST-1 and COST-2 are removed.
