@@ -20,7 +20,7 @@ PROMPTS = [[(i * 1013 + k * 37) % 50257 for k in range(512)] for i in range(5)]
 
 def statement_bytes(prompt: list[int], reply: list[int]) -> bytes:
     """statement.bin with the head of a real one: fixtures/statement-512.bin is upstream's own file
-    from a 512 + 512 proof its verifier accepted (c395393, 2026-12-30, slot 1's first prompt)."""
+    from a 512 + 512 proof its verifier accepted (c395393, 2026-12-30, a sample prompt)."""
     ids = b"".join(struct.pack("<I", len(x)) + b"".join(struct.pack("<Q", t) for t in x)
                    for x in (prompt, reply))  # fmt: skip
     return REAL_STATEMENT.read_bytes()[:44] + ids

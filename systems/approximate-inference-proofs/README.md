@@ -45,7 +45,7 @@ In `prove`, `ni-v2-witness` exits 3 when a reply token does not beat every other
 
 One proof directory a request, one part, `proof.bin`, covering the prompt and the reply. `deterministic_proofs` is true: upstream states that the bytes do not depend on the build, the CPU or the thread count, and its smoke test gave the recorded bytes on our rented machine. `forbidden_flags` are the test knobs of upstream's programs.
 
-**The threshold is T = 2^-23**, the one of upstream's specification ([U/docs/PROTOCOL.md](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md) §0.4). The generator's default is 2^-12, under which the honest prover refuses more near-ties, and a refusal fails RUN (STANDARD.md §5). Over slot 1's five replies the smallest gap between the two highest logits was 6.9e-4, seen on 2026-12-30.
+**The threshold is T = 2^-23**, the one of upstream's specification ([U/docs/PROTOCOL.md](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md) §0.4). The generator's default is 2^-12, under which the honest prover refuses more near-ties, and a refusal fails RUN (STANDARD.md §5). Over five 512-token test replies (not the rung's prompts) the smallest gap between the two highest logits was 6.9e-4, seen on 2026-12-30.
 
 ## 5. Toolchain
 
@@ -72,7 +72,7 @@ Upstream sizes its thread pool from the CPU affinity mask and the cgroup's quota
 | What | Result |
 |---|---|
 | `commit` | 10 s; `cm` is the one upstream records |
-| One 512 + 512 request, slot 1's first prompt | 1,297 s: reply 38, instance 24, witness 749, proof 486; 1,790,239 bytes; accepted in 11 s |
+| One 512 + 512 request, a sample prompt that is not one of the rung's | 1,297 s: reply 38, instance 24, witness 749, proof 486; 1,790,239 bytes; accepted in 11 s |
 | Changes to it: first, a middle and the last reply token; the same of the prompt; one bit of the proof | 7 of 7 refused |
 | `perturb`, twice | the same change; one committed integer differs, by one step |
 | C3 (W's honest proofs, the commitment of W′) | 4 of 4 refused: three at 32 + 32, one at 512 + 512 |
