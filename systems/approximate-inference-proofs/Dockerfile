@@ -18,7 +18,7 @@ RUN apt-get update \
     protobuf-compiler strace xz-utils \
  && rm -rf /var/lib/apt/lists/*
 COPY approximate-inference-proofs/inputs.lock /fetch/inputs.lock
-ADD --keep-git-dir=true https://github.com/OpenLabAIVerification/approximate-inference-proofs.git#c395393ad472262ebd25b0dceaeb16b07b7b95ed /opt/approximate-inference-proofs
+ADD --keep-git-dir=true https://github.com/OpenLabAIVerification/approximate-inference-proofs.git#c371242af32a243cbf6c74a368d0dbc1fa99229d /opt/approximate-inference-proofs
 ADD --checksum=sha256:723026bc67f4c5c77ed4fd2ea969d2a582003770db804e4fdce70d60c4f0c59a https://static.rust-lang.org/dist/2026-06-28/rust-nightly-x86_64-unknown-linux-gnu.tar.xz /fetch/
 ADD --checksum=sha256:7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4 https://files.pythonhosted.org/packages/e8/2d/d2a548598be01649e2d46231d151a6c56d10b964d94043a335ae56ea2d92/flatbuffers-25.12.19-py2.py3-none-any.whl /fetch/wheels/
 ADD --checksum=sha256:a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl /fetch/wheels/
@@ -31,7 +31,7 @@ ADD --checksum=sha256:e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f3467
 ADD --checksum=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl /fetch/wheels/
 ENV CARGO_HOME=/opt/cargo PATH=/opt/rust/bin:$PATH
 WORKDIR /opt/approximate-inference-proofs
-RUN test "$(git rev-parse HEAD)" = c395393ad472262ebd25b0dceaeb16b07b7b95ed \
+RUN test "$(git rev-parse HEAD)" = c371242af32a243cbf6c74a368d0dbc1fa99229d \
  && test "sha256:$(git archive --format=tar HEAD | sha256sum | cut -d' ' -f1)" \
          = "$(awk -F'\t' '$1 == "approximate-inference-proofs" {print $3}' /fetch/inputs.lock)" \
  && mkdir /tmp/rust && tar -xJf /fetch/rust-nightly-x86_64-unknown-linux-gnu.tar.xz -C /tmp/rust --strip-components=1 \
@@ -59,8 +59,7 @@ RUN --network=none export CARGO_NET_OFFLINE=true \
       rm -rf $d/build $d/deps $d/incremental $d/.fingerprint; done \
  && chmod -R a+rX /opt/approximate-inference-proofs
 COPY fake/write_inputs.py /opt/iproofs/write_inputs.py
-COPY approximate-inference-proofs/entrypoint approximate-inference-proofs/greedy_reply.py \
-     approximate-inference-proofs/verifier_instance.py approximate-inference-proofs/control_graph.py \
+COPY approximate-inference-proofs/entrypoint approximate-inference-proofs/control_graph.py \
      approximate-inference-proofs/weight_change.py /opt/adapter/
 RUN --network=none useradd --uid 10001 --no-create-home adapter \
  && python /opt/iproofs/write_inputs.py /fetch/inputs.lock /opt/iproofs/inputs.json \
@@ -71,5 +70,6 @@ ENV PYTHONDONTWRITEBYTECODE=1
 ARG IPROOFS_ADAPTER_COMMIT=unknown
 ARG IPROOFS_ADAPTER_DIRTY=true
 ENV IPROOFS_ADAPTER_COMMIT=${IPROOFS_ADAPTER_COMMIT} IPROOFS_ADAPTER_DIRTY=${IPROOFS_ADAPTER_DIRTY}
+LABEL org.opencontainers.image.description="Experimental preview: the InferenceProofs adapter for approximate-inference-proofs, a CPU prover for GPT-2 replies. Research code, not audited."
 USER 10001
 ENTRYPOINT ["python3", "/opt/adapter/entrypoint"]

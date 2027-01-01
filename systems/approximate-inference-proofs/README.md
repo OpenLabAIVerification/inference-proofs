@@ -1,28 +1,28 @@
-# approximate-inference-proofs
+# approximate-inference-proofs (experimental preview)
 
-Adapter for [`OpenLabAIVerification/approximate-inference-proofs`](https://github.com/OpenLabAIVerification/approximate-inference-proofs) pinned at commit `c395393ad472262ebd25b0dceaeb16b07b7b95ed`. Below, `U/` stands for `https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/`. Upstream describes itself as research code that has not been audited; what a proof states is in [`claim.yaml`](claim.yaml).
+> **Experimental preview.** The prover is research code that has not been audited, this row has no counted session, and its figures, grades and files may change.
+
+Adapter for [`OpenLabAIVerification/approximate-inference-proofs`](https://github.com/OpenLabAIVerification/approximate-inference-proofs) pinned at commit `c371242af32a243cbf6c74a368d0dbc1fa99229d`. Below, `U/` stands for `https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/`. Upstream describes itself as research code that has not been audited; what a proof states is in [`claim.yaml`](claim.yaml).
 
 The prover shows that a reply is GPT-2's greedy reply under committed weights: Spain's approximate constraints with a new hash-based back end. It runs on CPUs only.
-
-**Status: a draft.** The project's workflow has not built the image and no session has run. Two of the adapter's own files stand in for things upstream does not have at the pin, and one of them keeps RUN undecided ([Open items](#open-items)).
 
 ## 1. Subcommands and the arguments passed
 
 | Subcommand | What runs | Source |
 |---|---|---|
 | `info`, `setup` | No upstream command | |
-| `commit` | `tools/convert_gpt2.py make 1 --out /io/state/gpt2.onnx --release /models`, then `theta-commit --safetensors /models/model.safetensors --f-theta 32 --b-theta 38 --split 6/10 --out /io/state/theta` | [U/docs/BUILD.md](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/BUILD.md) §5 |
-| `prove` | `greedy_reply.py` (ours) for every reply; then for each request `python -m script.generate --margin-t 47:2^-23 ...`, `ni-v2-witness --exec ... --out ... --reply ...` and `ni-prove --data-dir ... --model F47 --out ...` with `BITZ_HUGE=0` | [U/website/src/content/docs/quickstart.md](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/quickstart.md) |
-| `verify` | `verifier_instance.py` (ours), then `ni-verify --data-dir ... --model F47 --in ...` | the same |
+| `commit` | `tools/convert_gpt2.py make 1 --out /io/state/gpt2.onnx --release /models`, then `theta-commit --safetensors /models/model.safetensors --f-theta 32 --b-theta 38 --split 6/10 --out /io/state/theta` | [U/docs/BUILD.md](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/BUILD.md) §5 |
+| `prove` | `python -m script.reply` for every reply; then for each request `python -m script.generate --margin-t 47:2^-23 ...`, `ni-v2-witness --exec ... --out ... --reply ...` and `ni-prove --data-dir ... --model F47 --out ...` with `BITZ_HUGE=0` | [U/website/src/content/docs/quickstart.md](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/website/src/content/docs/quickstart.md) |
+| `verify` | `python -m script.generate --no-model ...`, then `ni-verify --data-dir ... --model F47 --in ...` | the same |
 | `perturb` | `theta-commit` twice, on W and on W′ made by `weight_change.py` | STANDARD.md §6.2 |
 
 The first request's instance is made with `--onnx`, the others with `--graph-from` the first, since the model depends on the lengths and the store only. `mutate_reply` is not needed: the adapter gives the verifier the reply.
 
-**`verify` reads nothing the prover says about the request.** `ni-verify` takes the prompt and the reply from a file, `statement.bin`, that `ni-prove` writes. The adapter writes that file itself from the harness's prompt and claimed reply ([U/docs/FORMAT.md](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/FORMAT.md) §9), makes its own instance from `cm.json`, and releases only `proof.bin`.
+**`verify` reads nothing the prover says about the request.** `ni-verify` takes the prompt and the reply from a file, `statement.bin`, that `ni-prove` writes. The adapter writes that file itself from the harness's prompt and claimed reply ([U/docs/FORMAT.md](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/FORMAT.md) §9), makes its own instance from `cm.json`, and releases only `proof.bin`.
 
 ## 2. Verdict mapping
 
-`ni-verify` prints one JSON line ([U/nizk/ni/src/v2/cli.rs](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/nizk/ni/src/v2/cli.rs), `verify_main_with`).
+`ni-verify` prints one JSON line ([U/nizk/ni/src/v2/cli.rs](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/nizk/ni/src/v2/cli.rs), `verify_main_with`).
 
 | Upstream outcome | Verdict |
 |---|---|
@@ -45,7 +45,7 @@ In `prove`, `ni-v2-witness` exits 3 when a reply token does not beat every other
 
 One proof directory a request, one part, `proof.bin`, covering the prompt and the reply. `deterministic_proofs` is true: upstream states that the bytes do not depend on the build, the CPU or the thread count, and its smoke test gave the recorded bytes on our rented machine. `forbidden_flags` are the test knobs of upstream's programs.
 
-**The threshold is T = 2^-23**, the one of upstream's specification ([U/docs/PROTOCOL.md](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md) §0.4). The generator's default is 2^-12, under which the honest prover refuses more near-ties, and a refusal fails RUN (STANDARD.md §5). Over slot 1's five replies the smallest gap between the two highest logits was 6.9e-4, seen on 2026-12-30.
+**The threshold is T = 2^-23**, the one of upstream's specification ([U/docs/PROTOCOL.md](https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md) §0.4). The generator's default is 2^-12, under which the honest prover refuses more near-ties, and a refusal fails RUN (STANDARD.md §5). Over slot 1's five replies the smallest gap between the two highest logits was 6.9e-4, seen on 2026-12-30.
 
 ## 5. Toolchain
 
@@ -59,8 +59,6 @@ Upstream sizes its thread pool from the CPU affinity mask and the cgroup's quota
 
 ## 7. Deviations from upstream's own set-up
 
-- `greedy_reply.py` writes the replies. It is the file proposed upstream as `circuit/script/reply.py`.
-- `verifier_instance.py` calls the functions `script.generate` calls to write `instance.json`, since that command also asks for the model.
 - `control_graph.py` calls `convert_gpt2.build` directly, in a C3 or P1 job only: the command refuses any model but the published one.
 
 ## 8. Plan
@@ -69,7 +67,7 @@ Upstream sizes its thread pool from the CPU affinity mask and the cgroup's quota
 
 ## What has run
 
-On 2026-12-31 (UTC), the adapter inside an image built from this Dockerfile by the images workflow on a fork (`ghcr.io/atharvanihalani/approximate-inference-proofs@sha256:7698581e29e01a8dcee2b43efdd12ad68eb7073762b8780908528d05c99c9f2e`), as the image's own user on a rented H200 machine (AMD EPYC 9554, 32 vCPUs, 175 GiB). Development runs, called without the harness:
+**Before the pin moved.** These runs were at upstream's `c395393`, whose prover, executor and verifier sources are the same: the pin adds only `script.reply` and `script.generate --no-model`, which two files of this adapter stood in for. On 2026-12-31 (UTC), the adapter inside an image built from this Dockerfile by the images workflow on a fork (`ghcr.io/atharvanihalani/approximate-inference-proofs@sha256:7698581e29e01a8dcee2b43efdd12ad68eb7073762b8780908528d05c99c9f2e`), as the image's own user on a rented H200 machine (AMD EPYC 9554, 32 vCPUs, 175 GiB). Development runs, called without the harness:
 
 | What | Result |
 |---|---|
@@ -84,12 +82,9 @@ C3 and P1 stop at `ni-verify`'s comparison of the proof's `cm` with the pinned o
 
 ## Open items
 
-1. **The reply writer is ours.** RUN asks for a reply "produced by the system's own code" (STANDARD.md §6.1), so it stays undecided until a pin has one: [upstream pull request 13](https://github.com/OpenLabAIVerification/approximate-inference-proofs/pull/13).
-2. **The instance without the model** is [upstream pull request 12](https://github.com/OpenLabAIVerification/approximate-inference-proofs/pull/12). With it, `verifier_instance.py` goes.
-3. `system.yaml` has an all-zero image digest until the project's images workflow builds the Dockerfile.
-4. No session has run through the harness, and nothing has run under Docker's own limits (no network, read-only root filesystem).
-5. A session of five replies would hold the H200 for about 1 h 50 min, from the two full-size proofs above.
-6. The claim card has not been reviewed by the publisher. It quotes the pin, which says that nothing above 64 + 64 has run end to end.
+1. `system.yaml` has an all-zero image digest until the project's images workflow builds the Dockerfile.
+2. No counted session has run, and nothing has run under Docker's own limits (no network, read-only root filesystem).
+3. The claim card has not been reviewed by the publisher. It quotes the pin, which says that nothing above 64 + 64 has run end to end.
 
 ## Tests
 

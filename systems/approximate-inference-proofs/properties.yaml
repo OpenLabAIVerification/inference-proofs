@@ -1,5 +1,5 @@
 # Statement facts of approximate-inference-proofs's glyph (STANDARD.md §8.1), copied from its documents at the pin for the
-# configuration the row runs (claim.yaml). No state is typed. Read on 2026-12-30; not reviewed by its
+# configuration the row runs (claim.yaml). No state is typed. Read on 2027-01-01; not reviewed by its
 # publisher. Each quote was found in its file by program (whitespace collapsed). The bound's one
 # listed term is the publisher's reading of its formula, which is quoted beside it.
 schema: properties/2
@@ -7,8 +7,8 @@ system: approximate-inference-proofs
 configuration: f47-t23-generator
 upstream:
   repo: OpenLabAIVerification/approximate-inference-proofs
-  commit: c395393ad472262ebd25b0dceaeb16b07b7b95ed
-read: '2026-12-30'
+  commit: c371242af32a243cbf6c74a368d0dbc1fa99229d
+read: '2027-01-01'
 level_statement:
   sources_read:
   - README.md
@@ -19,17 +19,17 @@ level_statement:
     quotes:
     - text: each claimed reply token is the unique argmax of the logits of the committed forward pass,
         and the claimed reply is the greedy continuation of the prompt for that pass.
-      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L153-L155
+      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L153-L155
     - text: '**The reply is greedy.** At every position, the logit of the reply token beats every other
         by at least `T − ε`.'
-      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L79-L80
+      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L79-L80
 verifiers:
   run:
     value: ni-verify
     described: the publisher's verifier command
     quotes:
     - text: '`ni-verify` | verifier | Accepts or refuses'
-      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/quickstart.md#L58
+      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/website/src/content/docs/quickstart.md#L58
   stated:
     value: null
     quotes: []
@@ -38,20 +38,20 @@ notion:
   - text: 'For one proof (one reply), against any prover that makes at most $Q$ queries to SHA-256, modelled
       as a random oracle: the probability that the verifier accepts a proof whose statement is false is
       at most'
-    url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L184-L186
+    url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L184-L186
 number_format:
   weights:
     value: fixed_point
     quotes:
     - text: every committed value of $\theta$ is $t/D_\theta$, $t \in Z$
-      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L297
+      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L297
     - text: weights grid $D_\theta = 2^{F_\theta}$, width $b_\theta$ | $F_\theta = 32$, $b_\theta = 38$
-      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L95
+      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L95
   activations:
     value: fixed_point
     quotes:
     - text: activations grid $D_x = 2^{F_x}$ | $F_x = 47$
-      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L91
+      url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L91
 petals:
   unforgeable:
     sources_read:
@@ -65,21 +65,21 @@ petals:
         - text: 'For one proof (one reply), against any prover that makes at most $Q$ queries to SHA-256,
             modelled as a random oracle: the probability that the verifier accepts a proof whose statement
             is false is at most'
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L184-L186
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L184-L186
       expression:
         value: The error is $2^{-100}$ per query
         quotes:
         - text: '**The error is $2^{-100}$ per query.**'
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L202
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L202
         - text: the bound is at most $(Q + t^*)\cdot 2^{-100}$ plus the second term.
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L202-L203
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L202-L203
         - text: $$(Q_{st} + t^*)\cdot\kappa^* \;+\; \frac{3N^2 + N}{2^{257}},\qquad N := h_\theta + Q
             + N_V.$$
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L188
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L188
         - text: $\kappa^* \le 2^{-100}$ is the largest round-by-round error of any round after its grinding
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L190
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L190
         - text: At this shape $t^* < 2^{11}$
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L207
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L207
         note: the full formula adds a fixed t* 2^-100 (t* < 2^11) and a hash-collision term over 2^257
       terms:
       - 100
@@ -91,9 +91,9 @@ petals:
         - text: 'Proved in the random-oracle model, with one recorded deviation: challenge primes are
             accepted by the Baillie–PSW test, which is not proved correct for 128-bit numbers, while the
             proof assumes an exact test.'
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L237-L239
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L237-L239
         - text: The proofs of soundness are not published yet.
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L26-L27
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L26-L27
         note: upstream says proved, with the deviation it records, and that the proofs are not published
           yet
       unit:
@@ -102,12 +102,12 @@ petals:
         - text: 'For one proof (one reply), against any prover that makes at most $Q$ queries to SHA-256,
             modelled as a random oracle: the probability that the verifier accepts a proof whose statement
             is false is at most'
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L184-L186
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L184-L186
       batch:
         value: not_said
         quotes:
         - text: For $n$ proofs from the same queries, replace $t^*$ by $n\,t^*$ and $N_V$ by $n\,N_V$.
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L199
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L199
         note: the row proves one request to a proof
       adversary:
         value: any_prover
@@ -115,20 +115,20 @@ petals:
         - text: 'For one proof (one reply), against any prover that makes at most $Q$ queries to SHA-256,
             modelled as a random oracle: the probability that the verifier accepts a proof whose statement
             is false is at most'
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L184-L186
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L184-L186
       parameters:
         value: row
         quotes:
         - text: The run uses the parameter set **F47** only.
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L86
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L86
         - text: 512 prompt tokens, 512 greedy reply tokens; 1024 fed tokens; $n_{dec} = 512$ decisions
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L105
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L105
       conditions_shown:
         value: true
         quotes:
         - text: '`error_budget()` asserts it row by row, at the run''s parameters, in the prover and in
             the verifier, before the transcript starts'
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L249-L250
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L249-L250
       program:
         value: not_stated
         quotes: []
@@ -174,7 +174,7 @@ petals:
             value: The error is $2^{-100}$ per query
             quotes:
             - text: '**The error is $2^{-100}$ per query.**'
-              url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L202
+              url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L202
         zero_knowledge:
           protocol:
             value: not_stated
@@ -205,14 +205,14 @@ petals:
         value: false
         quotes:
         - text: The proof is not zero-knowledge.
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L240
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L240
         - text: The proof reveals values of the weights and of the pass at random points. It is not zero-knowledge.
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/what-is-proved.mdx#L52
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/website/src/content/docs/what-is-proved.mdx#L52
       verifier_gets_weights:
         value: false
         quotes:
         - text: It does not run the model or read the weights.
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L21-L22
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L21-L22
       proof:
         value: none
         quotes: []
@@ -232,12 +232,12 @@ petals:
         value: transparent
         quotes:
         - text: There is no trusted setup and no algebraic assumption.
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L87-L88
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L87-L88
       publicly_checkable:
         value: true
         quotes:
         - text: The random numbers are SHA-256 hashes, so the two never need to talk.
-          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L22
+          url: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L22
 verifier_inputs:
   program: ni-verify
   reply: record

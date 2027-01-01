@@ -3,7 +3,7 @@
 Upstream commits to integers: each F32 weight w becomes t = round_half_even(2^32 w), and `cm`
 commits to t + 2^37 at every position of the store (U/nizk/bitz/src/bin/theta_commit.rs, round_to;
 U is https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/
-c395393ad472262ebd25b0dceaeb16b07b7b95ed). One unit of what it commits is therefore 2^-32.
+c371242af32a243cbf6c74a368d0dbc1fa99229d). One unit of what it commits is therefore 2^-32.
 
 A stored F32 weight with 2^-9 < |w| < 2^-8 has a last place of exactly 2^-32. So its neighbour
 toward zero is one unit away, and W' is one F32 step that is also one step of the committed integer.

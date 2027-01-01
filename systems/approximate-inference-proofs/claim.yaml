@@ -1,6 +1,6 @@
-# approximate-inference-proofs claim card (STANDARD.md §4.4), draft: not reviewed by its publisher, so reviewed_by is empty.
+# approximate-inference-proofs claim card (STANDARD.md §4.4), an experimental preview: not reviewed by its publisher, so reviewed_by is empty.
 # Every quoted value copies OpenLabAIVerification/approximate-inference-proofs at the pinned commit (AGENTS.md
-# rule 9), read on 2026-12-30; each quote was found in its file by program, which gave its line numbers.
+# rule 9), read on 2027-01-01; each quote was found in its file by program, which gave its line numbers.
 # The configuration is the one the adapter runs: the parameter set F47, the margin threshold T = 2^-23 of
 # the specification, and instances from upstream's generator.
 schema: claim/1
@@ -9,7 +9,7 @@ configuration: f47-t23-generator
 card_version: 1
 upstream:
   repo: OpenLabAIVerification/approximate-inference-proofs
-  commit: c395393ad472262ebd25b0dceaeb16b07b7b95ed
+  commit: c371242af32a243cbf6c74a368d0dbc1fa99229d
 claim_class: greedy-continuation/exact-match/committed-weights
 relation: '"**A forward pass exists** with the committed weights: those of `openai-community/gpt2`, rounded
   to multiples of `2^−32`." "Approximate steps (GELU, softmax, LayerNorm and the rounding of each matrix
@@ -67,33 +67,33 @@ residual:
 - '"Nothing above 64 + 64 tokens has run end to end."'
 availability: research
 sources:
-  relation: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L74-L75
-  relation.accuracy: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L76-L78
-  relation.greedy: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L79-L80
-  relation.reply: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L153-L155
-  security.notion: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/quickstart.md#L58
-  security.level: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L184-L186
-  security.level.formula: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L188
-  security.level.example: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L86-L87
-  security.model: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L237-L239
-  security.setup: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L87-L88
-  zero_knowledge: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/what-is-proved.mdx#L52
-  assumptions: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L184-L186
-  assumptions.0: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L184-L186
-  assumptions.1: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L88-L89
-  assumptions.2: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/quickstart.md#L61
-  coverage: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L153-L155
-  coverage.policy: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/what-is-proved.mdx#L53
-  binding: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/what-is-proved.mdx#L47
-  residual: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L166-L167
-  residual.0: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L166-L167
-  residual.1: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/SECURITY.md#L3
-  residual.2: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/README.md#L26-L27
-  residual.3: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/website/src/content/docs/what-is-proved.mdx#L55
-  availability: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/SECURITY.md#L3
+  relation: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L74-L75
+  relation.accuracy: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L76-L78
+  relation.greedy: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L79-L80
+  relation.reply: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L153-L155
+  security.notion: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/website/src/content/docs/quickstart.md#L58
+  security.level: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L184-L186
+  security.level.formula: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L188
+  security.level.example: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L86-L87
+  security.model: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L237-L239
+  security.setup: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L87-L88
+  zero_knowledge: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/website/src/content/docs/what-is-proved.mdx#L52
+  assumptions: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L184-L186
+  assumptions.0: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L184-L186
+  assumptions.1: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L88-L89
+  assumptions.2: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/website/src/content/docs/quickstart.md#L61
+  coverage: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L153-L155
+  coverage.policy: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/website/src/content/docs/what-is-proved.mdx#L53
+  binding: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/website/src/content/docs/what-is-proved.mdx#L47
+  residual: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L166-L167
+  residual.0: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L166-L167
+  residual.1: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/SECURITY.md#L3
+  residual.2: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/README.md#L26-L27
+  residual.3: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/website/src/content/docs/what-is-proved.mdx#L55
+  availability: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/SECURITY.md#L3
 reviewed_by: []
 precision:
   scope: part
   bits: 38
   quote: weights grid $D_\theta = 2^{F_\theta}$, width $b_\theta$ | $F_\theta = 32$, $b_\theta = 38$
-  source: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c395393ad472262ebd25b0dceaeb16b07b7b95ed/docs/PROTOCOL.md#L95
+  source: https://github.com/OpenLabAIVerification/approximate-inference-proofs/blob/c371242af32a243cbf6c74a368d0dbc1fa99229d/docs/PROTOCOL.md#L95

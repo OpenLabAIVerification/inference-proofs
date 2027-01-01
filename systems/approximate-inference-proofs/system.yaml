@@ -1,4 +1,4 @@
-# approximate-inference-proofs (systems/README.md). Values and their upstream sources: README.md beside this file.
+# EXPERIMENTAL PREVIEW. approximate-inference-proofs (systems/README.md). Values and their upstream sources: README.md beside this file.
 schema: "system/1"
 name: "approximate-inference-proofs"
 kind: "prover"
@@ -6,7 +6,7 @@ contract: "adapter/1"
 upstream:
   repo: "OpenLabAIVerification/approximate-inference-proofs"
   url: "https://github.com/OpenLabAIVerification/approximate-inference-proofs"
-  commit: "c395393ad472262ebd25b0dceaeb16b07b7b95ed"
+  commit: "c371242af32a243cbf6c74a368d0dbc1fa99229d"
 # A PLACEHOLDER, all zeros: the project's images workflow has not built the Dockerfile yet. `base` and
 # `identity` follow the image and its first sessions (README.md §Open items).
 image:

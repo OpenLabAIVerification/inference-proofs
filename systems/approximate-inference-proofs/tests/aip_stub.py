@@ -73,30 +73,31 @@ elif program == "theta-commit":
     data = struct.pack(f"<{len(values)}Q", *values)
     (out / "t_plus.u64").write_bytes(data)
     (out / "cm.json").write_text(json.dumps({"cm": hashlib.sha256(data).hexdigest()}))
-elif program == "greedy_reply.py":
+elif program == "script.reply":
     first = int(opt("--prompt").split(",")[0])
     print(*[(first + 7 * k) % 50257 for k in range(int(opt("--reply-len")))], sep=",")
 elif program == "script.generate":
     (f_x, t), out = opt("--margin-t").split(":"), Path(opt("--out"))
-    source = Path(
-        opt("--onnx") if "--onnx" in args else opt("--graph-from") + "/primary_model.onnx"
-    )
-    if "--onnx" in args:
-        weights = source.parent / "stub.safetensors"
-        weights.write_bytes(source.read_bytes().removeprefix(b"graph"))
-        stored = (Path(opt("--theta-store")) / "t_plus.u64").read_bytes()
-        t_plus = struct.unpack(f"<{len(stored) // 8}Q", stored)
-        if [round(w * 2**32) + 2**37 for w in tensor(weights)] != list(t_plus):
-            sys.exit("AssertionError: entries differ from the store's rounding")
-    (out / "exec").mkdir(parents=True)
-    (out / "exec/primary_model.onnx").write_bytes(source.read_bytes())
+    if "--no-model" in args:  # the verifier's: cm.json is all it may see
+        names = [p.name for p in Path(opt("--theta-store")).iterdir()]
+        assert names == ["cm.json"], "verify sees more than cm.json"
+        out.mkdir(parents=True)
+    else:
+        source = Path(
+            opt("--onnx") if "--onnx" in args else opt("--graph-from") + "/primary_model.onnx"
+        )
+        if "--onnx" in args:
+            weights = source.parent / "stub.safetensors"
+            weights.write_bytes(source.read_bytes().removeprefix(b"graph"))
+            stored = (Path(opt("--theta-store")) / "t_plus.u64").read_bytes()
+            t_plus = struct.unpack(f"<{len(stored) // 8}Q", stored)
+            if [round(w * 2**32) + 2**37 for w in tensor(weights)] != list(t_plus):
+                sys.exit("AssertionError: entries differ from the store's rounding")
+        (out / "exec").mkdir(parents=True)
+        (out / "exec/primary_model.onnx").write_bytes(source.read_bytes())
     threshold = f"1/{2 ** -int(t.removeprefix('2^'))}"
     instance(out / f"F{f_x}/instance.json", opt("--theta-store"), f_x, threshold, opt("--prompt"),
              opt("--reply-len"))  # fmt: skip
-elif program == "verifier_instance.py":
-    out, store, f_x, threshold, prompt, n = args
-    assert [p.name for p in Path(store).iterdir()] == ["cm.json"], "verify sees more than cm.json"
-    instance(Path(out), store, f_x, threshold, prompt, n)
 elif program == "ni-v2-witness":
     if KNOB == "tie":
         finish(3, witness="refused", reason="a committed margin of the claimed reply is below T")

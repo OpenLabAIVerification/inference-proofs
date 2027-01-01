@@ -7,24 +7,20 @@ U is https://github.com/OpenLabAIVerification/approximate-inference-proofs at UP
 
 - `commit` writes GPT-2's graph with U/tools/convert_gpt2.py and commits to the weights with
   `theta-commit` (U/docs/BUILD.md §5). The commitment is cm.json, the one file verify reads.
-- `prove` writes every reply first, between the marks of STANDARD.md §4.3, then for each request makes
-  the instance (`script.generate`), runs the model on prompt and reply (`ni-v2-witness`) and proves
-  (`ni-prove`), as U/website/src/content/docs/quickstart.md does.
-- `verify` makes its own instance from the harness's prompt and the recorded cm.json, writes the
-  statement from the harness's prompt and claimed reply, and runs `ni-verify`. Nothing the prover says
-  about the request is read: statement.bin is not even released with the proof.
-
+- `prove` writes every reply first with `script.reply`, between the marks of STANDARD.md §4.3, then
+  for each request makes the instance (`script.generate`), runs the model on prompt and reply
+  (`ni-v2-witness`) and proves (`ni-prove`), as U/website/src/content/docs/quickstart.md does.
+- `verify` makes its own instance with `script.generate --no-model` from the harness's prompt and the
+  recorded cm.json, writes the statement from the harness's prompt and claimed reply, and runs
+  `ni-verify`. Nothing the prover says about the request is read: statement.bin is not even released
+  with the proof.
 - `perturb` (STANDARD.md §6.2) writes W' with weight_change.py and holds it to what `theta-commit`
   makes of W and W'.
 
 There is no `mutate_reply`: the verifier takes the reply as an input, so the harness changes it there.
 
-Two things upstream does not have at the pin are files of ours beside this one:
-- greedy_reply.py writes the reply. Upstream's executor only checks one, so the reply is not from the
-  system's own code, and RUN stays undecided (§6.1) until a pin has a reply writer.
-- verifier_instance.py makes the instance without the model, which `script.generate` asks for.
-
-A third, control_graph.py, makes the graph of W' in a MODEL control, which upstream's converter refuses.
+One file of ours stands beside this one for a control: control_graph.py makes the graph of W' in a
+MODEL control, which upstream's converter refuses.
 
 IPROOFS_IO and IPROOFS_MODELS map /io and /models to host folders, so the tests run this file in
 process. IPROOFS_AIP_EXEC names a program every upstream process is run through (tests only).
@@ -45,7 +41,7 @@ from types import ModuleType
 from typing import Any
 
 NAME = "approximate-inference-proofs"
-UPSTREAM_COMMIT = "c395393ad472262ebd25b0dceaeb16b07b7b95ed"
+UPSTREAM_COMMIT = "c371242af32a243cbf6c74a368d0dbc1fa99229d"
 WORKLOADS = ["l1-gpt2-p512-o512"]
 PROFILE = "prover-h200-hosted"
 INPUTS = Path(os.environ.get("IPROOFS_INPUTS", "/opt/iproofs/inputs.json"))
@@ -62,7 +58,7 @@ BUILDS = {"portable": f"{SRC}/target/release", "avx512": f"{SRC}/target/avx512/r
 # U/docs/PROTOCOL.md §0.4: the parameter set and the margin threshold the specification proves with. The
 # generator's default is the larger 2^-12, under which the honest prover refuses more near-ties.
 F_X, B_W = 47, 72
-MARGIN_LOG2 = -23
+MARGIN = f"{F_X}:2^-23"
 MODEL_SET = f"F{F_X}"
 
 # U/docs/OPTIONS.md: no 2 MB pages, which change no byte of a proof. With them the prover sat in the
@@ -275,7 +271,7 @@ def read_prompts(job: dict[str, Any]) -> list[list[int]]:
 
 def write_reply(store: str, prompt: list[int], n: int) -> list[int]:
     ids = id_list(prompt)
-    out = run([PYTHON, str(HERE / "greedy_reply.py"), "--theta-store", store, "--prompt", ids,
+    out = run([PYTHON, "-m", "script.reply", "--theta-store", store, "--prompt", ids,
                "--reply-len", str(n)], cwd=CIRCUIT, request=(ids,))  # fmt: skip
     reply = [int(t) for t in out.last_line().split(",")]
     if len(reply) != n:
@@ -289,7 +285,7 @@ def prove_one(i: int, store: str, prompt: list[int], reply: list[int], model_fro
     steps = {
         "instance": ([PYTHON, "-m", "script.generate", "--out", gen, "--theta-store", store,
                       "--prompt", ids, "--reply-len", str(len(reply)),
-                      "--margin-t", f"{F_X}:2^{MARGIN_LOG2}", *model_from], CIRCUIT),
+                      "--margin-t", MARGIN, *model_from], CIRCUIT),
         "witness": ([binary("ni-v2-witness"), "--exec", f"{gen}/exec", "--out", f"{gen}/{MODEL_SET}",
                      "--reply", answer], "/io"),
         "proof": ([binary("ni-prove"), "--data-dir", gen, "--model", MODEL_SET, "--out", out], "/io"),
@@ -367,7 +363,6 @@ def verify(job: dict[str, Any]) -> dict[str, Any]:
         raise SystemExit(f"{NAME}: the verifier files do not match commitment_id")
     prompt, reply, work = job["request"], job["claimed_output"], "/io/verify"
     fresh(work)
-    host(f"{work}/{MODEL_SET}").mkdir()
     host(f"{work}/in").mkdir()
     proof = host(job["proof_dir"].rstrip("/") + "/" + PROOF)
     if proof.is_file():  # else ni-verify says so itself, and there is nothing to judge
@@ -376,11 +371,12 @@ def verify(job: dict[str, Any]) -> dict[str, Any]:
     host(f"{work}/in/statement.bin").write_bytes(statement(prompt, reply))
     ids = id_list(prompt)
     started = time.monotonic()
-    run([PYTHON, str(HERE / "verifier_instance.py"), f"{work}/{MODEL_SET}/instance.json",
-         str(Path(files[0]).parent), str(F_X), f"1/{1 << -MARGIN_LOG2}", ids, str(len(reply))],
+    instance, store = f"{work}/instance", str(Path(files[0]).parent)
+    run([PYTHON, "-m", "script.generate", "--out", instance, "--theta-store", store, "--prompt", ids,
+         "--reply-len", str(len(reply)), "--margin-t", MARGIN, "--no-model"],
         cwd=CIRCUIT, request=(ids,))  # fmt: skip
-    call = run([binary("ni-verify"), "--data-dir", work, "--model", MODEL_SET, "--in", f"{work}/in"],
-               check=False)  # fmt: skip
+    call = run([binary("ni-verify"), "--data-dir", instance, "--model", MODEL_SET,
+                "--in", f"{work}/in"], check=False)  # fmt: skip
     report = call.report()
     line = str(report.get("reason") or report.get("verdict") or call.last_line("err"))[:4096]
     verdict = verdict_of(call.code, report) if proof.is_file() else "invalid_call"
