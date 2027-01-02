@@ -62,6 +62,7 @@ def test_l1_file_validates_and_checks() -> None:
     assert [r.id for r in level.rungs] == ["llama-4-maverick", "llama-3.1-8b", "gpt-2"]
     assert level.rung("llama-3.1-8b").workloads == {"sash": "l1-l31-8b-p512-o512"}
     assert level.rung("gpt-2").workloads == {
+        "approximate-inference-proofs": "l1-gpt2-p512-o512",
         "deepprove": "l1-gpt2-p512-o512",
         "zkvm-inference": "l1-gpt2-p512-o512",
     }

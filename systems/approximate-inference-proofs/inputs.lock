@@ -1,0 +1,18 @@
+# B2 (STANDARD.md §11.1): every external input the fetch stage downloads, one per line:
+# <name>	<url>	sha256:<hex>
+# The upstream source at the pin: the digest is of `git archive --format=tar HEAD`, which the fetch stage
+# recomputes after checking `git rev-parse HEAD` (INV-ADAPTER-2); computed by us on 2027-01-01. Rust is the
+# nightly of upstream's rust-toolchain.toml, as the standalone tarball with the checksum
+# static.rust-lang.org publishes beside it. The wheels are those of upstream's requirements.txt for
+# CPython 3.11 on x86-64, each with a hash that file lists. Cargo crates come through upstream's Cargo.lock.
+approximate-inference-proofs	https://github.com/OpenLabAIVerification/approximate-inference-proofs.git#c371242af32a243cbf6c74a368d0dbc1fa99229d	sha256:085b9b33e99fe684f2735038bc6e88da31a4e7e5cb90d228e50bc526e62e5a5f
+rust-nightly-2026-06-28	https://static.rust-lang.org/dist/2026-06-28/rust-nightly-x86_64-unknown-linux-gnu.tar.xz	sha256:723026bc67f4c5c77ed4fd2ea969d2a582003770db804e4fdce70d60c4f0c59a
+flatbuffers-25.12.19	https://files.pythonhosted.org/packages/e8/2d/d2a548598be01649e2d46231d151a6c56d10b964d94043a335ae56ea2d92/flatbuffers-25.12.19-py2.py3-none-any.whl	sha256:7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4
+mpmath-1.3.0	https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl	sha256:a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c
+numpy-2.3.3	https://files.pythonhosted.org/packages/10/a2/010b0e27ddeacab7839957d7a8f00e91206e0c2c47abbb5f35a2630e5387/numpy-2.3.3-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	sha256:bc92a5dedcc53857249ca51ef29f5e5f2f8c513e22cfb90faeb20343b8c6f7a6
+onnx-1.18.0	https://files.pythonhosted.org/packages/cf/03/5eb5e9ef446ed9e78c4627faf3c1bc25e0f707116dd00e9811de232a8df5/onnx-1.18.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl	sha256:6acafb3823238bbe8f4340c7ac32fb218689442e074d797bee1c5c9a02fdae75
+onnxruntime-1.24.4	https://files.pythonhosted.org/packages/d5/b6/7a4df417cdd01e8f067a509e123ac8b31af450a719fa7ed81787dd6057ec/onnxruntime-1.24.4-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl	sha256:e54ad52e61d2d4618dcff8fa1480ac66b24ee2eab73331322db1049f11ccf330
+packaging-26.3	https://files.pythonhosted.org/packages/63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl	sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
+protobuf-7.36.2	https://files.pythonhosted.org/packages/db/f3/3996583dd2906297a637af12114deddf7658af6e683fedb83be061983fb5/protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl	sha256:89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2
+sympy-1.14.0	https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl	sha256:e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5
+typing-extensions-4.16.0	https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl	sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
