@@ -67,24 +67,35 @@ Upstream sizes its thread pool from the CPU affinity mask and the cgroup's quota
 
 ## What has run
 
-**Before the pin moved.** These runs were at upstream's `c395393`, whose prover, executor and verifier sources are the same: the pin adds only `script.reply` and `script.generate --no-model`, which two files of this adapter stood in for. On 2026-12-31 (UTC), the adapter inside an image built from this Dockerfile by the images workflow on a fork (`ghcr.io/atharvanihalani/approximate-inference-proofs@sha256:7698581e29e01a8dcee2b43efdd12ad68eb7073762b8780908528d05c99c9f2e`), as the image's own user on a rented H200 machine (AMD EPYC 9554, 32 vCPUs, 175 GiB). Development runs, called without the harness:
+**Three development sessions, not counted ones,** on 2027-01-01 at this pin: one of each slot, five requests each, through `iproofs run --hosted` in an image built from this Dockerfile on a fork (`ghcr.io/atharvanihalani/approximate-inference-proofs@sha256:00b9f8f8c13955e6183d5c04195717bcaafc47d31f374b19db0d898a49cbcee7`), on three rented H200 machines. The harness bound 15 CPUs of an Intel Xeon Platinum 8570.
 
-| What | Result |
-|---|---|
-| `commit` | 10 s; `cm` is the one upstream records |
-| One 512 + 512 request, a sample prompt that is not one of the rung's | 1,297 s: reply 38, instance 24, witness 749, proof 486; 1,790,239 bytes; accepted in 11 s |
-| Changes to it: first, a middle and the last reply token; the same of the prompt; one bit of the proof | 7 of 7 refused |
-| `perturb`, twice | the same change; one committed integer differs, by one step |
-| C3 (W's honest proofs, the commitment of W′) | 4 of 4 refused: three at 32 + 32, one at 512 + 512 |
-| P1 (proofs made with W′, the commitment of W), at 32 + 32 | 3 of 3 refused; the same proofs are accepted under the commitment of W′ |
+| | Slot 1 | Slot 2 | Slot 3 |
+|---|---|---|---|
+| Held GPU-seconds a reply | 1,574 | 1,628 | 1,600 |
+| of which witness | 972 | 984 | 960 |
+| of which proof | 568 | 599 | 604 |
+| of which writing the reply | 23 | 30 | 25 |
+| `commit`, once | 17 s | 18 s | 22 s |
+| Peak host memory | 102 GiB | 101 GiB | 102 GiB |
+| Proof, mean | 1,790,341 B | 1,788,402 B | 1,791,425 B |
+| Proofs accepted by `iproofs reverify` | 5 of 5 | 5 of 5 | 5 of 5 |
+| C1, a changed reply token | 9 of 9 refused | 9 of 9 | 9 of 9 |
+| C2, a changed prompt token | 3 of 3 refused | 3 of 3 | 3 of 3 |
+| C3, the commitment of W′ | 3 of 3 refused | 3 of 3 | 3 of 3 |
+| P1, proved with W′ | not run | 3 of 3 refused | not run |
 
-C3 and P1 stop at `ni-verify`'s comparison of the proof's `cm` with the pinned one. The day before, upstream's own commands, built from source on another rented machine with the same CPU model, gave the same 512 + 512 proof byte for byte. There the witness step peaked at 30 GiB, the proof at 105 GiB with 103 GB of scratch disk, and `ni-verify` at 2.0 GiB.
+Each trial's untouched twin was accepted. The mean is 1,601 held GPU-seconds a reply (1,574 to 1,628, n = 3).
+
+What was not by the book: the checks ran on other machines than the sessions, after a slip in our job script; for slots 2 and 3 the GPT-2 files were on the checking machine's disk during `reverify`, where the traces show that the verifier opened none; and the machines had 499.3 GiB of free disk where the profile asks 500.
+
+Before the pin moved, on 2026-12-31 (UTC) at `c395393`, whose prover, executor and verifier sources are the same, one 512 + 512 proof made in the image was byte for byte the one that upstream's own commands gave on another machine.
 
 ## Open items
 
 1. `system.yaml` has an all-zero image digest until the project's images workflow builds the Dockerfile.
 2. No counted session has run, and nothing has run under Docker's own limits (no network, read-only root filesystem).
-3. The claim card has not been reviewed by the publisher. It quotes the pin, which says that nothing above 64 + 64 has run end to end.
+3. The rung's fidelity scoring has not run on this row's replies.
+4. The claim card has not been reviewed by the publisher. It quotes the pin, which says that nothing above 64 + 64 has run end to end.
 
 ## Tests
 
